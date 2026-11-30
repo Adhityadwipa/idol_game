@@ -2,6 +2,7 @@
 // Mode Supabase (Fase 4) memakai klien server dengan antarmuka yang sama.
 import { applyAction, newGame, type ActionResult, type GameState } from '@/engine';
 import { calendar, player } from '@/engine/core';
+import { applyOffline, type OfflineSummary } from '@/engine/offline';
 import { starterItems } from '@/engine/style';
 import { LOCAL_USER } from '@/lib/auth';
 import { createLocalStore, type SaveRecord } from '@/lib/save/localStore';
@@ -19,7 +20,7 @@ export interface SaveSummary {
 
 export interface GameClient {
   list(): Promise<SaveSummary[]>;
-  load(slot: Slot): Promise<GameState | null>;
+  load(slot: Slot): Promise<{ state: GameState; offline: OfflineSummary | null } | null>;
   create(slot: Slot, opts: { agencyName: string; color: string; seed?: number }): Promise<GameState>;
   dispatch(slot: Slot, state: GameState, action: unknown): Promise<ActionResult>;
   remove(slot: Slot): Promise<void>;
@@ -40,7 +41,10 @@ export function createLocalClient(userId = LOCAL_USER.id): GameClient {
     },
     async load(slot) {
       const r = await store.get<GameState>(userId, slot);
-      return r?.data ?? null;
+      if (!r) return null;
+      const offline = applyOffline(r.data, r.savedAt, Date.now());
+      if (offline?.stamina) await persist(slot, r.data);
+      return { state: r.data, offline };
     },
     async create(slot, opts) {
       const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
@@ -59,3 +63,37 @@ export function createLocalClient(userId = LOCAL_USER.id): GameClient {
     },
   };
 }
+
+/** Klien server (mode Supabase): semua aksi dihitung di route handler. */
+export function createServerClient(): GameClient {
+  const req = async <T>(url: string, init?: RequestInit): Promise<T> => {
+    const res = await fetch(url, { ...init, headers: { 'content-type': 'application/json' }, credentials: 'same-origin' });
+    const body = (await res.json()) as T & { error?: string };
+    if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+    return body;
+  };
+  return {
+    async list() {
+      const rows = await req<{ slot: Slot; agency: string; week: number; money: number; updated_at: number }[]>('/api/saves');
+      return rows.map((r) => ({ slot: r.slot, agency: r.agency, week: r.week, year: calendar(r.week).year, money: r.money, savedAt: r.updated_at }));
+    },
+    async load(slot) {
+      try {
+        return await req<{ state: GameState; offline: OfflineSummary | null }>(`/api/saves/${slot}`);
+      } catch {
+        return null;
+      }
+    },
+    create: (slot, opts) => req<GameState>('/api/saves', { method: 'POST', body: JSON.stringify({ slot, agencyName: opts.agencyName, color: opts.color }) }),
+    async dispatch(slot, state, action) {
+      try {
+        const r = await req<ActionResult>(`/api/saves/${slot}/actions`, { method: 'POST', body: JSON.stringify(action) });
+        return r.error ? { state, error: r.error } : r;
+      } catch (e) {
+        return { state, error: { key: (e as Error).message.startsWith('err.') ? (e as Error).message : 'err.network', vars: {} } };
+      }
+    },
+    remove: (slot) => req(`/api/saves/${slot}`, { method: 'DELETE' }).then(() => undefined),
+  };
+}
+

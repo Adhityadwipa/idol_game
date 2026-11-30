@@ -198,6 +198,19 @@ function UnlockModal({ s }: { s: GameState }) {
   );
 }
 
+/** "Selama kamu pergi" (SPEC §4.3). */
+function OfflineModal() {
+  const { t } = useGameT();
+  const off = useGame((x) => x.offline);
+  const close = useGame((x) => x.closeOffline);
+  if (!off) return null;
+  return (
+    <Modal title={t('away.title')} onClose={close} actions={<button className="px-btn" onClick={close}>OK</button>}>
+      <p>{off.stamina > 0 ? t('away.body', { hours: Math.floor(off.minutes / 60), n: off.idols, stamina: off.stamina }) : t('away.short', { minutes: off.minutes })}</p>
+    </Modal>
+  );
+}
+
 function Bankrupt() {
   const { t } = useGameT();
   const router = useRouter();
@@ -222,6 +235,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
         <Nav s={s} />
         <div className="min-w-0 flex-1 p-3">{children}</div>
       </div>
+      <OfflineModal />
       <ReportModal />
       <EventModal s={s} />
       <UnlockModal key={s.seed} s={s} />

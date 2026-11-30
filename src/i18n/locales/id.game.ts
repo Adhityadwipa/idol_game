@@ -43,6 +43,21 @@ export const idGame: Record<string, string> = {
   'nav.city': 'Peta kota',
   'nav.settingsPage': 'Pengaturan',
 
+  // ---- akun (Fase 4) ----
+  'auth.login.title': 'Masuk', 'auth.login.submit': 'Masuk',
+  'auth.signup.title': 'Daftar', 'auth.signup.submit': 'Buat akun',
+  'auth.reset.title': 'Lupa password', 'auth.reset.submit': 'Kirim link reset',
+  'auth.update.title': 'Password baru', 'auth.update.submit': 'Simpan password',
+  'auth.email': 'Email', 'auth.password': 'Password', 'auth.passwordHint': 'Minimal 8 karakter.',
+  'auth.magic': 'Kirim magic link (tanpa password)',
+  'auth.loggedIn': 'Berhasil masuk.', 'auth.checkEmail': 'Cek email untuk verifikasi akun.', 'auth.resetSent': 'Link reset dikirim ke email.',
+  'auth.magicSent': 'Magic link dikirim ke email.', 'auth.passwordUpdated': 'Password diperbarui.',
+  'auth.logout': 'Keluar', 'auth.account': 'Akun', 'auth.required': 'Masuk untuk bermain dan menyimpan progres ke akunmu.',
+  'auth.importTitle': 'Pindahkan save lokal?', 'auth.importBody': 'Ditemukan {n} save di perangkat ini. Pindahkan ke akunmu agar aman dan bisa dibuka di perangkat lain.',
+  'auth.import': 'Pindahkan', 'auth.imported': '{n} save dipindahkan ke akun.',
+  'away.title': 'Selama kamu pergi', 'away.body': '{hours} jam berlalu. Stamina {n} idol pulih +{stamina}.', 'away.short': '{minutes} menit berlalu.',
+  'err.rateLimit': 'Terlalu cepat, tunggu sebentar.', 'err.network': 'Gagal terhubung ke server.', 'err.unauthorized': 'Sesi berakhir, silakan masuk lagi.',
+
   // ---- landing ----
   'land.continue': 'Lanjutkan',
   'land.new': 'Agensi baru',

@@ -2,6 +2,7 @@
 // State UI game (Zustand). Semua perubahan state lewat dispatch → engine.
 import { create } from 'zustand';
 import type { Action, GameState, WeekReport } from '@/engine';
+import type { OfflineSummary } from '@/engine/offline';
 import { createLocalClient, type GameClient, type Slot } from './client';
 
 export interface Toast {
@@ -16,6 +17,7 @@ interface GameStore {
   slot: Slot | null;
   state: GameState | null;
   report: WeekReport | null;
+  offline: OfflineSummary | null;
   busy: boolean;
   toasts: Toast[];
   selectedIdol: string | null;
@@ -25,6 +27,7 @@ interface GameStore {
   start: (slot: Slot, agencyName: string, color: string) => Promise<void>;
   dispatch: (action: Action) => Promise<boolean>;
   closeReport: () => void;
+  closeOffline: () => void;
   toast: (t: Omit<Toast, 'id'>) => void;
   dismiss: (id: number) => void;
   selectIdol: (id: string | null) => void;
@@ -39,15 +42,16 @@ export const useGame = create<GameStore>((set, get) => ({
   slot: null,
   state: null,
   report: null,
+  offline: null,
   busy: false,
   toasts: [],
   selectedIdol: null,
   selectedRoom: null,
   setClient: (client) => set({ client }),
   async open(slot) {
-    const s = await get().client.load(slot);
-    if (!s) return false;
-    set({ slot, state: s, report: null });
+    const r = await get().client.load(slot);
+    if (!r) return false;
+    set({ slot, state: r.state, report: null, offline: r.offline && r.offline.minutes >= 30 ? r.offline : null });
     if (typeof window !== 'undefined') window.localStorage.setItem('kas-last-slot', String(slot));
     return true;
   },
@@ -73,6 +77,7 @@ export const useGame = create<GameStore>((set, get) => ({
     }
   },
   closeReport: () => set({ report: null }),
+  closeOffline: () => set({ offline: null }),
   toast(t) {
     const id = ++toastId;
     set({ toasts: [...get().toasts.slice(-3), { ...t, id }] });

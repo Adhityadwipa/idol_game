@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { LOCALES, type Locale } from '@/i18n';
 import { getAuthMode } from '@/lib/auth';
+import { useAuth } from './auth';
 import { useSettings, useT } from './settings';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -10,6 +11,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { locale, setLocale, textScale, setTextScale, reduceMotion, setReduceMotion } = useSettings();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  const user = useAuth((x) => x.user);
+  const signOut = useAuth((x) => x.signOut);
+  useEffect(() => {
+    void useAuth.getState().init();
+  }, []);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- tunggu hidrasi agar setelan dari localStorage tidak memicu mismatch
   useEffect(() => setMounted(true), []);
 
@@ -42,6 +48,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {t('nav.devOutfits')}
             </Link>
           </nav>
+        )}
+        {mounted && !local && (
+          <span className="flex items-center gap-2">
+            {user ? (
+              <>
+                <span className="text-sm text-lilac">{user.email}</span>
+                <button className="px-btn secondary" onClick={() => void signOut()}>{t('auth.logout' as never)}</button>
+              </>
+            ) : (
+              <Link className="px-btn" href="/login">{t('auth.login.title' as never)}</Link>
+            )}
+          </span>
         )}
         {mounted && (
           <button

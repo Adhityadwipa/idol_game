@@ -41,10 +41,10 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] Onboarding 3 minggu pertama (§15.3) 👀
 
 ## Fase 4 — Akun & cloud save
-- [ ] Supabase: migrasi skema §18.2 + RLS
-- [ ] Daftar/login email + verifikasi + reset password + magic link (§18.1)
-- [ ] Slot save 1–3, autosave tiap aksi, snapshot + rollback, ringkasan offline (§4.3)
-- [ ] Pindah data local mode → akun saat pemain login pertama kali
+- [x] Supabase: migrasi skema §18.2 + RLS
+- [x] Daftar/login email + verifikasi + reset password + magic link (§18.1)
+- [x] Slot save 1–3, autosave tiap aksi, snapshot + rollback, ringkasan offline (§4.3)
+- [x] Pindah data local mode → akun saat pemain login pertama kali
 
 ## Fase 5 — Grup, debut, dressing room 👀
 - [ ] Bentuk grup: posisi, nama, fandom, warna, logo & lightstick prosedural (§7, VISUAL §5)
@@ -120,4 +120,11 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - Idol berjalan ke ruangan sesuai jadwal, memakai animasi sesuai aktivitas (menari sesuai level dance, bernyanyi, tidur, workout), ngobrol dengan emote sesuai relasi, stres tinggi → animasi sedih + awan hujan, cedera → perban.
 - Onboarding 3 minggu pertama (rekrut 3 trainee → atur jadwal → evaluasi bulanan).
 - 👀 Review: tampilan gedung di `/game` (desktop & HP).
+
+### 2026-11-30 — Fase 4 selesai (kode); butuh kunci Supabase untuk diuji online
+- Migrasi `supabase/migrations/0001_init.sql` (skema §18.2, state save sebagai JSONB, snapshot, log, laporan bug) + RLS di semua tabel.
+- Halaman `/login`, `/signup`, `/reset-password`, `/update-password` (email+password ≥ 8 atau magic link), `/auth/callback`; sesi cookie httpOnly via `@supabase/ssr` + `proxy.ts`.
+- API `/api/saves` (daftar/buat), `/api/saves/:slot` (ambil + progres offline / hapus), `/actions` (aksi divalidasi server), `/rollback`, `/import` (pindah save lokal), `/api/bug`.
+- Logika server di `src/server/saveService.ts` diuji dengan repo memori (5 test). Langkah pemasangan: `docs/SUPABASE.md`.
+- ⚠️ Belum dicoba dengan project Supabase sungguhan (perlu kunci dari pemilik).
 
