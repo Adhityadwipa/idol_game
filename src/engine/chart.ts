@@ -2,6 +2,7 @@
 import { addMoney, balance, clamp, rngFor } from './core';
 import { payDebt } from './comeback';
 import { trendMatch } from './market';
+import { GENERAL_CAP, saturation } from './fans';
 import { MARKETS, type ChartEntry, type ChartId, type GameState, type Release, type WeekReport } from './types';
 
 const ACTIVE_WEEKS = 24;
@@ -92,8 +93,9 @@ export function updateCharts(state: GameState, report: WeekReport): void {
   for (const e of state.charts.melodyon!.entries) {
     const g = state.groups[state.releases[e.release_id]!.group_id];
     if (!g) continue;
-    g.fans.general += Math.round(e.value * 0.03);
-    g.fans.casual += Math.round((balance.chart.chart_size + 1 - e.rank) * 12);
+    const sat = saturation(g.fans);
+    g.fans.general = Math.min(GENERAL_CAP, g.fans.general + Math.round(Math.min(e.value * 0.03, 60_000) * sat));
+    g.fans.casual += Math.round((balance.chart.chart_size + 1 - e.rank) * 12 * sat);
   }
   // laporan untuk pemain
   for (const e of state.charts.melodyon!.entries) {

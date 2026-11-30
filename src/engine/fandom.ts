@@ -1,6 +1,6 @@
 // Fandom berlapis, promosi grup, feed SNS, event fans, tawaran individu (SPEC §9.3–9.4, §10.1–10.3).
 import { addLog, addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
-import { addFans } from './fans';
+import { addFans, GENERAL_CAP, saturation } from './fans';
 import { members } from './group';
 import { groupFans, hasTrait, isAvailable } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
@@ -31,8 +31,10 @@ export function updateFandom(state: GameState, report: WeekReport): void {
   for (const g of Object.values(state.groups)) {
     if (g.status === 'disbanded') continue;
     const before = groupFans(g);
-    const toCasual = g.fans.general * f.general_to_casual * (g.buzz / 100);
-    const toCore = g.fans.casual * f.casual_to_core * (g.fans.mood / 100);
+    const sat = saturation(g.fans);
+    g.fans.general = Math.min(GENERAL_CAP, g.fans.general);
+    const toCasual = g.fans.general * f.general_to_casual * (g.buzz / 100) * sat;
+    const toCore = g.fans.casual * f.casual_to_core * (g.fans.mood / 100) * (0.5 + sat / 2);
     g.fans.general = Math.max(0, g.fans.general - toCasual);
     addFans(g.fans, 'casual', toCasual - toCore);
     addFans(g.fans, 'core', toCore);

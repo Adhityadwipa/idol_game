@@ -7,9 +7,10 @@ import { defaultLines, members } from './group';
 import { generateIdol } from './idol';
 import { shiftTrends, topTrends, trendMatch } from './market';
 import { post } from './fandom';
+import { saturation } from './fans';
 import { CONCEPTS, GENRES, type Agency, type Concept, type GameState, type Genre, type Group, type WeekReport } from './types';
 
-const GAP: Record<NonNullable<Agency['personality']>, number> = { aggressive: 10, perfectionist: 20, opportunist: 12, specialist: 16 };
+const GAP: Record<NonNullable<Agency['personality']>, number> = { aggressive: 13, perfectionist: 22, opportunist: 15, specialist: 18 };
 
 function quality(state: GameState, a: Agency, rngv: number): number {
   const staff = Object.values(a.staff).reduce((s, x) => s + x, 0) / 12;
@@ -96,7 +97,7 @@ export function simulateNpcs(state: GameState, report: WeekReport): void {
     for (const g of Object.values(state.groups).filter((x) => x.agency_id === a.id && x.status !== 'disbanded')) {
       for (const m of members(state, g))
         for (const k of ['vocal', 'dance', 'rap', 'stage', 'variety'] as const) m.stats[k] = Math.min(m.potential[k], m.stats[k] + rng.range(0, 0.25));
-      if (g.status === 'active' && g.last_release_week !== null && state.week - g.last_release_week < 4) g.fans.general += Math.round(groupScale(g) * 0.02);
+      if (g.status === 'active' && g.last_release_week !== null && state.week - g.last_release_week < 4) g.fans.general += Math.round(Math.min(groupScale(g) * 0.02, 40_000) * saturation(g.fans));
     }
     // keuangan bulanan sederhana
     if (weekOfMonth === 4) {

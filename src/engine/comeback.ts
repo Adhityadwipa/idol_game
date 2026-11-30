@@ -369,9 +369,9 @@ export function computeScore(state: GameState, g: Group, s: ScoreInput, competit
 export function competitionPenalty(state: GameState, week: number, exceptGroup: ID): number {
   // hanya comeback kuat yang terasa: minggu sama penuh, ±1 minggu setengah
   let pen = 0;
-  const weight = (w: number) => (w === week ? 1 : Math.abs(w - week) === 1 ? 0.3 : 0);
-  for (const r of Object.values(state.releases)) if (r.group_id !== exceptGroup) pen += (weight(r.release_week) * Math.max(0, r.score.total - 55)) / 8;
-  for (const plan of state.npc_plans) if (plan.group_id !== exceptGroup) pen += (weight(plan.week) * Math.max(0, plan.quality - 55)) / 8;
+  const weight = (w: number) => (w === week ? 1 : Math.abs(w - week) === 1 ? 0.2 : 0);
+  for (const r of Object.values(state.releases)) if (r.group_id !== exceptGroup) pen += (weight(r.release_week) * Math.max(0, r.score.total - 55)) / 10;
+  for (const plan of state.npc_plans) if (plan.group_id !== exceptGroup) pen += (weight(plan.week) * Math.max(0, plan.quality - 55)) / 10;
   return clamp(pen, 0, 15);
 }
 

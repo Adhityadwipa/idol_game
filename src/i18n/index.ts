@@ -2,6 +2,8 @@ import { en } from './locales/en';
 import { id, type MessageKey } from './locales/id';
 import { idGame } from './locales/id.game';
 import { ko } from './locales/ko';
+import { enGame } from './locales/en.game';
+import { koGame } from './locales/ko.game';
 
 export type Locale = 'id' | 'en' | 'ko';
 export const LOCALES: { code: Locale; label: string }[] = [
@@ -13,7 +15,7 @@ export const DEFAULT_LOCALE: Locale = 'id';
 
 /** Kamus per bahasa. Bahasa Indonesia lengkap; en/ko jatuh ke id bila kunci belum diterjemahkan. */
 const base: Record<string, string> = { ...id, ...idGame };
-const dictionaries: Record<Locale, Record<string, string>> = { id: base, en: { ...en }, ko: { ...ko } };
+const dictionaries: Record<Locale, Record<string, string>> = { id: base, en: { ...en, ...enGame }, ko: { ...ko, ...koGame } };
 
 export function registerMessages(locale: Locale, messages: Record<string, string>): void {
   Object.assign(dictionaries[locale], messages);

@@ -73,25 +73,25 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] Skandal & respons krisis (§10.4)
 
 ## Fase 10 — Kolaborasi 👀
-- [ ] Proposal, negosiasi, rumus penerimaan NPC (§12)
-- [ ] 8 jenis kolab + efek; special stage gabungan di panggung
+- [x] Proposal, negosiasi, rumus penerimaan NPC (§12)
+- [x] 8 jenis kolab + efek; special stage gabungan di panggung
 
 ## Fase 11 — Konser, tur, award, survival show 👀
-- [ ] Konser (hall/arena/stadion) dengan laut lightstick; tur dunia
-- [ ] Musim award (§9.5) + adegan karpet merah
-- [ ] Survival show tahunan (§9.6)
+- [x] Konser (hall/arena/stadion) dengan laut lightstick; tur dunia
+- [x] Musim award (§9.5) + adegan karpet merah
+- [x] Survival show tahunan (§9.6)
 
 ## Fase 12 — Agensi lanjut
-- [ ] Staf, fasilitas level 1–5 dengan dekor berubah (§14.1–14.2)
-- [ ] Kontrak 7 tahun, renegosiasi, wajib militer (§14.4)
-- [ ] Unlock bertahap per level agensi (§14.5)
+- [x] Staf, fasilitas level 1–5 dengan dekor berubah (§14.1–14.2)
+- [x] Kontrak 7 tahun, renegosiasi, wajib militer (§14.4)
+- [x] Unlock bertahap per level agensi (§14.5)
 
 ## Fase 13 — Polish & rilis
-- [ ] SFX Web Audio, slot BGM
-- [ ] Mode HP portrait diuji di semua adegan
-- [ ] PWA, lokalisasi en/ko, halaman pengaturan
-- [ ] Deploy Vercel + Supabase produksi
-- [ ] Balancing dari playtest
+- [x] SFX Web Audio, slot BGM
+- [x] Mode HP portrait diuji di semua adegan
+- [x] PWA, lokalisasi en/ko, halaman pengaturan (en lengkap; ko baru inti UI, teks naratif masih jatuh ke bahasa Indonesia)
+- [ ] Deploy Vercel + Supabase produksi (butuh akun pemilik — langkah di `docs/DEPLOY.md`)
+- [ ] Balancing dari playtest (balancing awal dengan bot selesai; perlu playtest manusia)
 
 ## Catatan sesi
 (Claude menambahkan catatan di sini)
@@ -142,4 +142,15 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - `/game/shows`: hasil music show + tonton encore (Skip/×2), trofi, musim award & special stage.
 - `/game/fandom`: lapisan fans, bias per anggota, fans per negara, feed SNS dengan avatar pixel 16×16, adegan fansign.
 - `/game/inbox`: krisis/event yang menunggu keputusan, riwayat, log agensi. Skandal muncul sebagai pop-up setelah laporan mingguan.
+
+### Fase 10–13
+- `/game/collab`: proposal 8 jenis kolab, rumus penerimaan NPC (§12) terlihat sebelum dikirim, counter offer, hasil (transfer fans, fan war), adegan special stage gabungan.
+- `/game/agency`: konser hall/arena/stadion + tur Asia/dunia dengan laut lightstick sesuai jumlah penonton; survival show "Next Debut" (daftar, strategi, ranking, panggung piramida); fasilitas 0–5; staf 12 peran; keuangan bulanan, grafik arus kas, pinjaman; kontrak, wajib militer.
+- `/game/achievements`: pencapaian, unlock per level, tema yang bisa dibuka, riwayat award.
+- `/game/settings`: bahasa, ukuran teks, tema gelap/terang, kurangi gerakan, SFX & BGM, stamina offline, wajib militer, ekspor/impor save, lapor bug.
+- SFX prosedural Web Audio (klik, koin, sorak, trofi, notifikasi); slot BGM `public/audio/bgm/`.
+- PWA: manifest + service worker + ikon dari sprite.
+- Balancing (bot 3 tahun, 3 seed): tidak bangkrut, inflasi fans NPC dikendalikan (kejenuhan pasar), reputasi tumbuh dari rilis bagus. Trofi pertama butuh comeback grade B–A.
+- Belum: pembajakan staf oleh rival (§14.1), deploy produksi, terjemahan Korea lengkap, playtest manusia.
+- Test: 50 unit test + 4 E2E lulus; `pnpm build` sukses (31 rute).
 

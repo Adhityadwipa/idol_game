@@ -60,12 +60,13 @@ export function runMusicShows(state: GameState, report: WeekReport): void {
       const g = state.groups[r.group_id]!;
       const attends = isPlayer(r.id) ? (state.show_attendance[g.id] ?? []).includes(show) : rng.chance(0.85);
       const broadcast = attends ? stagePerformance(state, g.id) : 0;
+      // akar kuadrat: hasil menurun (diminishing) agar siaran & SNS tetap berarti bagi grup menengah
       const s =
-        (w.digital * lastStreams(r.id)) / mD +
-        (w.physical * lastSales(r.id)) / mP +
+        w.digital * Math.sqrt(lastStreams(r.id) / mD) +
+        w.physical * Math.sqrt(lastSales(r.id) / mP) +
         (w.broadcast * broadcast) / 100 +
         (w.sns * g.buzz) / 100 +
-        (w.vote * g.fans.core) / mV;
+        w.vote * Math.sqrt(g.fans.core / mV);
       return { release_id: r.id, score: Math.round(s * 100), attends };
     });
     scores.sort((a, b) => b.score - a.score);
@@ -80,6 +81,7 @@ export function runMusicShows(state: GameState, report: WeekReport): void {
     g.buzz = clamp(g.buzz + 4, 0, 100);
     if (isPlayer(r.id)) {
       state.counters.trophies_total++;
+      state.agencies[state.player_agency_id]!.reputation = clamp(state.agencies[state.player_agency_id]!.reputation + 2, 0, 100);
       report.lines.push({ key: 'rep.showWin', vars: { show, title: r.title } });
       addLog(state, 'log.showWin', { show, title: r.title, group: g.name });
       gainExp(state, 40, report);

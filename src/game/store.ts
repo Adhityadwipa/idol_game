@@ -3,6 +3,8 @@
 import { create } from 'zustand';
 import type { Action, GameState, WeekReport } from '@/engine';
 import type { OfflineSummary } from '@/engine/offline';
+import { playSfx } from '@/ui/sfx';
+import { useSettings } from '@/ui/settings';
 import { createLocalClient, type GameClient, type Slot } from './client';
 
 export interface Toast {
@@ -66,10 +68,16 @@ export const useGame = create<GameStore>((set, get) => ({
     set({ busy: true });
     try {
       const r = await client.dispatch(slot, state, action);
+      const vol = useSettings.getState().sfx;
       if (r.error) {
+        playSfx('error', vol);
         get().toast({ key: r.error.key, vars: r.error.vars, tone: 'error' });
         return false;
       }
+      if (r.report) {
+        const keys = r.report.lines.map((l) => l.key);
+        playSfx(keys.includes('rep.showWin') || keys.includes('rep.award') ? 'trophy' : keys.includes('rep.concert') ? 'cheer' : r.report.money_delta > 0 ? 'coin' : 'notify', vol);
+      } else playSfx('click', vol);
       set({ state: r.state, ...(r.report ? { report: r.report } : {}) });
       return true;
     } finally {

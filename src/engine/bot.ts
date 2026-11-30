@@ -31,6 +31,14 @@ export function botWeek(state: GameState, errors: string[] = []): { state: GameS
     const best = [...s.candidates].sort((a, b) => sk(s, b) - sk(s, a));
     for (const c of best.slice(0, 5 - roster().length)) if (me().money > signingFee(s.idols[c]!.stats) + 100_000_000) act({ type: 'sign_candidate', idol_id: c });
   }
+  // investasi wajar: trainer & ruang latihan
+  const debuted = Object.values(s.groups).some((g) => g.agency_id === me().id && g.status === 'active');
+  if (debuted) {
+    for (const role of ['trainer_vocal', 'trainer_dance'] as const)
+      if (me().staff[role] < 3 && me().money > 500_000_000 + me().staff[role] * 300_000_000) act({ type: 'set_staff', role, level: me().staff[role] + 1 });
+    for (const f of ['vocal', 'dance', 'dorm'] as const)
+      if (me().facilities[f] < 3 && me().money > 300_000_000 + [30e6, 80e6, 200e6][me().facilities[f]]! * 5) act({ type: 'upgrade_facility', facility: f });
+  }
   // jadwal latihan
   for (const i of roster()) {
     const tired = i.condition.stamina < 35 || i.condition.stress > 60;
@@ -53,7 +61,7 @@ export function botWeek(state: GameState, errors: string[] = []): { state: GameS
       const t = topTrends(s);
       const decide = (decision: Record<string, unknown>) => act({ type: 'decide_stage', production_id: p.id, decision });
       if (p.stage === 1 && !p.demo) {
-        const opts = demoOptions(s, p).filter((d) => d.price < me().money * 0.15);
+        const opts = demoOptions(s, p).filter((d) => d.price < me().money * 0.08);
         const pick = opts.sort((a, b) => b.quality + b.hook - a.quality - a.hook)[0] ?? demoOptions(s, p)[0]!;
         decide({ stage: 1, demo_id: pick.id });
       } else if (p.stage === 2 && !p.concept) {

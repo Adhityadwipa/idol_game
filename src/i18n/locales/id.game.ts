@@ -421,6 +421,28 @@ export const idGame: Record<string, string> = {
   'feed.kind.fan': 'Fans', 'feed.kind.netizen': 'Netizen', 'feed.kind.news': 'Berita', 'feed.kind.trend': 'Tren', 'feed.kind.official': 'Resmi',
   'inbox.pending': 'Menunggu keputusan', 'inbox.history': 'Riwayat keputusan', 'inbox.log': 'Riwayat agensi',
 
+  // ---- kolab, agensi, pencapaian (Fase 10–12) ----
+  'collab.needActive': 'Butuh grup yang sudah debut.', 'collab.propose': 'Ajukan proposal', 'collab.mine': 'Grupmu', 'collab.partner': 'Grup tujuan',
+  'collab.split': 'Bagi hasil (kamu / mereka)', 'collab.chance': 'Skor penerimaan ≈ {score} (≥60 terima, 45–59 counter)', 'collab.send': 'Kirim proposal',
+  'collab.history': 'Riwayat kolaborasi', 'collab.counter': 'Counter: bagianmu {p}%', 'collab.fanWar': 'fan war!',
+  'collab.status.proposed': 'Diajukan', 'collab.status.countered': 'Counter', 'collab.status.accepted': 'Diterima', 'collab.status.rejected': 'Ditolak',
+  'collab.status.in_production': 'Produksi', 'collab.status.released': 'Rilis',
+  'ag.concerts': 'Konser & tur', 'ag.venue': 'Venue', 'ag.market': 'Pasar', 'ag.ticket': 'Tiket', 'ag.plan': 'Jadwalkan konser', 'ag.onWeek': '{week} minggu lagi',
+  'ag.facilities': 'Fasilitas (level 0–5)', 'ag.staff': 'Staf', 'ag.salary': 'Gaji', 'ag.perMonth': '/bulan', 'ag.finance': 'Keuangan',
+  'ag.monthly': 'Biaya bulanan', 'ag.cashflow': 'Arus kas 12 bulan', 'ag.loans': 'Pinjaman bank (bunga 1%/bulan)', 'ag.borrow': 'Pinjam', 'ag.repay': 'Lunasi',
+  'ag.contracts': 'Kontrak', 'ag.ends': 'berakhir Th {year}', 'ag.contractInfo': 'Kontrak standar 7 tahun; penghasilan idol melunasi utang trainee dulu. Di tahun ke-7 tiap anggota memilih perpanjang atau pergi. Anggota pria berangkat wajib militer di usia 28 (bisa dimatikan di Pengaturan).',
+  'surv.title': 'Survival show "Next Debut"', 'surv.info': 'Daftar minggu 13–16 (maks 3 trainee). Tayang minggu 17–24 dengan 4 ronde eliminasi. Skor dari skill, screen time, strategi, dan lagu misi — bukan kecepatan klik. Top 11 debut sebagai project group 1 tahun.',
+  'surv.register': 'Daftarkan ({n})', 'surv.strat.balanced': 'Strategi seimbang', 'surv.strat.screen_time': 'Kejar screen time', 'surv.strat.skill': 'Fokus skill',
+  'achv.levels': 'Level agensi & fitur', 'achv.themes': 'Tema yang bisa dibuka', 'achv.history': 'Penghargaan agensimu',
+
+  // ---- pengaturan (Fase 13) ----
+  'set.display': 'Tampilan', 'set.theme': 'Tema', 'set.dark': 'Gelap', 'set.light': 'Terang', 'set.sound': 'Suara', 'set.sfx': 'Efek suara',
+  'set.bgm': 'Musik latar (BGM)', 'set.bgmHint': 'Taruh file .mp3 bebas royalti di public/audio/bgm/', 'set.game': 'Permainan',
+  'set.offline': 'Stamina pulih saat offline (+5/30 menit)', 'set.military': 'Wajib militer (realisme)', 'set.account': 'Akun & save',
+  'set.export': 'Ekspor save (.json)', 'set.import': 'Impor save ke slot ini', 'set.imported': 'Save berhasil diimpor.', 'set.importBad': 'File save tidak valid.',
+  'set.toMenu': 'Kembali ke menu utama', 'set.bug': 'Laporkan bug', 'set.bugSend': 'Kirim laporan', 'set.bugSent': 'Terima kasih! Laporan terkirim beserta id save & minggu.',
+  'set.bugCopied': 'Mode lokal: laporan (dengan seed, slot, minggu) disalin ke clipboard.',
+
   // ---- gedung & onboarding ----
   'bld.room': '{room} · Lv {level}',
   'bld.upgrade': 'Tingkatkan (₩{cost})',

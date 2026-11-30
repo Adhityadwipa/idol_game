@@ -19,6 +19,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // eslint-disable-next-line react-hooks/set-state-in-effect -- tunggu hidrasi agar setelan dari localStorage tidak memicu mismatch
   useEffect(() => setMounted(true), []);
 
+  const theme = useSettings((x) => x.theme);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  }, []);
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.style.setProperty('--text-scale', String(textScale));
@@ -31,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       {local && (
-        <div role="status" className="bg-gold px-4 py-2 text-center text-night">
+        <div role="status" className="bg-gold px-4 py-2 text-center text-[#1b1429]">
           <strong>{t('mode.local')}</strong> · <span>{t('mode.local.detail')}</span>
         </div>
       )}

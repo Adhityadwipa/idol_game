@@ -7,6 +7,12 @@ interface SettingsState {
   locale: Locale;
   textScale: number; // 1.0–1.5
   reduceMotion: boolean;
+  theme: 'dark' | 'light';
+  sfx: number; // 0–1
+  bgm: boolean;
+  setTheme: (t: 'dark' | 'light') => void;
+  setSfx: (v: number) => void;
+  setBgmOn: (v: boolean) => void;
   setLocale: (l: Locale) => void;
   setTextScale: (s: number) => void;
   setReduceMotion: (v: boolean) => void;
@@ -18,6 +24,12 @@ export const useSettings = create<SettingsState>()(
       locale: DEFAULT_LOCALE,
       textScale: 1,
       reduceMotion: false,
+      theme: 'dark',
+      sfx: 0.6,
+      bgm: false,
+      setTheme: (theme) => set({ theme }),
+      setSfx: (sfx) => set({ sfx: Math.min(1, Math.max(0, sfx)) }),
+      setBgmOn: (bgm) => set({ bgm }),
       setLocale: (locale) => set({ locale }),
       setTextScale: (textScale) => set({ textScale: Math.min(1.5, Math.max(1, textScale)) }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),

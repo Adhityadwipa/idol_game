@@ -178,7 +178,7 @@ export function createNpcGroup(state: GameState, rng: Rng, a: Agency, name: stri
   }
   const id = uid(state, 'g');
   const fans = emptyFans();
-  const scale = 10 ** (2.5 + quality * 3.2 + Math.min(yearsActive, 6) * 0.22) * rng.range(0.5, 1.5);
+  const scale = 10 ** (2.4 + quality * 2.8 + Math.min(yearsActive, 6) * 0.18) * rng.range(0.5, 1.5);
   addFans(fans, 'core', Math.round(scale * 0.25));
   addFans(fans, 'casual', Math.round(scale * 0.75));
   fans.general = Math.round(scale * 3);

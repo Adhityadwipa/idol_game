@@ -23,3 +23,11 @@ export function addFans(f: FanBase, layer: 'general' | 'casual' | 'core', n: num
   f[layer] = Math.max(0, f[layer] + n);
   if (layer !== 'general') f.by_country[market] = Math.max(0, (f.by_country[market] ?? 0) + n);
 }
+
+/** Kejenuhan pasar: pertumbuhan melambat saat fans mendekati jutaan. */
+export function saturation(f: FanBase): number {
+  return 1 / (1 + (f.casual + f.core) / 3_000_000);
+}
+
+export const GENERAL_CAP = 15_000_000;
+

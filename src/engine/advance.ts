@@ -29,6 +29,8 @@ export function advanceWeek(state: GameState): WeekReport {
   applyGroupPromo(state, report);
   for (const r of advanceProductions(state)) {
     report.lines.push({ key: 'rep.release', vars: { title: r.title, grade: r.score.grade, score: r.score.total } });
+    // reputasi agensi tumbuh dari rilis yang bagus (memperbaiki kualitas audisi & tawaran)
+    a.reputation = Math.min(100, a.reputation + Math.max(0.5, Math.min(4, (r.score.total - 30) / 8)));
     gainExp(state, 50 + r.score.total, report);
     const g = state.groups[r.group_id]!;
     if (g.debut_week === state.week) {
@@ -111,6 +113,9 @@ function compact(state: GameState): void {
 }
 
 function checkAchievements(state: GameState, report: WeekReport): void {
+  const a = player(state);
+  for (const e of state.charts.melodyon?.entries.slice(0, 20) ?? [])
+    if (state.releases[e.release_id]?.agency_id === a.id) a.reputation = Math.min(100, a.reputation + (e.rank <= 10 ? 0.4 : 0.15));
   for (const r of Object.values(state.releases)) {
     if (r.agency_id !== state.player_agency_id) continue;
     if (r.peak.melodyon === 1) achieve(state, 'chart_no1', report, 80);

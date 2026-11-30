@@ -8,3 +8,9 @@ const ids = readdirSync(dir)
   .sort();
 writeFileSync(new URL('manifest.json', dir), JSON.stringify({ ids }, null, 2) + '\n');
 console.log(`[overrides] ${ids.length} sprite override(s)`);
+
+// Slot BGM: public/audio/bgm/*.mp3 (musik bebas royalti dari pemilik proyek).
+const bgmDir = new URL('../public/audio/bgm/', import.meta.url);
+const tracks = readdirSync(bgmDir).filter((f) => /\.(mp3|ogg|m4a)$/i.test(f)).sort();
+writeFileSync(new URL('manifest.json', bgmDir), JSON.stringify({ tracks }, null, 2) + '\n');
+console.log(`[bgm] ${tracks.length} lagu`);
