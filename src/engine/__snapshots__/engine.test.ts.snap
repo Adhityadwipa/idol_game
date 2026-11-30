@@ -1,0 +1,50 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`simulasi 52 minggu > snapshot deterministik: seed tetap → hasil identik 1`] = `
+{
+  "achievements": [
+    "debut",
+    "scandal_survived",
+    "three_trainees",
+  ],
+  "groups": [
+    {
+      "casual": 57775,
+      "core": 10739,
+      "name": "BOTSTAR",
+      "status": "active",
+      "trophies": 0,
+    },
+  ],
+  "level": 4,
+  "money": 43555563,
+  "npcReleases": 162,
+  "releases": [
+    {
+      "grade": "D",
+      "peak": 20,
+      "title": "Bot 2",
+      "total": 26.6,
+    },
+    {
+      "grade": "D",
+      "peak": 33,
+      "title": "Bot 13",
+      "total": 35.7,
+    },
+    {
+      "grade": "D",
+      "peak": 25,
+      "title": "Bot 24",
+      "total": 32.4,
+    },
+    {
+      "grade": "D",
+      "peak": 37,
+      "title": "Bot 35",
+      "total": 24.2,
+    },
+  ],
+  "week": 53,
+}
+`;

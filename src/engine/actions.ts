@@ -1,0 +1,220 @@
+// Aksi pemain: divalidasi Zod, diterapkan oleh reducer murni (server otoritatif, SPEC §18.4).
+import { z } from 'zod';
+import { createGroup, releaseIdol, setPositions, setStaff, updateGroupInfo } from './agency';
+import { advanceWeek } from './advance';
+import { answerCounter, proposeCollab } from './collab';
+import { decideStage, startProduction, type StageDecision } from './comeback';
+import { respondEvent } from './events';
+import { acceptOffer, declineOffer, officialPost, startPredebut } from './fandom';
+import { repayLoan, takeLoan, upgradeFacility } from './finance';
+import { gainExp, hasUnlock } from './levels';
+import { availableShows } from './musicshow';
+import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
+import { planConcert, prepareAwardStage, registerSurvival, setSurvivalStrategy } from './stage';
+import { applyGroupOutfit, buyItem, equipHair, equipMakeup, equipOutfit } from './style';
+import {
+  ACTIVITIES, CONCEPTS, FACILITIES, MARKETS, POSITIONS, STAFF_ROLES, type GameState, type WeekReport,
+} from './types';
+
+const id = z.string().min(1).max(40);
+const lightstick = z.enum(['star', 'heart', 'round', 'crown', 'moon', 'gem']);
+const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+
+export const ActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('advance_week') }),
+  z.object({ type: z.literal('recruit'), channel: z.enum(['open_audition', 'street_casting', 'sns_cover', 'global_audition', 'transfer']), city: z.string().max(30).optional() }),
+  z.object({ type: z.literal('sign_candidate'), idol_id: id }),
+  z.object({ type: z.literal('drop_candidate'), idol_id: id }),
+  z.object({ type: z.literal('release_idol'), idol_id: id }),
+  z.object({ type: z.literal('set_activity'), idol_id: id, activity: z.enum(ACTIVITIES) }),
+  z.object({ type: z.literal('set_activity_all'), idol_ids: z.array(id).max(200), activity: z.enum(ACTIVITIES) }),
+  z.object({
+    type: z.literal('create_group'),
+    name: z.string().min(1).max(24),
+    member_ids: z.array(id).min(1).max(13),
+    fandom_name: z.string().max(24),
+    colors: z.array(hex).min(1).max(2),
+    concept: z.enum(CONCEPTS),
+    logo_style: z.number().int().min(0).max(5),
+    lightstick,
+    unit: z.boolean().optional(),
+  }),
+  z.object({ type: z.literal('set_positions'), group_id: id, positions: z.record(z.string(), z.array(z.enum(POSITIONS))) }),
+  z.object({ type: z.literal('update_group'), group_id: id, fandom_name: z.string().max(24).optional(), colors: z.array(hex).max(2).optional(), logo_style: z.number().int().min(0).max(5).optional(), lightstick: lightstick.optional() }),
+  z.object({ type: z.literal('start_predebut'), group_id: id, kind: z.enum(['cover', 'reality', 'showcase']) }),
+  z.object({ type: z.literal('start_production'), group_id: id, format: z.enum(['digital_single', 'single', 'mini', 'full', 'repackage', 'ost', 'japanese']), title: z.string().max(40) }),
+  z.object({ type: z.literal('decide_stage'), production_id: id, decision: z.record(z.string(), z.unknown()) }),
+  z.object({ type: z.literal('set_shows'), group_id: id, shows: z.array(z.enum(['pop_pulse', 'show_stage', 'm_live', 'sunday_stage', 'champion_hour'])).max(5) }),
+  z.object({ type: z.literal('set_promo'), group_id: id, kinds: z.array(z.enum(['variety', 'fansign', 'live', 'content'])).max(4) }),
+  z.object({ type: z.literal('official_post'), group_id: id, kind: z.enum(['selca', 'teaser', 'thanks', 'live']) }),
+  z.object({ type: z.literal('accept_offer'), offer_id: id }),
+  z.object({ type: z.literal('decline_offer'), offer_id: id }),
+  z.object({ type: z.literal('respond_event'), event_id: id, choice: z.string().max(20) }),
+  z.object({ type: z.literal('buy_item'), item_id: id }),
+  z.object({ type: z.literal('equip_outfit'), idol_id: id, outfit_id: id.nullable() }),
+  z.object({ type: z.literal('equip_hair'), idol_id: id, hair_id: id }),
+  z.object({ type: z.literal('equip_makeup'), idol_id: id, makeup_ids: z.array(id).max(5) }),
+  z.object({ type: z.literal('apply_group_outfit'), group_id: id, outfit_id: id }),
+  z.object({ type: z.literal('set_staff'), role: z.enum(STAFF_ROLES), level: z.number().int().min(0).max(5) }),
+  z.object({ type: z.literal('upgrade_facility'), facility: z.enum(FACILITIES) }),
+  z.object({ type: z.literal('take_loan'), amount: z.number().int().positive().max(5_000_000_000) }),
+  z.object({ type: z.literal('repay_loan'), loan_id: id }),
+  z.object({ type: z.literal('propose_collab'), collab_type: z.enum(['feat', 'unit', 'special_stage', 'dance_challenge', 'variety', 'producer', 'joint_concert', 'overseas']), my_group: id, their_group: id, profit_split: z.number().min(0.1).max(0.9) }),
+  z.object({ type: z.literal('answer_counter'), collab_id: id, accept: z.boolean() }),
+  z.object({ type: z.literal('plan_concert'), group_id: id, venue: z.enum(['hall', 'arena', 'stadium', 'asia_tour', 'world_tour']), market: z.enum(MARKETS) }),
+  z.object({ type: z.literal('award_stage'), group_id: id }),
+  z.object({ type: z.literal('register_survival'), idol_ids: z.array(id).max(3) }),
+  z.object({ type: z.literal('survival_strategy'), strategy: z.enum(['balanced', 'screen_time', 'skill']) }),
+  z.object({ type: z.literal('set_option'), key: z.enum(['realism_military', 'offline_stamina']), value: z.boolean() }),
+]);
+export type Action = z.infer<typeof ActionSchema>;
+
+export interface ActionResult {
+  state: GameState;
+  report?: WeekReport;
+  error?: { key: string; vars: Record<string, string | number> };
+}
+
+/** Terapkan satu aksi ke salinan state. State masukan tidak pernah diubah. */
+export function applyAction(prev: GameState, raw: unknown): ActionResult {
+  const parsed = ActionSchema.safeParse(raw);
+  if (!parsed.success) return { state: prev, error: { key: 'err.invalid', vars: {} } };
+  const action = parsed.data;
+  const state = structuredClone(prev);
+  const p = state.agencies[state.player_agency_id]!;
+  if (p.bankrupt && action.type !== 'set_option') return { state: prev, error: { key: 'err.bankrupt', vars: {} } };
+  try {
+    let report: WeekReport | undefined;
+    switch (action.type) {
+      case 'advance_week':
+        report = advanceWeek(state);
+        break;
+      case 'recruit':
+        recruit(state, action.channel, action.city);
+        gainExp(state, 5);
+        break;
+      case 'sign_candidate':
+        signCandidate(state, action.idol_id);
+        gainExp(state, 15);
+        break;
+      case 'drop_candidate':
+        dropCandidate(state, action.idol_id);
+        break;
+      case 'release_idol':
+        releaseIdol(state, action.idol_id);
+        break;
+      case 'set_activity':
+      case 'set_activity_all': {
+        const ids = action.type === 'set_activity' ? [action.idol_id] : action.idol_ids;
+        for (const iid of ids) {
+          const i = state.idols[iid];
+          if (!i || i.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
+          i.activity = action.activity;
+        }
+        break;
+      }
+      case 'create_group':
+        createGroup(state, { ...action, type: action.unit ? 'unit' : undefined });
+        gainExp(state, 30);
+        break;
+      case 'set_positions':
+        setPositions(state, action.group_id, action.positions);
+        break;
+      case 'update_group':
+        updateGroupInfo(state, action.group_id, {
+          ...(action.fandom_name !== undefined && { fandom_name: action.fandom_name }),
+          ...(action.colors && { official_colors: action.colors }),
+          ...(action.logo_style !== undefined && { logo_style: action.logo_style }),
+          ...(action.lightstick && { lightstick: action.lightstick }),
+        });
+        break;
+      case 'start_predebut':
+        startPredebut(state, action.group_id, action.kind);
+        break;
+      case 'start_production':
+        startProduction(state, action.group_id, action.format, action.title);
+        break;
+      case 'decide_stage':
+        decideStage(state, action.production_id, action.decision as unknown as StageDecision);
+        break;
+      case 'set_shows': {
+        const g = state.groups[action.group_id];
+        if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
+        const allowed = availableShows(state);
+        state.show_attendance[g.id] = action.shows.filter((s) => allowed.includes(s));
+        break;
+      }
+      case 'set_promo': {
+        const g = state.groups[action.group_id];
+        if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
+        state.group_promo[g.id] = action.kinds.filter((k) => hasUnlock(state, k === 'live' || k === 'content' ? 'sns' : k));
+        break;
+      }
+      case 'official_post':
+        officialPost(state, action.group_id, action.kind);
+        break;
+      case 'accept_offer':
+        acceptOffer(state, action.offer_id);
+        break;
+      case 'decline_offer':
+        declineOffer(state, action.offer_id);
+        break;
+      case 'respond_event':
+        respondEvent(state, action.event_id, action.choice);
+        break;
+      case 'buy_item':
+        buyItem(state, action.item_id);
+        break;
+      case 'equip_outfit':
+        equipOutfit(state, action.idol_id, action.outfit_id);
+        break;
+      case 'equip_hair':
+        equipHair(state, action.idol_id, action.hair_id);
+        break;
+      case 'equip_makeup':
+        equipMakeup(state, action.idol_id, action.makeup_ids);
+        break;
+      case 'apply_group_outfit':
+        applyGroupOutfit(state, action.group_id, action.outfit_id);
+        break;
+      case 'set_staff':
+        setStaff(state, action.role, action.level);
+        break;
+      case 'upgrade_facility':
+        upgradeFacility(state, action.facility);
+        gainExp(state, 10);
+        break;
+      case 'take_loan':
+        takeLoan(state, action.amount);
+        break;
+      case 'repay_loan':
+        repayLoan(state, action.loan_id);
+        break;
+      case 'propose_collab':
+        proposeCollab(state, action.collab_type, action.my_group, action.their_group, action.profit_split);
+        break;
+      case 'answer_counter':
+        answerCounter(state, action.collab_id, action.accept);
+        break;
+      case 'plan_concert':
+        planConcert(state, action.group_id, action.venue, action.market);
+        break;
+      case 'award_stage':
+        prepareAwardStage(state, action.group_id);
+        break;
+      case 'register_survival':
+        registerSurvival(state, action.idol_ids);
+        break;
+      case 'survival_strategy':
+        setSurvivalStrategy(state, action.strategy);
+        break;
+      case 'set_option':
+        state.options[action.key] = action.value;
+        break;
+    }
+    return { state, report };
+  } catch (e) {
+    if (e instanceof GameError) return { state: prev, error: { key: e.key, vars: e.vars } };
+    throw e;
+  }
+}

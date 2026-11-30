@@ -26,12 +26,12 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] Halaman `/dev/sprites` dan `/dev/outfits` (1.000 outfit, paginasi) 👀
 
 ## Fase 2 — Engine simulasi inti (tanpa UI)
-- [ ] Tipe data SPEC §5; RNG seed (§4.4)
-- [ ] `advanceWeek` dengan urutan §4.2 (kerangka)
-- [ ] Rekrutmen tanpa gacha (§6.1), potensi tersembunyi
-- [ ] Latihan & kondisi (§6.2–6.3), trait (§6.4), evaluasi bulanan (§6.7)
-- [ ] Keuangan dasar mingguan/bulanan (§14.3)
-- [ ] Unit test semua rumus + snapshot 52 minggu deterministik
+- [x] Tipe data SPEC §5; RNG seed (§4.4)
+- [x] `advanceWeek` dengan urutan §4.2 (kerangka)
+- [x] Rekrutmen tanpa gacha (§6.1), potensi tersembunyi
+- [x] Latihan & kondisi (§6.2–6.3), trait (§6.4), evaluasi bulanan (§6.7)
+- [x] Keuangan dasar mingguan/bulanan (§14.3)
+- [x] Unit test semua rumus + snapshot 52 minggu deterministik
 
 ## Fase 3 — Gedung agensi (adegan utama) 👀
 - [ ] Tileset prosedural + lantai: lobi, ruang dance, vokal, kantor, asrama (fasilitas level 0)
@@ -107,4 +107,10 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - Halaman `/dev/sprites` dan `/dev/outfits` (50 per halaman, filter konsep/kegunaan/kelangkaan/motif/manekin).
 - Test: 24 unit test (termasuk render 1.000 outfit & 150 rambut) + 3 E2E. Screenshot di `docs/screenshots/`.
 - 👀 Untuk direview: bentuk rambut (beberapa masih "helm"), sepatu (kecil di 24×32), dan ikon. Format override PNG ada di `docs/SPRITES.md`.
+
+### 2026-11-30 — Fase 2 selesai
+- Engine murni TypeScript di `src/engine` (tanpa React/DB): satu `GameState` JSON per save, aksi divalidasi Zod (`applyAction`), `advanceWeek` mengikuti urutan SPEC §4.2.
+- RNG = hash(seed, minggu, domain) → refresh tidak mengubah hasil. Test snapshot 52 minggu identik.
+- Sudah termasuk logika untuk fase berikutnya (UI-nya menyusul): komeback 8 tahap + skor §8.5, chart, music show, fandom berlapis, feed SNS, skandal & krisis, AI agensi NPC, kolab, konser/tur, award, survival show, staf, fasilitas, kontrak, wajib militer, level & unlock.
+- Balancing awal: bot sederhana tidak bangkrut di tahun pertama (5 seed), akhir tahun ±₩50–90 jt. Angka di `config/balance.json`.
 

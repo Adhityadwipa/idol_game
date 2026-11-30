@@ -1,0 +1,170 @@
+// Pembuatan idol & trainee, rank skill/fame (SPEC §6).
+import { hair as hairCatalog, npcNames } from '@/data/catalog';
+import { EYE_SHAPE_IDS } from '@/sprites/body/head';
+import { clamp, type Rng, uid } from './core';
+import {
+  STAT_KEYS, TRAITS, type Idol, type ID, type Market, type StatKey, type Stats, type TraitId, type GameState, type Group,
+} from './types';
+
+export type Profile = 'balanced' | 'visual' | 'vocal' | 'dance' | 'rap' | 'global' | 'trained';
+
+const FEMALE_STYLES = ['long-straight', 'long-wavy', 'bob', 'lob', 'hime-cut', 'high-ponytail', 'twin-tails', 'curtain-bangs', 'half-up-half-down', 'ice-cream-waves', 'space-buns', 'messy-bun', 'braided-crown', 'box-braids', 'bubble-ponytail', 'low-ponytail', 'shag', 'pixie', 'middle-part', 'perm-curls', 'afro-puff'];
+const MALE_STYLES = ['two-block', 'comma-hair', 'side-part', 'slicked-back', 'wolf-cut', 'undercut', 'mullet', 'buzz-cut', 'bowl-cut', 'middle-part', 'curtain-bangs', 'shag', 'perm-curls', 'pixie'];
+
+export function emptyStats(v = 0): Stats {
+  return Object.fromEntries(STAT_KEYS.map((k) => [k, v])) as Stats;
+}
+
+export function makeAppearance(rng: Rng, gender: 'female' | 'male', nationality: Market) {
+  const styles = gender === 'female' ? FEMALE_STYLES : MALE_STYLES;
+  const style = rng.pick(styles);
+  const options = hairCatalog().filter((h) => h.sprite.style === style);
+  const natural = ['#2B1D16', '#1C1C2E', '#3B2A2A', '#4A2F23'];
+  const color = rng.chance(0.55) ? rng.pick(natural) : (options.length ? rng.pick(options).sprite.color : rng.pick(natural));
+  const skinBias = nationality === 'SEA' ? [2, 5] : nationality === 'US' || nationality === 'EU' ? [0, 7] : [0, 3];
+  return {
+    skin: rng.int(skinBias[0]!, skinBias[1]!),
+    height: rng.int(0, 2) as 0 | 1 | 2,
+    eyeShape: rng.pick(EYE_SHAPE_IDS),
+    eyeColor: rng.int(0, 2),
+    hairStyle: style,
+    hairColor: color,
+    feminine: gender === 'female',
+  };
+}
+
+function nameFor(rng: Rng, nationality: Market, gender: 'female' | 'male') {
+  const n = npcNames();
+  const intl = nationality !== 'KR';
+  const given = intl ? rng.pick(n.given_names_intl) : rng.pick(n.given_names_ko);
+  const family = intl ? '' : rng.pick(n.family_names);
+  void gender;
+  return { name: family ? `${family} ${given}` : given, stage: given.toUpperCase() };
+}
+
+const STAT_FOCUS: Record<Profile, StatKey[]> = {
+  balanced: ['vocal', 'dance', 'stage'],
+  visual: ['visual', 'fashion', 'charisma'],
+  vocal: ['vocal', 'songwriting', 'stage'],
+  dance: ['dance', 'stage', 'charisma'],
+  rap: ['rap', 'songwriting', 'charisma'],
+  global: ['lang_en', 'lang_ja', 'lang_zh'],
+  trained: ['vocal', 'dance', 'stage', 'rap'],
+};
+
+export interface IdolGenOptions {
+  agencyId?: ID | null;
+  gender?: 'female' | 'male';
+  nationality?: Market;
+  /** Kualitas umum 0–1 (dipengaruhi reputasi agensi/kanal). */
+  quality: number;
+  profile?: Profile;
+  status?: Idol['status'];
+  ageRange?: [number, number];
+}
+
+export function generateIdol(state: GameState, rng: Rng, o: IdolGenOptions): Idol {
+  const gender = o.gender ?? (rng.chance(0.5) ? 'female' : 'male');
+  const nationality = o.nationality ?? (rng.chance(0.8) ? 'KR' : rng.pick(['JP', 'CN', 'SEA', 'US'] as const));
+  const profile = o.profile ?? 'balanced';
+  const q = clamp(o.quality, 0, 1);
+  const stats = emptyStats();
+  const potential = emptyStats();
+  const focus = new Set(STAT_FOCUS[profile]);
+  for (const k of STAT_KEYS) {
+    const boost = focus.has(k) ? 12 : 0;
+    stats[k] = clamp(Math.round(rng.normal(12 + q * 25 + boost, 7)), 1, 80);
+    potential[k] = clamp(Math.round(rng.normal(45 + q * 30 + boost * 0.8, 12)), stats[k] + 8, 100);
+  }
+  if (nationality === 'KR') stats.lang_ko = clamp(rng.int(70, 95), 0, 100);
+  else stats.lang_ko = rng.int(10, 45);
+  if (nationality === 'JP') stats.lang_ja = rng.int(80, 98);
+  if (nationality === 'CN') stats.lang_zh = rng.int(80, 98);
+  if (nationality === 'US') stats.lang_en = rng.int(80, 98);
+  if (nationality === 'SEA') stats.lang_en = rng.int(40, 75);
+  for (const k of ['lang_ko', 'lang_ja', 'lang_zh', 'lang_en'] as const) potential[k] = Math.max(potential[k], stats[k]);
+  const traitCount = rng.chance(0.4) ? 3 : 2;
+  const traits = rng.shuffle([...TRAITS]).slice(0, traitCount) as TraitId[];
+  if (traits.includes('multitalent')) for (const k of STAT_KEYS) potential[k] = Math.min(100, potential[k] + 5);
+  const { name, stage } = nameFor(rng, nationality, gender);
+  const id = uid(state, 'i');
+  const seen = Object.fromEntries(
+    STAT_KEYS.map((k) => {
+      const w = rng.int(12, 22);
+      const lo = clamp(potential[k] - rng.int(0, w), stats[k], 100);
+      return [k, [lo, clamp(lo + w, potential[k], 100)]];
+    }),
+  ) as Record<StatKey, [number, number]>;
+  const age = rng.int(...(o.ageRange ?? [14, 21]));
+  return {
+    id,
+    agency_id: o.agencyId ?? null,
+    group_ids: [],
+    name,
+    stage_name: stage,
+    age,
+    birthday_week: rng.int(1, 48),
+    nationality,
+    gender,
+    status: o.status ?? 'candidate',
+    stats,
+    potential,
+    potential_seen: seen,
+    talent: Math.round(rng.range(0.6, 1.0 + q * 0.6) * 100) / 100,
+    traits,
+    condition: { stamina: 100, stress: rng.int(5, 25), mood: rng.int(55, 80), health: 100, injury_weeks: 0 },
+    loyalty: rng.int(55, 80),
+    personal_fame: 0,
+    public_reputation: 0,
+    positions: [],
+    contract: null,
+    appearance: makeAppearance(rng, gender, nationality),
+    activity: 'vocal',
+    eval_history: [],
+    low_rank_streak: 0,
+    joined_week: state.week,
+    visual_base: stats.visual,
+    hiatus_weeks: 0,
+    military_done: false,
+  };
+}
+
+const MUSIC: StatKey[] = ['vocal', 'rap', 'dance', 'stage', 'songwriting', 'producing'];
+const MEDIA: StatKey[] = ['variety', 'acting', 'mc', 'visual', 'charisma', 'fashion'];
+
+/** Skill Rank: rata-rata stat musik + media (SPEC §6.6). */
+export function skillScore(i: Idol): number {
+  const best = [...MUSIC].map((k) => i.stats[k]).sort((a, b) => b - a);
+  const music = (best[0]! + best[1]! + best[2]!) / 3;
+  const media = MEDIA.reduce((s, k) => s + i.stats[k], 0) / MEDIA.length;
+  return music * 0.65 + media * 0.35;
+}
+export const SKILL_RANKS = ['F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const;
+export function skillRank(i: Idol): (typeof SKILL_RANKS)[number] {
+  const s = skillScore(i);
+  const cuts = [15, 25, 35, 45, 55, 65, 75, 85];
+  let r = 0;
+  for (const c of cuts) if (s >= c) r++;
+  return SKILL_RANKS[r]!;
+}
+
+export const FAME_RANKS = ['Rookie', 'Rising', 'Popular', 'Top', 'Legend'] as const;
+export function groupFans(g: Group): number {
+  return g.fans.general * 0.05 + g.fans.casual + g.fans.core;
+}
+export function fameRank(fans: number, reputation: number): (typeof FAME_RANKS)[number] {
+  const s = fans * (0.7 + reputation / 200);
+  if (s >= 3_000_000) return 'Legend';
+  if (s >= 800_000) return 'Top';
+  if (s >= 150_000) return 'Popular';
+  if (s >= 20_000) return 'Rising';
+  return 'Rookie';
+}
+
+export function hasTrait(i: Idol, t: TraitId): boolean {
+  return i.traits.includes(t);
+}
+
+export function isAvailable(i: Idol): boolean {
+  return (i.status === 'trainee' || i.status === 'active') && i.condition.injury_weeks <= 0 && i.hiatus_weeks <= 0 && i.condition.health >= 40;
+}

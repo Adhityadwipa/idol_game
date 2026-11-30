@@ -1,0 +1,510 @@
+// Produksi comeback (SPEC §8): wizard 8 tahap, skor 0–100, panel "Kenapa?".
+import { outfits } from '@/data/catalog';
+import { addLog, addMoney, avg, balance, clamp, player, rngFor, uid } from './core';
+import { chemistry, defaultLines, lineGap, members } from './group';
+import { trendMatch } from './market';
+import { addFans } from './fans';
+import { GameError } from './recruit';
+import { hasUnlock } from './levels';
+import {
+  CONCEPTS, GENRES, type ComebackScore, type Concept, type GameState, type Genre, type Group, type ID, type Idol, type Production,
+  type Release, type ReleaseFormat,
+} from './types';
+
+// ---------- Tema & kecocokan konsep (−2..+2) ----------
+export const THEMES: { id: string; good: Concept[]; bad: Concept[]; unlock?: string }[] = [
+  { id: 'first_love', good: ['Pure', 'Fresh', 'Cute'], bad: ['Dark', 'Hip-hop'] },
+  { id: 'farewell', good: ['Elegant', 'Classic', 'Retro'], bad: ['Cute', 'Sporty'] },
+  { id: 'confidence', good: ['Girl Crush', 'Boy Crush', 'Hip-hop'], bad: ['Pure'] },
+  { id: 'rebellion', good: ['Rock', 'Dark', 'Girl Crush', 'Boy Crush'], bad: ['Pure', 'Cute'] },
+  { id: 'friendship', good: ['Fresh', 'Sporty', 'Cute'], bad: ['Dark'] },
+  { id: 'dream', good: ['Fantasy', 'Pure', 'Fresh'], bad: [] },
+  { id: 'summer', good: ['Fresh', 'Sporty', 'Y2K'], bad: ['Dark', 'Classic'] },
+  { id: 'winter', good: ['Elegant', 'Pure', 'Classic'], bad: ['Sporty'] },
+  { id: 'longing', good: ['Elegant', 'Retro', 'Classic'], bad: ['Sporty', 'Hip-hop'] },
+  { id: 'party', good: ['Y2K', 'Hip-hop', 'Sporty'], bad: ['Classic', 'Elegant'] },
+  { id: 'city_night', good: ['Retro', 'Elegant', 'Dark'], bad: ['Cute'] },
+  { id: 'journey', good: ['Fresh', 'Fantasy', 'Rock'], bad: [] },
+  { id: 'confession', good: ['Cute', 'Pure', 'Fresh'], bad: ['Dark'] },
+  { id: 'jealousy', good: ['Dark', 'Girl Crush', 'Boy Crush'], bad: ['Pure'] },
+  { id: 'hope', good: ['Pure', 'Fresh', 'Fantasy'], bad: ['Dark'] },
+  { id: 'heartbreak', good: ['Elegant', 'Dark', 'Retro'], bad: ['Cute', 'Sporty'] },
+  { id: 'self_love', good: ['Girl Crush', 'Y2K', 'Hip-hop'], bad: [] },
+  { id: 'youth', good: ['Fresh', 'Sporty', 'Cute'], bad: ['Classic'] },
+  { id: 'freedom', good: ['Rock', 'Hip-hop', 'Fresh'], bad: ['Classic'] },
+  { id: 'nostalgia', good: ['Retro', 'Classic', 'Y2K'], bad: ['Fantasy'] },
+  { id: 'spring', good: ['Pure', 'Fresh', 'Cute'], bad: ['Dark'] },
+  { id: 'rain', good: ['Elegant', 'Retro', 'Classic'], bad: ['Sporty'] },
+  { id: 'stars', good: ['Fantasy', 'Pure', 'Elegant'], bad: ['Hip-hop'] },
+  { id: 'sweet_love', good: ['Cute', 'Pure', 'Y2K'], bad: ['Dark', 'Rock'] },
+  { id: 'dark_desire', good: ['Dark', 'Elegant', 'Girl Crush'], bad: ['Cute', 'Pure'] },
+  { id: 'growth', good: ['Fresh', 'Pure', 'Rock'], bad: [] },
+  { id: 'courage', good: ['Girl Crush', 'Boy Crush', 'Sporty'], bad: [] },
+  { id: 'fairy_tale', good: ['Fantasy', 'Cute', 'Pure'], bad: ['Hip-hop', 'Rock'] },
+  { id: 'school', good: ['Fresh', 'Cute', 'Sporty'], bad: ['Elegant'] },
+  { id: 'dance_floor', good: ['Y2K', 'Hip-hop', 'Retro'], bad: ['Classic'] },
+  { id: 'fans', good: ['Pure', 'Cute', 'Fresh'], bad: [], unlock: 'first_win' },
+  { id: 'destiny', good: ['Fantasy', 'Dark', 'Elegant'], bad: [], unlock: 'fans_100k' },
+  { id: 'luxury', good: ['Elegant', 'Girl Crush', 'Hip-hop'], bad: ['Pure'], unlock: 'million_seller' },
+  { id: 'space', good: ['Fantasy', 'Y2K'], bad: ['Classic'], unlock: 'global_entry' },
+  { id: 'revenge', good: ['Dark', 'Rock', 'Girl Crush'], bad: ['Cute', 'Pure'], unlock: 'scandal_survived' },
+  { id: 'home', good: ['Pure', 'Classic', 'Retro'], bad: [], unlock: 'first_concert' },
+  { id: 'tears', good: ['Elegant', 'Classic'], bad: ['Sporty'], unlock: 'sold_out_10' },
+  { id: 'new_start', good: ['Fresh', 'Pure', 'Rock'], bad: [], unlock: 'renewal' },
+  { id: 'forever', good: ['Elegant', 'Classic', 'Fantasy'], bad: [], unlock: 'daesang' },
+  { id: 'crown', good: ['Girl Crush', 'Boy Crush', 'Dark'], bad: [], unlock: 'triple_crown' },
+];
+
+export function themeFit(concept: Concept, theme: string): number {
+  const t = THEMES.find((x) => x.id === theme);
+  if (!t) return 0;
+  if (t.good[0] === concept) return 2;
+  if (t.good.includes(concept)) return 1;
+  if (t.bad.includes(concept)) return -2;
+  return 0;
+}
+
+export function availableThemes(state: GameState): string[] {
+  return THEMES.filter((t) => !t.unlock || state.unlocked_themes.includes(t.id)).map((t) => t.id);
+}
+
+// ---------- Format ----------
+export const FORMAT_UNLOCK: Record<ReleaseFormat, string> = {
+  digital_single: 'digital_single',
+  single: 'digital_single',
+  mini: 'mini',
+  full: 'full',
+  repackage: 'full',
+  ost: 'individual',
+  japanese: 'japan',
+};
+
+export function formatAllowed(state: GameState, g: Group, f: ReleaseFormat): boolean {
+  if (!hasUnlock(state, FORMAT_UNLOCK[f])) return false;
+  if (f === 'repackage') return g.release_ids.some((r) => state.releases[r]?.format === 'full');
+  if (f === 'japanese') return avg(members(state, g).map((m) => m.stats.lang_ja)) >= 40;
+  if (f === 'ost') return false; // OST hanya lewat tawaran drama
+  return true;
+}
+
+export function costMult(f: ReleaseFormat): number {
+  return balance.comeback.format[f].cost_mult;
+}
+
+/** Jarak minimal sejak rilis sebelumnya terpenuhi? */
+export function gapOk(state: GameState, g: Group, f: ReleaseFormat): boolean {
+  if (g.last_release_week === null) return true;
+  return state.week - g.last_release_week >= balance.comeback.format[f].gap;
+}
+
+// ---------- Tahap ----------
+export const STAGE_WEEKS = [0, 1, 1, 1, 2, 1, 1, 1, 4];
+export const STAGES = ['', 'ar', 'concept', 'recording', 'choreo', 'visual', 'mv', 'prerelease', 'promo'] as const;
+
+export interface DemoOption {
+  id: string;
+  genre: Genre;
+  quality: number;
+  hook: number;
+  price: number;
+  composer: string;
+  member_id?: ID;
+}
+
+const COMPOSERS = ['Han Studio', 'Blue Note Lab', 'Kim Jaeho', 'Mina Park', 'SOUNDBAY', 'Ryu Beats', 'Lee Haneul', 'Nova Sound', 'Seo Junho', 'Echo Factory', 'Yuna Kang', 'Pixel Tone'];
+
+/** Pilihan demo untuk tahap A&R (deterministik per produksi). */
+export function demoOptions(state: GameState, p: Production): DemoOption[] {
+  const rng = rngFor(state, p.started_week, `demo|${p.id}`);
+  const a = player(state);
+  const out: DemoOption[] = [];
+  const producer = a.staff.producer * 4;
+  for (let k = 0; k < 5; k++) {
+    const tier = k; // 0 murah → 4 mahal
+    const quality = clamp(Math.round(rng.normal(35 + tier * 12 + producer, 8)), 10, 98);
+    const hook = clamp(Math.round(rng.normal(30 + tier * 13 + producer / 2, 12)), 5, 99);
+    out.push({
+      id: `d${k}`,
+      genre: rng.pick(GENRES),
+      quality,
+      hook,
+      price: Math.round(([1, 4, 9, 18, 30][tier]! * 1_000_000 * rng.range(0.8, 1.2)) / 100_000) * 100_000,
+      composer: rng.pick(COMPOSERS),
+    });
+  }
+  const g = state.groups[p.group_id];
+  if (g) {
+    const writer = members(state, g).sort((x, y) => y.stats.songwriting - x.stats.songwriting)[0];
+    if (writer && writer.stats.songwriting >= 45) {
+      out.push({
+        id: 'self',
+        genre: rng.pick(GENRES),
+        quality: clamp(Math.round(writer.stats.songwriting * 0.8 + writer.stats.producing * 0.2 + rng.int(-5, 5)), 10, 98),
+        hook: clamp(Math.round(writer.stats.songwriting * 0.7 + rng.int(-10, 10)), 5, 99),
+        price: 0,
+        composer: writer.stage_name,
+        member_id: writer.id,
+      });
+    }
+  }
+  return out;
+}
+
+export function startProduction(state: GameState, groupId: ID, format: ReleaseFormat, title: string): Production {
+  const g = state.groups[groupId];
+  if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
+  if (Object.values(state.productions).some((p) => p.group_id === groupId && p.stage < 8)) throw new GameError('err.productionBusy');
+  if (g.status === 'predebut' && !hasUnlock(state, 'debut')) throw new GameError('err.locked', { feature: 'debut' });
+  if (!formatAllowed(state, g, format)) throw new GameError('err.formatLocked');
+  const p: Production = {
+    id: uid(state, 'p'),
+    group_id: groupId,
+    format,
+    stage: 1,
+    weeks_in_stage: 0,
+    started_week: state.week,
+    title: title.trim().slice(0, 40) || 'Untitled',
+    spent: 0,
+  };
+  state.productions[p.id] = p;
+  addLog(state, 'log.productionStart', { group: g.name, title: p.title });
+  return p;
+}
+
+function pay(state: GameState, p: Production, amount: number): void {
+  const a = player(state);
+  if (a.money < amount) throw new GameError('err.money');
+  addMoney(state, a.id, -amount, 'production');
+  p.spent += amount;
+}
+
+export type StageDecision =
+  | { stage: 1; demo_id: string }
+  | { stage: 2; concept: Concept; theme: string }
+  | { stage: 3; lines: Record<ID, number> }
+  | { stage: 4; difficulty: number }
+  | { stage: 5; stylist_tier: number; versions: number; outfit_id?: string }
+  | { stage: 6; tier: number; location: string }
+  | { stage: 7; teaser: boolean; medley: boolean; challenge: boolean };
+
+export function stageDecided(p: Production): boolean {
+  switch (p.stage) {
+    case 1: return !!p.demo;
+    case 2: return !!p.concept && !!p.theme;
+    case 3: return !!p.line_distribution;
+    case 4: return !!p.choreo_difficulty;
+    case 5: return !!p.styling;
+    case 6: return !!p.mv;
+    case 7: return !!p.prerelease;
+    default: return true;
+  }
+}
+
+export function stageCost(state: GameState, p: Production, d: StageDecision): number {
+  const m = costMult(p.format);
+  const c = balance.comeback;
+  switch (d.stage) {
+    case 1: return demoOptions(state, p).find((x) => x.id === d.demo_id)?.price ?? 0;
+    case 2: return 0;
+    case 3: return Math.round(c.recording_cost * m);
+    case 4: return Math.round((c.choreo_cost[d.difficulty - 1] ?? 0) * m * (1 - 0.1 * player(state).staff.choreographer));
+    case 5: return Math.round((c.styling_cost[d.stylist_tier] ?? 0) * m + (d.versions - 1) * 2_000_000);
+    case 6: return c.mv_cost[d.tier - 1] ?? 0;
+    case 7: return (d.teaser ? c.prerelease_cost.teaser : 0) + (d.medley ? c.prerelease_cost.medley : 0) + (d.challenge ? c.prerelease_cost.challenge : 0);
+  }
+}
+
+export function decideStage(state: GameState, productionId: ID, d: StageDecision): void {
+  const p = state.productions[productionId];
+  if (!p) throw new GameError('err.notFound');
+  if (p.stage !== d.stage) throw new GameError('err.wrongStage');
+  if (stageDecided(p)) throw new GameError('err.alreadyDecided');
+  const g = state.groups[p.group_id]!;
+  switch (d.stage) {
+    case 1: {
+      const demo = demoOptions(state, p).find((x) => x.id === d.demo_id);
+      if (!demo) throw new GameError('err.notFound');
+      pay(state, p, demo.price);
+      p.demo = { genre: demo.genre, quality: demo.quality, hook: demo.hook, composer: demo.composer, cheap: demo.price > 0 && demo.price <= 3_000_000 };
+      break;
+    }
+    case 2:
+      if (!CONCEPTS.includes(d.concept) || !availableThemes(state).includes(d.theme)) throw new GameError('err.invalid');
+      p.concept = d.concept;
+      p.theme = d.theme;
+      break;
+    case 3: {
+      const ids = g.member_ids;
+      const total = ids.reduce((s, id) => s + (d.lines[id] ?? 0), 0);
+      if (Math.round(total) !== 100 || ids.some((id) => (d.lines[id] ?? 0) < 0)) throw new GameError('err.lines');
+      pay(state, p, stageCost(state, p, d));
+      p.line_distribution = Object.fromEntries(ids.map((id) => [id, d.lines[id] ?? 0]));
+      break;
+    }
+    case 4:
+      if (d.difficulty < 1 || d.difficulty > 5) throw new GameError('err.invalid');
+      pay(state, p, stageCost(state, p, d));
+      p.choreo_difficulty = Math.round(d.difficulty);
+      break;
+    case 5:
+      if (d.stylist_tier < 0 || d.stylist_tier > 3 || d.versions < 1 || d.versions > 4) throw new GameError('err.invalid');
+      pay(state, p, stageCost(state, p, d));
+      p.styling = { stylist_tier: d.stylist_tier, versions: p.format === 'digital_single' ? 1 : d.versions, outfit_id: d.outfit_id };
+      break;
+    case 6:
+      if (d.tier < 1 || d.tier > 5) throw new GameError('err.invalid');
+      pay(state, p, stageCost(state, p, d));
+      p.mv = { tier: d.tier, location: d.location };
+      break;
+    case 7:
+      pay(state, p, stageCost(state, p, d));
+      p.prerelease = { teaser: d.teaser, medley: d.medley, challenge: d.challenge };
+      break;
+  }
+}
+
+/** Kemajuan mingguan; mengembalikan rilis bila tahap 7 selesai. */
+export function advanceProductions(state: GameState): Release[] {
+  const out: Release[] = [];
+  for (const p of Object.values(state.productions)) {
+    if (p.stage >= 8) {
+      p.weeks_in_stage++;
+      if (p.weeks_in_stage >= STAGE_WEEKS[8]!) delete state.productions[p.id];
+      continue;
+    }
+    if (!stageDecided(p)) continue; // menunggu keputusan pemain
+    p.weeks_in_stage++;
+    if (p.weeks_in_stage >= STAGE_WEEKS[p.stage]!) {
+      if (p.stage === 7) {
+        out.push(releaseProduction(state, p));
+        p.stage = 8;
+      } else p.stage++;
+      p.weeks_in_stage = 0;
+    }
+  }
+  return out;
+}
+
+// ---------- Skor (SPEC §8.5) ----------
+export function gradeOf(score: number): ComebackScore['grade'] {
+  if (score >= 93) return 'SSS';
+  if (score >= 85) return 'SS';
+  if (score >= 75) return 'S';
+  if (score >= 65) return 'A';
+  if (score >= 55) return 'B';
+  if (score >= 40) return 'C';
+  return 'D';
+}
+
+function voiceScore(i: Idol, g: Group): number {
+  const p = g.positions[i.id] ?? [];
+  const rapper = p.some((x) => x.includes('rapper'));
+  return rapper ? i.stats.vocal * 0.4 + i.stats.rap * 0.6 : i.stats.vocal * 0.75 + i.stats.rap * 0.25;
+}
+
+export function stylingScore(state: GameState, g: Group, concept: Concept, stylistTier: number, outfitId?: string): number {
+  const cat = outfits();
+  const ms = members(state, g);
+  const vals = ms.map((m) => {
+    const o = cat.find((x) => x.id === (outfitId ?? m.equipped_outfit_id));
+    if (!o) return 25 + m.stats.fashion * 0.3;
+    const match = o.concept === concept ? o.bonus.concept_points : o.bonus.concept_points * 0.35;
+    const usage = o.usage === 'Stage' || o.usage === 'Music Video' ? 4 : 0;
+    return clamp(((match + o.bonus.look_points + usage) / 55) * 100, 0, 100) * 0.8 + m.stats.fashion * 0.2;
+  });
+  return clamp(avg(vals) + stylistTier * 6 + player(state).staff.stylist * 4, 0, 100);
+}
+
+export interface ScoreInput {
+  demo: { quality: number; hook: number; genre: Genre };
+  concept: Concept;
+  theme: string;
+  lines: Record<ID, number>;
+  difficulty: number;
+  styling: number;
+  mvTier: number;
+  prerelease: { teaser: boolean; medley: boolean; challenge: boolean };
+}
+
+export function computeScore(state: GameState, g: Group, s: ScoreInput, competition: number): ComebackScore {
+  const ms = members(state, g);
+  const notes: ComebackScore['notes'] = [];
+  const lines = s.lines;
+  const voice = ms.reduce((acc, m) => acc + voiceScore(m, g) * ((lines[m.id] ?? 0) / 100), 0);
+  const song = 0.55 * s.demo.quality + 0.2 * s.demo.hook + 0.25 * voice;
+  const chem = chemistry(state, g);
+  const danceAvg = avg(ms.map((m) => (m.stats.dance + m.stats.stage) / 2));
+  const diffMult = 0.85 + 0.06 * s.difficulty;
+  const tooHard = Math.max(0, s.difficulty * 15 - avg(ms.map((m) => m.stats.dance)));
+  const perform = clamp(danceAvg * diffMult + chem - tooHard * 0.35, 0, 100);
+  if (tooHard > 5) notes.push({ key: 'why.choreoHard', vars: { d: s.difficulty } });
+  const gap = lineGap(lines);
+  if (gap > 20) notes.push({ key: 'why.lineGap', vars: { gap: Math.round(gap) } });
+  if (chem < -2) notes.push({ key: 'why.chemistry', vars: { v: Math.round(chem) } });
+  const fit = themeFit(s.concept, s.theme);
+  const conceptFit = clamp(35 + 0.3 * avg(ms.map((m) => (m.stats.visual + m.stats.charisma) / 2)) + (g.identity_concept === s.concept ? 15 : 0) + fit * 6, 0, 100);
+  const mvQuality = [30, 45, 60, 75, 90][s.mvTier - 1] ?? 20;
+  const visual = 0.35 * conceptFit + 0.35 * s.styling + 0.3 * mvQuality;
+  if (fit <= -2) notes.push({ key: 'why.themeBad', vars: {} });
+  const tm = trendMatch(state, s.concept, s.demo.genre, 'KR');
+  const trend = clamp(50 + 25 * tm + 10 * (fit / 2), 0, 100);
+  if (tm < 0) notes.push({ key: 'why.trendLow', vars: {} });
+  if (tm > 0.5) notes.push({ key: 'why.trendHigh', vars: {} });
+  const fandom = 100 * (1 - Math.exp(-g.fans.core / 50_000));
+  if (fandom < 20) notes.push({ key: 'why.fandomSmall', vars: {} });
+  const pre = (s.prerelease.teaser ? 5 : 0) + (s.prerelease.medley ? 5 : 0) + (s.prerelease.challenge ? 10 : 0);
+  const buzz = clamp(g.buzz + pre, 0, 100);
+  if (!pre) notes.push({ key: 'why.noPrerelease', vars: {} });
+  if (competition >= 8) notes.push({ key: 'why.competition', vars: { v: Math.round(competition) } });
+  const total = clamp(0.25 * song + 0.2 * perform + 0.15 * visual + 0.15 * trend + 0.15 * fandom + 0.1 * buzz - competition, 0, 100);
+  if (s.demo.quality < 45) notes.push({ key: 'why.demoWeak', vars: {} });
+  const r = (v: number) => Math.round(v * 10) / 10;
+  return {
+    song: r(song), perform: r(perform), visual: r(visual), trend: r(trend), fandom: r(fandom), buzz: r(buzz),
+    competition: r(competition), total: r(total), grade: gradeOf(total), notes,
+  };
+}
+
+/** Penalti persaingan 0–15: comeback lain ±1 minggu. */
+export function competitionPenalty(state: GameState, week: number, exceptGroup: ID): number {
+  // hanya comeback kuat yang terasa: minggu sama penuh, ±1 minggu setengah
+  let pen = 0;
+  const weight = (w: number) => (w === week ? 1 : Math.abs(w - week) === 1 ? 0.3 : 0);
+  for (const r of Object.values(state.releases)) if (r.group_id !== exceptGroup) pen += (weight(r.release_week) * Math.max(0, r.score.total - 55)) / 8;
+  for (const plan of state.npc_plans) if (plan.group_id !== exceptGroup) pen += (weight(plan.week) * Math.max(0, plan.quality - 55)) / 8;
+  return clamp(pen, 0, 15);
+}
+
+const TITLE_A = ['Midnight', 'Sugar', 'Electric', 'Golden', 'Dream', 'Starlight', 'Crush', 'Butterfly', 'Wild', 'Neon', 'Paradise', 'Firework', 'Moonlight', 'Candy', 'Heartbeat', 'Runaway', 'Bloom', 'Thunder', 'Velvet', 'Crystal', 'Summer', 'Silent', 'Cherry', 'Galaxy', 'Lucky', 'Fever', 'Ocean', 'Savage', 'Lovesick', 'Supernova'];
+const TITLE_B = ['Love', 'Rush', 'Kiss', 'Party', 'Road', 'Night', 'Wave', 'Signal', 'Rain', 'Hero', 'Diary', 'Flame', 'Sky', 'Bubble', 'Story', 'Dance', 'Promise', 'Garden', 'Spell', 'Melody', 'Rocket', 'Secret', 'Echo', 'Flower', 'Mode', 'Code'];
+export function randomTitle(rng: { pick: <T>(a: readonly T[]) => T; chance: (p: number) => boolean }): string {
+  return rng.chance(0.3) ? rng.pick(TITLE_A) : `${rng.pick(TITLE_A)} ${rng.pick(TITLE_B)}`;
+}
+
+export function trackCount(state: GameState, f: ReleaseFormat, seed: string): number {
+  const [lo, hi] = balance.comeback.format[f].tracks as [number, number];
+  return rngFor(state, state.week, seed).int(lo, hi);
+}
+
+function releaseProduction(state: GameState, p: Production): Release {
+  const g = state.groups[p.group_id]!;
+  const input: ScoreInput = {
+    demo: p.demo!,
+    concept: p.concept!,
+    theme: p.theme!,
+    lines: p.line_distribution ?? defaultLines(state, g),
+    difficulty: p.choreo_difficulty ?? 2,
+    styling: stylingScore(state, g, p.concept!, p.styling?.stylist_tier ?? 0, p.styling?.outfit_id),
+    mvTier: p.mv?.tier ?? 1,
+    prerelease: p.prerelease ?? { teaser: false, medley: false, challenge: false },
+  };
+  const comp = competitionPenalty(state, state.week, g.id);
+  const score = computeScore(state, g, input, comp);
+  const rel = createRelease(state, g, {
+    title: p.title,
+    format: p.format,
+    concept: input.concept,
+    theme: input.theme,
+    genre: input.demo.genre,
+    score,
+    versions: p.styling?.versions ?? 1,
+  });
+  if (p.demo?.cheap) {
+    const rng = rngFor(state, state.week, `plag|${rel.id}`);
+    if (trendMatch(state, input.concept, input.demo.genre) > 0.3 && rng.chance(0.25)) rel.plagiarism = true;
+    else if (rng.chance(0.06)) rel.plagiarism = true;
+  }
+  // relasi: anggota dengan line jauh di bawah rata-rata kecewa
+  const lines = input.lines;
+  const mean = 100 / Math.max(1, g.member_ids.length);
+  for (const m of members(state, g)) {
+    const l = lines[m.id] ?? 0;
+    if (l < mean - 10) {
+      m.condition.mood -= 8;
+      m.loyalty -= 3;
+      if (m.traits.includes('ambitious') && !(g.positions[m.id] ?? []).includes('center')) m.condition.stress += 6;
+    }
+  }
+  return rel;
+}
+
+export interface ReleaseInput {
+  title: string;
+  format: ReleaseFormat;
+  concept: Concept;
+  theme: string;
+  genre: Genre;
+  score: ComebackScore;
+  versions: number;
+}
+
+/** Buat rilis (pemain atau NPC) + penjualan minggu pertama (SPEC §9.1). */
+export function createRelease(state: GameState, g: Group, r: ReleaseInput): Release {
+  const id = uid(state, 'r');
+  const rng = rngFor(state, state.week, `rel|${id}`);
+  const physical = r.format === 'digital_single' || r.format === 'ost' ? 0 : 1;
+  const versionsFactor = 1 + 0.15 * (r.versions - 1);
+  const ag = state.agencies[g.agency_id]!;
+  // paparan rilis: MV, teaser, artikel → publik umum; debut membawa fans awal (SPEC §7)
+  const q = r.score.total / 50;
+  g.fans.general += Math.round((25_000 + ag.reputation * 1_500) * q * q);
+  if (g.status === 'predebut') {
+    addFans(g.fans, 'casual', Math.round(20_000 * q * (1 + ag.reputation / 50)));
+    addFans(g.fans, 'core', Math.round(6_000 * q * (1 + ag.reputation / 50)));
+  }
+  const buyers = g.fans.core * 0.9 + g.fans.casual * 0.04;
+  const firstWeek = Math.round(physical * buyers * versionsFactor * (0.6 + r.score.total / 250) * rng.range(0.9, 1.1));
+  const rel: Release = {
+    id,
+    group_id: g.id,
+    agency_id: g.agency_id,
+    title: r.title,
+    format: r.format,
+    tracks: trackCount(state, r.format, `tracks|${id}`),
+    concept: r.concept,
+    theme: r.theme,
+    genre: r.genre,
+    release_week: state.week,
+    score: r.score,
+    decay: r.score.total >= 75 ? balance.chart.decay_good : balance.chart.decay,
+    streams_total: 0,
+    physical_total: firstWeek,
+    first_week_sales: firstWeek,
+    weekly_streams: [],
+    weekly_sales: [firstWeek],
+    peak: {},
+    mv_views: 0,
+    wins: 0,
+    show_wins: {},
+    revenue: 0,
+    cover_seed: rng.int(0, 1e9),
+  };
+  state.releases[id] = rel;
+  g.release_ids.push(id);
+  g.last_release_week = state.week;
+  if (g.status === 'predebut') {
+    g.status = 'active';
+    g.debut_week = state.week;
+    g.rookie_year = Math.floor((state.week - 1) / 48) + 1;
+    for (const m of members(state, g)) {
+      m.status = 'active';
+      if (m.contract?.type === 'trainee') m.contract = { ...m.contract, type: 'standard', start_week: state.week, agency_share: balance.contract.agency_share, salary: balance.economy.idol_salary_per_month };
+    }
+    addLog(state, 'log.debut', { group: g.name, title: r.title });
+  }
+  const sales = firstWeek * balance.economy.album_price * balance.economy.album_agency_cut;
+  if (sales > 0) {
+    addMoney(state, g.agency_id, sales, 'album');
+    rel.revenue += sales;
+    payDebt(state, g, sales);
+  }
+  return rel;
+}
+
+/** Penghasilan setelah debut melunasi utang trainee dulu (SPEC §6.1, §14.4). */
+export function payDebt(state: GameState, g: Group, revenue: number): void {
+  const ms = members(state, g);
+  if (!ms.length) return;
+  const share = (revenue * 0.3) / ms.length; // porsi artis
+  for (const m of ms) if (m.contract && m.contract.debt > 0) m.contract.debt = Math.max(0, m.contract.debt - share);
+}

@@ -1,0 +1,144 @@
+// Latihan mingguan & kondisi idol (SPEC §6.2–6.4).
+import { addLog, balance, clamp, rngFor } from './core';
+import { hasTrait } from './idol';
+import type { Activity, Agency, FacilityId, GameState, Idol, StaffRole, StatKey, WeekReport } from './types';
+
+const TRAINER: Partial<Record<StatKey, StaffRole>> = { vocal: 'trainer_vocal', dance: 'trainer_dance', rap: 'trainer_rap', stage: 'trainer_dance' };
+const ROOM: Partial<Record<StatKey, FacilityId>> = {
+  vocal: 'vocal', dance: 'dance', rap: 'rap', stage: 'dance', songwriting: 'studio', producing: 'studio',
+  variety: 'content', acting: 'content', mc: 'content',
+};
+
+export function conditionMult(i: Idol): number {
+  const s = i.condition.stress;
+  const base = s > 80 ? 0.4 : s >= 60 ? 0.7 : 1.0;
+  return base * (i.condition.stamina < balance.condition.low_stamina ? balance.condition.low_stamina_perf : 1);
+}
+
+/** gain = base × talent × trainer × facility × (1 − stat/potential)^1.5 × condition (SPEC §6.2). */
+export function trainingGain(i: Idol, stat: StatKey, agency: Agency): number {
+  const t = balance.training;
+  const trainer = TRAINER[stat] ? agency.staff[TRAINER[stat]!] : 0;
+  const room = ROOM[stat] ? agency.facilities[ROOM[stat]!] : 0;
+  const headroom = Math.max(0, 1 - i.stats[stat] / Math.max(1, i.potential[stat]));
+  let g = t.base_gain * i.talent * (1 + t.trainer_bonus * trainer) * (1 + t.facility_bonus * room) * headroom ** 1.5 * conditionMult(i);
+  if (hasTrait(i, 'perfectionist')) g *= 1.15;
+  if (hasTrait(i, 'ambitious')) g *= 1.1;
+  if (hasTrait(i, 'lyricist') && stat === 'songwriting') g *= 1.3;
+  if (hasTrait(i, 'introvert') && stat === 'songwriting') g *= 1.1;
+  return g;
+}
+
+export function staminaCost(i: Idol, base: number): number {
+  return hasTrait(i, 'hardworker') ? base * 0.8 : base;
+}
+export function stressGain(i: Idol, base: number): number {
+  let s = base;
+  if (hasTrait(i, 'cheerful')) s *= 0.8;
+  return s;
+}
+
+const TRAINABLE_ACTS: Partial<Record<Activity, StatKey>> = {
+  vocal: 'vocal', dance: 'dance', rap: 'rap', stage: 'stage', songwriting: 'songwriting', producing: 'producing',
+  variety: 'variety', acting: 'acting', mc: 'mc', lang_ja: 'lang_ja', lang_en: 'lang_en', lang_zh: 'lang_zh',
+};
+
+/** Terapkan jadwal pribadi satu minggu untuk semua idol pemain. */
+export function applyTraining(state: GameState, report: WeekReport): void {
+  const a = state.agencies[state.player_agency_id]!;
+  const t = balance.training;
+  for (const i of Object.values(state.idols)) {
+    if (i.agency_id !== a.id || (i.status !== 'trainee' && i.status !== 'active')) continue;
+    if (i.condition.injury_weeks > 0 || i.hiatus_weeks > 0) continue;
+    const act = i.activity;
+    const stat = TRAINABLE_ACTS[act];
+    if (stat) {
+      const g = trainingGain(i, stat, a);
+      i.stats[stat] = Math.round(clamp(i.stats[stat] + g, 0, i.potential[stat]) * 10) / 10;
+      i.condition.stamina -= staminaCost(i, t.stamina_cost);
+      i.condition.stress += stressGain(i, t.stress_gain);
+      if (stat === 'dance' || stat === 'stage') i.stats.charisma = Math.min(i.potential.charisma, i.stats.charisma + g * 0.15);
+    } else if (act === 'rest') {
+      i.condition.stamina += t.rest_stamina + a.facilities.dorm * 3;
+      i.condition.stress += t.rest_stress;
+      i.condition.mood += 4;
+    } else if (act === 'counseling') {
+      const ok = a.facilities.counseling > 0 || a.staff.counselor > 0;
+      i.condition.stress += ok ? t.counseling_stress : t.rest_stress / 2;
+      i.condition.stamina += 10;
+    } else if (act === 'styling') {
+      const cap = i.visual_base + t.visual_max_bonus;
+      i.stats.visual = Math.min(cap, i.stats.visual + 0.6 * (1 + a.staff.stylist * 0.1));
+      i.stats.fashion = Math.min(i.potential.fashion, i.stats.fashion + 1.2);
+      i.condition.stamina -= 4;
+      i.condition.stress += 1;
+    } else if (act === 'gym') {
+      i.condition.health = Math.min(100, i.condition.health + 6 + a.facilities.gym * 2);
+      i.stats.stage = Math.min(i.potential.stage, i.stats.stage + 0.4);
+      i.condition.stamina -= staminaCost(i, 6);
+      i.condition.stress -= 4 + a.facilities.gym;
+    }
+    // promo: kondisi diatur oleh jadwal grup (acara musik, fansign, dll.)
+  }
+  void report;
+}
+
+/** Update kondisi semua idol (pemain & NPC) + cedera/burnout (SPEC §6.3). */
+export function updateConditions(state: GameState, report: WeekReport): void {
+  const c = balance.condition;
+  for (const i of Object.values(state.idols)) {
+    if (!i.agency_id || i.status === 'candidate' || i.status === 'left' || i.status === 'retired') continue;
+    const ag = state.agencies[i.agency_id];
+    const isPlayer = ag?.is_player ?? false;
+    const rng = rngFor(state, state.week, `cond|${i.id}`);
+    const cond = i.condition;
+    cond.stamina += c.weekly_recovery + (ag?.facilities.cafeteria ?? 0);
+    cond.stress -= 2 + (ag?.staff.counselor ?? 0) * 1;
+    cond.mood += (60 - cond.mood) * 0.1;
+    cond.health = Math.min(100, cond.health + 4);
+    if (cond.injury_weeks > 0) {
+      cond.injury_weeks -= 1;
+      cond.stamina += 15;
+      if (cond.injury_weeks === 0 && isPlayer) report.lines.push({ key: 'rep.recovered', vars: { name: i.stage_name } });
+    }
+    if (i.hiatus_weeks > 0) {
+      i.hiatus_weeks -= 1;
+      cond.stress -= 12;
+      if (i.hiatus_weeks === 0) {
+        if (i.status === 'hiatus') i.status = i.group_ids.length ? 'active' : 'trainee';
+        if (isPlayer) report.lines.push({ key: 'rep.hiatusEnd', vars: { name: i.stage_name } });
+      }
+    }
+    cond.stamina = clamp(cond.stamina, 0, 100);
+    cond.stress = clamp(cond.stress, 0, 100);
+    cond.mood = clamp(cond.mood, 0, 100);
+    if (!isPlayer) {
+      // NPC dikelola wajar: kondisi selalu dijaga
+      cond.stamina = Math.max(cond.stamina, 60);
+      cond.stress = Math.min(cond.stress, 55);
+      continue;
+    }
+    if (cond.injury_weeks <= 0 && cond.stamina < c.injury_stamina) {
+      const p = c.injury_chance * (hasTrait(i, 'fragile') ? 1.5 : 1);
+      if (rng.chance(p)) {
+        cond.injury_weeks = rng.int(2, 4);
+        cond.health = 35;
+        report.lines.push({ key: 'rep.injured', vars: { name: i.stage_name, weeks: cond.injury_weeks } });
+        addLog(state, 'log.injured', { name: i.stage_name });
+      }
+    }
+    if (i.hiatus_weeks <= 0) {
+      if (cond.stress > c.forced_hiatus_stress) {
+        i.hiatus_weeks = 3;
+        i.status = 'hiatus';
+        report.lines.push({ key: 'rep.forcedHiatus', vars: { name: i.stage_name } });
+        addLog(state, 'log.hiatus', { name: i.stage_name });
+      } else if (cond.stress > c.burnout_stress && rng.chance(c.burnout_chance)) {
+        i.hiatus_weeks = 2;
+        i.status = 'hiatus';
+        cond.mood -= 15;
+        report.lines.push({ key: 'rep.burnout', vars: { name: i.stage_name } });
+      }
+    }
+  }
+}

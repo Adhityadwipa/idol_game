@@ -1,0 +1,396 @@
+// Model data game (SPEC §5). Seluruh state satu save adalah satu objek JSON murni.
+import type { Appearance } from '@/sprites/character';
+
+export type ID = string;
+export type Week = number; // indeks absolut, mulai 1
+
+export const STAT_KEYS = [
+  'vocal', 'rap', 'dance', 'stage', 'songwriting', 'producing', 'variety', 'acting', 'mc',
+  'lang_ko', 'lang_ja', 'lang_en', 'lang_zh', 'visual', 'charisma', 'fashion',
+] as const;
+export type StatKey = (typeof STAT_KEYS)[number];
+export type Stats = Record<StatKey, number>;
+/** Stat yang bisa dilatih lewat jadwal mingguan. */
+export const TRAINABLE = ['vocal', 'rap', 'dance', 'stage', 'songwriting', 'producing', 'variety', 'acting', 'mc', 'lang_ja', 'lang_en', 'lang_zh'] as const;
+export type TrainableStat = (typeof TRAINABLE)[number];
+
+export const CONCEPTS = ['Girl Crush', 'Boy Crush', 'Fresh', 'Pure', 'Cute', 'Elegant', 'Dark', 'Retro', 'Y2K', 'Hip-hop', 'Fantasy', 'Sporty', 'Classic', 'Trot', 'Rock'] as const;
+export type Concept = (typeof CONCEPTS)[number];
+export const GENRES = ['Dance-pop', 'EDM', 'Hip-hop', 'R&B', 'Ballad', 'Rock/Band', 'Synth-pop', 'Moombahton', 'Afrobeat', 'Jersey club', 'House', 'Trot', 'City pop', 'Funk', 'Acoustic'] as const;
+export type Genre = (typeof GENRES)[number];
+export const MARKETS = ['KR', 'JP', 'CN', 'SEA', 'US', 'EU'] as const;
+export type Market = (typeof MARKETS)[number];
+
+export const TRAITS = [
+  'perfectionist', 'cheerful', 'introvert', 'ambitious', 'moodmaker', 'rebel', 'fanfriendly', 'careless_sns',
+  'hardworker', 'fragile', 'multitalent', 'natural_leader', 'foodie', 'lyricist', 'stage_star',
+] as const;
+export type TraitId = (typeof TRAITS)[number];
+
+export const POSITIONS = [
+  'leader', 'main_vocal', 'lead_vocal', 'sub_vocal', 'main_dancer', 'lead_dancer', 'main_rapper', 'lead_rapper',
+  'sub_rapper', 'visual', 'center', 'face', 'maknae',
+] as const;
+export type Position = (typeof POSITIONS)[number];
+
+export const FACILITIES = ['dance', 'vocal', 'rap', 'studio', 'dorm', 'gym', 'cafeteria', 'counseling', 'content', 'building'] as const;
+export type FacilityId = (typeof FACILITIES)[number];
+
+export const STAFF_ROLES = ['manager', 'trainer_vocal', 'trainer_dance', 'trainer_rap', 'producer', 'choreographer', 'stylist', 'ar', 'pr', 'legal', 'counselor', 'marketing'] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+/** Aktivitas mingguan per idol. */
+export const ACTIVITIES = [
+  'rest', 'vocal', 'dance', 'rap', 'stage', 'songwriting', 'producing', 'variety', 'acting', 'mc',
+  'lang_ja', 'lang_en', 'lang_zh', 'styling', 'gym', 'counseling', 'promo',
+] as const;
+export type Activity = (typeof ACTIVITIES)[number];
+
+export interface Condition {
+  stamina: number;
+  stress: number;
+  mood: number;
+  health: number;
+  injury_weeks: number;
+}
+
+export interface Contract {
+  type: 'trainee' | 'standard' | 'renewal' | 'project';
+  start_week: Week;
+  length_weeks: number;
+  agency_share: number; // 0.5–0.9
+  debt: number;
+  salary: number; // per bulan
+}
+
+export type IdolStatus = 'candidate' | 'trainee' | 'active' | 'hiatus' | 'military' | 'left' | 'retired';
+
+export interface Idol {
+  id: ID;
+  agency_id: ID | null;
+  group_ids: ID[];
+  name: string;
+  stage_name: string;
+  age: number;
+  birthday_week: number; // minggu dalam tahun (1–48)
+  nationality: Market;
+  gender: 'female' | 'male';
+  status: IdolStatus;
+  stats: Stats;
+  potential: Stats;
+  /** Rentang potensi yang terlihat pemain; menyempit tiap evaluasi. */
+  potential_seen: Record<StatKey, [number, number]>;
+  talent: number; // 0.6–1.6
+  traits: TraitId[];
+  condition: Condition;
+  loyalty: number;
+  personal_fame: number;
+  public_reputation: number;
+  positions: Position[];
+  contract: Contract | null;
+  appearance: Appearance;
+  equipped_outfit_id?: string;
+  equipped_hair_id?: string;
+  equipped_makeup_ids?: string[];
+  activity: Activity;
+  eval_history: number[]; // peringkat evaluasi bulanan
+  low_rank_streak: number;
+  joined_week: Week;
+  visual_base: number; // visual awal (maks +5 lewat styling)
+  hiatus_weeks: number;
+  military_done: boolean;
+}
+
+export interface FanBase {
+  general: number;
+  casual: number;
+  core: number;
+  by_member: Record<ID, number>;
+  by_country: Record<Market, number>;
+  loyalty: number;
+  mood: number;
+}
+
+export type GroupStatus = 'predebut' | 'active' | 'hiatus' | 'disbanded';
+export type GroupType = 'group' | 'unit' | 'solo' | 'project';
+
+export interface Group {
+  id: ID;
+  agency_id: ID;
+  name: string;
+  type: GroupType;
+  member_ids: ID[];
+  fandom_name: string;
+  official_colors: string[];
+  identity_concept: Concept;
+  logo_style: number;
+  lightstick: 'star' | 'heart' | 'round' | 'crown' | 'moon' | 'gem';
+  debut_week: Week | null;
+  status: GroupStatus;
+  fans: FanBase;
+  buzz: number; // 0–100
+  trophies: number;
+  release_ids: ID[];
+  positions: Record<ID, Position[]>;
+  relations: Record<string, number>; // kunci "a|b"
+  last_release_week: Week | null;
+  predebut?: { kind: 'cover' | 'reality' | 'showcase'; weeks_left: number; quality: number };
+  preset_outfit_id?: string;
+  rival_ids: ID[];
+  contract_end_week: Week | null;
+  /** Project group dari survival show: bagi hasil untuk agensi asal anggota. */
+  project_shares?: Record<ID, number>;
+  year_points: number;
+  rookie_year: number | null;
+}
+
+export interface ComebackScore {
+  song: number;
+  perform: number;
+  visual: number;
+  trend: number;
+  fandom: number;
+  buzz: number;
+  competition: number;
+  total: number;
+  grade: 'D' | 'C' | 'B' | 'A' | 'S' | 'SS' | 'SSS';
+  notes: { key: string; vars?: Record<string, string | number> }[];
+}
+
+export type ReleaseFormat = 'digital_single' | 'single' | 'mini' | 'full' | 'repackage' | 'ost' | 'japanese';
+
+export interface Release {
+  id: ID;
+  group_id: ID;
+  agency_id: ID;
+  title: string;
+  format: ReleaseFormat;
+  tracks: number;
+  concept: Concept;
+  theme: string;
+  genre: Genre;
+  release_week: Week;
+  score: ComebackScore;
+  decay: number;
+  streams_total: number;
+  physical_total: number;
+  first_week_sales: number;
+  weekly_streams: number[];
+  weekly_sales: number[];
+  peak: Partial<Record<ChartId, number>>;
+  mv_views: number;
+  wins: number;
+  show_wins: Partial<Record<ShowId, number>>;
+  collab_id?: ID;
+  plagiarism?: boolean;
+  revenue: number;
+  cover_seed: number;
+}
+
+export const CHARTS = ['melodyon', 'cirque', 'hansales', 'global'] as const;
+export type ChartId = (typeof CHARTS)[number];
+export const SHOWS = ['pop_pulse', 'show_stage', 'm_live', 'sunday_stage', 'champion_hour'] as const;
+export type ShowId = (typeof SHOWS)[number];
+
+export interface ChartEntry {
+  release_id: ID;
+  value: number;
+  rank: number;
+  prev_rank: number | null;
+}
+
+export interface Production {
+  id: ID;
+  group_id: ID;
+  format: ReleaseFormat;
+  stage: number; // 1–8 (8 = promosi setelah rilis)
+  weeks_in_stage: number;
+  started_week: Week;
+  title: string;
+  demo?: { genre: Genre; quality: number; hook: number; composer: string; cheap: boolean };
+  concept?: Concept;
+  theme?: string;
+  line_distribution?: Record<ID, number>;
+  choreo_difficulty?: number;
+  styling?: { stylist_tier: number; versions: number; outfit_id?: string };
+  mv?: { tier: number; location: string };
+  prerelease?: { teaser: boolean; medley: boolean; challenge: boolean };
+  spent: number;
+}
+
+export interface Agency {
+  id: ID;
+  is_player: boolean;
+  name: string;
+  tier: 'big' | 'mid' | 'small' | 'foreign' | 'player';
+  personality?: 'aggressive' | 'perfectionist' | 'opportunist' | 'specialist';
+  specialty_concepts?: Concept[];
+  money: number;
+  reputation: number;
+  level: number;
+  exp: number;
+  facilities: Record<FacilityId, number>;
+  staff: Record<StaffRole, number>;
+  color: string;
+  bankrupt: boolean;
+  negative_weeks: number;
+  founded_week: Week;
+  loans: { id: ID; principal: number; rate: number }[];
+  relation: number; // relasi dengan agensi pemain (−100..100)
+  trainee_target: number;
+}
+
+export interface FeedPost {
+  id: ID;
+  week: Week;
+  kind: 'fan' | 'netizen' | 'news' | 'trend' | 'official';
+  key: string;
+  vars: Record<string, string | number>;
+  group_id?: ID;
+  idol_id?: ID;
+  likes: number;
+  seed: number;
+}
+
+export interface Choice {
+  id: string;
+  key: string;
+}
+
+export interface GameEvent {
+  id: ID;
+  week: Week;
+  type: string;
+  key: string;
+  vars: Record<string, string | number>;
+  choices: Choice[];
+  resolved?: string;
+  deadline: Week;
+  idol_id?: ID;
+  group_id?: ID;
+  severity?: number;
+  truth?: boolean;
+}
+
+export interface Offer {
+  id: ID;
+  idol_id: ID;
+  kind: 'drama' | 'ost' | 'mc' | 'model' | 'cf' | 'musical' | 'variety' | 'radio';
+  fee: number;
+  weeks: number;
+  fame: number;
+  expires_week: Week;
+  active_until?: Week;
+}
+
+export type CollabType = 'feat' | 'unit' | 'special_stage' | 'dance_challenge' | 'variety' | 'producer' | 'joint_concert' | 'overseas';
+
+export interface Collab {
+  id: ID;
+  type: CollabType;
+  proposer_agency: ID;
+  partner_agency: ID;
+  group_ids: ID[];
+  profit_split: number; // porsi pemain 0–1
+  cost_split: number;
+  status: 'proposed' | 'countered' | 'accepted' | 'rejected' | 'in_production' | 'released';
+  week: Week;
+  ready_week?: Week;
+  counter?: { profit_split: number };
+  result?: { fans_gain: number; buzz: number; revenue: number; fan_war: boolean };
+}
+
+export interface Concert {
+  id: ID;
+  group_id: ID;
+  venue: VenueId;
+  market: Market;
+  week: Week;
+  shows: number;
+  ticket_price: number;
+  result?: { attendance: number; capacity: number; revenue: number; merch: number; fans_gain: number; perf: number };
+}
+export type VenueId = 'hall' | 'arena' | 'stadium' | 'asia_tour' | 'world_tour';
+
+export interface AwardResult {
+  year: number;
+  ceremony: string;
+  category: string;
+  winner_group: ID;
+  winner_release?: ID;
+  nominees: ID[];
+}
+
+export interface SurvivalContestant {
+  idol_id: ID;
+  agency_id: ID;
+  score: number;
+  eliminated_round: number | null;
+  rank: number;
+}
+
+export interface SurvivalShow {
+  year: number;
+  registered: ID[]; // idol pemain
+  contestants: SurvivalContestant[];
+  round: number; // 0 = belum mulai, 1–4
+  strategy: 'balanced' | 'screen_time' | 'skill';
+  project_group_id?: ID;
+}
+
+export interface MonthReport {
+  year: number;
+  month: number;
+  income: Record<string, number>;
+  expense: Record<string, number>;
+  money_end: number;
+}
+
+export interface GameState {
+  version: number;
+  seed: number;
+  week: Week;
+  player_agency_id: ID;
+  agencies: Record<ID, Agency>;
+  idols: Record<ID, Idol>;
+  groups: Record<ID, Group>;
+  releases: Record<ID, Release>;
+  productions: Record<ID, Production>;
+  npc_plans: { agency_id: ID; group_id: ID; week: Week; quality: number; concept: Concept; genre: Genre }[];
+  candidates: ID[];
+  charts: Partial<Record<ChartId, { week: Week; entries: ChartEntry[] }>>;
+  show_results: { week: Week; show: ShowId; winner_release: ID; scores: { release_id: ID; score: number }[] }[];
+  /** Acara musik yang dihadiri pemain minggu ini, per grup. */
+  show_attendance: Record<ID, ShowId[]>;
+  /** Kegiatan promosi grup minggu ini. */
+  group_promo: Record<ID, ('variety' | 'fansign' | 'live' | 'content')[]>;
+  trends: Record<Market, { concepts: Record<string, number>; genres: Record<string, number>; next_shift: Week }>;
+  feed: FeedPost[];
+  events: GameEvent[];
+  offers: Offer[];
+  collabs: Record<ID, Collab>;
+  concerts: Concert[];
+  awards: AwardResult[];
+  award_stage: Record<ID, boolean>; // special stage disiapkan
+  survival: SurvivalShow | null;
+  achievements: Record<string, Week>;
+  unlocked_themes: string[];
+  owned_items: Record<string, number>;
+  ledger: MonthReport[];
+  month_income: Record<string, number>;
+  month_expense: Record<string, number>;
+  log: { week: Week; key: string; vars: Record<string, string | number> }[];
+  counters: { uid: number; sold_out: number; trophies_total: number };
+  options: { realism_military: boolean; offline_stamina: boolean };
+  last_report?: WeekReport;
+}
+
+export interface WeekReport {
+  week: Week;
+  money_delta: number;
+  fans_delta: number;
+  lines: { key: string; vars: Record<string, string | number> }[];
+  new_events: ID[];
+  month_report?: MonthReport;
+  evaluation?: { idol_id: ID; score: number; rank: number }[];
+}

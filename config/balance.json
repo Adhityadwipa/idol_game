@@ -1,5 +1,5 @@
 {
-  "$comment": "Angka balancing awal dari SPEC §19. Satuan uang: won (₩). Ubah di sini, jangan di kode.",
+  "$comment": "Semua angka balancing (SPEC §19 + rumus bagian 6–14). Satuan uang: won (₩). Ubah di sini, jangan di kode.",
   "economy": {
     "starting_money": 300000000,
     "trainee_cost_per_month": 800000,
@@ -11,6 +11,111 @@
       "hall_1000": { "seats": 1000, "cost": 10000000, "ticket_price": 99000 },
       "stadium_50000": { "seats": 50000, "cost": 1500000000 }
     },
-    "target_bankrupt_rate_year1": 0.1
-  }
+    "target_bankrupt_rate_year1": 0.1,
+    "office_rent_per_month": 5000000,
+    "idol_salary_per_month": 1500000,
+    "stream_value": 4.5,
+    "album_price": 15000,
+    "album_agency_cut": 0.55,
+    "merch_per_attendee": 25000,
+    "loan_rate_per_month": 0.01,
+    "loan_max": 500000000,
+    "bankrupt_negative_weeks": 12
+  },
+  "recruit": {
+    "open_audition": { "cost": 2000000, "min": 6, "max": 10 },
+    "street_casting": { "cost": 500000, "min": 1, "max": 3 },
+    "sns_cover": { "cost": 1000000, "min": 2, "max": 4 },
+    "global_audition": { "cost": 10000000, "min": 8, "max": 12 },
+    "transfer": { "cost": 60000000, "min": 1, "max": 1 },
+    "candidate_expiry_weeks": 4
+  },
+  "training": {
+    "base_gain": 2.0,
+    "stamina_cost": 10,
+    "stress_gain": 4,
+    "rest_stamina": 35,
+    "rest_stress": -20,
+    "counseling_stress": -15,
+    "visual_max_bonus": 5,
+    "trainer_bonus": 0.1,
+    "facility_bonus": 0.08
+  },
+  "condition": {
+    "low_stamina": 20,
+    "low_stamina_perf": 0.7,
+    "injury_stamina": 5,
+    "injury_chance": 0.15,
+    "burnout_stress": 70,
+    "burnout_chance": 0.05,
+    "forced_hiatus_stress": 90,
+    "weekly_recovery": 6
+  },
+  "evaluation": { "bottom_count": 1, "streak_limit": 3, "loyalty_loss": 15, "quit_chance": 0.2 },
+  "comeback": {
+    "format": {
+      "digital_single": { "tracks": [1, 2], "cost_mult": 0.5, "gap": 4 },
+      "single": { "tracks": [2, 3], "cost_mult": 0.8, "gap": 6 },
+      "mini": { "tracks": [4, 7], "cost_mult": 1.0, "gap": 8 },
+      "full": { "tracks": [8, 14], "cost_mult": 1.8, "gap": 16 },
+      "repackage": { "tracks": [2, 4], "cost_mult": 0.6, "gap": 4 },
+      "ost": { "tracks": [1, 1], "cost_mult": 0.3, "gap": 0 },
+      "japanese": { "tracks": [3, 6], "cost_mult": 1.2, "gap": 8 }
+    },
+    "recording_cost": 3000000,
+    "choreo_cost": [2000000, 4000000, 7000000, 12000000, 20000000],
+    "styling_cost": [5000000, 12000000, 22000000, 40000000],
+    "mv_cost": [10000000, 25000000, 50000000, 100000000, 200000000],
+    "prerelease_cost": { "teaser": 1000000, "medley": 3000000, "challenge": 6000000 },
+    "promo_weeks": 4
+  },
+  "chart": { "decay": 0.97, "decay_good": 0.985, "general_public": 2000000, "chart_size": 50 },
+  "fans": {
+    "general_to_casual": 0.02,
+    "casual_to_core": 0.01,
+    "core_churn_idle": 0.005,
+    "core_churn_scandal": 0.05
+  },
+  "show": { "stamina": 8, "encore_viral": 0.05, "encore_blunder": 0.03 },
+  "venues": {
+    "hall": { "seats": 1000, "cost": 10000000, "ticket": 99000, "shows": 1, "level": 5, "markets": ["KR"] },
+    "arena": { "seats": 12000, "cost": 180000000, "ticket": 121000, "shows": 2, "level": 6, "markets": ["KR", "JP", "SEA"] },
+    "stadium": { "seats": 50000, "cost": 1500000000, "ticket": 154000, "shows": 2, "level": 8, "markets": ["KR", "JP"] },
+    "asia_tour": { "seats": 15000, "cost": 900000000, "ticket": 130000, "shows": 8, "level": 8, "markets": ["JP", "SEA", "CN"] },
+    "world_tour": { "seats": 18000, "cost": 2500000000, "ticket": 150000, "shows": 16, "level": 12, "markets": ["US", "EU", "SEA", "JP"] }
+  },
+  "facility_cost": [30000000, 80000000, 200000000, 500000000, 1200000000],
+  "facility_upkeep": 1000000,
+  "staff_salary": {
+    "manager": [3000000, 10000000],
+    "trainer_vocal": [3000000, 12000000],
+    "trainer_dance": [3000000, 12000000],
+    "trainer_rap": [3000000, 12000000],
+    "producer": [8000000, 30000000],
+    "choreographer": [5000000, 20000000],
+    "stylist": [3000000, 12000000],
+    "ar": [5000000, 15000000],
+    "pr": [5000000, 15000000],
+    "legal": [8000000, 20000000],
+    "counselor": [4000000, 10000000],
+    "marketing": [10000000, 25000000]
+  },
+  "levels": {
+    "exp": [0, 100, 300, 700, 1300, 2200, 3500, 5200, 7500, 10500, 14500, 19500, 26000, 34000, 44000],
+    "unlocks": {
+      "1": ["recruit", "training", "evaluation", "finance"],
+      "2": ["debut", "digital_single", "music_show_1"],
+      "3": ["mini", "all_music_shows", "sns"],
+      "4": ["variety", "fansign", "staff_ar_pr"],
+      "5": ["concert", "merch", "collab_challenge"],
+      "6": ["full", "individual", "survival"],
+      "8": ["asia_tour", "collab_feat", "japan"],
+      "10": ["big_awards", "unit", "acquisition"],
+      "12": ["world_tour", "collab_overseas", "investor"],
+      "15": ["ipo", "sandbox"]
+    }
+  },
+  "contract": { "length_weeks": 336, "agency_share": 0.7, "military_age": 28, "military_weeks": [72, 84] },
+  "events": { "weekly_chance": 0.35 },
+  "collab": { "accept": 60, "counter": 45, "fan_transfer": 0.05, "fan_war": 0.1 }
 }

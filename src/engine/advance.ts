@@ -1,0 +1,130 @@
+// advanceWeek: urutan resolusi tiap minggu (SPEC §4.2).
+import { weeklyAgency } from './agency';
+import { updateCharts, isAllKill } from './chart';
+import { advanceProductions } from './comeback';
+import { progressCollabs } from './collab';
+import { calendar, player } from './core';
+import { expireEvents, rollEvents } from './events';
+import { monthlyEvaluation } from './evaluation';
+import { applyGroupPromo, generateFeed, generateOffers, progressOffers, updateFandom, post } from './fandom';
+import { checkBankruptcy, closeMonth } from './finance';
+import { achieve, gainExp } from './levels';
+import { shiftTrends } from './market';
+import { runMusicShows } from './musicshow';
+import { simulateNpcs } from './npc';
+import { expireCandidates } from './recruit';
+import { expireProjectGroups, runAwards, runConcerts, runSurvival } from './stage';
+import { rewardOutfit } from './style';
+import { applyTraining, updateConditions } from './training';
+import type { GameState, WeekReport } from './types';
+
+export function advanceWeek(state: GameState): WeekReport {
+  const a = player(state);
+  const moneyBefore = a.money;
+  const report: WeekReport = { week: state.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] };
+
+  // 1. aktivitas pemain: latihan, tawaran, promosi, produksi, konser, kolab
+  applyTraining(state, report);
+  progressOffers(state, report);
+  applyGroupPromo(state, report);
+  for (const r of advanceProductions(state)) {
+    report.lines.push({ key: 'rep.release', vars: { title: r.title, grade: r.score.grade, score: r.score.total } });
+    gainExp(state, 50 + r.score.total, report);
+    const g = state.groups[r.group_id]!;
+    if (g.debut_week === state.week) {
+      achieve(state, 'debut', report, 80);
+      post(state, { kind: 'news', key: 'feed.news.debut', vars: { group: g.name, title: r.title }, group_id: g.id, likes: 300 });
+    } else post(state, { kind: 'news', key: 'feed.news.comeback', vars: { group: g.name, title: r.title }, group_id: g.id, likes: 300 });
+  }
+  runConcerts(state, report);
+  progressCollabs(state, report);
+
+  // 2. kondisi idol
+  updateConditions(state, report);
+
+  // 3. event acak berbasis kondisi
+  expireEvents(state, report);
+  rollEvents(state, report);
+
+  // 4. agensi NPC
+  simulateNpcs(state, report);
+
+  // 5. chart
+  updateCharts(state, report);
+
+  // 6. music show
+  runMusicShows(state, report);
+
+  // 7. fans, feed SNS, berita, tawaran
+  updateFandom(state, report);
+  generateFeed(state);
+  generateOffers(state, report);
+
+  // kalender industri tahunan
+  runSurvival(state, report);
+  runAwards(state, report);
+  expireProjectGroups(state);
+  weeklyAgency(state, report);
+  for (const m of shiftTrends(state)) report.lines.push({ key: 'rep.trendShift', vars: { market: m } });
+
+  // 8. keuangan; tutup bulan di minggu ke-4
+  const { weekOfMonth } = calendar(state.week);
+  if (weekOfMonth === 4) {
+    monthlyEvaluation(state, report);
+    if (report.evaluation?.length) gainExp(state, 20, report);
+    closeMonth(state, report);
+  }
+  checkBankruptcy(state, report);
+
+  // 9. pencapaian & unlock
+  checkAchievements(state, report);
+
+  // 10. simpan
+  expireCandidates(state);
+  report.money_delta = player(state).money - moneyBefore;
+  state.week += 1;
+  // pilihan acara musik hanya berlaku untuk grup yang masih promosi
+  for (const gid of Object.keys(state.show_attendance)) {
+    const g = state.groups[gid];
+    if (!g || g.last_release_week === null || state.week - g.last_release_week >= 4) delete state.show_attendance[gid];
+  }
+  state.last_report = report;
+  compact(state);
+  return report;
+}
+
+/** Ringkas data lama agar ukuran save tetap kecil. */
+function compact(state: GameState): void {
+  for (const r of Object.values(state.releases))
+    if (state.week - r.release_week > 30 && r.weekly_streams.length) {
+      r.weekly_streams = [];
+      r.weekly_sales = [];
+    }
+  // rilis NPC lebih dari 3 tahun dihapus (pemain disimpan untuk diskografi)
+  for (const r of Object.values(state.releases))
+    if (r.agency_id !== state.player_agency_id && state.week - r.release_week > 144) {
+      const g = state.groups[r.group_id];
+      if (g) g.release_ids = g.release_ids.filter((x) => x !== r.id);
+      delete state.releases[r.id];
+    }
+  for (const i of Object.values(state.idols)) if (i.status === 'left' && i.agency_id === null && !i.group_ids.length) delete state.idols[i.id];
+}
+
+function checkAchievements(state: GameState, report: WeekReport): void {
+  for (const r of Object.values(state.releases)) {
+    if (r.agency_id !== state.player_agency_id) continue;
+    if (r.peak.melodyon === 1) achieve(state, 'chart_no1', report, 80);
+    if ((r.peak.melodyon ?? 999) <= 10) achieve(state, 'chart_top10', report, 40);
+    if (r.physical_total >= 1_000_000 && achieve(state, 'million_seller', report, 200)) {
+      if (!state.unlocked_themes.includes('luxury')) state.unlocked_themes.push('luxury');
+      rewardOutfit(state, 'trophy', report);
+    }
+    if (isAllKill(state, r.id)) achieve(state, 'all_kill', report, 150);
+    const age = state.week - r.release_week;
+    if (age >= 8 && (state.charts.melodyon?.entries.find((e) => e.release_id === r.id)?.rank ?? 999) <= 10) achieve(state, 'chart_reverse', report, 120);
+  }
+  if (state.counters.trophies_total >= 10 && achieve(state, 'trophies_10', report, 100)) rewardOutfit(state, 'trophy', report);
+  if (Object.keys(state.achievements).length >= 5 && achieve(state, 'achiever', report, 30)) rewardOutfit(state, 'achievement', report);
+  if (Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && i.status === 'trainee').length >= 3)
+    achieve(state, 'three_trainees', report, 20);
+}

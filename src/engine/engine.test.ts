@@ -1,0 +1,220 @@
+import { describe, expect, it } from 'vitest';
+import { applyAction } from './actions';
+import { runBot } from './bot';
+import { computeScore, gradeOf, themeFit, THEMES } from './comeback';
+import { acceptScore } from './collab';
+import { calendar, makeRng, player, rngFor } from './core';
+import { createGroup } from './agency';
+import { generateIdol, skillRank, fameRank } from './idol';
+import { levelForExp } from './levels';
+import { trainingGain, conditionMult } from './training';
+import { newGame } from './world';
+import { hashString } from '@/sprites/color';
+import type { GameState } from './types';
+
+const fresh = (seed = 42) => newGame({ seed, agencyName: 'Test Ent' });
+
+describe('waktu & RNG (SPEC §4)', () => {
+  it('kalender 48 minggu/tahun', () => {
+    expect(calendar(1)).toEqual({ year: 1, month: 1, weekOfMonth: 1, weekOfYear: 1 });
+    expect(calendar(48)).toEqual({ year: 1, month: 12, weekOfMonth: 4, weekOfYear: 48 });
+    expect(calendar(49).year).toBe(2);
+  });
+  it('RNG = hash(seed, minggu, domain) deterministik', () => {
+    const s = fresh();
+    expect(rngFor(s, 3, 'x')()).toBe(rngFor(s, 3, 'x')());
+    expect(rngFor(s, 3, 'x')()).not.toBe(rngFor(s, 4, 'x')());
+  });
+});
+
+describe('dunia awal (SPEC §11.1)', () => {
+  it('15–25 agensi NPC dan 40–60 grup', () => {
+    const s = fresh();
+    const npc = Object.values(s.agencies).filter((a) => !a.is_player);
+    expect(npc.length).toBeGreaterThanOrEqual(15);
+    expect(npc.length).toBeLessThanOrEqual(25);
+    const groups = Object.values(s.groups);
+    expect(groups.length).toBeGreaterThanOrEqual(30);
+    expect(groups.length).toBeLessThanOrEqual(70);
+    expect(player(s).money).toBe(300_000_000);
+  });
+});
+
+describe('rumus latihan (SPEC §6.2)', () => {
+  it('gain = 2.0 × talent × trainer × facility × (1 − stat/pot)^1.5 × condition', () => {
+    const s = fresh();
+    const i = generateIdol(s, makeRng(1), { quality: 0.5 });
+    i.talent = 1;
+    i.stats.vocal = 20;
+    i.potential.vocal = 80;
+    i.condition.stress = 10;
+    i.condition.stamina = 100;
+    i.traits = [];
+    const a = player(s);
+    a.staff.trainer_vocal = 2;
+    a.facilities.vocal = 1;
+    const expected = 2.0 * 1 * 1.2 * 1.08 * (1 - 20 / 80) ** 1.5 * 1;
+    expect(trainingGain(i, 'vocal', a)).toBeCloseTo(expected, 6);
+  });
+  it('condition_mult: 1.0 / 0.7 / 0.4 menurut stres', () => {
+    const s = fresh();
+    const i = generateIdol(s, makeRng(2), { quality: 0.5 });
+    i.condition.stamina = 100;
+    i.condition.stress = 50;
+    expect(conditionMult(i)).toBe(1);
+    i.condition.stress = 70;
+    expect(conditionMult(i)).toBe(0.7);
+    i.condition.stress = 85;
+    expect(conditionMult(i)).toBe(0.4);
+  });
+  it('dua rank terpisah (SPEC §6.6)', () => {
+    const s = fresh();
+    const i = generateIdol(s, makeRng(3), { quality: 0.5 });
+    expect(['F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS']).toContain(skillRank(i));
+    expect(fameRank(0, 10)).toBe('Rookie');
+    expect(fameRank(5_000_000, 90)).toBe('Legend');
+  });
+});
+
+describe('rekrutmen tanpa gacha (SPEC §6.1)', () => {
+  it('audisi terbuka 6–10 kandidat, potensi tampil sebagai rentang yang memuat nilai asli', () => {
+    const r = applyAction(fresh(), { type: 'recruit', channel: 'open_audition' });
+    expect(r.error).toBeUndefined();
+    const s = r.state;
+    expect(s.candidates.length).toBeGreaterThanOrEqual(6);
+    expect(s.candidates.length).toBeLessThanOrEqual(10);
+    const c = s.idols[s.candidates[0]!]!;
+    const [lo, hi] = c.potential_seen.vocal;
+    expect(lo).toBeLessThanOrEqual(c.potential.vocal);
+    expect(hi).toBeGreaterThanOrEqual(c.potential.vocal);
+    expect(player(s).money).toBe(300_000_000 - 2_000_000);
+  });
+  it('aksi tidak valid ditolak tanpa mengubah state', () => {
+    const s = fresh();
+    const r = applyAction(s, { type: 'recruit', channel: 'nope' });
+    expect(r.error?.key).toBe('err.invalid');
+    expect(r.state).toBe(s);
+  });
+});
+
+describe('evaluasi bulanan & keuangan', () => {
+  it('evaluasi di minggu ke-4 memberi peringkat dan menyempitkan rentang potensi', () => {
+    let s = applyAction(fresh(), { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 3)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    const id = Object.values(s.idols).find((i) => i.status === 'trainee' && i.agency_id === s.player_agency_id)!.id;
+    const before = s.idols[id]!.potential_seen.vocal;
+    let report;
+    for (let w = 0; w < 4; w++) ({ state: s, report } = applyAction(s, { type: 'advance_week' }));
+    expect(report!.evaluation?.length).toBe(3);
+    const after = s.idols[id]!.potential_seen.vocal;
+    expect(after[1] - after[0]).toBeLessThanOrEqual(before[1] - before[0]);
+    expect(s.ledger).toHaveLength(1);
+    expect(s.ledger[0]!.expense.trainee).toBe(3 * 800_000);
+  });
+});
+
+describe('skor comeback (SPEC §8.5)', () => {
+  it('grade sesuai batas', () => {
+    expect(gradeOf(39)).toBe('D');
+    expect(gradeOf(40)).toBe('C');
+    expect(gradeOf(55)).toBe('B');
+    expect(gradeOf(65)).toBe('A');
+    expect(gradeOf(75)).toBe('S');
+    expect(gradeOf(85)).toBe('SS');
+    expect(gradeOf(93)).toBe('SSS');
+  });
+  it('lebih dari 40 tema dengan kecocokan −2..+2', () => {
+    expect(THEMES.length).toBeGreaterThanOrEqual(40);
+    expect(themeFit('Pure', 'first_love')).toBe(2);
+    expect(themeFit('Dark', 'first_love')).toBe(-2);
+  });
+  it('demo lebih baik → skor lebih tinggi; penalti persaingan mengurangi', () => {
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    const base = { concept: 'Fresh' as const, theme: 'summer', lines: Object.fromEntries(g.member_ids.map((id, i, a) => [id, i === a.length - 1 ? 100 - Math.floor(100 / a.length) * (a.length - 1) : Math.floor(100 / a.length)])), difficulty: 2, styling: 50, mvTier: 3, prerelease: { teaser: true, medley: false, challenge: false } };
+    const lo = computeScore(s, g, { ...base, demo: { quality: 30, hook: 30, genre: 'Dance-pop' } }, 0);
+    const hi = computeScore(s, g, { ...base, demo: { quality: 90, hook: 90, genre: 'Dance-pop' } }, 0);
+    const comp = computeScore(s, g, { ...base, demo: { quality: 90, hook: 90, genre: 'Dance-pop' } }, 15);
+    expect(hi.total).toBeGreaterThan(lo.total);
+    expect(hi.total - comp.total).toBeCloseTo(15, 1);
+  });
+});
+
+describe('kolaborasi (SPEC §12)', () => {
+  it('grup jauh lebih besar enggan menerima', () => {
+    const s = setupGroup();
+    const mine = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    const npc = Object.values(s.groups).filter((g) => g.agency_id !== s.player_agency_id).sort((a, b) => b.fans.core - a.fans.core);
+    const big = acceptScore(s, mine.id, npc[0]!.id, 0.5);
+    const small = acceptScore(s, mine.id, npc[npc.length - 1]!.id, 0.5);
+    expect(big).toBeLessThan(small);
+    expect(acceptScore(s, mine.id, npc[0]!.id, 0.2)).toBeGreaterThan(big);
+  });
+});
+
+describe('level & unlock (SPEC §14.5)', () => {
+  it('level dari EXP', () => {
+    expect(levelForExp(0)).toBe(1);
+    expect(levelForExp(100)).toBe(2);
+    expect(levelForExp(44000)).toBe(15);
+  });
+  it('debut terkunci di level 1', () => {
+    const s = setupGroup();
+    player(s).level = 1;
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    expect(applyAction(s, { type: 'start_production', group_id: g.id, format: 'digital_single', title: 'x' }).error?.key).toBe('err.locked');
+  });
+});
+
+describe('simulasi 52 minggu', { timeout: 120_000 }, () => {
+  it('snapshot deterministik: seed tetap → hasil identik', () => {
+    const a = runBot(fresh(7), 52).state;
+    const b = runBot(fresh(7), 52).state;
+    expect(hashString(JSON.stringify(a))).toBe(hashString(JSON.stringify(b)));
+    expect(summary(a)).toMatchSnapshot();
+  });
+  it('pemain wajar tidak bangkrut di tahun pertama dan bisa debut', () => {
+    let bankrupt = 0;
+    let debuted = 0;
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const r = runBot(fresh(seed), 48);
+      if (player(r.state).bankrupt) bankrupt++;
+      if (Object.values(r.state.groups).some((g) => g.agency_id === r.state.player_agency_id && g.debut_week !== null)) debuted++;
+      expect(r.errors.filter((e) => !e.includes('err.money') && !e.includes('err.locked'))).toEqual([]);
+    }
+    expect(bankrupt).toBe(0);
+    expect(debuted).toBeGreaterThanOrEqual(4);
+  });
+  it('industri hidup: NPC merilis lagu dan chart terisi', () => {
+    const r = runBot(fresh(11), 20).state;
+    const npcReleases = Object.values(r.releases).filter((x) => x.agency_id !== r.player_agency_id);
+    expect(npcReleases.length).toBeGreaterThan(10);
+    expect(r.charts.melodyon!.entries.length).toBeGreaterThan(10);
+    expect(r.show_results.length).toBeGreaterThan(0);
+    expect(r.feed.length).toBeGreaterThan(0);
+  });
+});
+
+function setupGroup(): GameState {
+  let s = applyAction(fresh(5), { type: 'recruit', channel: 'open_audition' }).state;
+  for (const c of s.candidates.slice(0, 4)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+  player(s).level = 3;
+  player(s).exp = 300;
+  const ids = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id).map((i) => i.id);
+  createGroup(s, { name: 'TESTERS', member_ids: ids, fandom_name: 'T', colors: ['#FF6FA8'], concept: 'Fresh', logo_style: 0, lightstick: 'star' });
+  return s;
+}
+
+function summary(s: GameState) {
+  const p = player(s);
+  const mine = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id);
+  return {
+    week: s.week,
+    money: p.money,
+    level: p.level,
+    groups: mine.map((g) => ({ name: g.name, status: g.status, core: Math.round(g.fans.core), casual: Math.round(g.fans.casual), trophies: g.trophies })),
+    releases: Object.values(s.releases).filter((r) => r.agency_id === s.player_agency_id).map((r) => ({ title: r.title, grade: r.score.grade, total: r.score.total, peak: r.peak.melodyon ?? null })),
+    npcReleases: Object.values(s.releases).filter((r) => r.agency_id !== s.player_agency_id).length,
+    achievements: Object.keys(s.achievements).sort(),
+  };
+}

@@ -1,0 +1,316 @@
+// Fandom berlapis, promosi grup, feed SNS, event fans, tawaran individu (SPEC §9.3–9.4, §10.1–10.3).
+import { addLog, addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
+import { addFans } from './fans';
+import { members } from './group';
+import { groupFans, hasTrait, isAvailable } from './idol';
+import { achieve, gainExp, hasUnlock } from './levels';
+import { topTrends } from './market';
+import { GameError } from './recruit';
+import type { FeedPost, GameState, Group, ID, Offer, WeekReport } from './types';
+
+function hadContent(state: GameState, g: Group): boolean {
+  if (g.last_release_week !== null && state.week - g.last_release_week <= 6) return true;
+  return (state.group_promo[g.id]?.length ?? 0) > 0 || (state.show_attendance[g.id]?.length ?? 0) > 0;
+}
+
+/** Bagi kenaikan fans ke anggota (bias) & popularitas pribadi. */
+function spreadToMembers(state: GameState, g: Group, gain: number): void {
+  const ms = members(state, g);
+  const w = ms.map((m) => 1 + m.stats.visual / 50 + m.stats.charisma / 60 + (hasTrait(m, 'fanfriendly') ? 0.3 : 0));
+  const tot = w.reduce((s, x) => s + x, 0) || 1;
+  ms.forEach((m, k) => {
+    const share = (gain * w[k]!) / tot;
+    g.fans.by_member[m.id] = (g.fans.by_member[m.id] ?? 0) + share;
+    m.personal_fame += share * (hasTrait(m, 'fanfriendly') ? 1.2 : 1);
+  });
+}
+
+/** Konversi & churn mingguan untuk semua grup (pemain & NPC). */
+export function updateFandom(state: GameState, report: WeekReport): void {
+  const f = balance.fans;
+  for (const g of Object.values(state.groups)) {
+    if (g.status === 'disbanded') continue;
+    const before = groupFans(g);
+    const toCasual = g.fans.general * f.general_to_casual * (g.buzz / 100);
+    const toCore = g.fans.casual * f.casual_to_core * (g.fans.mood / 100);
+    g.fans.general = Math.max(0, g.fans.general - toCasual);
+    addFans(g.fans, 'casual', toCasual - toCore);
+    addFans(g.fans, 'core', toCore);
+    if (!hadContent(state, g) && g.status === 'active') addFans(g.fans, 'core', -g.fans.core * f.core_churn_idle);
+    g.fans.mood += (60 - g.fans.mood) * 0.08;
+    g.buzz = clamp(g.buzz + (12 - g.buzz) * 0.1, 0, 100);
+    // pra-debut
+    if (g.predebut && g.predebut.weeks_left > 0) {
+      g.predebut.weeks_left--;
+      const gain = (500 + g.predebut.quality * 200) / 4;
+      addFans(g.fans, 'casual', gain * 0.7);
+      addFans(g.fans, 'core', gain * 0.3);
+      g.fans.general += gain * 3;
+      g.buzz = clamp(g.buzz + 2, 0, 100);
+      if (g.predebut.weeks_left === 0 && g.agency_id === state.player_agency_id) report.lines.push({ key: 'rep.predebutDone', vars: { group: g.name } });
+    }
+    const gain = groupFans(g) - before;
+    if (gain > 0) spreadToMembers(state, g, gain);
+    if (g.agency_id === state.player_agency_id) report.fans_delta += gain;
+  }
+  const total = Object.values(state.groups).filter((g) => g.agency_id === state.player_agency_id).reduce((s, g) => s + g.fans.core + g.fans.casual, 0);
+  if (total >= 100_000) {
+    achieve(state, 'fans_100k', report, 60);
+    if (!state.unlocked_themes.includes('destiny')) state.unlocked_themes.push('destiny');
+  }
+  if (total >= 1_000_000) achieve(state, 'fans_1m', report, 150);
+}
+
+export const PROMO_KINDS = ['variety', 'fansign', 'live', 'content'] as const;
+export type PromoKind = (typeof PROMO_KINDS)[number];
+export const PROMO_UNLOCK: Record<PromoKind, string> = { variety: 'variety', fansign: 'fansign', live: 'sns', content: 'sns' };
+
+/** Kegiatan promosi grup pemain minggu ini (SPEC §9.3, §10.3). */
+export function applyGroupPromo(state: GameState, report: WeekReport): void {
+  for (const [gid, kinds] of Object.entries(state.group_promo)) {
+    const g = state.groups[gid];
+    if (!g || g.agency_id !== state.player_agency_id || !kinds.length) continue;
+    const ms = members(state, g).filter(isAvailable);
+    if (!ms.length) continue;
+    const rng = rngFor(state, state.week, `promo|${gid}`);
+    for (const k of kinds) {
+      if (!hasUnlock(state, PROMO_UNLOCK[k])) continue;
+      switch (k) {
+        case 'variety': {
+          const v = avg(ms.map((m) => m.stats.variety * (hasTrait(m, 'cheerful') ? 1.1 : 1) * (hasTrait(m, 'introvert') ? 0.85 : 1)));
+          const star = ms.filter((m) => m.stats.variety >= 70).length;
+          g.fans.general += Math.round(v * 400 * (1 + star * 0.3));
+          addFans(g.fans, 'casual', v * 25);
+          g.buzz = clamp(g.buzz + v / 12, 0, 100);
+          addMoney(state, g.agency_id, 5_000_000 * ms.length * (1 + player(state).reputation / 100), 'variety');
+          for (const m of ms) {
+            m.condition.stamina -= 10;
+            m.stats.variety = Math.min(m.potential.variety, m.stats.variety + 0.4);
+          }
+          report.lines.push({ key: 'rep.variety', vars: { group: g.name } });
+          break;
+        }
+        case 'fansign': {
+          if (g.last_release_week === null) break;
+          const sold = Math.round(g.fans.core * 0.08 + g.fans.casual * 0.005);
+          addMoney(state, g.agency_id, sold * balance.economy.album_price * balance.economy.album_agency_cut, 'album');
+          g.fans.loyalty = clamp(g.fans.loyalty + 4, 0, 100);
+          g.fans.mood = clamp(g.fans.mood + 5, 0, 100);
+          addFans(g.fans, 'core', g.fans.casual * 0.01);
+          for (const m of ms) {
+            m.condition.stamina -= 6;
+            m.condition.stress -= 3;
+            m.condition.mood += 4;
+          }
+          report.lines.push({ key: 'rep.fansign', vars: { group: g.name, sold } });
+          break;
+        }
+        case 'live': {
+          addFans(g.fans, 'casual', 200 + g.fans.casual * 0.004);
+          g.buzz = clamp(g.buzz + 2, 0, 100);
+          for (const m of ms) m.condition.stamina -= 2;
+          const careless = ms.find((m) => hasTrait(m, 'careless_sns'));
+          if (careless && rng.chance(0.03)) {
+            pushScandal(state, 'live_blunder', careless.id, g.id, 1);
+            report.lines.push({ key: 'rep.liveBlunder', vars: { name: careless.stage_name } });
+          }
+          break;
+        }
+        case 'content': {
+          const cost = 4_000_000;
+          addMoney(state, g.agency_id, -cost, 'promotion');
+          g.fans.general += 3000 * (1 + player(state).facilities.content * 0.3);
+          g.buzz = clamp(g.buzz + 3 + player(state).facilities.content, 0, 100);
+          for (const m of ms) m.condition.stamina -= 4;
+          break;
+        }
+      }
+    }
+  }
+}
+
+// ---------- Pra-debut (SPEC §7) ----------
+export function startPredebut(state: GameState, groupId: ID, kind: 'cover' | 'reality' | 'showcase'): void {
+  const g = state.groups[groupId];
+  if (!g || g.agency_id !== state.player_agency_id || g.status !== 'predebut') throw new GameError('err.invalid');
+  if (g.predebut && g.predebut.weeks_left > 0) throw new GameError('err.busy');
+  const cfg = { cover: { cost: 5_000_000, weeks: 4 }, reality: { cost: 40_000_000, weeks: 8 }, showcase: { cost: 20_000_000, weeks: 4 } }[kind];
+  const a = player(state);
+  if (a.money < cfg.cost) throw new GameError('err.money');
+  addMoney(state, a.id, -cfg.cost, 'promotion');
+  const ms = members(state, g);
+  const skill = avg(ms.map((m) => (m.stats.vocal + m.stats.dance + m.stats.visual + m.stats.variety) / 4));
+  const quality = clamp(skill * (kind === 'reality' ? 1.4 : kind === 'showcase' ? 1.2 : 1), 0, 100);
+  g.predebut = { kind, weeks_left: cfg.weeks, quality };
+  addLog(state, 'log.predebut', { group: g.name, kind });
+}
+
+// ---------- Feed SNS (SPEC §10.2) ----------
+const FAN_POSTS = ['feed.fan.love', 'feed.fan.stream', 'feed.fan.bias', 'feed.fan.waiting', 'feed.fan.outfit', 'feed.fan.vocal', 'feed.fan.dance', 'feed.fan.proud'];
+const NETIZEN = ['feed.net.good', 'feed.net.meh', 'feed.net.catchy', 'feed.net.overrated', 'feed.net.visual', 'feed.net.live'];
+
+export function post(state: GameState, p: Omit<FeedPost, 'id' | 'week' | 'seed'> & { seed?: number }): void {
+  state.feed.unshift({ id: uid(state, 'f'), week: state.week, seed: p.seed ?? state.counters.uid, ...p });
+  if (state.feed.length > 120) state.feed.length = 120;
+}
+
+export function generateFeed(state: GameState): void {
+  const rng = rngFor(state, state.week, 'feed');
+  const mine = Object.values(state.groups).filter((g) => g.agency_id === state.player_agency_id && g.status !== 'disbanded');
+  for (const g of mine) {
+    const fans = groupFans(g);
+    const n = Math.min(4, 1 + Math.floor(Math.log10(1 + fans) / 2));
+    for (let k = 0; k < n; k++) {
+      const m = rng.pick(members(state, g));
+      post(state, { kind: 'fan', key: rng.pick(FAN_POSTS), vars: { group: g.name, name: m?.stage_name ?? g.name, fandom: g.fandom_name }, group_id: g.id, idol_id: m?.id, likes: Math.round(rng.range(0.001, 0.02) * (fans + 50)) });
+    }
+    const rel = g.last_release_week !== null && state.week - g.last_release_week <= 3 ? state.releases[g.release_ids[g.release_ids.length - 1]!] : undefined;
+    if (rel) {
+      const key = rel.score.total >= 70 ? rng.pick(['feed.net.good', 'feed.net.catchy', 'feed.net.visual']) : rng.pick(NETIZEN);
+      post(state, { kind: 'netizen', key, vars: { group: g.name, title: rel.title }, group_id: g.id, likes: rng.int(5, 900) });
+    }
+    // event fans: ulang tahun anggota & anniversary
+    const { weekOfYear } = calendar(state.week);
+    for (const m of members(state, g))
+      if (m.birthday_week === weekOfYear) {
+        post(state, { kind: 'fan', key: 'feed.fan.birthday', vars: { name: m.stage_name, fandom: g.fandom_name }, group_id: g.id, idol_id: m.id, likes: Math.round(fans * 0.05) + 10 });
+        g.fans.loyalty = clamp(g.fans.loyalty + 2, 0, 100);
+        m.condition.mood += 10;
+      }
+    if (g.debut_week !== null && g.debut_week > 0 && state.week > g.debut_week && (state.week - g.debut_week) % 48 === 0)
+      post(state, { kind: 'official', key: 'feed.official.anniversary', vars: { group: g.name, years: (state.week - g.debut_week) / 48 }, group_id: g.id, likes: Math.round(fans * 0.1) });
+  }
+  // berita industri & tren
+  const winners = state.show_results.filter((s) => s.week === state.week);
+  if (winners.length) {
+    const s = rng.pick(winners);
+    const r = state.releases[s.winner_release]!;
+    post(state, { kind: 'news', key: 'feed.news.win', vars: { group: state.groups[r.group_id]!.name, title: r.title, show: s.show }, group_id: r.group_id, likes: rng.int(100, 5000) });
+  }
+  const top = state.charts.melodyon?.entries[0];
+  if (top && rng.chance(0.5)) {
+    const r = state.releases[top.release_id]!;
+    post(state, { kind: 'news', key: 'feed.news.chart', vars: { group: state.groups[r.group_id]!.name, title: r.title }, group_id: r.group_id, likes: rng.int(100, 8000) });
+  }
+  if (rng.chance(0.4)) {
+    const t = topTrends(state);
+    post(state, { kind: 'trend', key: 'feed.trend', vars: { concept: t.concepts[0]!, genre: t.genres[0]! }, likes: rng.int(500, 20000) });
+  }
+}
+
+/** Posting resmi dari pemain (SPEC §10.2). */
+export function officialPost(state: GameState, groupId: ID, kind: 'selca' | 'teaser' | 'thanks' | 'live'): void {
+  const g = state.groups[groupId];
+  if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
+  if (!hasUnlock(state, 'sns')) throw new GameError('err.locked', { feature: 'sns' });
+  const posted = state.feed.filter((f) => f.week === state.week && f.kind === 'official' && f.group_id === groupId).length;
+  if (posted >= 3) throw new GameError('err.postLimit');
+  post(state, { kind: 'official', key: `feed.official.${kind}`, vars: { group: g.name }, group_id: g.id, likes: Math.round(groupFans(g) * 0.08) + 20 });
+  g.buzz = clamp(g.buzz + 1.5, 0, 100);
+  g.fans.mood = clamp(g.fans.mood + 2, 0, 100);
+  addFans(g.fans, 'casual', 50 + g.fans.casual * 0.002);
+}
+
+// ---------- Tawaran individu (SPEC §9.4, solusi K12: semua anggota bisa dapat) ----------
+const OFFER_RULES: { kind: Offer['kind']; stat: 'acting' | 'vocal' | 'mc' | 'visual' | 'variety'; min: number; fee: number; weeks: number; unlock: string }[] = [
+  { kind: 'drama', stat: 'acting', min: 40, fee: 40_000_000, weeks: 8, unlock: 'individual' },
+  { kind: 'ost', stat: 'vocal', min: 50, fee: 15_000_000, weeks: 2, unlock: 'individual' },
+  { kind: 'mc', stat: 'mc', min: 60, fee: 8_000_000, weeks: 6, unlock: 'individual' },
+  { kind: 'model', stat: 'visual', min: 55, fee: 25_000_000, weeks: 2, unlock: 'variety' },
+  { kind: 'cf', stat: 'visual', min: 45, fee: 60_000_000, weeks: 1, unlock: 'variety' },
+  { kind: 'musical', stat: 'vocal', min: 55, fee: 30_000_000, weeks: 6, unlock: 'individual' },
+  { kind: 'variety', stat: 'variety', min: 45, fee: 6_000_000, weeks: 1, unlock: 'variety' },
+  { kind: 'radio', stat: 'variety', min: 30, fee: 2_000_000, weeks: 1, unlock: 'variety' },
+];
+
+export function generateOffers(state: GameState, report: WeekReport): void {
+  state.offers = state.offers.filter((o) => o.active_until !== undefined || o.expires_week >= state.week);
+  const rng = rngFor(state, state.week, 'offers');
+  const a = player(state);
+  for (const i of Object.values(state.idols)) {
+    if (i.agency_id !== a.id || i.status !== 'active') continue;
+    if (state.offers.some((o) => o.idol_id === i.id)) continue;
+    for (const r of OFFER_RULES) {
+      if (!hasUnlock(state, r.unlock) || i.stats[r.stat] < r.min) continue;
+      const fameBoost = Math.min(1, Math.log10(1 + i.personal_fame) / 6);
+      const p = 0.04 + fameBoost * 0.1 + (i.stats[r.stat] - r.min) / 400 + a.staff.manager * 0.01;
+      if (!rng.chance(p)) continue;
+      const fee = Math.round((r.fee * (0.6 + fameBoost * 2) * (0.8 + a.reputation / 250)) / 100_000) * 100_000;
+      state.offers.push({ id: uid(state, 'o'), idol_id: i.id, kind: r.kind, fee, weeks: r.weeks, fame: Math.round(fee / 2000), expires_week: state.week + 2 });
+      report.lines.push({ key: 'rep.offer', vars: { name: i.stage_name, kind: r.kind } });
+      break;
+    }
+  }
+}
+
+export function acceptOffer(state: GameState, offerId: ID): void {
+  const o = state.offers.find((x) => x.id === offerId);
+  if (!o || o.active_until !== undefined) throw new GameError('err.notFound');
+  const i = state.idols[o.idol_id];
+  if (!i || !isAvailable(i)) throw new GameError('err.unavailable');
+  o.active_until = state.week + o.weeks;
+  addLog(state, 'log.offerAccepted', { name: i.stage_name, kind: o.kind });
+}
+
+export function declineOffer(state: GameState, offerId: ID): void {
+  state.offers = state.offers.filter((o) => o.id !== offerId);
+}
+
+/** Tawaran berjalan: stamina turun tiap minggu, bayaran & fame saat selesai. */
+export function progressOffers(state: GameState, report: WeekReport): void {
+  for (const o of [...state.offers]) {
+    if (o.active_until === undefined) continue;
+    const i = state.idols[o.idol_id];
+    if (!i) {
+      state.offers = state.offers.filter((x) => x !== o);
+      continue;
+    }
+    i.condition.stamina -= 6;
+    i.condition.stress += 2;
+    if (state.week >= o.active_until) {
+      addMoney(state, state.player_agency_id, o.fee, 'individual');
+      i.personal_fame += o.fame;
+      const g = i.group_ids.map((id) => state.groups[id]).find(Boolean);
+      if (g) {
+        g.fans.general += o.fame * 4;
+        addFans(g.fans, 'casual', o.fame * 0.3);
+      }
+      if (o.kind === 'drama' || o.kind === 'musical') i.stats.acting = Math.min(i.potential.acting, i.stats.acting + 3);
+      if (o.kind === 'mc') i.stats.mc = Math.min(i.potential.mc, i.stats.mc + 3);
+      if (o.kind === 'model' || o.kind === 'cf') i.stats.fashion = Math.min(i.potential.fashion, i.stats.fashion + 2);
+      gainExp(state, 10, report);
+      report.lines.push({ key: 'rep.offerDone', vars: { name: i.stage_name, kind: o.kind, fee: o.fee } });
+      state.offers = state.offers.filter((x) => x !== o);
+    }
+  }
+}
+
+// ---------- Skandal (dipakai events.ts) ----------
+export function pushScandal(state: GameState, type: string, idolId: ID | undefined, groupId: ID | undefined, severity: number): void {
+  const rng = rngFor(state, state.week, `scandal|${type}|${idolId ?? groupId}`);
+  const idol = idolId ? state.idols[idolId] : undefined;
+  state.events.push({
+    id: uid(state, 'e'),
+    week: state.week,
+    type,
+    key: `event.${type}`,
+    vars: { name: idol?.stage_name ?? '', group: groupId ? (state.groups[groupId]?.name ?? '') : '' },
+    choices: crisisChoices(state),
+    deadline: state.week + 1,
+    idol_id: idolId,
+    group_id: groupId,
+    severity,
+    truth: rng.chance(type === 'dating' ? 0.5 : type === 'old_post' ? 0.6 : 0.35),
+  });
+}
+
+export function crisisChoices(state: GameState) {
+  const c = [
+    { id: 'deny', key: 'choice.deny' },
+    { id: 'apologize', key: 'choice.apologize' },
+    { id: 'silent', key: 'choice.silent' },
+    { id: 'hiatus', key: 'choice.hiatus' },
+  ];
+  if (player(state).staff.legal > 0) c.splice(3, 0, { id: 'sue', key: 'choice.sue' });
+  return c;
+}
