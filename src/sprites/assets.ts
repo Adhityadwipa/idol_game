@@ -194,3 +194,22 @@ export function composePhotocard(app: Appearance, outfit: OutfitSprite | null, c
   b.rect(31, 0, 31, 47, hexToRgba('#FFFFFF'));
   return b;
 }
+
+// ---------- Avatar fans SNS 16×16 ----------
+export function composeFanAvatar(seed: number): PixelBuffer {
+  const r = rng(seed);
+  const b = new PixelBuffer(16, 16);
+  const bg = hexToRgba(['#FF6FA8', '#4FA3FF', '#5ED6A0', '#FFC857', '#B39DDB', '#FF8C42'][Math.floor(r() * 6)]!);
+  const skin = hexToRgba(['#FFE0C7', '#F6CBA6', '#E8B48A', '#D19A6A', '#8D5A3B'][Math.floor(r() * 5)]!);
+  const hair = hexToRgba(['#2B1D16', '#1C1C2E', '#6B4226', '#E8C07A', '#8A6BD3', '#D36B8A'][Math.floor(r() * 6)]!);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (Math.hypot(x - 7.5, y - 7.5) <= 7.6) b.set(x, y, bg, Tag.Other);
+  for (let y = 4; y < 12; y++) for (let x = 4; x < 12; x++) if (Math.hypot(x - 7.5, y - 8) <= 4) b.set(x, y, skin, Tag.Skin);
+  for (let x = 3; x < 13; x++) for (let y = 2; y < 6 + (r() < 0.5 ? 0 : 1); y++) if (Math.hypot(x - 7.5, y - 7) <= 5.6) b.set(x, y, hair, Tag.Hair);
+  if (r() < 0.5) for (let y = 6; y < 12; y++) { b.set(3, y, hair, Tag.Hair); b.set(12, y, hair, Tag.Hair); }
+  b.set(6, 8, OUTLINE_DARK, Tag.Other);
+  b.set(9, 8, OUTLINE_DARK, Tag.Other);
+  b.set(7, 10, hexToRgba('#B0485B'), Tag.Other);
+  b.set(8, 10, hexToRgba('#B0485B'), Tag.Other);
+  b.rect(4, 13, 11, 15, darken(bg, 0.35));
+  return b;
+}

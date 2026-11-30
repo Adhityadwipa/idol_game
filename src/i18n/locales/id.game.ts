@@ -404,6 +404,23 @@ export const idGame: Record<string, string> = {
   'prod.pre.teaser': 'Teaser (₩1 jt)', 'prod.pre.medley': 'Highlight medley (₩3 jt)', 'prod.pre.challenge': 'Dance challenge (₩6 jt)',
   'prod.waiting': 'Diproses… {weeks} minggu lagi. Tekan "Minggu berikutnya".', 'prod.discography': 'Diskografi',
 
+  // ---- industri, chart, promosi, fandom (Fase 7–9) ----
+  'city.hint': 'Klik gedung agensi untuk melihat profilnya; stasiun TV, venue, bandara, kafe fansign, dan aula award membuka menu terkait.',
+  'ind.calendar': 'Kalender comeback industri (4 minggu ke depan)', 'ind.strong': 'Comeback kuat', 'ind.rival': 'Rival', 'ind.relation': 'Relasi',
+  'ind.tier.big': 'Big 4', 'ind.tier.mid': 'Menengah', 'ind.tier.small': 'Kecil/indie', 'ind.tier.foreign': 'Luar negeri', 'ind.tier.player': 'Agensimu',
+  'ind.pers.aggressive': 'Agresif', 'ind.pers.perfectionist': 'Perfeksionis', 'ind.pers.opportunist': 'Oportunis', 'ind.pers.specialist': 'Spesialis', 'ind.pers.undefined': '—',
+  'chart.empty': 'Chart terisi setelah minggu pertama.',
+  'promo.shows': 'Music show minggu ini', 'promo.notPromoting': 'Grup tidak sedang dalam masa promosi (4 minggu setelah rilis).',
+  'promo.showCost': 'Tiap acara: stamina −{n}', 'promo.activities': 'Kegiatan promosi', 'promo.offers': 'Tawaran individu (semua anggota)',
+  'promo.noOffers': 'Belum ada tawaran. Tawaran muncul sesuai stat & popularitas anggota.', 'promo.running': 'Berjalan s.d. minggu {week}',
+  'post.selca': 'Posting selfie', 'post.teaser': 'Posting teaser', 'post.thanks': 'Ucapan terima kasih', 'post.live': 'Siaran langsung',
+  'shows.thisWeek': 'Hasil music show terakhir', 'shows.none': 'Belum ada music show.', 'shows.watch': 'Tonton encore', 'shows.myWins': 'Trofi agensimu',
+  'shows.awardSeason': 'Musim award (minggu 41–48)', 'shows.specialStage': 'Siapkan special stage {group} (₩25 jt)',
+  'fan.general': 'Publik umum', 'fan.casual': 'Casual', 'fan.core': 'Core', 'fan.loyalty': 'Loyalitas', 'fan.mood': 'Mood fans',
+  'fan.byMember': 'Fans per anggota (bias)', 'fan.byCountry': 'Fans per negara', 'fan.feed': 'Feed SNS',
+  'feed.kind.fan': 'Fans', 'feed.kind.netizen': 'Netizen', 'feed.kind.news': 'Berita', 'feed.kind.trend': 'Tren', 'feed.kind.official': 'Resmi',
+  'inbox.pending': 'Menunggu keputusan', 'inbox.history': 'Riwayat keputusan', 'inbox.log': 'Riwayat agensi',
+
   // ---- gedung & onboarding ----
   'bld.room': '{room} · Lv {level}',
   'bld.upgrade': 'Tingkatkan (₩{cost})',

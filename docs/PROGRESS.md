@@ -58,19 +58,19 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] Cover album prosedural + photocard
 
 ## Fase 7 — Dunia NPC & industri 👀
-- [ ] Generator 15–25 agensi NPC + 40–60 grup dari `data/npc_names.json` (§11.1–11.2)
-- [ ] AI agensi mingguan (§11.3), kalender comeback industri
-- [ ] Peta kota dengan gedung agensi NPC; halaman Industri (§11.4)
+- [x] Generator 15–25 agensi NPC + 40–60 grup dari `data/npc_names.json` (§11.1–11.2)
+- [x] AI agensi mingguan (§11.3), kalender comeback industri
+- [x] Peta kota dengan gedung agensi NPC; halaman Industri (§11.4)
 
 ## Fase 8 — Chart, music show, promosi 👀
-- [ ] Chart fiktif + rumus streaming/penjualan (§9.1)
-- [ ] Music show mingguan + adegan panggung beranimasi, skip/×2 (§9.2, VISUAL §4.2)
-- [ ] Variety, aktivitas individu untuk semua anggota (§9.3–9.4)
+- [x] Chart fiktif + rumus streaming/penjualan (§9.1)
+- [x] Music show mingguan + adegan panggung beranimasi, skip/×2 (§9.2, VISUAL §4.2)
+- [x] Variety, aktivitas individu untuk semua anggota (§9.3–9.4)
 
 ## Fase 9 — Fandom, SNS, krisis
-- [ ] Lapisan fans & konversi (§10.1)
-- [ ] Feed SNS dengan avatar pixel (§10.2), event fans + fansign scene (§10.3)
-- [ ] Skandal & respons krisis (§10.4)
+- [x] Lapisan fans & konversi (§10.1)
+- [x] Feed SNS dengan avatar pixel (§10.2), event fans + fansign scene (§10.3)
+- [x] Skandal & respons krisis (§10.4)
 
 ## Fase 10 — Kolaborasi 👀
 - [ ] Proposal, negosiasi, rumus penerimaan NPC (§12)
@@ -133,4 +133,13 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - `/game/dressing`: preview ×4/×6/×8, depan/samping, thumbnail dari template, label warna, filter konsep/kegunaan/kelangkaan/dimiliki/warna, bandingkan 2 outfit, toko (outfit/rambut/makeup), "terapkan ke semua anggota", cari warna resmi grup.
 - `/game/production`: wizard 8 tahap dengan adegan pixel per tahap (studio, set MV per konsep, ruang dance sesuai tingkat koreo), pilihan demo, konsep+tema (kecocokan −2..+2), pembagian line, koreo 1–5, stylist/versi/outfit panggung, sutradara MV, pra-rilis. Cover album & photocard prosedural. Panel "Kenapa?" berisi rincian skor dan saran.
 - Debut = rilis pertama (butuh agensi Lv 2).
+
+### Fase 7–9 selesai
+- `/game/city`: peta kota pixel (gedung agensi pemain & NPC dengan warna identitas, stasiun TV, venue, bandara, kafe fansign, aula award) yang bisa diklik.
+- `/game/industry`: kalender comeback industri 4 minggu ke depan (comeback kuat & rival ditandai), daftar agensi NPC, profil grup dan anggotanya.
+- `/game/charts`: MelodyOn, Cirque, HanSales, Global Hot 200 dengan naik/turun peringkat & cover.
+- `/game/promo`: pilih music show yang dihadiri (dengan adegan panggung: LED, lampu sorot, laut lightstick, close-up), variety/fansign/live/konten, posting resmi, tawaran individu untuk semua anggota.
+- `/game/shows`: hasil music show + tonton encore (Skip/×2), trofi, musim award & special stage.
+- `/game/fandom`: lapisan fans, bias per anggota, fans per negara, feed SNS dengan avatar pixel 16×16, adegan fansign.
+- `/game/inbox`: krisis/event yang menunggu keputusan, riwayat, log agensi. Skandal muncul sebagai pop-up setelah laporan mingguan.
 
