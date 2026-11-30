@@ -1,4 +1,5 @@
 'use client';
+import { asset } from '@/lib/basePath';
 // SFX prosedural via Web Audio API + slot BGM opsional (VISUAL_SPEC §9). Game tetap jalan tanpa file.
 type Sfx = 'click' | 'coin' | 'cheer' | 'trophy' | 'notify' | 'error';
 
@@ -64,7 +65,7 @@ export async function setBgm(on: boolean, volume: number): Promise<void> {
   }
   if (!bgm) {
     try {
-      const res = await fetch('/audio/bgm/manifest.json');
+      const res = await fetch(asset('/audio/bgm/manifest.json'));
       const { tracks } = (await res.json()) as { tracks: string[] };
       if (!tracks?.length) return;
       bgm = new Audio(`/audio/bgm/${tracks[0]}`);

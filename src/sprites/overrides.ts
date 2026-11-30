@@ -1,3 +1,4 @@
+import { asset } from '@/lib/basePath';
 // Override PNG dari artist: public/sprites/overrides/{templateId}.png
 // Template biasa: sprite sheet ke samping (satu kolom per frame), ukuran sama dengan template.
 // Pakaian (top-*, bottom-*, shoes-*, accessory-*): sheet 24×32 per sel; baris = urutan
@@ -34,7 +35,7 @@ export function bufferFromImageData(data: { width: number; height: number; data:
 }
 
 /** Muat manifest + semua PNG override (browser). Aman dipanggil berkali-kali. */
-export async function loadOverrides(base = '/sprites/overrides'): Promise<string[]> {
+export async function loadOverrides(base = asset('/sprites/overrides')): Promise<string[]> {
   if (manifest) return [...manifest];
   try {
     const res = await fetch(`${base}/manifest.json`, { cache: 'no-store' });

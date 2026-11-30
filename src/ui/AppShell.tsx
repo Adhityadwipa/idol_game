@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { LOCALES, type Locale } from '@/i18n';
 import { getAuthMode } from '@/lib/auth';
+import { asset } from '@/lib/basePath';
 import { useAuth } from './auth';
 import { useSettings, useT } from './settings';
 
@@ -25,7 +26,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
   useEffect(() => {
-    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) void navigator.serviceWorker.register(asset('/sw.js')).catch(() => undefined);
   }, []);
   useEffect(() => {
     document.documentElement.lang = locale;

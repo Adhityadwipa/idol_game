@@ -10,3 +10,4 @@ test-results/
 playwright-report/
 public/sprites/overrides/manifest.json
 public/audio/bgm/manifest.json
+/out

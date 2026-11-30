@@ -10,3 +10,10 @@ Catatan:
 - Tanpa variabel Supabase, build produksi tetap jalan dalam mode lokal (save di browser).
 - Ikon PWA dibuat dari sprite: `npx tsx scripts/make-icons.ts`.
 - BGM: taruh file `.mp3` bebas royalti di `public/audio/bgm/`; daftar dibuat otomatis saat `pnpm dev`/`pnpm build`.
+
+## GitHub Pages (akses langsung, tanpa server)
+Workflow `.github/workflows/pages.yml` membangun situs statis (`scripts/build-pages.sh`) setiap push ke branch utama dan men-deploy ke
+`https://adhityadwipa.github.io/idol_game/`.
+- Sekali saja: buka repo di GitHub → **Settings → Pages → Build and deployment → Source: GitHub Actions**, lalu jalankan ulang workflow (tab Actions → "Deploy ke GitHub Pages" → Run workflow).
+- Versi Pages berjalan di **mode lokal**: save tersimpan di browser (IndexedDB) perangkat itu. Pakai Pengaturan → Ekspor/Impor save untuk memindahkan progres antar perangkat.
+- Cloud save lewat akun (Supabase) butuh server Next.js (mis. Vercel) — lihat bagian di atas.

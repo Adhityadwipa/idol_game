@@ -33,6 +33,11 @@ export const GAME_NAV: { href: string; key: string; icon: string; unlock?: strin
   { href: '/game/settings', key: 'nav.settingsPage', icon: 'settings' },
 ];
 
+/** Path tanpa garis miring akhir (ekspor statis memakai trailingSlash). */
+function useGamePath(): string {
+  return (usePathname() ?? '/').replace(/(.)\/$/, '$1');
+}
+
 export function pendingEvents(s: GameState): GameEvent[] {
   return s.events.filter((e) => !e.resolved);
 }
@@ -47,7 +52,7 @@ export const SECTIONS: { id: string; icon: string; routes: string[] }[] = [
   { id: 'system', icon: 'settings', routes: ['/game/inbox', '/game/achievements', '/game/settings'] },
 ];
 const TOOLBAR = ['/game/inbox', '/game/charts', '/game/fandom', '/game/industry', '/game/city', '/game/achievements', '/game/settings'];
-const navOf = (href: string) => GAME_NAV.find((n) => n.href === href)!;
+const navOf = (href: string) => GAME_NAV.find((n) => n.href === href) ?? GAME_NAV[0]!;
 
 function Pill({ icon, children, className = '', title }: { icon: string; children: React.ReactNode; className?: string; title?: string }) {
   return (
@@ -134,7 +139,7 @@ function Hud({ s }: { s: GameState }) {
 
 function Toolbar({ s }: { s: GameState }) {
   const { t } = useGameT();
-  const path = usePathname();
+  const path = useGamePath();
   const inbox = pendingEvents(s).length + s.offers.filter((o) => o.active_until === undefined).length;
   return (
     <nav className="z-20 flex gap-1 overflow-x-auto bg-plum/80 px-2 pb-1" aria-label={t('dock.system')}>
@@ -153,7 +158,7 @@ function Toolbar({ s }: { s: GameState }) {
 
 function Dock({ s }: { s: GameState }) {
   const { t } = useGameT();
-  const path = usePathname();
+  const path = useGamePath();
   return (
     <nav className="z-30 grid grid-cols-5 gap-1 border-t-4 border-violet bg-plum px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]" aria-label="Menu game">
       {SECTIONS.filter((x) => x.id !== 'system').map((sec) => {
@@ -179,7 +184,7 @@ function Dock({ s }: { s: GameState }) {
 /** Panel popup bertab yang menampung halaman menu, di atas gedung. */
 function Sheet({ s, children }: { s: GameState; children: React.ReactNode }) {
   const { t } = useGameT();
-  const path = usePathname();
+  const path = useGamePath();
   const router = useRouter();
   const sec = SECTIONS.find((x) => x.routes.includes(path));
   useEffect(() => {
@@ -420,7 +425,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
   const toasts = useGame((x) => x.toasts);
   const selectedIdol = useGame((x) => x.selectedIdol);
   const selectedRoom = useGame((x) => x.selectedRoom);
-  const path = usePathname();
+  const path = useGamePath();
   if (!s) return null;
   const home = path === '/game';
   return (
