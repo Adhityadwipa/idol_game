@@ -1,0 +1,16 @@
+{
+  "$comment": "Angka balancing awal dari SPEC §19. Satuan uang: won (₩). Ubah di sini, jangan di kode.",
+  "economy": {
+    "starting_money": 300000000,
+    "trainee_cost_per_month": 800000,
+    "mini_album_cost": { "min": 60000000, "max": 150000000 },
+    "mv_tier3_cost": 50000000,
+    "rookie_revenue_per_comeback": { "min": 80000000, "max": 250000000 },
+    "top_group_revenue_per_comeback": { "min": 2000000000, "max": 10000000000 },
+    "concert": {
+      "hall_1000": { "seats": 1000, "cost": 10000000, "ticket_price": 99000 },
+      "stadium_50000": { "seats": 50000, "cost": 1500000000 }
+    },
+    "target_bankrupt_rate_year1": 0.1
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env.local
+.env
+*.log
+docs/screenshots/
+next-env.d.ts
+*.tsbuildinfo
+test-results/
+playwright-report/
+public/sprites/overrides/manifest.json

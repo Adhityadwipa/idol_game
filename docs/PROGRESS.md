@@ -1,0 +1,110 @@
+# PROGRESS — Rencana kerja K-Agency Story
+
+Claude mengerjakan tugas dari atas ke bawah, mencentang `[x]` saat selesai, dan menulis catatan singkat di bawah tugas. Pemilik bisa mengubah urutan kapan saja.
+
+Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
+
+---
+
+## Fase 0 — Fondasi
+- [x] Inisialisasi Next.js + TypeScript strict + Tailwind + ESLint + Prettier + Vitest + Playwright; git init
+- [x] Struktur folder sesuai CLAUDE.md; `config/balance.json` dari SPEC §19
+- [x] Salin `data/*.json` ke tempat impor; tipe TypeScript + validasi Zod untuk katalog
+- [x] i18n (id default, en, ko) + font Pixelify Sans self-host + palet UI (VISUAL_SPEC §6)
+- [x] Kanvas PixiJS dengan skala integer, nearest-neighbor, letterbox, mode portrait
+- [x] Local mode (IndexedDB save + auth palsu) sebagai default bila Supabase belum diisi
+
+## Fase 1 — Mesin sprite pixel 👀
+- [x] `renderTemplate` + cache + override PNG (VISUAL_SPEC §3.1)
+- [x] Tubuh dasar 24×32: 8 warna kulit, 3 tinggi, 8 bentuk mata, tabel anchor per frame
+- [x] Animasi: idle, walk, sing, rap, wave, celebrate, sad, sit, sleep, workout, dance-1..5
+- [x] 30 gaya rambut (depan + belakang), dukung warna dua tone
+- [x] 30 atasan, 30 bawahan, 15 sepatu, 25 aksesori (lihat `data/sprite_templates_index.json`)
+- [x] 13 motif pattern + 17 motif trim + efek material
+- [x] Overlay makeup (lip, eye, cheek, brow, special)
+- [x] Emote bubble + 40 ikon UI 16×16 + potret 32×32
+- [x] Halaman `/dev/sprites` dan `/dev/outfits` (1.000 outfit, paginasi) 👀
+
+## Fase 2 — Engine simulasi inti (tanpa UI)
+- [ ] Tipe data SPEC §5; RNG seed (§4.4)
+- [ ] `advanceWeek` dengan urutan §4.2 (kerangka)
+- [ ] Rekrutmen tanpa gacha (§6.1), potensi tersembunyi
+- [ ] Latihan & kondisi (§6.2–6.3), trait (§6.4), evaluasi bulanan (§6.7)
+- [ ] Keuangan dasar mingguan/bulanan (§14.3)
+- [ ] Unit test semua rumus + snapshot 52 minggu deterministik
+
+## Fase 3 — Gedung agensi (adegan utama) 👀
+- [ ] Tileset prosedural + lantai: lobi, ruang dance, vokal, kantor, asrama (fasilitas level 0)
+- [ ] Idol berjalan otomatis ke ruangan sesuai jadwal; wander; ngobrol + emote
+- [ ] Klik idol → panel profil (stat, kondisi, trait, potret); klik ruangan → upgrade
+- [ ] HUD: minggu, uang, notifikasi, tombol "Minggu berikutnya"
+- [ ] Onboarding 3 minggu pertama (§15.3) 👀
+
+## Fase 4 — Akun & cloud save
+- [ ] Supabase: migrasi skema §18.2 + RLS
+- [ ] Daftar/login email + verifikasi + reset password + magic link (§18.1)
+- [ ] Slot save 1–3, autosave tiap aksi, snapshot + rollback, ringkasan offline (§4.3)
+- [ ] Pindah data local mode → akun saat pemain login pertama kali
+
+## Fase 5 — Grup, debut, dressing room 👀
+- [ ] Bentuk grup: posisi, nama, fandom, warna, logo & lightstick prosedural (§7, VISUAL §5)
+- [ ] Dressing room lengkap (VISUAL §7), preset, terapkan ke grup
+- [ ] Pre-debut content + debut
+
+## Fase 6 — Produksi comeback 👀
+- [ ] Wizard 8 tahap (§8.1) dengan visual tiap tahap (studio, ruang dance, set MV)
+- [ ] Format rilis, konsep, tema, genre, tren pasar (§8.2–8.4)
+- [ ] Skor comeback + panel "Kenapa?" (§8.5–8.6)
+- [ ] Cover album prosedural + photocard
+
+## Fase 7 — Dunia NPC & industri 👀
+- [ ] Generator 15–25 agensi NPC + 40–60 grup dari `data/npc_names.json` (§11.1–11.2)
+- [ ] AI agensi mingguan (§11.3), kalender comeback industri
+- [ ] Peta kota dengan gedung agensi NPC; halaman Industri (§11.4)
+
+## Fase 8 — Chart, music show, promosi 👀
+- [ ] Chart fiktif + rumus streaming/penjualan (§9.1)
+- [ ] Music show mingguan + adegan panggung beranimasi, skip/×2 (§9.2, VISUAL §4.2)
+- [ ] Variety, aktivitas individu untuk semua anggota (§9.3–9.4)
+
+## Fase 9 — Fandom, SNS, krisis
+- [ ] Lapisan fans & konversi (§10.1)
+- [ ] Feed SNS dengan avatar pixel (§10.2), event fans + fansign scene (§10.3)
+- [ ] Skandal & respons krisis (§10.4)
+
+## Fase 10 — Kolaborasi 👀
+- [ ] Proposal, negosiasi, rumus penerimaan NPC (§12)
+- [ ] 8 jenis kolab + efek; special stage gabungan di panggung
+
+## Fase 11 — Konser, tur, award, survival show 👀
+- [ ] Konser (hall/arena/stadion) dengan laut lightstick; tur dunia
+- [ ] Musim award (§9.5) + adegan karpet merah
+- [ ] Survival show tahunan (§9.6)
+
+## Fase 12 — Agensi lanjut
+- [ ] Staf, fasilitas level 1–5 dengan dekor berubah (§14.1–14.2)
+- [ ] Kontrak 7 tahun, renegosiasi, wajib militer (§14.4)
+- [ ] Unlock bertahap per level agensi (§14.5)
+
+## Fase 13 — Polish & rilis
+- [ ] SFX Web Audio, slot BGM
+- [ ] Mode HP portrait diuji di semua adegan
+- [ ] PWA, lokalisasi en/ko, halaman pengaturan
+- [ ] Deploy Vercel + Supabase produksi
+- [ ] Balancing dari playtest
+
+## Catatan sesi
+(Claude menambahkan catatan di sini)
+
+### 2026-11-30 — Fase 0 & 1 selesai
+- Proyek berada di root repo; game lama "Starlight Agency" dipindah ke `starlight/` (tidak dipakai lagi).
+- Stack terpasang: Next.js 16, React 19, TypeScript strict, Tailwind 4, PixiJS 8, Zustand, Zod, Vitest, Playwright, pnpm.
+- `config/balance.json` berisi angka SPEC §19. Katalog `data/*.json` divalidasi Zod (`src/data/`): 1.000 outfit, 150 rambut, 69 makeup lolos semua.
+- i18n id/en/ko (`src/i18n`), font Pixelify Sans self-host via paket `@fontsource` (Korea memakai font cadangan sistem karena Pixelify tidak punya huruf Hangul), palet 16 warna di `app/globals.css`.
+- Kanvas `PixelStage` (480×270, HP portrait 270×480, skala integer, nearest-neighbor, letterbox).
+- Mode lokal: save IndexedDB (`src/lib/save/localStore.ts`) + pengguna palsu, banner "Mode lokal".
+- Mesin sprite (`src/sprites`): template grid + `renderTemplate` + cache tekstur + override PNG; tubuh 24×32 dengan tabel anchor per frame (16 animasi, 71 frame, 3 tinggi); 8 kulit, 8 bentuk mata, 6 warna mata; 30 rambut (depan+belakang, dua tone); 30 atasan, 30 bawahan, 15 sepatu, 25 aksesori; 13 motif pattern, 17 motif trim, 20 material; 23 overlay makeup; 10 emote, 40 ikon, potret 32×32.
+- Halaman `/dev/sprites` dan `/dev/outfits` (50 per halaman, filter konsep/kegunaan/kelangkaan/motif/manekin).
+- Test: 24 unit test (termasuk render 1.000 outfit & 150 rambut) + 3 E2E. Screenshot di `docs/screenshots/`.
+- 👀 Untuk direview: bentuk rambut (beberapa masih "helm"), sepatu (kecil di 24×32), dan ikon. Format override PNG ada di `docs/SPRITES.md`.
+

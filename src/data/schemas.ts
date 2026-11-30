@@ -1,0 +1,96 @@
+import { z } from 'zod';
+
+const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+
+export const ConceptSchema = z.enum([
+  'Girl Crush', 'Boy Crush', 'Fantasy', 'Fresh', 'Trot', 'Elegant', 'Classic', 'Retro', 'Cute',
+  'Rock', 'Sporty', 'Pure', 'Dark', 'Y2K', 'Hip-hop',
+]);
+export const UsageSchema = z.enum([
+  'Concert', 'Fansign', 'Stage', 'Seasonal', 'Photoshoot', 'Variety', 'Music Video', 'Award Ceremony',
+  'Airport Fashion', 'Practice',
+]);
+export const RaritySchema = z.enum(['Common', 'Rare', 'Epic', 'Legendary']);
+
+export const OutfitSpriteSchema = z.object({
+  top: z.string(),
+  bottom: z.string(),
+  shoes: z.string(),
+  accessory: z.string(),
+  primary: hex,
+  secondary: hex,
+  material: z.string(),
+  motif: z.string(),
+  motif_render: z.enum(['trim', 'pattern']),
+});
+
+export const OutfitSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  concept: ConceptSchema,
+  usage: UsageSchema,
+  season: z.string().nullable(),
+  palette: z.object({ name: z.string(), hex: z.array(hex).min(1) }),
+  material: z.string(),
+  motif: z.string(),
+  silhouette: z.enum(['feminine', 'masculine', 'unisex']),
+  pieces: z.object({ top: z.string(), bottom: z.string(), shoes: z.string(), accessory: z.string() }),
+  rarity: RaritySchema,
+  price: z.number().int().nonnegative(),
+  unlock: z.string(),
+  bonus: z.object({ concept_points: z.number(), look_points: z.number() }),
+  sprite: OutfitSpriteSchema,
+});
+
+export const HairSchema = z.object({
+  id: z.string(),
+  style: z.string(),
+  color: z.object({ name: z.string(), hex: z.string() }),
+  rarity: RaritySchema,
+  price: z.number().int().nonnegative(),
+  look_points: z.number(),
+  sprite: z.object({ style: z.string(), color: z.string().regex(/^#[0-9A-Fa-f]{6}(\/#[0-9A-Fa-f]{6})?$/) }),
+});
+
+export const MakeupSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+  style: z.string(),
+  color_label: z.string(),
+  price: z.number().int().nonnegative(),
+  sprite: z.object({ overlay: z.string(), color_label: z.string() }),
+});
+
+export const NpcNamesSchema = z.object({
+  agency_name_parts: z.object({ prefix: z.array(z.string()), suffix: z.array(z.string()) }),
+  group_names: z.array(z.string()),
+  fandom_suffix: z.array(z.string()),
+  given_names_ko: z.array(z.string()),
+  given_names_intl: z.array(z.string()),
+  family_names: z.array(z.string()),
+});
+
+export const SpriteIndexSchema = z.object({
+  body: z.object({ frame: z.tuple([z.number(), z.number()]), skin_tones: z.number(), eye_shapes: z.number(), heights: z.number() }),
+  tops: z.array(z.string()),
+  bottoms: z.array(z.string()),
+  shoes: z.array(z.string()),
+  accessories: z.array(z.string()),
+  hair_styles: z.array(z.string()),
+  makeup_overlays: z.array(z.string()),
+  motifs_pattern: z.array(z.string()),
+  motifs_trim: z.array(z.string()),
+  materials: z.array(z.string()),
+  animations: z.array(z.string()),
+  emotes: z.array(z.string()),
+});
+
+export type Concept = z.infer<typeof ConceptSchema>;
+export type Usage = z.infer<typeof UsageSchema>;
+export type Rarity = z.infer<typeof RaritySchema>;
+export type Outfit = z.infer<typeof OutfitSchema>;
+export type OutfitSprite = z.infer<typeof OutfitSpriteSchema>;
+export type Hair = z.infer<typeof HairSchema>;
+export type Makeup = z.infer<typeof MakeupSchema>;
+export type NpcNames = z.infer<typeof NpcNamesSchema>;
+export type SpriteIndex = z.infer<typeof SpriteIndexSchema>;

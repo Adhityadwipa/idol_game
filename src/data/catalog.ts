@@ -1,0 +1,22 @@
+// Katalog konten dari /data. Divalidasi dengan Zod saat pertama kali dipakai.
+import { z } from 'zod';
+import outfitsRaw from '@data/outfits.json';
+import hairRaw from '@data/hair.json';
+import makeupRaw from '@data/makeup.json';
+import npcNamesRaw from '@data/npc_names.json';
+import spriteIndexRaw from '@data/sprite_templates_index.json';
+import {
+  HairSchema, MakeupSchema, NpcNamesSchema, OutfitSchema, SpriteIndexSchema,
+  type Hair, type Makeup, type NpcNames, type Outfit, type SpriteIndex,
+} from './schemas';
+
+function lazy<T>(fn: () => T): () => T {
+  let v: T | undefined;
+  return () => (v ??= fn());
+}
+
+export const outfits = lazy((): Outfit[] => z.array(OutfitSchema).parse(outfitsRaw));
+export const hair = lazy((): Hair[] => z.array(HairSchema).parse(hairRaw));
+export const makeup = lazy((): Makeup[] => z.array(MakeupSchema).parse(makeupRaw));
+export const npcNames = lazy((): NpcNames => NpcNamesSchema.parse(npcNamesRaw));
+export const spriteIndex = lazy((): SpriteIndex => SpriteIndexSchema.parse(spriteIndexRaw));

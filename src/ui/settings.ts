@@ -1,0 +1,32 @@
+'use client';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { DEFAULT_LOCALE, translate, type Locale, type MessageKey } from '@/i18n';
+
+interface SettingsState {
+  locale: Locale;
+  textScale: number; // 1.0–1.5
+  reduceMotion: boolean;
+  setLocale: (l: Locale) => void;
+  setTextScale: (s: number) => void;
+  setReduceMotion: (v: boolean) => void;
+}
+
+export const useSettings = create<SettingsState>()(
+  persist(
+    (set) => ({
+      locale: DEFAULT_LOCALE,
+      textScale: 1,
+      reduceMotion: false,
+      setLocale: (locale) => set({ locale }),
+      setTextScale: (textScale) => set({ textScale: Math.min(1.5, Math.max(1, textScale)) }),
+      setReduceMotion: (reduceMotion) => set({ reduceMotion }),
+    }),
+    { name: 'kas-settings' },
+  ),
+);
+
+export function useT() {
+  const locale = useSettings((s) => s.locale);
+  return (key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars);
+}
