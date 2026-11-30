@@ -1,5 +1,6 @@
 import { en } from './locales/en';
-import { id, type MessageKey, type Messages } from './locales/id';
+import { id, type MessageKey } from './locales/id';
+import { idGame } from './locales/id.game';
 import { ko } from './locales/ko';
 
 export type Locale = 'id' | 'en' | 'ko';
@@ -10,10 +11,20 @@ export const LOCALES: { code: Locale; label: string }[] = [
 ];
 export const DEFAULT_LOCALE: Locale = 'id';
 
-const dictionaries: Record<Locale, Messages> = { id, en, ko };
+/** Kamus per bahasa. Bahasa Indonesia lengkap; en/ko jatuh ke id bila kunci belum diterjemahkan. */
+const base: Record<string, string> = { ...id, ...idGame };
+const dictionaries: Record<Locale, Record<string, string>> = { id: base, en: { ...en }, ko: { ...ko } };
 
-export function translate(locale: Locale, key: MessageKey, vars?: Record<string, string | number>): string {
-  const template = dictionaries[locale][key] ?? id[key];
+export function registerMessages(locale: Locale, messages: Record<string, string>): void {
+  Object.assign(dictionaries[locale], messages);
+}
+
+export function hasKey(key: string): boolean {
+  return key in base;
+}
+
+export function translate(locale: Locale, key: MessageKey | string, vars?: Record<string, string | number>): string {
+  const template = dictionaries[locale][key] ?? base[key] ?? key;
   if (!vars) return template;
   return template.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
 }

@@ -1,0 +1,85 @@
+'use client';
+// State UI game (Zustand). Semua perubahan state lewat dispatch → engine.
+import { create } from 'zustand';
+import type { Action, GameState, WeekReport } from '@/engine';
+import { createLocalClient, type GameClient, type Slot } from './client';
+
+export interface Toast {
+  id: number;
+  key: string;
+  vars?: Record<string, string | number>;
+  tone: 'info' | 'error' | 'good';
+}
+
+interface GameStore {
+  client: GameClient;
+  slot: Slot | null;
+  state: GameState | null;
+  report: WeekReport | null;
+  busy: boolean;
+  toasts: Toast[];
+  selectedIdol: string | null;
+  selectedRoom: string | null;
+  setClient: (c: GameClient) => void;
+  open: (slot: Slot) => Promise<boolean>;
+  start: (slot: Slot, agencyName: string, color: string) => Promise<void>;
+  dispatch: (action: Action) => Promise<boolean>;
+  closeReport: () => void;
+  toast: (t: Omit<Toast, 'id'>) => void;
+  dismiss: (id: number) => void;
+  selectIdol: (id: string | null) => void;
+  selectRoom: (id: string | null) => void;
+  exit: () => void;
+}
+
+let toastId = 0;
+
+export const useGame = create<GameStore>((set, get) => ({
+  client: createLocalClient(),
+  slot: null,
+  state: null,
+  report: null,
+  busy: false,
+  toasts: [],
+  selectedIdol: null,
+  selectedRoom: null,
+  setClient: (client) => set({ client }),
+  async open(slot) {
+    const s = await get().client.load(slot);
+    if (!s) return false;
+    set({ slot, state: s, report: null });
+    if (typeof window !== 'undefined') window.localStorage.setItem('kas-last-slot', String(slot));
+    return true;
+  },
+  async start(slot, agencyName, color) {
+    const s = await get().client.create(slot, { agencyName, color });
+    set({ slot, state: s, report: null });
+    if (typeof window !== 'undefined') window.localStorage.setItem('kas-last-slot', String(slot));
+  },
+  async dispatch(action) {
+    const { state, slot, client } = get();
+    if (!state || !slot || get().busy) return false;
+    set({ busy: true });
+    try {
+      const r = await client.dispatch(slot, state, action);
+      if (r.error) {
+        get().toast({ key: r.error.key, vars: r.error.vars, tone: 'error' });
+        return false;
+      }
+      set({ state: r.state, ...(r.report ? { report: r.report } : {}) });
+      return true;
+    } finally {
+      set({ busy: false });
+    }
+  },
+  closeReport: () => set({ report: null }),
+  toast(t) {
+    const id = ++toastId;
+    set({ toasts: [...get().toasts.slice(-3), { ...t, id }] });
+    setTimeout(() => get().dismiss(id), 4000);
+  },
+  dismiss: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
+  selectIdol: (selectedIdol) => set({ selectedIdol }),
+  selectRoom: (selectedRoom) => set({ selectedRoom }),
+  exit: () => set({ state: null, slot: null, report: null }),
+}));

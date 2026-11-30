@@ -34,11 +34,11 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] Unit test semua rumus + snapshot 52 minggu deterministik
 
 ## Fase 3 — Gedung agensi (adegan utama) 👀
-- [ ] Tileset prosedural + lantai: lobi, ruang dance, vokal, kantor, asrama (fasilitas level 0)
-- [ ] Idol berjalan otomatis ke ruangan sesuai jadwal; wander; ngobrol + emote
-- [ ] Klik idol → panel profil (stat, kondisi, trait, potret); klik ruangan → upgrade
-- [ ] HUD: minggu, uang, notifikasi, tombol "Minggu berikutnya"
-- [ ] Onboarding 3 minggu pertama (§15.3) 👀
+- [x] Tileset prosedural + lantai: lobi, ruang dance, vokal, kantor, asrama (fasilitas level 0)
+- [x] Idol berjalan otomatis ke ruangan sesuai jadwal; wander; ngobrol + emote
+- [x] Klik idol → panel profil (stat, kondisi, trait, potret); klik ruangan → upgrade
+- [x] HUD: minggu, uang, notifikasi, tombol "Minggu berikutnya"
+- [x] Onboarding 3 minggu pertama (§15.3) 👀
 
 ## Fase 4 — Akun & cloud save
 - [ ] Supabase: migrasi skema §18.2 + RLS
@@ -113,4 +113,11 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - RNG = hash(seed, minggu, domain) → refresh tidak mengubah hasil. Test snapshot 52 minggu identik.
 - Sudah termasuk logika untuk fase berikutnya (UI-nya menyusul): komeback 8 tahap + skor §8.5, chart, music show, fandom berlapis, feed SNS, skandal & krisis, AI agensi NPC, kolab, konser/tur, award, survival show, staf, fasilitas, kontrak, wajib militer, level & unlock.
 - Balancing awal: bot sederhana tidak bangkrut di tahun pertama (5 seed), akhir tahun ±₩50–90 jt. Angka di `config/balance.json`.
+
+### 2026-11-30 — Fase 3 selesai
+- `/` = layar awal dengan 3 slot save; `/game` = gedung agensi (PixiJS) dengan HUD, menu, laporan mingguan, modal event/krisis, modal fitur baru, panel profil idol & panel ruangan.
+- Gedung potongan samping digambar prosedural: lobi, kantor, ruang dance, vokal, asrama (level 0) + ruangan fasilitas yang dibuka; dekor berubah per level 0–5; trofi tampil di lobi; lift antar lantai; gulir vertikal di HP.
+- Idol berjalan ke ruangan sesuai jadwal, memakai animasi sesuai aktivitas (menari sesuai level dance, bernyanyi, tidur, workout), ngobrol dengan emote sesuai relasi, stres tinggi → animasi sedih + awan hujan, cedera → perban.
+- Onboarding 3 minggu pertama (rekrut 3 trainee → atur jadwal → evaluasi bulanan).
+- 👀 Review: tampilan gedung di `/game` (desktop & HP).
 

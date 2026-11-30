@@ -86,7 +86,10 @@ export function generateIdol(state: GameState, rng: Rng, o: IdolGenOptions): Ido
   const traitCount = rng.chance(0.4) ? 3 : 2;
   const traits = rng.shuffle([...TRAITS]).slice(0, traitCount) as TraitId[];
   if (traits.includes('multitalent')) for (const k of STAT_KEYS) potential[k] = Math.min(100, potential[k] + 5);
-  const { name, stage } = nameFor(rng, nationality, gender);
+  const used = new Set(Object.values(state.idols).map((x) => x.stage_name));
+  let { name, stage } = nameFor(rng, nationality, gender);
+  for (let k = 0; k < 6 && used.has(stage); k++) ({ name, stage } = nameFor(rng, nationality, gender));
+  if (used.has(stage)) stage = `${stage}${rng.int(2, 9)}`;
   const id = uid(state, 'i');
   const seen = Object.fromEntries(
     STAT_KEYS.map((k) => {
