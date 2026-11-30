@@ -98,7 +98,7 @@ export function advanceWeek(state: GameState): WeekReport {
 /** Ringkas data lama agar ukuran save tetap kecil. */
 function compact(state: GameState): void {
   for (const r of Object.values(state.releases))
-    if (state.week - r.release_week > 30 && r.weekly_streams.length) {
+    if (r.agency_id !== state.player_agency_id && state.week - r.release_week > 30 && r.weekly_streams.length) {
       r.weekly_streams = [];
       r.weekly_sales = [];
     }

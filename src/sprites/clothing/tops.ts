@@ -74,7 +74,9 @@ export function paintTopTorso(g: Garment, pose: Pose, def: TopDef, feminine: boo
     // pinggang ramping untuk siluet feminin; mantel melebar di bawah pinggul
     const waist = feminine && !def.wide && y >= hipY - 3 && y <= hipY - 1 && y > tt + 2 ? 1 : 0;
     const flare = y > hipY ? Math.min(2, Math.floor((y - hipY) / 2)) : 0;
-    for (let x = x0 + waist - flare; x <= x1 - waist + flare; x++) g.set(x, y, 'p');
+    // bahu lebih lebar untuk siluet maskulin
+    const broad = !feminine && y <= tt + 2 ? 1 : 0;
+    for (let x = x0 + waist - flare - broad; x <= x1 - waist + flare + broad; x++) g.set(x, y, 'p');
   }
   // garis leher
   const skin = (x: number, y: number) => g.set(x, y, 'k');

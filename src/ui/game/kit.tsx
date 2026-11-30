@@ -115,14 +115,14 @@ export function Card({ children, className = '' }: { children: React.ReactNode; 
 
 export function Tag({ children, tone = 'violet' }: { children: React.ReactNode; tone?: 'violet' | 'pink' | 'gold' | 'mint' | 'ruby' | 'sky' }) {
   const c = { violet: 'bg-violet text-mist', pink: 'bg-pink text-night', gold: 'bg-gold text-night', mint: 'bg-mint text-night', ruby: 'bg-ruby text-snow', sky: 'bg-sky text-night' }[tone];
-  return <span className={`inline-block px-2 py-0.5 text-sm ${c}`}>{children}</span>;
+  return <span className={`inline-block px-2 py-0.5 text-sm shadow-[inset_0_-2px_0_0_rgba(0,0,0,0.25)] ${c}`}>{children}</span>;
 }
 
 export function PageTitle({ icon, children, right }: { icon: string; children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-3">
-      <PxIcon name={icon} scale={3} />
-      <h1 className="flex-1 text-3xl font-bold text-pink">{children}</h1>
+    <div className="px-ribbon mb-3 flex-wrap">
+      <span className="px-ribbon-badge" aria-hidden><PxIcon name={icon} scale={2} /></span>
+      <h1 className="flex-1 text-xl sm:text-2xl">{children}</h1>
       {right}
     </div>
   );

@@ -277,6 +277,7 @@ export function progressOffers(state: GameState, report: WeekReport): void {
         g.fans.general += o.fame * 4;
         addFans(g.fans, 'casual', o.fame * 0.3);
       }
+      i.year_works = { ...i.year_works, [o.kind]: (i.year_works?.[o.kind] ?? 0) + 1 };
       if (o.kind === 'drama' || o.kind === 'musical') i.stats.acting = Math.min(i.potential.acting, i.stats.acting + 3);
       if (o.kind === 'mc') i.stats.mc = Math.min(i.potential.mc, i.stats.mc + 3);
       if (o.kind === 'model' || o.kind === 'cf') i.stats.fashion = Math.min(i.potential.fashion, i.stats.fashion + 2);

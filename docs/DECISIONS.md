@@ -19,3 +19,6 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - 2026-11-30: Waktu berjalan otomatis di klien hanya mengirim aksi `advance_week` (server tetap otoritatif; batas 2 aksi/detik aman untuk kecepatan 4 dtk/minggu).
 - 2026-11-30: Harga tiket konser = pengali 0,6×–1,6×; permintaan ∝ (1/pengali)^1,4, loyalitas fans turun bila tiket mahal. Perkiraan ditampilkan sebelum memesan (menghindari K-tabel: angka tersembunyi).
 - 2026-11-30: PixiJS `app.destroy` memakai `releaseGlobalResources: false` agar kanvas gedung yang tetap hidup tidak rusak saat kanvas lain ditutup.
+- 2026-11-30: Survival show memakai suara fans kumulatif per episode (skill misi, screen time, visual/karisma, reputasi agensi, efek center) agar peringkat bisa naik-turun; dukungan promosi pemain memberi pengali suara terbatas (×1,08–1,3) dengan biaya per episode yang terlihat.
+- 2026-11-30: Award perorangan untuk idol NPC memakai "karya tersirat" dari stat (mis. acting ≥ 50 = main drama) karena NPC tidak menerima tawaran; idol pemain dihitung dari pekerjaan nyata tahun itu (year_works).
+- 2026-11-30: Riwayat mingguan (rank, MV) hanya disimpan untuk rilis pemain agar save tetap kecil.

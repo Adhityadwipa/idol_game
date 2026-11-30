@@ -2,7 +2,7 @@
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { calendar } from '@/engine';
-import { members } from '@/engine/group';
+import { members, groupType } from '@/engine/group';
 import { fameRank, groupFans } from '@/engine/idol';
 import { industryCalendar } from '@/engine/npc';
 import { outfitSprite } from '@/engine/style';
@@ -61,6 +61,7 @@ function Industry() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} />
                   <Tag tone={g.status === 'active' ? 'mint' : 'gold'}>{t(`grp.status.${g.status}`)}</Tag>
+                  <Tag tone={groupType(s, g) === 'boy' ? 'sky' : groupType(s, g) === 'girl' ? 'pink' : 'gold'}>{t(`gtype.${groupType(s, g)}`)}</Tag>
                   <Tag>{g.identity_concept}</Tag>
                   <Tag tone="sky">{num(groupFans(g))} · {t(`fame.${fameRank(groupFans(g), sel.reputation)}`)}</Tag>
                   <Tag tone="gold">🏆 {g.trophies}</Tag>

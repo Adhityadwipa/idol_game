@@ -47,6 +47,9 @@ export const DEFAULT_OUTFIT: OutfitSprite = {
   motif_render: 'trim',
 };
 
+/** Baju latihan default trainee pria: kaus gelap + celana jogger biru tua. */
+export const DEFAULT_OUTFIT_M: OutfitSprite = { ...DEFAULT_OUTFIT, primary: '#2E2E3A', secondary: '#2B5FD9' };
+
 export const DEFAULT_APPEARANCE: Appearance = {
   skin: 1,
   height: 1,
@@ -168,7 +171,7 @@ export function composeCharacter(
   const def = ANIMATIONS[anim];
   const frame = ((frameIndex % def.frames.length) + def.frames.length) % def.frames.length;
   const pose = buildPose(def.frames[frame]!, app.height);
-  const o = outfitIn ?? DEFAULT_OUTFIT;
+  const o = outfitIn ?? (app.feminine ? DEFAULT_OUTFIT : DEFAULT_OUTFIT_M);
   const skinHex = SKIN_TONES[app.skin] ?? SKIN_TONES[1];
   const K = hexToRgba(skinHex);
   const eyeHex = EYE_COLORS[app.eyeColor]?.hex ?? EYE_COLORS[1].hex;
@@ -293,7 +296,7 @@ export function composeCharacter(
   // 8–11. kepala, mata, makeup, alis
   const makeup = app.makeup ?? [];
   layer(main, (b) => {
-    drawHead(b, pose.anchors.head, skinHex, pose.facing === 'side');
+    drawHead(b, pose.anchors.head, skinHex, pose.facing === 'side', !app.feminine);
     const face = {
       skin: skinHex,
       eyeShape: app.eyeShape,
@@ -304,6 +307,7 @@ export function composeCharacter(
       side: pose.facing === 'side',
       browColor: splitHair(app.hairColor)[0],
       browStyle: browStyleFrom(makeup),
+      masculine: !app.feminine,
     };
     drawFace(b, pose.anchors.head, face);
     drawMakeup(b, pose.anchors.head, face.side, makeup.filter((m) => !m.overlay.startsWith('brow-')), phase);

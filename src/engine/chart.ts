@@ -97,6 +97,15 @@ export function updateCharts(state: GameState, report: WeekReport): void {
     g.fans.general = Math.min(GENERAL_CAP, g.fans.general + Math.round(Math.min(e.value * 0.03, 60_000) * sat));
     g.fans.casual += Math.round((balance.chart.chart_size + 1 - e.rank) * 12 * sat);
   }
+  // riwayat mingguan rilis pemain (dashboard hasil)
+  const rankOf = (c: 'melodyon' | 'global', id: string) => state.charts[c]!.entries.find((e) => e.release_id === id)?.rank ?? 0;
+  for (const r of Object.values(state.releases)) {
+    const age = state.week - r.release_week;
+    if (r.agency_id !== state.player_agency_id || age < 0 || age > ACTIVE_WEEKS) continue;
+    (r.weekly_rank ??= []).push(rankOf('melodyon', r.id));
+    (r.weekly_global_rank ??= []).push(rankOf('global', r.id));
+    (r.weekly_mv ??= []).push(r.mv_views);
+  }
   // laporan untuk pemain
   for (const e of state.charts.melodyon!.entries) {
     const r = state.releases[e.release_id]!;

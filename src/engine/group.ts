@@ -23,6 +23,12 @@ export function chemistry(state: GameState, g: Group): number {
   return clamp(bonus, -8, 8);
 }
 
+/** Tipe grup dari gender anggota: girl group, boy group, atau campuran. */
+export function groupType(state: GameState, g: Group): 'girl' | 'boy' | 'coed' {
+  const gs = new Set(g.member_ids.map((id) => state.idols[id]?.gender).filter(Boolean));
+  return gs.size > 1 ? 'coed' : gs.has('male') ? 'boy' : 'girl';
+}
+
 export function members(state: GameState, g: Group): Idol[] {
   return g.member_ids.map((id) => state.idols[id]).filter((i): i is Idol => Boolean(i));
 }

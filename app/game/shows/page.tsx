@@ -1,11 +1,12 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { calendar } from '@/engine';
 import { members } from '@/engine/group';
 import { CEREMONIES } from '@/engine/stage';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
-import { Card, PageTitle, Tag, useGameT } from '@/ui/game/kit';
+import { Card, PageTitle, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 
 export default function ShowsPage() {
@@ -62,19 +63,13 @@ export default function ShowsPage() {
       </Card>
       <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('shows.awardSeason')}</h2>
-        <p className="mb-2 text-sm text-lilac">{CEREMONIES.map((c) => `${t(`ceremony.${c.id}`)} (Mg ${c.week})`).join(' · ')}</p>
+        <p className="mb-2 text-sm text-lilac">{CEREMONIES.filter((c) => c.kind === 'music').map((c) => `${t(`ceremony.${c.id}`)} (Mg ${c.week})`).join(' · ')}</p>
         {weekOfYear >= 41 && (
           <div className="mb-2 flex flex-wrap gap-2">
             {myGroups.map((g) => <button key={g.id} className="px-btn" disabled={!!s.award_stage[g.id]} onClick={() => dispatch({ type: 'award_stage', group_id: g.id })}>{s.award_stage[g.id] ? '✓ ' : ''}{t('shows.specialStage', { group: g.name })}</button>)}
           </div>
         )}
-        <ul className="grid gap-1 md:grid-cols-2">
-          {awards.map((a, k) => {
-            const g = s.groups[a.winner_group];
-            const me = g?.agency_id === s.player_agency_id;
-            return <li key={k} className={`bg-night/60 p-1 text-sm ${me ? 'text-gold' : ''}`}><Tag tone={me ? 'gold' : 'violet'}>{t(`award.${a.category}`)}</Tag> {g?.name} · {t(`ceremony.${a.ceremony}`)} {a.year}</li>;
-          })}
-        </ul>
+        <Link href="/game/awards" className="px-btn inline-flex items-center gap-2"><PxIcon name="trophy" /> {t('aw.open')}</Link>
       </Card>
     </div>
   );

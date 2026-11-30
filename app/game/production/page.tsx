@@ -1,4 +1,5 @@
 'use client';
+import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFormat } from '@/engine';
 import { availableThemes, costMult, demoOptions, formatAllowed, gapOk, randomTitle, stageCost, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
@@ -283,9 +284,12 @@ export default function ProductionPage() {
                     <span className="text-sm underline">{t('common.why')}</span>
                   </button>
                   {open === r.id && (
-                    <div className="mt-2 grid gap-3 md:grid-cols-[auto_1fr]">
-                      <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={3} />
-                      <WhyPanel r={r} />
+                    <div className="mt-2 flex flex-col gap-3">
+                      <ReleaseResults s={s} r={r} />
+                      <div className="grid gap-3 md:grid-cols-[auto_1fr]">
+                        <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={3} />
+                        <WhyPanel r={r} />
+                      </div>
                     </div>
                   )}
                 </div>

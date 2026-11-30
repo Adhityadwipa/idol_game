@@ -27,6 +27,9 @@ export const GAME_NAV: { href: string; key: string; icon: string; unlock?: strin
   { href: '/game/collab', key: 'nav.collab', icon: 'collab', unlock: 'collab_challenge' },
   { href: '/game/dressing', key: 'nav.dressing', icon: 'outfit' },
   { href: '/game/concert', key: 'nav.concert', icon: 'concert', unlock: 'concert' },
+  { href: '/game/survival', key: 'nav.survival', icon: 'pyramid' },
+  { href: '/game/awards', key: 'nav.awards', icon: 'trophy' },
+  { href: '/game/results', key: 'nav.results', icon: 'chart' },
   { href: '/game/agency', key: 'nav.agency', icon: 'money' },
   { href: '/game/inbox', key: 'nav.inbox', icon: 'alert' },
   { href: '/game/achievements', key: 'nav.achievements', icon: 'crown' },
@@ -43,20 +46,20 @@ export function pendingEvents(s: GameState): GameEvent[] {
 }
 
 /** Kelompok menu: tiap tombol dok membuka panel popup bertab di atas gedung. */
-export const SECTIONS: { id: string; icon: string; routes: string[] }[] = [
-  { id: 'artist', icon: 'user', routes: ['/game/idols', '/game/schedule', '/game/groups', '/game/dressing'] },
-  { id: 'production', icon: 'album', routes: ['/game/production', '/game/collab'] },
-  { id: 'concert', icon: 'concert', routes: ['/game/concert'] },
-  { id: 'promo', icon: 'mic', routes: ['/game/promo', '/game/shows', '/game/charts', '/game/fandom'] },
-  { id: 'agency', icon: 'building', routes: ['/game/agency', '/game/city', '/game/industry'] },
-  { id: 'system', icon: 'settings', routes: ['/game/inbox', '/game/achievements', '/game/settings'] },
+export const SECTIONS: { id: string; icon: string; routes: string[]; color: string }[] = [
+  { id: 'artist', icon: 'user', routes: ['/game/idols', '/game/schedule', '/game/groups', '/game/dressing', '/game/survival'], color: '#FF6FA8' },
+  { id: 'production', icon: 'album', routes: ['/game/production', '/game/results', '/game/collab'], color: '#4FA3FF' },
+  { id: 'concert', icon: 'concert', routes: ['/game/concert'], color: '#FF8C42' },
+  { id: 'promo', icon: 'mic', routes: ['/game/promo', '/game/shows', '/game/awards', '/game/charts', '/game/fandom'], color: '#5ED6A0' },
+  { id: 'agency', icon: 'building', routes: ['/game/agency', '/game/city', '/game/industry'], color: '#FFC857' },
+  { id: 'system', icon: 'settings', routes: ['/game/inbox', '/game/achievements', '/game/settings'], color: '#B39DDB' },
 ];
-const TOOLBAR = ['/game/inbox', '/game/charts', '/game/fandom', '/game/industry', '/game/city', '/game/achievements', '/game/settings'];
+const TOOLBAR = ['/game/inbox', '/game/awards', '/game/charts', '/game/fandom', '/game/industry', '/game/city', '/game/achievements', '/game/settings'];
 const navOf = (href: string) => GAME_NAV.find((n) => n.href === href) ?? GAME_NAV[0]!;
 
-function Pill({ icon, children, className = '', title }: { icon: string; children: React.ReactNode; className?: string; title?: string }) {
+function Pill({ icon, children, className = '', title, color = '#B39DDB' }: { icon: string; children: React.ReactNode; className?: string; title?: string; color?: string }) {
   return (
-    <span className={`flex min-h-9 min-w-0 items-center gap-1 border-2 border-violet bg-night/90 px-2 ${className}`} title={title}>
+    <span className={`px-pill flex min-h-9 min-w-0 items-center gap-1 px-2 ${className}`} style={{ '--accent': color } as React.CSSProperties} title={title}>
       <PxIcon name={icon} /> <span className="truncate">{children}</span>
     </span>
   );
@@ -109,8 +112,8 @@ function Hud({ s }: { s: GameState }) {
           <span className="flex items-center gap-1"><PxIcon name="star" /> {t('hud.level', { level: a.level })}</span>
           <span className="mt-0.5 h-1.5 w-full bg-violet" aria-hidden><span className="block h-full bg-gold" style={{ width: `${expPct}%` }} /></span>
         </span>
-        <Pill icon="money" className={`min-w-0 flex-[1.3] ${a.money < 0 ? 'text-ruby' : ''}`} title={t('hud.money')}>{money(a.money)}</Pill>
-        <Pill icon="fans" className="flex-1" title={`${t('hud.fans')}: ${num(fans)}`}>{new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(fans)}</Pill>
+        <Pill icon="money" color="#FFC857" className={`min-w-0 flex-[1.3] ${a.money < 0 ? 'text-ruby' : ''}`} title={t('hud.money')}>{money(a.money)}</Pill>
+        <Pill icon="fans" color="#FF6FA8" className="flex-1" title={`${t('hud.fans')}: ${num(fans)}`}>{new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(fans)}</Pill>
       </div>
       <div className="flex items-center gap-1">
         <span className="relative flex min-h-11 min-w-0 flex-1 items-center gap-1 overflow-hidden border-2 border-violet bg-night/90 px-2 font-semibold">
@@ -142,11 +145,11 @@ function Toolbar({ s }: { s: GameState }) {
   const path = useGamePath();
   const inbox = pendingEvents(s).length + s.offers.filter((o) => o.active_until === undefined).length;
   return (
-    <nav className="z-20 flex gap-1 overflow-x-auto bg-plum/80 px-2 pb-1" aria-label={t('dock.system')}>
+    <nav className="z-20 flex gap-1.5 overflow-x-auto bg-plum/80 px-2 pt-0.5 pb-1.5" aria-label={t('dock.system')}>
       {TOOLBAR.map((href) => {
         const n = navOf(href);
         return (
-          <Link key={href} href={href} className={`relative flex h-11 w-11 shrink-0 items-center justify-center border-2 border-violet ${path === href ? 'bg-violet' : 'bg-night/90'}`} aria-label={t(n.key)} title={t(n.key)}>
+          <Link key={href} href={href} className="px-tool relative flex h-11 w-11 shrink-0 items-center justify-center" style={{ '--accent': SECTIONS.find((x) => x.routes.includes(href))?.color } as React.CSSProperties} aria-current={path === href ? 'page' : undefined} aria-label={t(n.key)} title={t(n.key)}>
             <PxIcon name={n.icon} scale={2} />
             {href === '/game/inbox' && inbox > 0 && <span className="absolute -top-1 -right-1 bg-ruby px-1 text-sm leading-tight text-snow">{inbox}</span>}
           </Link>
@@ -160,7 +163,7 @@ function Dock({ s }: { s: GameState }) {
   const { t } = useGameT();
   const path = useGamePath();
   return (
-    <nav className="z-30 grid grid-cols-5 gap-1 border-t-4 border-violet bg-plum px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]" aria-label="Menu game">
+    <nav className="z-30 grid grid-cols-5 gap-1 border-t-4 border-[#1b1429] bg-plum px-1 pt-1.5 pb-[max(0.25rem,env(safe-area-inset-bottom))]" aria-label="Menu game">
       {SECTIONS.filter((x) => x.id !== 'system').map((sec) => {
         const active = sec.routes.includes(path);
         const locked = sec.id === 'production' && !hasUnlock(s, 'debut');
@@ -168,12 +171,13 @@ function Dock({ s }: { s: GameState }) {
           <Link
             key={sec.id}
             href={active ? '/game' : sec.routes[0]!}
-            className={`flex min-h-16 flex-col items-center justify-center gap-0.5 border-2 ${active ? 'border-gold bg-violet text-gold' : 'border-violet bg-night hover:bg-violet/60'} ${locked ? 'opacity-60' : ''}`}
+            className={`px-dock flex min-h-[72px] flex-col items-center justify-center gap-0.5 ${locked ? 'opacity-60 grayscale' : ''}`}
+            style={{ '--accent': sec.color } as React.CSSProperties}
             aria-current={active ? 'page' : undefined}
             data-testid={`dock-${sec.id}`}
           >
-            <PxIcon name={locked ? 'lock' : sec.icon} scale={2} />
-            <span className="text-base leading-none">{t(`dock.${sec.id}`)}</span>
+            <span className="px-dock-icon"><PxIcon name={locked ? 'lock' : sec.icon} scale={2} /></span>
+            <span className="text-base leading-none font-bold">{t(`dock.${sec.id}`)}</span>
           </Link>
         );
       })}
@@ -194,15 +198,15 @@ function Sheet({ s, children }: { s: GameState; children: React.ReactNode }) {
   }, [router]);
   const routes = sec?.routes ?? [path];
   return (
-    <div className="absolute inset-0 z-40 flex flex-col lg:fixed lg:bottom-[84px] lg:items-center lg:justify-center lg:bg-night/70 lg:p-4" data-testid="sheet">
+    <div className="absolute inset-0 z-40 flex flex-col lg:fixed lg:bottom-[92px] lg:items-center lg:justify-center lg:bg-night/70 lg:p-4" data-testid="sheet" style={{ '--accent': sec?.color ?? '#FF6FA8' } as React.CSSProperties}>
       <div className="px-panel flex h-full w-full flex-col lg:h-full lg:max-w-5xl">
-        <div className="flex items-center gap-1 border-b-2 border-violet p-1">
+        <div className="px-sheet-head flex items-center gap-1 p-1.5">
           <div className="flex flex-1 gap-1 overflow-x-auto" role="tablist">
             {routes.map((href) => {
               const n = navOf(href);
               const locked = n.unlock && !hasUnlock(s, n.unlock);
               return (
-                <Link key={href} href={href} role="tab" aria-selected={href === path} className={`flex min-h-11 shrink-0 items-center gap-1 px-2 whitespace-nowrap ${href === path ? 'bg-violet text-gold' : 'hover:bg-plum'} ${locked ? 'opacity-50' : ''}`}>
+                <Link key={href} href={href} role="tab" aria-selected={href === path} className={`px-tab flex min-h-11 shrink-0 items-center gap-1 px-2 font-bold whitespace-nowrap ${locked ? 'opacity-60' : ''}`}>
                   <PxIcon name={locked ? 'lock' : n.icon} /> {t(n.key)}
                 </Link>
               );
@@ -210,7 +214,7 @@ function Sheet({ s, children }: { s: GameState; children: React.ReactNode }) {
           </div>
           <Link href="/game" className="px-btn secondary" aria-label={t('common.close')} data-testid="sheet-close">✕</Link>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
+        <div className="px-sheet-body min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
       </div>
     </div>
   );

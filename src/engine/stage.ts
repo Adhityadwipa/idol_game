@@ -1,14 +1,15 @@
 // Konser & tur, musim award, survival show (SPEC §9.5–9.6, Fase 11).
 import { addLog, addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans } from './fans';
-import { autoPositions, members } from './group';
+import { autoPositions, groupType, members } from './group';
 import { generateIdol, groupFans, hasTrait, isAvailable, skillScore } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { emptyFans } from './fans';
 import { GameError } from './recruit';
 import { rewardOutfit } from './style';
 import { post } from './fandom';
-import { MARKETS, type AwardResult, type Concert, type GameState, type Group, type ID, type Market, type VenueId, type WeekReport } from './types';
+import { npcNames } from '@/data/catalog';
+import { MARKETS, type Idol, type Offer, type SurvivalContestant, type SurvivalMission, type SurvivalShow, type AwardResult, type Concert, type GameState, type Group, type ID, type Market, type VenueId, type WeekReport } from './types';
 
 // ---------- Konser ----------
 type VenueCfg = { seats: number; cost: number; ticket: number; shows: number; level: number; markets: string[] };
@@ -102,11 +103,19 @@ export function runConcerts(state: GameState, report: WeekReport): void {
 }
 
 // ---------- Musim award (minggu 41–48) ----------
+export type CeremonyKind = 'music' | 'disc' | 'film' | 'variety' | 'fan';
+/** Kalender ajang penghargaan (nama fiktif). */
 export const CEREMONIES = [
-  { id: 'golden_wave', week: 44 },
-  { id: 'seoul_star', week: 46 },
-  { id: 'asia_pop', week: 48 },
-] as const;
+  { id: 'silver_screen', week: 20, kind: 'film' },
+  { id: 'global_fan', week: 30, kind: 'fan' },
+  { id: 'disc_crown', week: 40, kind: 'disc' },
+  { id: 'golden_wave', week: 44, kind: 'music' },
+  { id: 'seoul_star', week: 46, kind: 'music' },
+  { id: 'laugh_star', week: 47, kind: 'variety' },
+  { id: 'asia_pop', week: 48, kind: 'music' },
+] as const satisfies readonly { id: string; week: number; kind: CeremonyKind }[];
+/** Kategori daesang (hadiah utama) — butuh unlock "award besar" untuk pemain. */
+export const DAESANG = ['artist_of_year', 'song_of_year', 'album_of_year', 'disc_daesang', 'digital_daesang', 'film_grand', 'variety_grand'];
 
 export function prepareAwardStage(state: GameState, groupId: ID): void {
   const g = state.groups[groupId];
@@ -128,38 +137,99 @@ export function runAwards(state: GameState, report: WeekReport): void {
   const groups = Object.values(state.groups).filter((g) => g.status === 'active' && g.release_ids.length);
   const yearReleases = Object.values(state.releases).filter((r) => calendar(Math.max(1, r.release_week)).year === year && r.release_week >= 1);
   const playerBig = hasUnlock(state, 'big_awards');
-  const eligible = (g: Group, daesang: boolean) => g.agency_id !== state.player_agency_id || !daesang || playerBig;
-  const bonus = (g: Group) => (state.award_stage[g.id] ? 1.08 : 1) * rng.range(0.93, 1.07);
+  const eligible = (agencyId: ID | null | undefined, daesang: boolean) => agencyId !== state.player_agency_id || !daesang || playerBig;
+  const bonus = (g: Group) => (cer.kind === 'music' && state.award_stage[g.id] ? 1.08 : 1) * rng.range(0.93, 1.07);
   const results: AwardResult[] = [];
-  const pickGroup = (cat: string, score: (g: Group) => number, daesang = false, filter: (g: Group) => boolean = () => true) => {
-    const cands = groups.filter((g) => filter(g) && eligible(g, daesang)).map((g) => ({ g, s: score(g) * bonus(g) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+  const pickGroup = (cat: string, score: (g: Group) => number, filter: (g: Group) => boolean = () => true) => {
+    const daesang = DAESANG.includes(cat);
+    const cands = groups.filter((g) => filter(g) && eligible(g.agency_id, daesang)).map((g) => ({ g, s: score(g) * bonus(g) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
     if (!cands.length) return;
     results.push({ year, ceremony: cer.id, category: cat, winner_group: cands[0]!.g.id, nominees: cands.slice(0, 5).map((c) => c.g.id) });
   };
-  pickGroup('rookie', (g) => g.year_points + groupFans(g) / 1000, false, (g) => g.rookie_year === year);
-  pickGroup('best_group', (g) => g.year_points, false, (g) => g.member_ids.length > 1);
-  pickGroup('best_solo', (g) => g.year_points, false, (g) => g.member_ids.length === 1);
-  pickGroup('best_dance', (g) => avg(members(state, g).map((m) => m.stats.dance)) * 10 + g.year_points / 50);
-  pickGroup('best_vocal', (g) => avg(members(state, g).map((m) => m.stats.vocal)) * 10 + g.year_points / 50);
-  pickGroup('popularity', (g) => g.fans.core);
-  pickGroup('artist_of_year', (g) => g.year_points + g.trophies * 5, true);
-  const song = yearReleases
-    .filter((r) => state.groups[r.group_id] && eligible(state.groups[r.group_id]!, true))
-    .sort((a, b) => b.streams_total * b.score.total - a.streams_total * a.score.total)[0];
-  if (song) results.push({ year, ceremony: cer.id, category: 'song_of_year', winner_group: song.group_id, winner_release: song.id, nominees: [] });
-  const album = yearReleases
-    .filter((r) => (r.format === 'full' || r.format === 'mini') && state.groups[r.group_id] && eligible(state.groups[r.group_id]!, true))
-    .sort((a, b) => b.physical_total * (b.format === 'full' ? 1.3 : 1) - a.physical_total * (a.format === 'full' ? 1.3 : 1))[0];
-  if (album) results.push({ year, ceremony: cer.id, category: 'album_of_year', winner_group: album.group_id, winner_release: album.id, nominees: [] });
+  const pickRelease = (cat: string, score: (r: (typeof yearReleases)[number]) => number, filter: (r: (typeof yearReleases)[number]) => boolean = () => true) => {
+    const daesang = DAESANG.includes(cat);
+    const best = yearReleases.filter((r) => filter(r) && state.groups[r.group_id] && eligible(state.groups[r.group_id]!.agency_id, daesang)).map((r) => ({ r, s: score(r) * rng.range(0.95, 1.05) })).sort((a, b) => b.s - a.s);
+    if (best[0] && best[0].s > 0) results.push({ year, ceremony: cer.id, category: cat, winner_group: best[0].r.group_id, winner_release: best[0].r.id, nominees: best.slice(0, 5).map((x) => x.r.group_id) });
+  };
+  // kandidat perorangan: idol aktif; idol NPC dianggap punya karya bila statnya menonjol
+  const idols = Object.values(state.idols).filter((i) => i.status === 'active' && i.agency_id);
+  const works = (i: Idol, k: Offer['kind']) => {
+    const w = i.year_works?.[k] ?? 0;
+    if (i.agency_id === state.player_agency_id) return w;
+    const stat = k === 'drama' || k === 'musical' ? i.stats.acting : k === 'mc' ? i.stats.mc : k === 'ost' ? i.stats.vocal : k === 'cf' || k === 'model' ? i.stats.visual : i.stats.variety;
+    return stat >= 50 ? 1 + Math.floor((stat - 50) / 20) : 0;
+  };
+  const pickIdol = (cat: string, score: (i: Idol) => number, filter: (i: Idol) => boolean = () => true) => {
+    const daesang = DAESANG.includes(cat);
+    const cands = idols.filter((i) => filter(i) && eligible(i.agency_id, daesang)).map((i) => ({ i, s: score(i) * rng.range(0.92, 1.08) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+    if (!cands.length) return;
+    const w = cands[0]!.i;
+    results.push({ year, ceremony: cer.id, category: cat, winner_group: w.group_ids[0] ?? '', winner_idol: w.id, nominees: cands.slice(0, 5).map((c) => c.i.group_ids[0] ?? '') });
+  };
+  const rookie = (g: Group) => g.rookie_year === year;
+  const type = (g: Group) => groupType(state, g);
+  switch (cer.kind) {
+    case 'music':
+      pickGroup('rookie_male', (g) => g.year_points + groupFans(g) / 1000, (g) => rookie(g) && type(g) === 'boy');
+      pickGroup('rookie_female', (g) => g.year_points + groupFans(g) / 1000, (g) => rookie(g) && type(g) !== 'boy');
+      pickGroup('best_male_group', (g) => g.year_points, (g) => g.member_ids.length > 1 && type(g) === 'boy');
+      pickGroup('best_female_group', (g) => g.year_points, (g) => g.member_ids.length > 1 && type(g) !== 'boy');
+      pickGroup('best_solo', (g) => g.year_points, (g) => g.member_ids.length === 1);
+      pickGroup('best_dance', (g) => avg(members(state, g).map((m) => m.stats.dance)) * 10 + g.year_points / 50);
+      pickGroup('best_vocal', (g) => avg(members(state, g).map((m) => m.stats.vocal)) * 10 + g.year_points / 50);
+      pickRelease('best_mv', (r) => r.mv_views);
+      pickGroup('popularity', (g) => g.fans.core);
+      pickGroup('best_global', (g) => MARKETS.filter((m) => m !== 'KR').reduce((sum, m) => sum + (g.fans.by_country[m] ?? 0), 0));
+      pickGroup('artist_of_year', (g) => g.year_points + g.trophies * 5);
+      pickRelease('song_of_year', (r) => r.streams_total * r.score.total);
+      pickRelease('album_of_year', (r) => r.physical_total * (r.format === 'full' ? 1.3 : 1), (r) => r.format === 'full' || r.format === 'mini');
+      break;
+    case 'disc':
+      pickRelease('disc_daesang', (r) => r.physical_total, (r) => r.format !== 'digital_single');
+      pickRelease('digital_daesang', (r) => r.streams_total);
+      pickRelease('disc_bonsang', (r) => r.physical_total * r.score.total, (r) => r.format !== 'digital_single');
+      pickRelease('digital_bonsang', (r) => r.streams_total * r.score.total);
+      pickRelease('disc_rookie', (r) => r.physical_total + r.streams_total / 50, (r) => state.groups[r.group_id]?.rookie_year === year);
+      break;
+    case 'fan':
+      pickIdol('fan_male', (i) => i.personal_fame + (i.group_ids[0] ? groupFans(state.groups[i.group_ids[0]]!) / 50 : 0) + i.stats.visual * 100, (i) => i.gender === 'male');
+      pickIdol('fan_female', (i) => i.personal_fame + (i.group_ids[0] ? groupFans(state.groups[i.group_ids[0]]!) / 50 : 0) + i.stats.visual * 100, (i) => i.gender === 'female');
+      pickGroup('best_fandom', (g) => g.fans.core * (g.fans.loyalty / 50));
+      pickIdol('trend_icon', (i) => i.stats.fashion * 60 + i.stats.visual * 40 + works(i, 'cf') * 800 + works(i, 'model') * 800 + i.personal_fame / 10);
+      break;
+    case 'film':
+      pickIdol('film_grand', (i) => (works(i, 'drama') ? i.stats.acting * 30 + works(i, 'drama') * 900 + i.personal_fame / 20 : 0));
+      pickIdol('new_actor', (i) => (works(i, 'drama') ? i.stats.acting * 25 + works(i, 'drama') * 500 : 0), (i) => i.gender === 'male');
+      pickIdol('new_actress', (i) => (works(i, 'drama') ? i.stats.acting * 25 + works(i, 'drama') * 500 : 0), (i) => i.gender === 'female');
+      pickIdol('actor_popularity', (i) => (works(i, 'drama') ? i.personal_fame + i.stats.visual * 200 : 0));
+      pickIdol('best_ost', (i) => (works(i, 'ost') ? i.stats.vocal * 40 + works(i, 'ost') * 800 : 0));
+      pickIdol('best_musical', (i) => (works(i, 'musical') ? i.stats.acting * 20 + i.stats.vocal * 20 + works(i, 'musical') * 600 : 0));
+      break;
+    case 'variety':
+      pickIdol('variety_grand', (i) => i.stats.variety * 25 + i.stats.mc * 15 + (works(i, 'variety') + works(i, 'mc')) * 700 + i.personal_fame / 30);
+      pickIdol('rookie_entertainer_m', (i) => (works(i, 'variety') || works(i, 'radio') ? i.stats.variety * 30 + works(i, 'variety') * 500 : 0), (i) => i.gender === 'male');
+      pickIdol('rookie_entertainer_f', (i) => (works(i, 'variety') || works(i, 'radio') ? i.stats.variety * 30 + works(i, 'variety') * 500 : 0), (i) => i.gender === 'female');
+      pickIdol('best_mc', (i) => (works(i, 'mc') ? i.stats.mc * 40 + works(i, 'mc') * 700 : 0));
+      pickIdol('best_radio', (i) => (works(i, 'radio') ? i.stats.variety * 20 + works(i, 'radio') * 600 : 0));
+      pickIdol('best_cf', (i) => (works(i, 'cf') + works(i, 'model') ? i.stats.visual * 30 + (works(i, 'cf') + works(i, 'model')) * 600 : 0));
+      pickGroup('best_variety_group', (g) => avg(members(state, g).map((m) => m.stats.variety)) * 10 + g.buzz * 5);
+      break;
+  }
   state.awards.push(...results);
   for (const r of results) {
-    const g = state.groups[r.winner_group]!;
-    g.buzz = clamp(g.buzz + 5, 0, 100);
-    g.fans.general += 50_000;
-    if (g.agency_id === state.player_agency_id) {
-      const daesang = ['artist_of_year', 'song_of_year', 'album_of_year'].includes(r.category);
-      report.lines.push({ key: 'rep.award', vars: { ceremony: cer.id, category: r.category, group: g.name } });
-      addLog(state, 'log.award', { ceremony: cer.id, category: r.category, group: g.name });
+    const g = state.groups[r.winner_group];
+    const idol = r.winner_idol ? state.idols[r.winner_idol] : undefined;
+    if (g) {
+      g.buzz = clamp(g.buzz + 5, 0, 100);
+      g.fans.general += 50_000;
+    }
+    if (idol) idol.personal_fame += 20_000;
+    const agencyId = idol?.agency_id ?? g?.agency_id;
+    if (agencyId === state.player_agency_id) {
+      const daesang = DAESANG.includes(r.category);
+      const who = idol ? idol.stage_name : g!.name;
+      report.lines.push({ key: 'rep.award', vars: { ceremony: cer.id, category: r.category, group: who } });
+      addLog(state, 'log.award', { ceremony: cer.id, category: r.category, group: who });
       player(state).reputation = clamp(player(state).reputation + (daesang ? 8 : 3), 0, 100);
       gainExp(state, daesang ? 300 : 100, report);
       rewardOutfit(state, daesang ? 'grand_award' : 'award', report);
@@ -170,24 +240,42 @@ export function runAwards(state: GameState, report: WeekReport): void {
       }
     }
   }
-  post(state, { kind: 'news', key: 'feed.news.award', vars: { ceremony: cer.id, group: state.groups[results.find((r) => r.category === 'artist_of_year')?.winner_group ?? '']?.name ?? '-' }, likes: rng.int(5000, 50000) });
+  const top = results.find((r) => DAESANG.includes(r.category)) ?? results[0];
+  const topName = top ? (top.winner_idol ? state.idols[top.winner_idol]?.stage_name : state.groups[top.winner_group]?.name) : undefined;
+  post(state, { kind: 'news', key: 'feed.news.award', vars: { ceremony: cer.id, group: topName ?? '-' }, likes: rng.int(5000, 50000) });
   if (weekOfYear === 48) {
     for (const g of Object.values(state.groups)) g.year_points = 0;
+    for (const i of Object.values(state.idols)) if (i.year_works) delete i.year_works;
     state.award_stage = {};
   }
 }
 
-// ---------- Survival show "Next Debut" ----------
+// ---------- Survival show "Next Debut" (12 episode, gaya acara survival) ----------
+/** Musim tahun ganjil = girl group, tahun genap = boy group. */
+export function survivalGender(year: number): 'female' | 'male' {
+  return year % 2 === 1 ? 'female' : 'male';
+}
+export const SURVIVAL_EPISODES = 12;
+export const SURVIVAL_START_WEEK = 17; // minggu-dalam-tahun episode 1
+/** Misi tiap episode (indeks 1–12). */
+export const SURVIVAL_MISSIONS: SurvivalMission[] = ['grade', 'grade', 'variety', 'group', 'variety', 'variety', 'position', 'variety', 'variety', 'concept', 'variety', 'variety', 'final'];
+/** Episode eliminasi → jumlah yang bertahan (final: 12 girl / 11 boy). */
+export const SURVIVAL_CUTS: Record<number, number> = { 4: 35, 8: 20 };
+export const SURVIVAL_SUPPORT_COST = [0, 20_000_000, 60_000_000, 150_000_000];
+const SUPPORT_BOOST = [1, 1.08, 1.18, 1.3];
+export const finalSize = (g: 'female' | 'male') => (g === 'female' ? 12 : 11);
+
 export function registerSurvival(state: GameState, idolIds: ID[]): void {
   const { weekOfYear, year } = calendar(state.week);
   if (!hasUnlock(state, 'survival')) throw new GameError('err.locked', { feature: 'survival' });
   if (weekOfYear < 13 || weekOfYear > 16) throw new GameError('err.notRegistration');
-  if (idolIds.length > 3) throw new GameError('err.max3');
+  if (idolIds.length > 5) throw new GameError('err.invalid');
+  const gender = survivalGender(year);
   for (const id of idolIds) {
     const i = state.idols[id];
-    if (!i || i.agency_id !== state.player_agency_id || i.status !== 'trainee') throw new GameError('err.invalid');
+    if (!i || i.agency_id !== state.player_agency_id || i.status !== 'trainee' || i.gender !== gender) throw new GameError('err.invalid');
   }
-  if (!state.survival || state.survival.year !== year) state.survival = { year, registered: [], contestants: [], round: 0, strategy: 'balanced' };
+  if (!state.survival || state.survival.year !== year) state.survival = { year, registered: [], contestants: [], round: 0, strategy: 'balanced', gender, episode: 0, support: 0 };
   state.survival.registered = idolIds;
 }
 
@@ -196,57 +284,120 @@ export function setSurvivalStrategy(state: GameState, strategy: 'balanced' | 'sc
   state.survival.strategy = strategy;
 }
 
-const CUTS = [0, 0.6, 0.6, 0.6, 0.5];
+export function setSurvivalSupport(state: GameState, level: number): void {
+  if (!state.survival) throw new GameError('err.notFound');
+  if (!Number.isInteger(level) || level < 0 || level > 3) throw new GameError('err.invalid');
+  state.survival.support = level;
+}
+
+function gradeOfSkill(v: number): NonNullable<SurvivalContestant['grade']> {
+  return v >= 55 ? 'A' : v >= 45 ? 'B' : v >= 35 ? 'C' : v >= 25 ? 'D' : 'F';
+}
+
+function startSurvival(state: GameState, report: WeekReport, year: number): void {
+  const rng = rngFor(state, state.week, 'survival|start');
+  const gender = survivalGender(year);
+  const prev = state.survival && state.survival.year === year ? state.survival : null;
+  const show: SurvivalShow = { year, registered: prev?.registered ?? [], contestants: [], round: 1, strategy: prev?.strategy ?? 'balanced', gender, episode: 0, support: prev?.support ?? 0 };
+  const ids = show.registered.filter((id) => state.idols[id]?.status === 'trainee');
+  const npcTrainees = Object.values(state.idols).filter((i) => i.status === 'trainee' && i.gender === gender && i.agency_id && i.agency_id !== state.player_agency_id);
+  rng.shuffle(npcTrainees);
+  for (const i of npcTrainees.slice(0, 50)) ids.push(i.id);
+  while (ids.length < 60) {
+    const ag = rng.pick(Object.values(state.agencies).filter((a) => !a.is_player && !a.bankrupt && a.name !== 'Next Debut Project'));
+    const i = generateIdol(state, rng, { agencyId: ag.id, quality: ag.reputation / 110, status: 'trainee', gender });
+    state.idols[i.id] = i;
+    ids.push(i.id);
+  }
+  show.contestants = ids.map((id) => {
+    const i = state.idols[id]!;
+    return { idol_id: id, agency_id: i.agency_id!, score: 0, eliminated_round: null, rank: 0, votes: 0, grade: gradeOfSkill(skillScore(i)) };
+  });
+  state.survival = show;
+  post(state, { kind: 'news', key: 'feed.news.survivalStart', vars: { n: ids.length }, likes: rng.int(10000, 90000) });
+  if (show.registered.length) report.lines.push({ key: 'rep.survivalStart', vars: { n: ids.length } });
+}
+
+function missionScore(i: Idol, mission: SurvivalMission, rng: ReturnType<typeof rngFor>): number {
+  const v = i.stats;
+  const base =
+    mission === 'grade' ? (v.vocal + v.dance + v.rap) / 3 :
+    mission === 'group' ? (v.dance + v.stage + v.vocal) / 3 + 5 * (hasTrait(i, 'natural_leader') ? 1 : 0) :
+    mission === 'position' ? Math.max(v.vocal, v.dance, v.rap) :
+    mission === 'concept' ? (v.stage + v.charisma + v.visual) / 3 :
+    mission === 'final' ? (v.vocal + v.dance + v.stage + v.charisma) / 4 :
+    v.variety * 0.7 + v.visual * 0.3;
+  return clamp(Math.round(base + rng.int(-12, 12)), 0, 100);
+}
 
 export function runSurvival(state: GameState, report: WeekReport): void {
   const { weekOfYear, year } = calendar(state.week);
+  const ep = weekOfYear - SURVIVAL_START_WEEK + 1;
+  if (ep < 1 || ep > SURVIVAL_EPISODES) return;
+  // acara tetap tayang setiap tahun sebagai bagian dunia industri
+  if (ep === 1 && (!state.survival || state.survival.year !== year || !state.survival.contestants.length)) startSurvival(state, report, year);
   const s = state.survival;
-  if (weekOfYear === 17 && (!s || s.year !== year || s.round === 0)) {
-    // mulai: kumpulkan peserta dari agensi NPC (+ pemain)
-    const rng = rngFor(state, state.week, 'survival|start');
-    const show = s && s.year === year ? s : { year, registered: [], contestants: [], round: 0, strategy: 'balanced' as const };
-    const ids = [...show.registered];
-    const npcTrainees = Object.values(state.idols).filter((i) => i.status === 'trainee' && i.agency_id && i.agency_id !== state.player_agency_id);
-    rng.shuffle(npcTrainees);
-    for (const i of npcTrainees.slice(0, 70)) ids.push(i.id);
-    while (ids.length < 60) {
-      const ag = rng.pick(Object.values(state.agencies).filter((a) => !a.is_player && !a.bankrupt));
-      const i = generateIdol(state, rng, { agencyId: ag.id, quality: ag.reputation / 110, status: 'trainee' });
-      state.idols[i.id] = i;
-      ids.push(i.id);
-    }
-    show.contestants = ids.map((id) => ({ idol_id: id, agency_id: state.idols[id]!.agency_id!, score: 0, eliminated_round: null, rank: 0 }));
-    show.round = 1;
-    state.survival = show;
-    post(state, { kind: 'news', key: 'feed.news.survivalStart', vars: { n: ids.length }, likes: rng.int(10000, 90000) });
-    if (show.registered.length) report.lines.push({ key: 'rep.survivalStart', vars: { n: ids.length } });
-    return;
-  }
-  if (!s || s.year !== year || s.round < 1 || s.round > 4) return;
-  if (![18, 20, 22, 24].includes(weekOfYear)) return;
-  const rng = rngFor(state, state.week, `survival|r${s.round}`);
+  if (!s || s.year !== year || !s.contestants.length || (s.episode ?? 0) >= ep) return;
+  s.episode = ep;
+  const gender = s.gender ?? survivalGender(year);
+  const mission = SURVIVAL_MISSIONS[ep]!;
+  const rng = rngFor(state, state.week, `survival|ep${ep}`);
   const alive = s.contestants.filter((c) => c.eliminated_round === null);
+  const support = s.support ?? 0;
+  // biaya dukungan promosi pemain
+  const mineAlive = alive.filter((c) => c.agency_id === state.player_agency_id);
+  if (support > 0 && mineAlive.length) addMoney(state, state.player_agency_id, -SURVIVAL_SUPPORT_COST[support]!, 'promo');
+  const hype = 40_000 * (1 + ep * 0.35); // penonton tumbuh tiap episode
+  let mvp: SurvivalContestant | undefined;
   for (const c of alive) {
     const i = state.idols[c.idol_id];
     if (!i) continue;
+    c.prev_rank = c.rank || undefined;
     const mine = c.agency_id === state.player_agency_id;
     const strat = mine ? s.strategy : 'balanced';
-    const skill = skillScore(i);
-    const screen = i.stats.variety * 0.6 + (hasTrait(i, 'cheerful') || hasTrait(i, 'moodmaker') ? 20 : 0) + (hasTrait(i, 'introvert') ? -10 : 0) + (strat === 'screen_time' ? 15 : 0);
-    const strategy = (state.agencies[c.agency_id]?.reputation ?? 30) * 0.6 + (strat === 'skill' ? 10 : 0);
-    const mission = (i.stats.vocal + i.stats.dance) / 2 + rng.int(-15, 15);
-    c.score = Math.round((skill * 0.5 + screen * 0.2 + strategy * 0.15 + mission * 0.15 + rng.int(-3, 3)) * 10) / 10;
-    i.personal_fame += Math.round(2000 + c.score * 100);
-    i.stats.stage = Math.min(i.potential.stage, i.stats.stage + 1.5);
+    const m = missionScore(i, mission, rng);
+    c.mission = m;
+    const screen = i.stats.variety * 0.5 + (hasTrait(i, 'cheerful') || hasTrait(i, 'moodmaker') ? 15 : 0) + (hasTrait(i, 'introvert') ? -8 : 0) + (strat === 'screen_time' ? 15 : 0);
+    const appeal = i.stats.visual * 0.5 + i.stats.charisma * 0.5;
+    const agencyPull = (state.agencies[c.agency_id]?.reputation ?? 30) * 0.4;
+    const skillW = strat === 'skill' ? 0.5 : 0.35;
+    const raw = m * skillW + screen * 0.25 + appeal * 0.25 + agencyPull * 0.15 + rng.range(-5, 5);
+    // posisi teratas mendapat sorotan lebih (center effect)
+    const center = c.rank === 1 ? 1.1 : c.rank > 0 && c.rank <= 11 ? 1.04 : 1;
+    const gain = Math.max(0, raw) * hype * 0.01 * center * (mine ? SUPPORT_BOOST[support]! : 1);
+    c.votes = Math.round((c.votes ?? 0) + gain);
+    c.score = Math.round(raw * 10) / 10;
+    if (!mvp || m > (mvp.mission ?? 0)) mvp = c;
+    i.personal_fame += Math.round(gain * 0.05);
+    i.stats.stage = Math.min(i.potential.stage, i.stats.stage + 0.6);
+    if (mission === 'variety') i.stats.variety = Math.min(i.potential.variety, i.stats.variety + 0.6);
+    i.condition.stress = clamp(i.condition.stress + 4, 0, 100);
   }
-  alive.sort((a, b) => b.score - a.score);
+  // benefit misi: pemenang misi mendapat suara bonus
+  if (mvp && mission !== 'variety') mvp.votes = Math.round((mvp.votes ?? 0) * 1.08 + hype * 0.2);
+  alive.sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
   alive.forEach((c, k) => (c.rank = k + 1));
-  const keep = s.round === 4 ? 11 : Math.ceil(alive.length * CUTS[s.round]!);
-  for (const c of alive.slice(keep)) c.eliminated_round = s.round;
-  const mineAlive = alive.filter((c) => c.agency_id === state.player_agency_id);
-  for (const c of mineAlive) report.lines.push({ key: c.rank <= keep ? 'rep.survivalPass' : 'rep.survivalOut', vars: { name: state.idols[c.idol_id]!.stage_name, rank: c.rank, round: s.round } });
-  if (s.round === 4) formProjectGroup(state, alive.slice(0, 11).map((c) => c.idol_id), report);
-  s.round++;
+  const keep = ep === SURVIVAL_EPISODES ? finalSize(gender) : SURVIVAL_CUTS[ep];
+  if (keep !== undefined) {
+    for (const c of alive.slice(keep)) {
+      c.eliminated_round = s.round;
+      c.out_episode = ep;
+    }
+    for (const c of mineAlive) report.lines.push({ key: c.rank <= keep ? 'rep.survivalPass' : 'rep.survivalOut', vars: { name: state.idols[c.idol_id]!.stage_name, rank: c.rank, round: ep } });
+    s.round++;
+  } else for (const c of mineAlive) report.lines.push({ key: 'rep.survivalRank', vars: { name: state.idols[c.idol_id]!.stage_name, rank: c.rank, ep } });
+  s.last = { episode: ep, mission, mvp: mvp?.idol_id, cut: keep };
+  if (ep === SURVIVAL_EPISODES) formProjectGroup(state, alive.slice(0, keep!).map((c) => c.idol_id), report);
+}
+
+function projectName(state: GameState, year: number): string {
+  const used = new Set(Object.values(state.groups).map((g) => g.name));
+  const pool = npcNames().group_names;
+  for (let k = 0; k < pool.length; k++) {
+    const n = pool[(year * 7 + k) % pool.length]!;
+    if (!used.has(n)) return n;
+  }
+  return `NEXT:${year}`;
 }
 
 function formProjectGroup(state: GameState, ids: ID[], report: WeekReport): void {
@@ -269,9 +420,9 @@ function formProjectGroup(state: GameState, ids: ID[], report: WeekReport): void
   fans.general = 3_000_000;
   for (const m of MARKETS) fans.by_country[m] = m === 'KR' ? 500_000 : 50_000;
   const g: Group = {
-    id: gid, agency_id: host.id, name: `NEXT:${year}`, type: 'project', member_ids: ids, fandom_name: 'Nexters', official_colors: ['#FFC857'],
+    id: gid, agency_id: host.id, name: projectName(state, year), type: 'project', member_ids: ids, fandom_name: 'Nexters', official_colors: ['#FFC857'],
     identity_concept: 'Fresh', logo_style: 0, lightstick: 'star', debut_week: state.week + 2, status: 'predebut', fans, buzz: 70, trophies: 0,
-    release_ids: [], positions: {}, relations: {}, last_release_week: null, rival_ids: [], contract_end_week: state.week + 48, project_shares: shares,
+    release_ids: [], positions: {}, relations: {}, last_release_week: null, rival_ids: [], contract_end_week: state.week + 96, project_shares: shares,
     year_points: 0, rookie_year: year,
   };
   state.groups[gid] = g;

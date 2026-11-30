@@ -46,6 +46,8 @@ export interface FaceSpec {
   browColor: string;
   browStyle?: 'arched' | 'feathered' | 'soft-angle' | 'straight';
   sad?: boolean;
+  /** Wajah maskulin: rahang lebih tegas, bibir warna kulit, alis lebih tebal. */
+  masculine?: boolean;
 }
 
 /** Posisi kiri-atas kotak kepala di frame. */
@@ -53,12 +55,13 @@ export function headOrigin(anchor: [number, number]): [number, number] {
   return [anchor[0] + HEAD.dx, anchor[1] + HEAD.dy];
 }
 
-export function drawHead(buf: PixelBuffer, anchor: [number, number], skin: string, side: boolean): void {
+export function drawHead(buf: PixelBuffer, anchor: [number, number], skin: string, side: boolean, masculine = false): void {
   const [ox, oy] = headOrigin(anchor);
   const K = hexToRgba(skin);
   const Ks = darken(K, 0.16);
   for (let y = 0; y < HEAD.h; y++) {
-    const inset = y === 0 || y === HEAD.h - 1 ? 2 : y === 1 || y === HEAD.h - 2 ? 1 : 0;
+    // rahang maskulin lebih persegi
+    const inset = y === 0 ? 2 : y === HEAD.h - 1 ? (masculine ? 1 : 2) : y === 1 ? 1 : y === HEAD.h - 2 ? (masculine ? 0 : 1) : 0;
     for (let x = inset; x < HEAD.w - inset; x++) {
       const shade = x >= HEAD.w - 1 - inset || y === HEAD.h - 1;
       buf.set(ox + x, oy + y, shade ? Ks : K, Tag.Skin);
@@ -111,8 +114,8 @@ export function drawFace(buf: PixelBuffer, anchor: [number, number], f: FaceSpec
 
   // mulut
   const [mx, my] = [ox + L.mouth[0], oy + L.mouth[1]];
-  const m = hexToRgba('#B0485B');
-  const dark = hexToRgba('#5A2333');
+  const m = f.masculine ? darken(hexToRgba(f.skin), 0.32) : hexToRgba('#B0485B');
+  const dark = f.masculine ? darken(hexToRgba(f.skin), 0.6) : hexToRgba('#5A2333');
   const white = hexToRgba('#FFFFFF');
   switch (f.mouth) {
     case 'smile':
@@ -180,6 +183,15 @@ export function drawBrows(buf: PixelBuffer, anchor: [number, number], f: FaceSpe
       buf.set(inner, y - 1, c, Tag.Other);
       buf.set(mid, y, c, Tag.Other);
       buf.set(outer, y, c, Tag.Other);
+      continue;
+    }
+    if (f.masculine && style === 'straight') {
+      // alis tebal & lurus
+      buf.set(inner, y, c, Tag.Other);
+      buf.set(mid, y, c, Tag.Other);
+      buf.set(outer, y, c, Tag.Other);
+      buf.set(mid, y - 1, c, Tag.Other);
+      buf.set(outer, y - 1, c, Tag.Other);
       continue;
     }
     switch (style) {

@@ -41,7 +41,7 @@ export default function AchievementsPage() {
       </Card>
       <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('achv.history')}</h2>
-        <ul className="text-sm">{s.awards.filter((x) => s.groups[x.winner_group]?.agency_id === s.player_agency_id).map((x, k) => <li key={k}>🏆 {t(`award.${x.category}`)} · {t(`ceremony.${x.ceremony}`)} {x.year} · {s.groups[x.winner_group]?.name}</li>)}</ul>
+        <ul className="text-sm">{s.awards.filter((x) => (x.winner_idol ? s.idols[x.winner_idol]?.agency_id : s.groups[x.winner_group]?.agency_id) === s.player_agency_id).map((x, k) => <li key={k}>🏆 {t(`award.${x.category}`)} · {t(`ceremony.${x.ceremony}`)} {x.year} · {x.winner_idol ? s.idols[x.winner_idol]?.stage_name : s.groups[x.winner_group]?.name}</li>)}</ul>
       </Card>
     </div>
   );

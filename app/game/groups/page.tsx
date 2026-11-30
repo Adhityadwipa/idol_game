@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { CONCEPTS, POSITIONS, type Concept, type Group, type Position } from '@/engine';
-import { chemistry, members, relation } from '@/engine/group';
+import { chemistry, members, relation, groupType } from '@/engine/group';
 import { groupFans } from '@/engine/idol';
 import { hasUnlock, unlockLevel } from '@/engine/levels';
 import { outfitSprite } from '@/engine/style';
@@ -116,6 +116,7 @@ function GroupCard({ g }: { g: Group }) {
         <div className="flex-1">
           <div className="flex flex-wrap gap-1">
             <Tag tone={g.status === 'active' ? 'mint' : 'gold'}>{t(`grp.status.${g.status}`)}</Tag>
+            <Tag tone={groupType(s, g) === 'boy' ? 'sky' : groupType(s, g) === 'girl' ? 'pink' : 'gold'}>{t(`gtype.${groupType(s, g)}`)}</Tag>
             <Tag>{g.identity_concept}</Tag>
             <Tag tone="pink">{g.fandom_name}</Tag>
             <Tag tone="sky">{t('hud.fans')} {num(groupFans(g))}</Tag>

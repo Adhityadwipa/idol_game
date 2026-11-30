@@ -23,37 +23,10 @@ function Concerts() {
 
 function Survival() {
   const { t } = useGameT();
-  const s = useGame((x) => x.state)!;
-  const dispatch = useGame((x) => x.dispatch);
-  const { weekOfYear, year } = calendar(s.week);
-  const trainees = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && i.status === 'trainee');
-  const sv = s.survival?.year === year ? s.survival : null;
-  const [pick, setPick] = useState<string[]>(sv?.registered ?? []);
-  if (!hasUnlock(s, 'survival')) return null;
-  const alive = sv?.contestants.filter((c) => c.eliminated_round === null) ?? [];
   return (
     <Card>
       <h2 className="mb-2 text-xl font-bold text-gold">{t('surv.title')}</h2>
-      <p className="mb-2 text-sm text-lilac">{t('surv.info')}</p>
-      {weekOfYear >= 13 && weekOfYear <= 16 && (
-        <div className="mb-2 flex flex-wrap gap-2">
-          {trainees.map((i) => <button key={i.id} className={`px-btn ${pick.includes(i.id) ? '' : 'secondary'}`} onClick={() => setPick((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id].slice(0, 3)))}>{i.stage_name}</button>)}
-          <button className="px-btn" onClick={() => dispatch({ type: 'register_survival', idol_ids: pick })}>{t('surv.register', { n: pick.length })}</button>
-        </div>
-      )}
-      {sv && sv.round >= 1 && (
-        <>
-          <div className="mb-2 flex flex-wrap gap-2">
-            {(['balanced', 'screen_time', 'skill'] as const).map((k) => <button key={k} className={`px-btn ${sv.strategy === k ? '' : 'secondary'}`} onClick={() => dispatch({ type: 'survival_strategy', strategy: k })}>{t(`surv.strat.${k}`)}</button>)}
-          </div>
-          <PerformanceView options={{ backdrop: 'survival', anim: 'idle', members: alive.slice(0, 11).map((c) => s.idols[c.idol_id]).filter(Boolean).map((i) => ({ id: i!.id, app: i!.appearance, outfit: null })), crowd: 0.5 }} className="aspect-video max-h-[36dvh] w-full" />
-          <ol className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
-            {[...sv.contestants].sort((a, b) => (a.rank || 999) - (b.rank || 999)).slice(0, 20).map((c) => (
-              <li key={c.idol_id} className={c.agency_id === s.player_agency_id ? 'text-pink' : ''}>#{c.rank || '-'} {s.idols[c.idol_id]?.stage_name} · {s.agencies[c.agency_id]?.name} · {c.score}{c.eliminated_round ? ` · ✕${c.eliminated_round}` : ''}</li>
-            ))}
-          </ol>
-        </>
-      )}
+      <Link href="/game/survival" className="px-btn inline-flex items-center gap-2"><PxIcon name="star" /> {t('surv.open')}</Link>
     </Card>
   );
 }

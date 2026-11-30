@@ -89,6 +89,16 @@ export const ICONS: Record<string, IconDef> = {
   album: { primary: '#2B5FD9', draw: (g) => { rect(g, 1, 1, 12, 14); circle(g, 11, 8, 4.5, 'n'); circle(g, 11, 8, 1.2, 's'); rect(g, 1, 1, 9, 14); rect(g, 3, 3, 7, 7, 's'); }, secondary: '#FF6FA8' },
   lightstick: { primary: '#FF6FA8', draw: (g) => { circle(g, 7.5, 4.5, 3.8); rect(g, 7, 8, 8, 14, 'n'); circle(g, 6.5, 3.5, 1, 'h'); } },
   user: { primary: '#B39DDB', draw: (g) => person(g) },
+  // --- ikon tambahan: survival, award, media ---
+  pyramid: { primary: '#FFC857', secondary: '#FF6FA8', draw: (g) => { for (let y = 3; y <= 13; y++) rect(g, 7.5 - (y - 2) * 0.62, y, 7.5 + (y - 2) * 0.62, y, y < 6 ? 's' : 'p'); rect(g, 1, 14, 14, 14, 'n'); } },
+  film: { primary: '#F4EEFF', secondary: '#2B1E2F', draw: (g) => { rect(g, 1, 6, 14, 14); rect(g, 1, 2, 14, 5, 's'); for (const x of [3, 7, 11]) line(g, x, 2, x + 2, 5, 'w'); rect(g, 3, 9, 12, 9, 's'); rect(g, 3, 11, 9, 11, 's'); } },
+  tv: { primary: '#4FA3FF', secondary: '#2B1E2F', draw: (g) => { rect(g, 1, 4, 14, 12, 's'); rect(g, 2, 5, 13, 11); line(g, 5, 1, 7, 3, 'n'); line(g, 10, 1, 8, 3, 'n'); rect(g, 4, 13, 11, 13, 'n'); rect(g, 3, 6, 5, 7, 'w'); } },
+  radio: { primary: '#FF8C42', secondary: '#2B1E2F', draw: (g) => { rect(g, 1, 5, 14, 13); circle(g, 5, 9, 2.4, 's'); rect(g, 9, 7, 12, 7, 's'); rect(g, 9, 9, 12, 9, 's'); rect(g, 9, 11, 12, 11, 's'); line(g, 3, 4, 11, 1, 'n'); } },
+  disc: { primary: '#B39DDB', secondary: '#FFC857', draw: (g) => { circle(g, 7.5, 7.5, 6.6); ring(g, 7.5, 7.5, 4.2, 'w'); circle(g, 7.5, 7.5, 2, 's'); circle(g, 7.5, 7.5, 0.6, 'n'); } },
+  vote: { primary: '#5ED6A0', secondary: '#F4EEFF', draw: (g) => { rect(g, 2, 7, 13, 14); rect(g, 5, 1, 10, 6, 's'); line(g, 6, 4, 7, 5, 'p'); line(g, 7, 5, 9, 2, 'p'); rect(g, 4, 7, 11, 7, 'n'); } },
+  gift: { primary: '#FF6FA8', secondary: '#FFC857', draw: (g) => { rect(g, 2, 6, 13, 14); rect(g, 1, 4, 14, 6); rect(g, 7, 4, 8, 14, 's'); circle(g, 5, 2.5, 1.6, 's'); circle(g, 10, 2.5, 1.6, 's'); } },
+  female: { primary: '#FF6FA8', draw: (g) => { ring(g, 7.5, 5.5, 4); rect(g, 7, 10, 8, 15); rect(g, 5, 12, 10, 13); } },
+  male: { primary: '#4FA3FF', draw: (g) => { ring(g, 6, 9.5, 4); line(g, 9, 6, 13, 2); rect(g, 10, 1, 14, 2); rect(g, 13, 1, 14, 5); } },
 };
 
 export const ICON_IDS = Object.keys(ICONS);

@@ -165,3 +165,10 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] Idol: tab Trainee / Artis / Rekrut, kartu grid dengan badge rank & ikon peran utama.
 - [x] Layar konser baru `/game/concert`: adegan venue, kursi, sewa tempat, harga tiket −/+ (0,6×–1,6×) dengan perkiraan penonton/pendapatan/laba yang transparan.
 - Test: 52 unit + 4 E2E lulus.
+
+### Paket fitur 2 (permintaan pemilik)
+- [x] Boy group & karakter pria: audisi bisa pilih Wanita/Pria/Acak; badge Girl/Boy/Campuran di grup; sprite pria dibedakan (bahu lebar, rahang tegas, alis tebal, bibir warna kulit, baju latihan gelap); filter dressing room "untuk pria/wanita" (outfit & rambut); nama depan sesuai gender (data/npc_names.json).
+- [x] Survival show `/game/survival`: musim girl group (tahun ganjil) / boy group (tahun genap), 60 peserta lintas agensi, 12 episode mingguan (evaluasi level, battle grup, posisi, konsep, final), grade A–F, suara kumulatif, naik/turun peringkat, eliminasi 60→35→20→12/11, piramida debut, dukungan promosi berbayar, grup proyek 2 tahun.
+- [x] Penghargaan `/game/awards`: 7 ajang (Silver Screen film & drama, Global Fan Choice, Disc Crown, Golden Wave, Seoul Star, Laugh Star hiburan, Asia Pop) dengan 48 kategori, termasuk pemenang perorangan dari pekerjaan individu (drama, OST, MC, radio, CF).
+- [x] Hasil rilis `/game/results`: kartu ringkasan (album, puncak chart, streaming, MV, menang, pendapatan), target milestone, grafik mingguan peringkat chart / penjualan / streaming / MV (hover + tabel).
+- [x] Penyegaran visual: warna aksen per menu, dok berwarna dengan ikon berbingkai, pita judul halaman & kartu, tab bergaris, latar titik pixel, 9 ikon baru (piramida, film, TV, radio, disc, vote, hadiah, ♀, ♂).

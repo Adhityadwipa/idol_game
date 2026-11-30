@@ -27,6 +27,7 @@ function IdolCard({ i, onClick }: { i: Idol; onClick: () => void }) {
     <button className="px-panel relative flex flex-col items-center p-1 pt-2 text-center" onClick={onClick} data-testid="idol-card">
       <span className={`absolute top-1 left-1 min-w-7 px-1 font-bold ${RANK_BG[rank[0]!] ?? 'bg-lilac text-[#1b1429]'}`} title={t('rank.skill')}>{rank}</span>
       <span className="absolute top-1 right-1 bg-night/80 p-0.5" title={t(`role.${role}`)}><PxIcon name={ROLE_ICON[role]} /></span>
+      <span className={`absolute top-8 left-1 px-1 text-sm font-bold ${i.gender === 'male' ? 'bg-sky text-[#1b1429]' : 'bg-pink text-snow'}`} title={t(`gender.${i.gender}`)}>{i.gender === 'male' ? '♂' : '♀'}</span>
       <IdolSprite app={i.appearance} outfit={outfitSprite(i)} scale={3} injured={i.condition.injury_weeks > 0} />
       <span className="w-full truncate font-bold text-pink">{i.stage_name}</span>
       <span className="w-full truncate text-sm text-lilac">{t(`act.${i.activity}`)}</span>
@@ -43,6 +44,7 @@ export default function IdolsPage() {
   const select = useGame((x) => x.selectIdol);
   const [inspect, setInspect] = useState<string | null>(null);
   const [confirmRelease, setConfirmRelease] = useState<string | null>(null);
+  const [gender, setGender] = useState<'female' | 'male' | ''>('');
   const a = s.agencies[s.player_agency_id]!;
   const roster = Object.values(s.idols).filter((i) => i.agency_id === a.id && i.status !== 'left' && i.status !== 'candidate');
   const candidates = s.candidates.map((id) => s.idols[id]!).filter(Boolean);
@@ -68,11 +70,17 @@ export default function IdolsPage() {
       </div>
       {tab === 'recruit' && <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('feature.recruit')}</h2>
+        <div className="mb-2 flex flex-wrap items-center gap-2" role="radiogroup" aria-label={t('rec.gender')}>
+          <span className="text-lilac">{t('rec.gender')}:</span>
+          {([['female', t('gender.female'), 'female'], ['male', t('gender.male'), 'male'], ['', t('rec.any'), 'fans']] as const).map(([v, label, icon]) => (
+            <button key={v} role="radio" aria-checked={gender === v} className={`px-btn inline-flex items-center gap-1 ${gender === v ? 'gold' : 'secondary'}`} onClick={() => setGender(v)}><PxIcon name={icon} /> {label}</button>
+          ))}
+        </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {CHANNELS.map((c) => {
             const cost = balance.recruit[c].cost;
             return (
-              <button key={c} className="px-btn secondary text-left" disabled={a.money < cost} onClick={() => dispatch({ type: 'recruit', channel: c })}>
+              <button key={c} className="px-btn secondary text-left" disabled={a.money < cost} onClick={() => dispatch({ type: 'recruit', channel: c, ...(gender ? { gender } : {}) })}>
                 <div>{t(`channel.${c}`)} · {money(cost)}</div>
                 <div className="text-sm font-normal text-lilac">{t(`channel.${c}.d`)}</div>
               </button>
@@ -92,7 +100,7 @@ export default function IdolsPage() {
                     <Portrait app={c.appearance} outfit={null} scale={2} />
                   </button>
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold">{c.stage_name} <span className="text-sm text-lilac">{c.age} · {t(`market.${c.nationality}`)}</span></div>
+                    <div className="font-bold"><span className={c.gender === 'male' ? 'text-sky' : 'text-pink'}>{c.gender === 'male' ? '♂' : '♀'}</span> {c.stage_name} <span className="text-sm text-lilac">{c.age} · {t(`market.${c.nationality}`)}</span></div>
                     <div className="text-sm">
                       V {Math.round(c.stats.vocal)} ({c.potential_seen.vocal[0]}–{c.potential_seen.vocal[1]}) · D {Math.round(c.stats.dance)} ({c.potential_seen.dance[0]}–{c.potential_seen.dance[1]}) · Vis {Math.round(c.stats.visual)}
                     </div>

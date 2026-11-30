@@ -236,3 +236,14 @@ describe('harga tiket konser', () => {
     expect(r.error).toBeTruthy();
   });
 });
+
+describe('boy group & gender', () => {
+  it('audisi dengan preferensi gender hanya menghasilkan gender itu', () => {
+    const s = fresh();
+    const r = applyAction(s, { type: 'recruit', channel: 'open_audition', gender: 'male' });
+    expect(r.error).toBeUndefined();
+    const cs = r.state.candidates.map((id) => r.state.idols[id]!);
+    expect(cs.length).toBeGreaterThan(0);
+    expect(cs.every((c) => c.gender === 'male' && !c.appearance.feminine)).toBe(true);
+  });
+});

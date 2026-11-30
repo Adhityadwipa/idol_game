@@ -22,7 +22,7 @@ export class GameError extends Error {
   }
 }
 
-export function recruit(state: GameState, channel: RecruitChannel, city = 'Seoul'): ID[] {
+export function recruit(state: GameState, channel: RecruitChannel, city = 'Seoul', gender?: 'female' | 'male'): ID[] {
   const cfg = balance.recruit[channel];
   const a = player(state);
   if (a.money < cfg.cost) throw new GameError('err.money');
@@ -30,7 +30,7 @@ export function recruit(state: GameState, channel: RecruitChannel, city = 'Seoul
   const roster = Object.values(state.idols).filter((i) => i.agency_id === a.id && (i.status === 'trainee' || i.status === 'active')).length;
   if (roster >= capacity) throw new GameError('err.capacity', { capacity });
   const attempt = state.candidates.length + state.counters.uid;
-  const rng = rngFor(state, state.week, `recruit|${channel}|${city}|${attempt}`);
+  const rng = rngFor(state, state.week, `recruit|${channel}|${city}|${attempt}|${gender ?? 'any'}`);
   addMoney(state, a.id, -cfg.cost, 'recruit');
   // kandidat lama dari kanal yang sama hilang
   const n = rng.int(cfg.min, cfg.max);
@@ -38,7 +38,7 @@ export function recruit(state: GameState, channel: RecruitChannel, city = 'Seoul
   const quality = 0.15 + a.reputation / 200 + (channel === 'global_audition' ? 0.1 : 0) + (channel === 'transfer' ? 0.35 : 0);
   for (let k = 0; k < n; k++) {
     const nationality: Market | undefined = channel === 'global_audition' ? rng.pick(['JP', 'CN', 'SEA', 'US', 'EU'] as const) : channel === 'transfer' ? undefined : 'KR';
-    const idol = generateIdol(state, rng, { quality: quality + rng.range(-0.1, 0.15), profile: rng.pick(PROFILE[channel]), nationality });
+    const idol = generateIdol(state, rng, { quality: quality + rng.range(-0.1, 0.15), profile: rng.pick(PROFILE[channel]), nationality, gender });
     if (channel === 'street_casting') idol.stats.visual = Math.min(idol.potential.visual, idol.stats.visual + 20);
     if (channel === 'transfer') {
       for (const s of ['vocal', 'dance', 'rap', 'stage'] as const) idol.stats[s] = Math.min(idol.potential[s], idol.stats[s] + 20);

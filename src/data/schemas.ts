@@ -67,6 +67,10 @@ export const NpcNamesSchema = z.object({
   fandom_suffix: z.array(z.string()),
   given_names_ko: z.array(z.string()),
   given_names_intl: z.array(z.string()),
+  given_names_ko_f: z.array(z.string()).optional(),
+  given_names_ko_m: z.array(z.string()).optional(),
+  given_names_intl_f: z.array(z.string()).optional(),
+  given_names_intl_m: z.array(z.string()).optional(),
   family_names: z.array(z.string()),
 });
 

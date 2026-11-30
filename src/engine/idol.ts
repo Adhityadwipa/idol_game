@@ -8,8 +8,13 @@ import {
 
 export type Profile = 'balanced' | 'visual' | 'vocal' | 'dance' | 'rap' | 'global' | 'trained';
 
-const FEMALE_STYLES = ['long-straight', 'long-wavy', 'bob', 'lob', 'hime-cut', 'high-ponytail', 'twin-tails', 'curtain-bangs', 'half-up-half-down', 'ice-cream-waves', 'space-buns', 'messy-bun', 'braided-crown', 'box-braids', 'bubble-ponytail', 'low-ponytail', 'shag', 'pixie', 'middle-part', 'perm-curls', 'afro-puff'];
-const MALE_STYLES = ['two-block', 'comma-hair', 'side-part', 'slicked-back', 'wolf-cut', 'undercut', 'mullet', 'buzz-cut', 'bowl-cut', 'middle-part', 'curtain-bangs', 'shag', 'perm-curls', 'pixie'];
+export const FEMALE_STYLES = ['long-straight', 'long-wavy', 'bob', 'lob', 'hime-cut', 'high-ponytail', 'twin-tails', 'curtain-bangs', 'half-up-half-down', 'ice-cream-waves', 'space-buns', 'messy-bun', 'braided-crown', 'box-braids', 'bubble-ponytail', 'low-ponytail', 'shag', 'pixie', 'middle-part', 'perm-curls', 'afro-puff'];
+export const MALE_STYLES = ['two-block', 'comma-hair', 'side-part', 'slicked-back', 'wolf-cut', 'undercut', 'mullet', 'buzz-cut', 'bowl-cut', 'middle-part', 'curtain-bangs', 'shag', 'perm-curls', 'pixie'];
+
+/** Gaya rambut cocok untuk gender idol (gaya unisex muncul di keduanya). */
+export function hairFits(style: string, feminine: boolean): boolean {
+  return (feminine ? FEMALE_STYLES : MALE_STYLES).includes(style);
+}
 
 export function emptyStats(v = 0): Stats {
   return Object.fromEntries(STAT_KEYS.map((k) => [k, v])) as Stats;
@@ -36,9 +41,10 @@ export function makeAppearance(rng: Rng, gender: 'female' | 'male', nationality:
 function nameFor(rng: Rng, nationality: Market, gender: 'female' | 'male') {
   const n = npcNames();
   const intl = nationality !== 'KR';
-  const given = intl ? rng.pick(n.given_names_intl) : rng.pick(n.given_names_ko);
+  const f = gender === 'female';
+  const pool = intl ? (f ? n.given_names_intl_f : n.given_names_intl_m) ?? n.given_names_intl : (f ? n.given_names_ko_f : n.given_names_ko_m) ?? n.given_names_ko;
+  const given = rng.pick(pool);
   const family = intl ? '' : rng.pick(n.family_names);
-  void gender;
   return { name: family ? `${family} ${given}` : given, stage: given.toUpperCase() };
 }
 

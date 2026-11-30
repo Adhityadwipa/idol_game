@@ -10,7 +10,7 @@ import { repayLoan, takeLoan, upgradeFacility } from './finance';
 import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
-import { planConcert, prepareAwardStage, registerSurvival, setSurvivalStrategy } from './stage';
+import { planConcert, prepareAwardStage, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
 import { applyGroupOutfit, buyItem, equipHair, equipMakeup, equipOutfit } from './style';
 import {
   ACTIVITIES, CONCEPTS, FACILITIES, MARKETS, POSITIONS, STAFF_ROLES, type GameState, type WeekReport,
@@ -22,7 +22,7 @@ const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 
 export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('advance_week') }),
-  z.object({ type: z.literal('recruit'), channel: z.enum(['open_audition', 'street_casting', 'sns_cover', 'global_audition', 'transfer']), city: z.string().max(30).optional() }),
+  z.object({ type: z.literal('recruit'), channel: z.enum(['open_audition', 'street_casting', 'sns_cover', 'global_audition', 'transfer']), city: z.string().max(30).optional(), gender: z.enum(['female', 'male']).optional() }),
   z.object({ type: z.literal('sign_candidate'), idol_id: id }),
   z.object({ type: z.literal('drop_candidate'), idol_id: id }),
   z.object({ type: z.literal('release_idol'), idol_id: id }),
@@ -63,7 +63,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('answer_counter'), collab_id: id, accept: z.boolean() }),
   z.object({ type: z.literal('plan_concert'), group_id: id, venue: z.enum(['hall', 'arena', 'stadium', 'asia_tour', 'world_tour']), market: z.enum(MARKETS), ticket_mult: z.number().min(0.6).max(1.6).optional() }),
   z.object({ type: z.literal('award_stage'), group_id: id }),
-  z.object({ type: z.literal('register_survival'), idol_ids: z.array(id).max(3) }),
+  z.object({ type: z.literal('register_survival'), idol_ids: z.array(id).max(5) }),
+  z.object({ type: z.literal('survival_support'), level: z.number().int().min(0).max(3) }),
   z.object({ type: z.literal('survival_strategy'), strategy: z.enum(['balanced', 'screen_time', 'skill']) }),
   z.object({ type: z.literal('set_option'), key: z.enum(['realism_military', 'offline_stamina']), value: z.boolean() }),
 ]);
@@ -90,7 +91,7 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         report = advanceWeek(state);
         break;
       case 'recruit':
-        recruit(state, action.channel, action.city);
+        recruit(state, action.channel, action.city, action.gender);
         gainExp(state, 5);
         break;
       case 'sign_candidate':
@@ -204,6 +205,9 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'register_survival':
         registerSurvival(state, action.idol_ids);
+        break;
+      case 'survival_support':
+        setSurvivalSupport(state, action.level);
         break;
       case 'survival_strategy':
         setSurvivalStrategy(state, action.strategy);

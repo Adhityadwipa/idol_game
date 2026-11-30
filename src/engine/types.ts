@@ -99,6 +99,8 @@ export interface Idol {
   visual_base: number; // visual awal (maks +5 lewat styling)
   hiatus_weeks: number;
   military_done: boolean;
+  /** Jumlah pekerjaan individu tahun ini (drama, OST, MC, …) untuk award film/variety. */
+  year_works?: Partial<Record<Offer['kind'], number>>;
 }
 
 export interface FanBase {
@@ -177,6 +179,10 @@ export interface Release {
   first_week_sales: number;
   weekly_streams: number[];
   weekly_sales: number[];
+  /** Riwayat mingguan untuk dashboard hasil rilis (hanya rilis pemain). 0 = di luar chart. */
+  weekly_rank?: number[];
+  weekly_global_rank?: number[];
+  weekly_mv?: number[];
   peak: Partial<Record<ChartId, number>>;
   mv_views: number;
   wins: number;
@@ -318,6 +324,8 @@ export interface AwardResult {
   category: string;
   winner_group: ID;
   winner_release?: ID;
+  /** Pemenang perorangan (award film/variety/fans). */
+  winner_idol?: ID;
   nominees: ID[];
 }
 
@@ -327,15 +335,33 @@ export interface SurvivalContestant {
   score: number;
   eliminated_round: number | null;
   rank: number;
+  /** Suara fans kumulatif. */
+  votes?: number;
+  prev_rank?: number;
+  /** Grade evaluasi level awal A–F. */
+  grade?: 'A' | 'B' | 'C' | 'D' | 'F';
+  /** Skor misi terakhir (0–100). */
+  mission?: number;
+  /** Episode saat tereliminasi (untuk tampilan). */
+  out_episode?: number;
 }
+
+export type SurvivalMission = 'grade' | 'variety' | 'group' | 'position' | 'concept' | 'final';
 
 export interface SurvivalShow {
   year: number;
   registered: ID[]; // idol pemain
   contestants: SurvivalContestant[];
-  round: number; // 0 = belum mulai, 1–4
+  round: number; // 0 = belum mulai, 1–4 (tahap eliminasi)
   strategy: 'balanced' | 'screen_time' | 'skill';
   project_group_id?: ID;
+  /** Musim girl group atau boy group (bergantian tiap tahun). */
+  gender?: 'female' | 'male';
+  episode?: number; // 0–12
+  /** Tingkat dukungan promosi pemain 0–3 (biaya per episode). */
+  support?: number;
+  /** Ringkasan episode terakhir. */
+  last?: { episode: number; mission: SurvivalMission; mvp?: ID; cut?: number };
 }
 
 export interface MonthReport {

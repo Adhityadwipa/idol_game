@@ -1,4 +1,5 @@
 'use client';
+import { hairFits } from '@/engine/idol';
 import { useMemo, useState } from 'react';
 import { hair as hairCat, makeup as makeupCat, outfits } from '@/data/catalog';
 import { ConceptSchema, RaritySchema, UsageSchema, type Outfit } from '@/data/schemas';
@@ -30,7 +31,7 @@ export default function DressingPage() {
   const [side, setSide] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [compare, setCompare] = useState<string[]>([]);
-  const [f, setF] = useState({ concept: '', usage: '', rarity: '', owned: '', color: '' });
+  const [f, setF] = useState({ concept: '', usage: '', rarity: '', owned: '', color: '', fit: 'match' });
   const [page, setPage] = useState(1);
   const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status !== 'disbanded');
   const group = idol ? groups.find((g) => g.member_ids.includes(idol.id)) : undefined;
@@ -39,19 +40,21 @@ export default function DressingPage() {
     const all = outfits();
     return all.filter(
       (o) =>
+        (f.fit !== 'match' || !idol || o.silhouette === 'unisex' || o.silhouette === (idol.appearance.feminine ? 'feminine' : 'masculine')) &&
         (!f.concept || o.concept === f.concept) &&
         (!f.usage || o.usage === f.usage) &&
         (!f.rarity || o.rarity === f.rarity) &&
         (!f.owned || (f.owned === 'yes') === owns(s, o.id)) &&
         (!f.color || o.palette.hex.some((h) => colorDistance(h, f.color) < 90)),
     );
-  }, [f, s]);
+  }, [f, s, idol]);
 
+  const hairList = hairCat().filter((h) => f.fit !== 'match' || !idol || hairFits(h.sprite.style, idol.appearance.feminine));
   if (!idol) return <p className="text-lilac">{t('tut.recruit')}</p>;
   const previewOutfit = preview ? outfits().find((o) => o.id === preview) : undefined;
   const look = previewOutfit?.sprite ?? outfitSprite(idol);
   const anim = side ? 'walk' : 'idle';
-  const pages = Math.max(1, Math.ceil((tab === 'outfit' ? list.length : tab === 'hair' ? hairCat().length : makeupCat().length) / PER));
+  const pages = Math.max(1, Math.ceil((tab === 'outfit' ? list.length : tab === 'hair' ? hairList.length : makeupCat().length) / PER));
   const cur = Math.min(page, pages);
   const setFilter = (k: keyof typeof f, v: string) => {
     setF({ ...f, [k]: v });
@@ -74,7 +77,7 @@ export default function DressingPage() {
           <Tag>{o.usage}</Tag>
           <Tag tone={o.rarity === 'Legendary' ? 'gold' : o.rarity === 'Epic' ? 'pink' : o.rarity === 'Rare' ? 'sky' : 'violet'}>{o.rarity}</Tag>
         </div>
-        <div className="text-xs text-lilac">+{o.bonus.concept_points} konsep · +{o.bonus.look_points} look</div>
+        <div className="text-xs text-lilac">{t('dr.bonus', { c: o.bonus.concept_points, l: o.bonus.look_points })}</div>
         {own ? (
           <button className="px-btn w-full" onClick={() => dispatch({ type: 'equip_outfit', idol_id: idol.id, outfit_id: o.id })}>{t('dr.wear')}</button>
         ) : shop ? (
@@ -125,6 +128,10 @@ export default function DressingPage() {
                   {(k === 'concept' ? ConceptSchema.options : k === 'usage' ? UsageSchema.options : RaritySchema.options).map((o) => <option key={o}>{o}</option>)}
                 </select>
               ))}
+              <select className="px-input" value={f.fit} onChange={(e) => setFilter('fit', e.target.value)} aria-label={t('dr.f.fit')}>
+                <option value="match">{t(idol.appearance.feminine ? 'dr.fit.female' : 'dr.fit.male')}</option>
+                <option value="all">{t('dr.fit.all')}</option>
+              </select>
               <select className="px-input" value={f.owned} onChange={(e) => setFilter('owned', e.target.value)} aria-label="owned">
                 <option value="">{t('dr.f.owned')}</option>
                 <option value="yes">{t('dr.owned')}</option>
@@ -158,7 +165,7 @@ export default function DressingPage() {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
             {tab === 'outfit' && list.slice((cur - 1) * PER, cur * PER).map((o) => <OutfitTile key={o.id} o={o} />)}
             {tab === 'hair' &&
-              hairCat().slice((cur - 1) * PER, cur * PER).map((h) => {
+              hairList.slice((cur - 1) * PER, cur * PER).map((h) => {
                 const own = owns(s, h.id);
                 return (
                   <div key={h.id} className={`flex flex-col items-center gap-1 bg-night/60 p-2 text-center ${idol.equipped_hair_id === h.id ? 'outline outline-4 outline-pink' : ''}`}>
