@@ -206,8 +206,73 @@ function checkGoals() {
   if (S.fans >= 1e5) goal('fans100k');
   if (S.fans >= 1e6) goal('fans1m');
 }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
-function load() { try { const d = localStorage.getItem(SAVE_KEY); if (d) { S = JSON.parse(d); return true; } } catch (e) { } return false; }
+function save() {
+  if (!S) return;
+  S.savedAt = Date.now();
+  if (S.log.length > 80) S.log.length = 80;
+  const json = JSON.stringify(S);
+  try { localStorage.setItem(SAVE_KEY, json); } catch (e) { }
+  cloudQueue(json);
+}
+function localSave() { try { const d = localStorage.getItem(SAVE_KEY); return d ? JSON.parse(d) : null; } catch (e) { return null; } }
+function load() { const l = localSave(), c = cloud.data; const best = (c && (!l || (c.savedAt || 0) > (l.savedAt || 0))) ? c : l; if (best) { S = best; return true; } return false; }
+const hasSave = () => !!(localSave() || cloud.data);
+
+// ---------- Simpan ke akun Claude (cloud) ----------
+const cloud = { ref: null, status: 'connecting', data: null, busy: false, pending: null, timer: 0 };
+function cloudLabel() {
+  return { connecting: '☁️ Menghubungkan…', ok: '☁️ Tersimpan di akun', saving: '☁️ Menyimpan…', off: '💾 Simpan lokal', error: '⚠️ Gagal simpan cloud' }[cloud.status];
+}
+function cloudPaint() { const el = document.getElementById('cloud-pill'); if (el) el.textContent = cloudLabel(); }
+function withTimeout(p, ms) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), ms))]); }
+async function cloudInit() {
+  try {
+    if (!window.claude || !window.claude.use) throw 0;
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!db || !user) throw 0;
+    const id = await user.id();
+    if (!id) throw 0;
+    cloud.ref = db.collection('data/users/' + id).doc('save');
+    const snap = await withTimeout(cloud.ref.get(), 10000);
+    if (snap.exists) { const b = snap.data(); try { cloud.data = JSON.parse(b.json); } catch (e) { cloud.data = null; } }
+    cloud.status = 'ok';
+  } catch (e) { cloud.status = cloud.ref ? 'error' : 'off'; }
+  if (!S) { const n = $('#n-agency') && $('#n-agency').value; render(); if (n && $('#n-agency')) $('#n-agency').value = n; return; }
+  cloudPaint();
+  // game sudah berjalan dari save lokal, tapi save cloud lebih baru (dari perangkat lain)
+  if (cloud.data && (cloud.data.savedAt || 0) > (S.savedAt || 0) + 1000) {
+    const c = cloud.data;
+    modal(`<h2>☁️ Save lebih baru ditemukan</h2><p>Akunmu punya progres <b>${esc(c.agency)}</b> (Th ${c.year}, ${MONTHS[c.month - 1]} Mg ${c.week}) yang lebih baru dari perangkat ini.</p>`,
+      [{ l: 'Tetap pakai yang ini', fn: () => save() }, { l: 'Muat save akun', fn: () => { S = c; view = 'dashboard'; save(); } }]);
+  } else if (!cloud.data) save();
+}
+function cloudQueue(json) {
+  if (!cloud.ref) return;
+  cloud.pending = json;
+  clearTimeout(cloud.timer);
+  cloud.timer = setTimeout(cloudFlush, 1200);
+}
+async function cloudFlush() {
+  if (cloud.busy || !cloud.pending || !cloud.ref) return;
+  const json = cloud.pending; cloud.pending = null; cloud.busy = true;
+  cloud.status = 'saving'; cloudPaint();
+  try {
+    if (json.length > 250000) throw { code: 'too_large' };
+    await cloud.ref.set({ json, savedAt: JSON.parse(json).savedAt || Date.now(), v: 1 });
+    cloud.data = JSON.parse(json);
+    cloud.status = 'ok';
+  } catch (e) {
+    if (e && e.code === 'unavailable') { cloud.pending = cloud.pending || json; setTimeout(cloudFlush, 2000 + Math.random() * 2000); }
+    cloud.status = 'error';
+  }
+  cloud.busy = false; cloudPaint();
+  if (cloud.pending) cloudFlush();
+}
+function wipeSaves() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) { }
+  cloud.data = null; cloud.pending = null;
+  if (cloud.ref) cloud.ref.delete().catch(() => { });
+}
 
 // ---------- Avatar SVG ----------
 function avatar(i, size = 56) {
@@ -861,7 +926,7 @@ function showEvent(ev) {
 }
 function gameOver() {
   modal(`<div class="bigicon">📉</div><h2 style="text-align:center">Agensi Bangkrut</h2><p style="text-align:center">Kas ${esc(S.agency)} negatif 3 bulan berturut-turut. Para idol pindah ke agensi lain...</p>
-  <p class="muted" style="text-align:center">Total fans: ${num(S.fans)} · Lagu dirilis: ${S.songs.length} · Penghargaan: ${S.awards.length}</p>`, [{ l: 'Mulai Baru', fn: () => { localStorage.removeItem(SAVE_KEY); S = null; render(); } }]);
+  <p class="muted" style="text-align:center">Total fans: ${num(S.fans)} · Lagu dirilis: ${S.songs.length} · Penghargaan: ${S.awards.length}</p>`, [{ l: 'Mulai Baru', fn: () => { wipeSaves(); S = null; render(); } }]);
 }
 
 function idolDetail(id) {
@@ -895,17 +960,19 @@ function render() {
   const V = { dashboard: vDash, schedule: vSchedule, idols: vIdols, group: vGroup, studio: vStudio, chart: vChart, concert: vConcert, facility: vFacility, log: vLog }[view] || vDash;
   app.innerHTML = `<div class="top"><div class="brand">✨ ${esc(S.agency)}</div>
   <div class="pills"><span class="pill">📅 <b>${dateStr()}</b></span><span class="pill">💰 <b class="${S.money < 0 ? 'badc' : ''}">${money(S.money)}</b></span>
-  <span class="pill">💖 <b>${num(S.fans)}</b> fans</span><span class="pill hide-m">⭐ Reputasi <b>${Math.round(S.fame)}</b></span></div>
+  <span class="pill">💖 <b>${num(S.fans)}</b> fans</span><span class="pill hide-m">⭐ Reputasi <b>${Math.round(S.fame)}</b></span><span class="pill" id="cloud-pill">${cloudLabel()}</span></div>
   <button class="pri next" onclick="${view === 'schedule' ? 'nextWeek()' : "go('schedule')"}" ${S.over ? 'disabled' : ''}>${view === 'schedule' ? 'Jalankan Minggu ▶' : 'Atur Jadwal ▶'}</button></div>
   <div class="wrap"><nav class="side">${NAV.map(([k, i, n]) => `<button class="${view === k ? 'on' : ''}" onclick="go('${k}')"><span>${i}</span><span class="lbl">${n}</span></button>`).join('')}</nav>
   <main>${V()}</main></div>`;
 }
 
 function startScreen() {
-  const has = !!localStorage.getItem(SAVE_KEY);
+  const has = hasSave();
+  const sv = has ? (() => { const l = localSave(), c = cloud.data; return (c && (!l || (c.savedAt || 0) > (l.savedAt || 0))) ? c : l; })() : null;
   return `<div class="start"><div class="card"><div class="logo">✨ Starlight Agency</div>
   <p class="muted" style="text-align:center">Bangun agensi idolmu dari nol. Rekrut trainee, bentuk grup, rilis lagu, kuasai chart, gelar konser, dan raih <b>Artis Terbaik Tahun Ini</b>!</p>
-  ${has ? `<button class="pri" style="width:100%;margin-bottom:14px" onclick="contGame()">▶ Lanjutkan Permainan</button><div class="hr"></div>` : ''}
+  ${has ? `<button class="pri" style="width:100%;margin-bottom:6px" onclick="contGame()">▶ Lanjutkan ${esc(sv.agency)}</button><p class="small muted" style="text-align:center;margin:0 0 14px">Th ${sv.year}, ${MONTHS[sv.month - 1]} Mg ${sv.week} · ${num(sv.fans)} fans</p><div class="hr"></div>` : ''}
+  <p class="small muted" style="text-align:center;margin-top:0">${cloud.status === 'connecting' ? '☁️ Memeriksa save di akunmu…' : cloud.ref ? '☁️ Progres tersimpan otomatis di akun Claude-mu — bisa dilanjutkan dari perangkat mana pun.' : '💾 Progres tersimpan di browser ini.'}</p>
   <h3>Agensi Baru</h3>
   <label class="small muted">Nama agensi</label><input id="n-agency" style="width:100%;margin:4px 0 12px" value="Starlight Entertainment" maxlength="30">
   <label class="small muted">Jenis grup</label>
@@ -921,7 +988,7 @@ function startScreen() {
 }
 function startNew() {
   const go2 = () => { const n = $('#n-agency').value.trim() || 'Starlight Entertainment'; const g = document.querySelector('input[name=gt]:checked').value; newGame(n, g); view = 'dashboard'; render(); modal(`<h2>Selamat datang, CEO! 🎉</h2><p><b>${esc(S.agency)}</b> baru saja berdiri dengan modal ${money(S.money)} dan 4 trainee.</p><p>Langkah pertama: atur <b>Jadwal</b> latihan, lalu bentuk <b>Grup</b> dan produksi lagu debut di <b>Studio</b>.</p><p class="small muted">Tren tahun ini: <b>${S.trend.genre}</b> × <b>${S.trend.concept}</b>. Game tersimpan otomatis setiap minggu.</p>`, [{ l: 'Ayo mulai!' }]); };
-  if (localStorage.getItem(SAVE_KEY)) confirmModal('Data permainan lama akan terhapus. Lanjutkan?', () => setTimeout(go2, 0)); else go2();
+  if (hasSave()) confirmModal('Data permainan lama akan terhapus. Lanjutkan?', () => setTimeout(go2, 0)); else go2();
 }
 function contGame() { if (load()) { view = 'dashboard'; render(); } }
 
@@ -1064,7 +1131,7 @@ function vFacility() {
 }
 
 function vLog() {
-  return `<div class="card"><div class="row between"><h2 style="margin:0">📜 Catatan Agensi</h2><div class="row"><button class="sm" onclick="exportSave()">💾 Ekspor Save</button><button class="sm" onclick="importSave()">📂 Impor Save</button><button class="sm bad" onclick="confirmModal('Keluar ke menu utama? (Progres sudah tersimpan)',()=>{S=null;setTimeout(render,0)})">⏏ Menu Utama</button></div></div>
+  return `<div class="card"><div class="row between"><h2 style="margin:0">📜 Catatan Agensi</h2><div class="row">${window.claude ? '' : '<button class="sm" onclick="exportSave()">💾 Ekspor Save</button>'}<button class="sm" onclick="importSave()">📂 Impor Save</button><button class="sm bad" onclick="confirmModal('Keluar ke menu utama? (Progres sudah tersimpan)',()=>{S=null;setTimeout(render,0)})">⏏ Menu Utama</button></div></div>
   <div class="small" style="margin-top:12px">${S.log.map(l => `<div style="padding:4px 0;border-bottom:1px solid var(--line)">${esc(l)}</div>`).join('')}</div></div>`;
 }
 function exportSave() {
@@ -1086,3 +1153,4 @@ document.addEventListener('keydown', e => {
 });
 
 render();
+cloudInit();
