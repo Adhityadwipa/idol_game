@@ -61,7 +61,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('repay_loan'), loan_id: id }),
   z.object({ type: z.literal('propose_collab'), collab_type: z.enum(['feat', 'unit', 'special_stage', 'dance_challenge', 'variety', 'producer', 'joint_concert', 'overseas']), my_group: id, their_group: id, profit_split: z.number().min(0.1).max(0.9) }),
   z.object({ type: z.literal('answer_counter'), collab_id: id, accept: z.boolean() }),
-  z.object({ type: z.literal('plan_concert'), group_id: id, venue: z.enum(['hall', 'arena', 'stadium', 'asia_tour', 'world_tour']), market: z.enum(MARKETS) }),
+  z.object({ type: z.literal('plan_concert'), group_id: id, venue: z.enum(['hall', 'arena', 'stadium', 'asia_tour', 'world_tour']), market: z.enum(MARKETS), ticket_mult: z.number().min(0.6).max(1.6).optional() }),
   z.object({ type: z.literal('award_stage'), group_id: id }),
   z.object({ type: z.literal('register_survival'), idol_ids: z.array(id).max(3) }),
   z.object({ type: z.literal('survival_strategy'), strategy: z.enum(['balanced', 'screen_time', 'skill']) }),
@@ -197,7 +197,7 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         answerCounter(state, action.collab_id, action.accept);
         break;
       case 'plan_concert':
-        planConcert(state, action.group_id, action.venue, action.market);
+        planConcert(state, action.group_id, action.venue, action.market, action.ticket_mult === undefined ? 1 : Math.round(action.ticket_mult * 10) / 10);
         break;
       case 'award_stage':
         prepareAwardStage(state, action.group_id);

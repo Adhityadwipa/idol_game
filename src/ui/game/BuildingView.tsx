@@ -4,8 +4,9 @@ import { BuildingScene } from '@/scenes/building';
 import { PixelStage, type StageInfo } from '@/scenes/PixelStage';
 import { useGame } from '@/game/store';
 import { useSettings } from '../settings';
+import { useClock } from './clock';
 
-export function BuildingView() {
+export function BuildingView({ className = '' }: { className?: string }) {
   const state = useGame((s) => s.state);
   const reduceMotion = useSettings((s) => s.reduceMotion);
   const sceneRef = useRef<BuildingScene | null>(null);
@@ -19,7 +20,10 @@ export function BuildingView() {
       sceneRef.current = scene;
       const s = useGame.getState().state;
       if (s) scene.update(s);
+      scene.setProgress(useClock.getState().progress);
+      const unsub = useClock.subscribe((c) => scene.setProgress(c.progress));
       return () => {
+        unsub();
         scene.destroy();
         sceneRef.current = null;
       };
@@ -29,5 +33,5 @@ export function BuildingView() {
   useEffect(() => {
     if (state) sceneRef.current?.update(state);
   }, [state]);
-  return <PixelStage onLayout={onLayout} className="aspect-[9/14] max-h-[72dvh] w-full sm:aspect-video" />;
+  return <PixelStage onLayout={onLayout} fit="fill" className={className} />;
 }

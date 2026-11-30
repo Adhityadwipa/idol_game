@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
 import { calendar, FACILITIES, MARKETS, STAFF_ROLES, type Market, type VenueId } from '@/engine';
 import { facilityCost, monthlyCosts, staffSalary } from '@/engine/finance';
@@ -11,40 +12,11 @@ import { Card, PageTitle, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 
 function Concerts() {
-  const { t, money, num } = useGameT();
-  const s = useGame((x) => x.state)!;
-  const dispatch = useGame((x) => x.dispatch);
-  const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status === 'active');
-  const [gid, setGid] = useState(groups[0]?.id ?? '');
-  const [venue, setVenue] = useState<VenueId>('hall');
-  const [market, setMarket] = useState<Market>('KR');
-  const last = [...s.concerts].reverse().find((c) => c.result && s.groups[c.group_id]?.agency_id === s.player_agency_id);
-  const lg = last ? s.groups[last.group_id] : undefined;
-  const v = VENUES[venue];
+  const { t } = useGameT();
   return (
     <Card>
       <h2 id="concert" className="mb-2 text-xl font-bold text-gold">{t('ag.concerts')}</h2>
-      {last?.result && lg && (
-        <div className="mb-3">
-          <PerformanceView
-            options={{ backdrop: 'concert', anim: 'dance-4', members: members(s, lg).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m) })), crowd: last.result.attendance / last.result.capacity, lightstick: { shape: lg.lightstick, color: lg.official_colors[0]! }, accent: lg.official_colors[0], lines: lg.member_ids, closeups: true, confetti: true }}
-            className="aspect-video max-h-[42dvh] w-full"
-          />
-          <p className="mt-1">{t(`venue.${last.venue}`)} · {num(last.result.attendance)}/{num(last.result.capacity)} · {money(last.result.revenue + last.result.merch)} · +{num(last.result.fans_gain)} fans{last.result.attendance >= last.result.capacity ? ' · SOLD OUT' : ''}</p>
-        </div>
-      )}
-      {!hasUnlock(s, 'concert') ? <p className="text-lilac">{t('common.locked', { level: 5 })}</p> : !groups.length ? <p className="text-lilac">{t('collab.needActive')}</p> : (
-        <div className="grid gap-2 md:grid-cols-3">
-          <select className="px-input" value={gid} onChange={(e) => setGid(e.target.value)} aria-label={t('nav.groups')}>{groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
-          <select className="px-input" value={venue} onChange={(e) => { const nv = e.target.value as VenueId; setVenue(nv); setMarket(VENUES[nv].markets[0] as Market); }} aria-label={t('ag.venue')}>
-            {VENUE_IDS.map((k) => <option key={k} value={k} disabled={s.agencies[s.player_agency_id]!.level < VENUES[k].level}>{t(`venue.${k}`)} · {num(VENUES[k].seats * VENUES[k].shows)} · Lv {VENUES[k].level}</option>)}
-          </select>
-          <select className="px-input" value={market} onChange={(e) => setMarket(e.target.value as Market)} aria-label={t('ag.market')}>{v.markets.map((m) => <option key={m} value={m}>{t(`market.${m}`)}</option>)}</select>
-          <p className="text-sm md:col-span-2">{t('common.cost')}: {money(v.cost)} · {t('ag.ticket')}: {money(v.ticket)} · {v.shows}×</p>
-          <button className="px-btn" onClick={() => dispatch({ type: 'plan_concert', group_id: gid, venue, market })}>{t('ag.plan')}</button>
-        </div>
-      )}
-      <ul className="mt-2 text-sm">{s.concerts.filter((c) => !c.result).map((c) => <li key={c.id}>⏳ {s.groups[c.group_id]?.name} · {t(`venue.${c.venue}`)} · {t('ag.onWeek', { week: c.week - s.week })}</li>)}</ul>
+      <Link href="/game/concert" className="px-btn inline-flex items-center gap-2"><PxIcon name="concert" /> {t('con.title')}</Link>
     </Card>
   );
 }

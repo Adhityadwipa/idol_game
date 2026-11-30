@@ -6,7 +6,24 @@ import { outfitSprite } from '@/engine/style';
 import { ANIMATIONS, type AnimationId } from '@/sprites/body/anchors';
 import { EMOTES, type EmoteId } from '@/sprites/emotes';
 import { iconColors, iconTemplate } from '@/sprites/icons';
-import { characterTexture, renderTemplate } from '@/sprites/render';
+import { bufferTexture, characterTexture, renderTemplate } from '@/sprites/render';
+import { drawText, textWidth } from '@/sprites/assets';
+import { PixelBuffer } from '@/sprites/buffer';
+import { hexToRgba } from '@/sprites/color';
+
+/** Label nama kecil di atas kepala idol (label dekoratif, VISUAL_SPEC §2). */
+function nameTagTexture(name: string, debuted: boolean) {
+  return bufferTexture(`tag|${name}|${debuted}`, () => {
+    const text = name.slice(0, 9);
+    const w = textWidth(text) + 4;
+    const b = new PixelBuffer(w, 10);
+    const bg = hexToRgba(debuted ? '#FF3E7F' : '#4B3A6B', 220);
+    b.rect(1, 0, w - 2, 9, bg);
+    b.rect(0, 1, w - 1, 8, bg);
+    drawText(b, text, 2, 1, hexToRgba('#FFFFFF'));
+    return b;
+  });
+}
 
 export type RoomId = 'lobby' | 'office' | FacilityId;
 
@@ -96,6 +113,7 @@ interface Agent {
   emote?: Sprite;
   emoteTimer: number;
   dirty: boolean;
+  tag?: Sprite;
 }
 
 export interface BuildingCallbacks {
@@ -114,6 +132,8 @@ export class BuildingScene {
   private agents = new Map<string, Agent>();
   private roomsKey = '';
   private scrollY = 0;
+  private progress = 0;
+  private bars: { g: Graphics; x: number; y: number; w: number; room: RoomId }[] = [];
   private maxScroll = 0;
   private state: GameState | null = null;
   private tick = (t: { deltaTime: number }) => this.step(t.deltaTime);
@@ -154,8 +174,15 @@ export class BuildingScene {
     this.world.y = -Math.round(this.scrollY);
   }
 
+  /** Kemajuan minggu berjalan (0–1) untuk bar aktivitas di tiap ruangan. */
+  setProgress(p: number) {
+    this.progress = Math.max(0, Math.min(1, p));
+  }
+
   destroy() {
     this.app.ticker.remove(this.tick);
+    this.bars = [];
+    this.layouts = [];
     this.app.canvas.removeEventListener('wheel', this.onWheel);
     this.root.destroy({ children: true });
   }
@@ -174,9 +201,10 @@ export class BuildingScene {
 
   private buildRooms(state: GameState, rooms: RoomId[]) {
     this.roomLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.bars = [];
     const perFloor = this.w >= 400 ? 2 : 1;
     const floors = Math.ceil(rooms.length / perFloor);
-    const totalH = floors * FLOOR_H + 30;
+    const totalH = floors * FLOOR_H + 56;
     this.maxScroll = Math.max(0, totalH - this.h);
     this.scrollY = Math.min(this.scrollY, this.maxScroll);
     this.world.y = -this.scrollY;
@@ -215,6 +243,9 @@ export class BuildingScene {
       const x = 8 + SHAFT_W + col * roomW;
       this.layouts.push({ room: r, x, y, w: roomW, floor });
       this.roomLayer.addChild(this.drawRoom(state, r, x, y, roomW));
+      const bar = new Graphics();
+      this.roomLayer.addChild(bar);
+      this.bars.push({ g: bar, x: x + roomW - 34, y: y + 4, w: 30, room: r });
     });
     // lift
     const shaft = new Graphics();
@@ -231,6 +262,14 @@ export class BuildingScene {
     const ground = new Graphics();
     ground.rect(0, top + floors * FLOOR_H, this.w, 40).fill(0x2fa8a0);
     ground.rect(0, top + floors * FLOOR_H, this.w, 2).fill(0x5ed6a0);
+    const gy = top + floors * FLOOR_H;
+    ground.rect(0, gy + 14, this.w, 12).fill(0x4a4458);
+    for (let x = 4; x < this.w; x += 14) ground.rect(x, gy + 19, 7, 2).fill(0xf4eeff);
+    for (let x = 18; x < this.w; x += 46) {
+      ground.rect(x + 5, gy - 2, 2, 8).fill(0x6b4a2f);
+      ground.circle(x + 6, gy - 6, 7).fill(0x2fa8a0);
+      ground.circle(x + 4, gy - 8, 4).fill(0x5ed6a0);
+    }
     this.roomLayer.addChild(ground);
     // agen yang ruangannya hilang dipindah
     for (const ag of this.agents.values()) ag.wait = 0;
@@ -401,6 +440,7 @@ export class BuildingScene {
       if (!alive.has(id)) {
         ag.sprite.destroy();
         ag.emote?.destroy();
+        ag.tag?.destroy();
         this.agents.delete(id);
       }
     idols.forEach((i, k) => {
@@ -421,7 +461,10 @@ export class BuildingScene {
           this.cb.onIdol(i.id);
         });
         this.agentLayer.addChild(spr);
-        ag = { id: i.id, sprite: spr, floor: lobby.floor, x: lobby.x + 20 + k * 6, target: { room: t.room, x: tx, floor: L.floor }, anim: 'idle', mode: 'walk', timer: 0, wait: 0, look: '', emoteTimer: 0, dirty: false };
+        const tag = new Sprite(nameTagTexture(i.stage_name, i.status === 'active'));
+        tag.anchor.set(0.5, 1);
+        this.agentLayer.addChild(tag);
+        ag = { id: i.id, sprite: spr, floor: lobby.floor, x: lobby.x + 20 + k * 6, target: { room: t.room, x: tx, floor: L.floor }, anim: 'idle', mode: 'walk', timer: 0, wait: 0, look: '', emoteTimer: 0, dirty: false, tag };
         this.agents.set(i.id, ag);
       }
       if (ag.look !== look) {
@@ -511,6 +554,11 @@ export class BuildingScene {
       }
       ag.sprite.x = Math.round(ag.x);
       ag.sprite.y = this.floorY(ag.floor);
+      if (ag.tag) {
+        ag.tag.x = ag.sprite.x;
+        ag.tag.y = ag.sprite.y - 31;
+        ag.tag.visible = ag.sprite.visible && !ag.emote;
+      }
       if (ag.emote) {
         ag.emote.x = ag.sprite.x + 8;
         ag.emote.y = ag.sprite.y - 30;
@@ -522,7 +570,36 @@ export class BuildingScene {
         }
       }
     }
+    // bar aktivitas: hanya ruangan yang sedang dipakai
+    const busy = new Set([...this.agents.values()].filter((a) => a.mode === 'act').map((a) => this.layouts.find((l) => l.floor === a.floor && a.x >= l.x && a.x <= l.x + l.w)?.room));
+    for (const b of this.bars) {
+      if (b.g.destroyed) continue;
+      b.g.clear();
+      if (!busy.has(b.room)) continue;
+      b.g.rect(b.x, b.y, b.w, 5).fill(0x1b1429).rect(b.x + 1, b.y + 1, Math.max(1, Math.round((b.w - 2) * this.progress)), 3).fill(0x5ed6a0);
+    }
     // urutan gambar: yang lebih bawah di depan
-    this.agentLayer.children.sort((a, b) => a.y - b.y);
+    // label nama yang bertumpuk dinaikkan bergantian agar tetap terbaca
+    const tagged = [...this.agents.values()].filter((a) => a.tag?.visible).sort((a, b) => a.floor - b.floor || a.sprite.x - b.sprite.x);
+    let prevFloor = -1;
+    let rights = [-999, -999, -999];
+    for (const ag of tagged) {
+      const tag = ag.tag!;
+      if (ag.floor !== prevFloor) {
+        rights = [-999, -999, -999];
+        prevFloor = ag.floor;
+      }
+      const half = tag.width / 2;
+      let lvl = rights.findIndex((r) => tag.x - half > r + 1);
+      if (lvl < 0) lvl = 2;
+      rights[lvl] = tag.x + half;
+      tag.y -= lvl * 10;
+    }
+    for (const ag of this.agents.values()) {
+      ag.sprite.zIndex = ag.sprite.y;
+      if (ag.tag) ag.tag.zIndex = 10_000 + ag.tag.y;
+      if (ag.emote) ag.emote.zIndex = 20_000;
+    }
+    this.agentLayer.sortableChildren = true;
   }
 }

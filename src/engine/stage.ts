@@ -15,7 +15,31 @@ type VenueCfg = { seats: number; cost: number; ticket: number; shows: number; le
 export const VENUES = balance.venues as Record<VenueId, VenueCfg>;
 export const VENUE_IDS = Object.keys(VENUES) as VenueId[];
 
-export function planConcert(state: GameState, groupId: ID, venue: VenueId, market: Market): Concert {
+/** Pengali harga tiket yang boleh dipilih pemain (0.6×–1.6× harga standar). */
+export const TICKET_MULTS = [0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6] as const;
+
+function concertDemand(state: GameState, g: Group, venue: VenueId, market: Market, ticketMult: number): number {
+  const v = VENUES[venue];
+  const marketFans = venue.includes('tour') ? v.markets.reduce((s, m) => s + (g.fans.by_country[m as Market] ?? 0), 0) : g.fans.by_country[market] ?? 0;
+  const base = marketFans * 0.35 + g.fans.casual * 0.03 * (market === 'KR' ? 1 : 0.3) + g.fans.core * 0.1;
+  // fans inti tidak terlalu peka harga; penonton kasual sangat peka
+  return base * Math.pow(1 / ticketMult, 1.4);
+}
+
+/** Perkiraan transparan untuk layar konser (tanpa acak). */
+export function concertForecast(state: GameState, groupId: ID, venue: VenueId, market: Market, ticketMult = 1) {
+  const g = state.groups[groupId];
+  const v = VENUES[venue];
+  if (!g) return null;
+  const capacity = v.seats * v.shows;
+  const attendance = Math.round(Math.min(capacity, concertDemand(state, g, venue, market, ticketMult)));
+  const price = Math.round(v.ticket * ticketMult);
+  const revenue = Math.round(attendance * price * 0.6);
+  return { capacity, attendance, price, revenue, rental: v.cost, profit: revenue - v.cost, fill: attendance / capacity };
+}
+
+export function planConcert(state: GameState, groupId: ID, venue: VenueId, market: Market, ticketMult = 1): Concert {
+  if (!(TICKET_MULTS as readonly number[]).includes(ticketMult)) throw new GameError('err.invalid');
   const v = VENUES[venue];
   const g = state.groups[groupId];
   if (!g || g.agency_id !== state.player_agency_id || g.status !== 'active') throw new GameError('err.invalid');
@@ -27,7 +51,7 @@ export function planConcert(state: GameState, groupId: ID, venue: VenueId, marke
   const a = player(state);
   if (a.money < v.cost) throw new GameError('err.money');
   addMoney(state, a.id, -v.cost, 'concert');
-  const c: Concert = { id: uid(state, 'k'), group_id: groupId, venue, market, week: state.week + (venue.includes('tour') ? 4 : 3), shows: v.shows, ticket_price: v.ticket };
+  const c: Concert = { id: uid(state, 'k'), group_id: groupId, venue, market, week: state.week + (venue.includes('tour') ? 4 : 3), shows: v.shows, ticket_price: Math.round(v.ticket * ticketMult) };
   state.concerts.push(c);
   addLog(state, 'log.concertPlanned', { group: g.name, venue, market });
   return c;
@@ -42,8 +66,8 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     const rng = rngFor(state, state.week, `concert|${c.id}`);
     const ms = members(state, g).filter(isAvailable);
     const perf = clamp(avg(ms.map((m) => (m.stats.vocal + m.stats.dance + m.stats.stage) / 3 + (hasTrait(m, 'stage_star') ? 10 : 0))) * (avg(ms.map((m) => m.condition.stamina)) < 30 ? 0.8 : 1), 0, 100);
-    const marketFans = c.venue.includes('tour') ? v.markets.reduce((s, m) => s + (g.fans.by_country[m as Market] ?? 0), 0) : g.fans.by_country[c.market] ?? 0;
-    const demand = marketFans * 0.35 + g.fans.casual * 0.03 * (c.market === 'KR' ? 1 : 0.3) + g.fans.core * 0.1;
+    const mult = c.ticket_price / v.ticket;
+    const demand = concertDemand(state, g, c.venue, c.market, mult);
     const capacity = v.seats * c.shows;
     const attendance = Math.round(Math.min(capacity, demand * rng.range(0.85, 1.1)));
     const revenue = attendance * c.ticket_price * 0.6;
@@ -52,7 +76,8 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     addMoney(state, g.agency_id, revenue + merch, 'concert');
     addFans(g.fans, 'core', fansGain * 0.5, c.market);
     addFans(g.fans, 'casual', fansGain * 0.5, c.market);
-    g.fans.loyalty = clamp(g.fans.loyalty + 5, 0, 100);
+    // tiket mahal membuat fans kurang puas, tiket murah menambah loyalitas
+    g.fans.loyalty = clamp(g.fans.loyalty + 5 - (mult - 1) * 10, 0, 100);
     g.buzz = clamp(g.buzz + 6, 0, 100);
     for (const m of ms) {
       m.condition.stamina -= 15;

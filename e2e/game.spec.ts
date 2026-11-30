@@ -8,10 +8,12 @@ test('alur game: dirikan agensi → rekrut → minggu berikutnya → laporan', a
   await page.getByTestId('create-agency').click();
   await page.waitForURL('**/game');
   await expect(page.locator('canvas[data-testid="pixel-stage"]')).toBeVisible();
-  await page.getByRole('link', { name: /Idol/ }).first().click();
+  await page.getByTestId('dock-artist').click();
   await page.getByRole('button', { name: /Audisi terbuka/ }).click();
   await page.getByTestId('candidate').first().getByRole('button', { name: /✍/ }).click();
+  await page.getByTestId('tab-trainee').click();
   await expect(page.getByTestId('idol-card')).toHaveCount(1);
+  await page.getByTestId('sheet-close').click();
   await page.getByTestId('next-week').click();
   await expect(page.getByRole('dialog', { name: /Laporan minggu/ })).toBeVisible();
   for (const path of ['/game/schedule', '/game/charts', '/game/industry', '/game/agency', '/game/settings', '/game/achievements']) {

@@ -15,3 +15,7 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - 2026-11-30: Penalti persaingan hanya menghitung comeback kuat (skor > 55) di minggu yang sama (±1 minggu ×0,2).
 - 2026-11-30: Nama panggung unik per agensi (boleh sama antar agensi, seperti industri nyata).
 
+- 2026-11-30: Tata letak game diubah ke bingkai ponsel portrait (HUD atas, dok bawah, menu sebagai panel popup) atas permintaan pemilik. Semua aset tetap orisinal/prosedural.
+- 2026-11-30: Waktu berjalan otomatis di klien hanya mengirim aksi `advance_week` (server tetap otoritatif; batas 2 aksi/detik aman untuk kecepatan 4 dtk/minggu).
+- 2026-11-30: Harga tiket konser = pengali 0,6×–1,6×; permintaan ∝ (1/pengali)^1,4, loyalitas fans turun bila tiket mahal. Perkiraan ditampilkan sebelum memesan (menghindari K-tabel: angka tersembunyi).
+- 2026-11-30: PixiJS `app.destroy` memakai `releaseGlobalResources: false` agar kanvas gedung yang tetap hidup tidak rusak saat kanvas lain ditutup.

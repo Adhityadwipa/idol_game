@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useGame } from '@/game/store';
-import { BuildingView } from '@/ui/game/BuildingView';
 import { Card, PxIcon, useGameT } from '@/ui/game/kit';
 
 /** Onboarding 3 minggu pertama (SPEC §15.3). */
@@ -23,7 +22,7 @@ function Onboarding() {
     setHidden(true);
   };
   return (
-    <Card className="mb-3">
+    <Card className="max-w-sm bg-plum/95">
       <div className="flex items-center gap-2">
         <PxIcon name="info" />
         <h2 className="flex-1 text-lg font-bold text-gold">{t('tut.title')}</h2>
@@ -48,14 +47,6 @@ function Onboarding() {
 }
 
 export default function BuildingPage() {
-  const { t } = useGameT();
-  return (
-    <div>
-      <Onboarding />
-      <div className="px-panel p-2">
-        <BuildingView />
-      </div>
-      <p className="mt-2 text-sm text-lilac">{t('bld.hint')}</p>
-    </div>
-  );
+  // Gedung sendiri dirender oleh GameShell agar tetap hidup di balik panel menu.
+  return <Onboarding />;
 }

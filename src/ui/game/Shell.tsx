@@ -1,13 +1,16 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { calendar, type GameState, type GameEvent } from '@/engine';
 import { groupFans } from '@/engine/idol';
 import { expToNext, hasUnlock, unlocksAt } from '@/engine/levels';
 import { useGame, type Toast } from '@/game/store';
 import { Bar, Modal, PxIcon, useGameT } from './kit';
 import { IdolPanel, RoomPanel } from './panels';
+import { BuildingView } from './BuildingView';
+import { useClock, WEEK_SECONDS, type Banner, type Speed } from './clock';
+import { getAuthMode } from '@/lib/auth';
 
 export const GAME_NAV: { href: string; key: string; icon: string; unlock?: string }[] = [
   { href: '/game', key: 'nav.building', icon: 'building' },
@@ -23,6 +26,7 @@ export const GAME_NAV: { href: string; key: string; icon: string; unlock?: strin
   { href: '/game/city', key: 'nav.city', icon: 'home' },
   { href: '/game/collab', key: 'nav.collab', icon: 'collab', unlock: 'collab_challenge' },
   { href: '/game/dressing', key: 'nav.dressing', icon: 'outfit' },
+  { href: '/game/concert', key: 'nav.concert', icon: 'concert', unlock: 'concert' },
   { href: '/game/agency', key: 'nav.agency', icon: 'money' },
   { href: '/game/inbox', key: 'nav.inbox', icon: 'alert' },
   { href: '/game/achievements', key: 'nav.achievements', icon: 'crown' },
@@ -33,61 +37,250 @@ export function pendingEvents(s: GameState): GameEvent[] {
   return s.events.filter((e) => !e.resolved);
 }
 
-function Hud({ s }: { s: GameState }) {
-  const { t, money, num } = useGameT();
-  const dispatch = useGame((x) => x.dispatch);
-  const busy = useGame((x) => x.busy);
-  const a = s.agencies[s.player_agency_id]!;
-  const c = calendar(s.week);
-  const fans = Object.values(s.groups).filter((g) => g.agency_id === a.id && g.status !== 'disbanded').reduce((sum, g) => sum + groupFans(g), 0);
-  const next = expToNext(a.level);
-  const inbox = pendingEvents(s).length + s.offers.filter((o) => o.active_until === undefined).length;
+/** Kelompok menu: tiap tombol dok membuka panel popup bertab di atas gedung. */
+export const SECTIONS: { id: string; icon: string; routes: string[] }[] = [
+  { id: 'artist', icon: 'user', routes: ['/game/idols', '/game/schedule', '/game/groups', '/game/dressing'] },
+  { id: 'production', icon: 'album', routes: ['/game/production', '/game/collab'] },
+  { id: 'concert', icon: 'concert', routes: ['/game/concert'] },
+  { id: 'promo', icon: 'mic', routes: ['/game/promo', '/game/shows', '/game/charts', '/game/fandom'] },
+  { id: 'agency', icon: 'building', routes: ['/game/agency', '/game/city', '/game/industry'] },
+  { id: 'system', icon: 'settings', routes: ['/game/inbox', '/game/achievements', '/game/settings'] },
+];
+const TOOLBAR = ['/game/inbox', '/game/charts', '/game/fandom', '/game/industry', '/game/city', '/game/achievements', '/game/settings'];
+const navOf = (href: string) => GAME_NAV.find((n) => n.href === href)!;
+
+function Pill({ icon, children, className = '', title }: { icon: string; children: React.ReactNode; className?: string; title?: string }) {
   return (
-    <div className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-1 border-b-4 border-violet bg-plum px-3 py-2">
-      <span className="flex items-center gap-1 font-semibold" title={t('hud.week', { year: c.year, month: t(`month.${c.month}`), week: c.weekOfMonth })}>
-        <PxIcon name="calendar" /> {t('hud.week', { year: c.year, month: t(`month.${c.month}`), week: c.weekOfMonth })}
-      </span>
-      <span className={`flex items-center gap-1 ${a.money < 0 ? 'text-ruby' : ''}`} title={t('hud.money')}>
-        <PxIcon name="money" /> {money(a.money)}
-      </span>
-      <span className="flex items-center gap-1" title={t('hud.fans')}>
-        <PxIcon name="fans" /> {num(fans)}
-      </span>
-      <span className="flex min-w-28 items-center gap-1" title={`EXP ${a.exp}${next ? ` / ${next}` : ''}`}>
-        <PxIcon name="star" /> {t('hud.level', { level: a.level })}
-        {next && <span className="ml-1 h-2 w-14 bg-night"><span className="block h-full bg-gold" style={{ width: `${Math.min(100, ((a.exp - (expToNext(a.level - 1) ?? 0)) / (next - (expToNext(a.level - 1) ?? 0))) * 100)}%` }} /></span>}
-      </span>
-      <Link href="/game/inbox" className="relative flex items-center gap-1" aria-label={t('hud.inbox')}>
-        <PxIcon name="alert" />
-        {inbox > 0 && <span className="bg-ruby px-1.5 text-sm text-snow">{inbox}</span>}
-      </Link>
-      <button className="px-btn ml-auto" disabled={busy || a.bankrupt} onClick={() => dispatch({ type: 'advance_week' })} data-testid="next-week">
-        {busy ? t('hud.processing') : `${t('hud.next')} ▶`}
-      </button>
+    <span className={`flex min-h-9 min-w-0 items-center gap-1 border-2 border-violet bg-night/90 px-2 ${className}`} title={title}>
+      <PxIcon name={icon} /> <span className="truncate">{children}</span>
+    </span>
+  );
+}
+
+function ClockControls() {
+  const { t } = useGameT();
+  const speed = useClock((c) => c.speed);
+  const setSpeed = useClock((c) => c.setSpeed);
+  const opts: { v: Speed; label: string; glyph: string }[] = [
+    { v: 0, label: t('clock.pause'), glyph: '❚❚' },
+    { v: 1, label: t('clock.play'), glyph: '▶' },
+    { v: 2, label: t('clock.fast'), glyph: '▶▶' },
+  ];
+  return (
+    <div className="flex" role="group" aria-label={t('clock.play')}>
+      {opts.map((o) => (
+        <button
+          key={o.v}
+          className={`min-h-11 min-w-11 border-2 border-violet px-2 ${speed === o.v ? 'bg-gold text-[#1b1429]' : 'bg-night/90'}`}
+          aria-pressed={speed === o.v}
+          aria-label={o.label}
+          title={o.label}
+          data-testid={`speed-${o.v}`}
+          onClick={() => setSpeed(o.v)}
+        >
+          {o.glyph}
+        </button>
+      ))}
     </div>
   );
 }
 
-function Nav({ s }: { s: GameState }) {
+function Hud({ s }: { s: GameState }) {
+  const { t, money, num, locale } = useGameT();
+  const dispatch = useGame((x) => x.dispatch);
+  const busy = useGame((x) => x.busy);
+  const progress = useClock((c) => c.progress);
+  const a = s.agencies[s.player_agency_id]!;
+  const c = calendar(s.week);
+  const fans = Object.values(s.groups).filter((g) => g.agency_id === a.id && g.status !== 'disbanded').reduce((sum, g) => sum + groupFans(g), 0);
+  const next = expToNext(a.level);
+  const prev = expToNext(a.level - 1) ?? 0;
+  const expPct = next ? Math.min(100, ((a.exp - prev) / (next - prev)) * 100) : 100;
+  const local = getAuthMode() === 'local';
+  return (
+    <div className="z-30 flex flex-col gap-1 bg-plum/95 px-2 pt-2 pb-1">
+      <div className="flex items-center gap-1">
+        <span className="flex min-h-9 shrink-0 flex-col justify-center border-2 border-gold bg-night/90 px-1.5 font-bold leading-none text-gold" title={`EXP ${a.exp}${next ? ` / ${next}` : ''}`}>
+          <span className="flex items-center gap-1"><PxIcon name="star" /> {t('hud.level', { level: a.level })}</span>
+          <span className="mt-0.5 h-1.5 w-full bg-violet" aria-hidden><span className="block h-full bg-gold" style={{ width: `${expPct}%` }} /></span>
+        </span>
+        <Pill icon="money" className={`min-w-0 flex-[1.3] ${a.money < 0 ? 'text-ruby' : ''}`} title={t('hud.money')}>{money(a.money)}</Pill>
+        <Pill icon="fans" className="flex-1" title={`${t('hud.fans')}: ${num(fans)}`}>{new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(fans)}</Pill>
+      </div>
+      <div className="flex items-center gap-1">
+        <span className="relative flex min-h-11 min-w-0 flex-1 items-center gap-1 overflow-hidden border-2 border-violet bg-night/90 px-2 font-semibold">
+          <span className="absolute inset-y-0 left-0 bg-violet/60" style={{ width: `${progress * 100}%` }} aria-hidden />
+          <span className="relative flex min-w-0 items-center gap-1"><PxIcon name="calendar" /> <span className="truncate">{t('hud.week', { year: c.year, month: t(`month.${c.month}`), week: c.weekOfMonth })}</span></span>
+        </span>
+        <ClockControls />
+        <button
+          className="px-btn"
+          disabled={busy || a.bankrupt}
+          onClick={() => {
+            useClock.getState().setProgress(0);
+            void dispatch({ type: 'advance_week' });
+          }}
+          data-testid="next-week"
+          aria-label={t('hud.next')}
+          title={t('hud.next')}
+        >
+          {busy ? '…' : '⏭'}
+        </button>
+      </div>
+      {local && <span className="self-start bg-gold px-2 text-sm text-[#1b1429]" role="status">{t('mode.local')}</span>}
+    </div>
+  );
+}
+
+function Toolbar({ s }: { s: GameState }) {
   const { t } = useGameT();
   const path = usePathname();
+  const inbox = pendingEvents(s).length + s.offers.filter((o) => o.active_until === undefined).length;
   return (
-    <nav className="flex gap-1 overflow-x-auto border-b-2 border-violet bg-night px-2 py-1 lg:w-52 lg:shrink-0 lg:flex-col lg:overflow-visible lg:border-r-2 lg:border-b-0" aria-label="Menu game">
-      {GAME_NAV.map((n) => {
-        const locked = n.unlock && !hasUnlock(s, n.unlock);
-        const active = path === n.href;
+    <nav className="z-20 flex gap-1 overflow-x-auto bg-plum/80 px-2 pb-1" aria-label={t('dock.system')}>
+      {TOOLBAR.map((href) => {
+        const n = navOf(href);
         return (
-          <Link
-            key={n.href}
-            href={n.href}
-            className={`flex min-h-11 shrink-0 items-center gap-2 px-2 whitespace-nowrap ${active ? 'bg-violet text-gold' : 'hover:bg-plum'} ${locked ? 'opacity-50' : ''}`}
-            aria-current={active ? 'page' : undefined}
-          >
-            <PxIcon name={locked ? 'lock' : n.icon} /> {t(n.key)}
+          <Link key={href} href={href} className={`relative flex h-11 w-11 shrink-0 items-center justify-center border-2 border-violet ${path === href ? 'bg-violet' : 'bg-night/90'}`} aria-label={t(n.key)} title={t(n.key)}>
+            <PxIcon name={n.icon} scale={2} />
+            {href === '/game/inbox' && inbox > 0 && <span className="absolute -top-1 -right-1 bg-ruby px-1 text-sm leading-tight text-snow">{inbox}</span>}
           </Link>
         );
       })}
     </nav>
+  );
+}
+
+function Dock({ s }: { s: GameState }) {
+  const { t } = useGameT();
+  const path = usePathname();
+  return (
+    <nav className="z-30 grid grid-cols-5 gap-1 border-t-4 border-violet bg-plum px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))]" aria-label="Menu game">
+      {SECTIONS.filter((x) => x.id !== 'system').map((sec) => {
+        const active = sec.routes.includes(path);
+        const locked = sec.id === 'production' && !hasUnlock(s, 'debut');
+        return (
+          <Link
+            key={sec.id}
+            href={active ? '/game' : sec.routes[0]!}
+            className={`flex min-h-16 flex-col items-center justify-center gap-0.5 border-2 ${active ? 'border-gold bg-violet text-gold' : 'border-violet bg-night hover:bg-violet/60'} ${locked ? 'opacity-60' : ''}`}
+            aria-current={active ? 'page' : undefined}
+            data-testid={`dock-${sec.id}`}
+          >
+            <PxIcon name={locked ? 'lock' : sec.icon} scale={2} />
+            <span className="text-base leading-none">{t(`dock.${sec.id}`)}</span>
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** Panel popup bertab yang menampung halaman menu, di atas gedung. */
+function Sheet({ s, children }: { s: GameState; children: React.ReactNode }) {
+  const { t } = useGameT();
+  const path = usePathname();
+  const router = useRouter();
+  const sec = SECTIONS.find((x) => x.routes.includes(path));
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[role="dialog"]') && router.push('/game');
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [router]);
+  const routes = sec?.routes ?? [path];
+  return (
+    <div className="absolute inset-0 z-40 flex flex-col lg:fixed lg:bottom-[84px] lg:items-center lg:justify-center lg:bg-night/70 lg:p-4" data-testid="sheet">
+      <div className="px-panel flex h-full w-full flex-col lg:h-full lg:max-w-5xl">
+        <div className="flex items-center gap-1 border-b-2 border-violet p-1">
+          <div className="flex flex-1 gap-1 overflow-x-auto" role="tablist">
+            {routes.map((href) => {
+              const n = navOf(href);
+              const locked = n.unlock && !hasUnlock(s, n.unlock);
+              return (
+                <Link key={href} href={href} role="tab" aria-selected={href === path} className={`flex min-h-11 shrink-0 items-center gap-1 px-2 whitespace-nowrap ${href === path ? 'bg-violet text-gold' : 'hover:bg-plum'} ${locked ? 'opacity-50' : ''}`}>
+                  <PxIcon name={locked ? 'lock' : n.icon} /> {t(n.key)}
+                </Link>
+              );
+            })}
+          </div>
+          <Link href="/game" className="px-btn secondary" aria-label={t('common.close')} data-testid="sheet-close">✕</Link>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Waktu berjalan otomatis; berhenti bila ada laporan/keputusan yang perlu dilihat. */
+function Ticker() {
+  useEffect(() => {
+    let last = performance.now();
+    const id = window.setInterval(() => {
+      const now = performance.now();
+      const dt = Math.min(0.5, (now - last) / 1000);
+      last = now;
+      const c = useClock.getState();
+      const g = useGame.getState();
+      const st = g.state;
+      if (!c.speed || !st || g.busy || g.report || g.offline || document.querySelector('[role="dialog"]') || pendingEvents(st).length || st.agencies[st.player_agency_id]!.bankrupt) return;
+      const p = c.progress + dt / WEEK_SECONDS[c.speed];
+      if (p < 1) {
+        c.setProgress(p);
+        return;
+      }
+      c.setProgress(0);
+      void g.dispatch({ type: 'advance_week' }).then(() => {
+        const r = useGame.getState().report;
+        if (!r) return;
+        useGame.getState().closeReport();
+        useClock.getState().pushBanner(r);
+      });
+    }, 100);
+    return () => window.clearInterval(id);
+  }, []);
+  return null;
+}
+
+function BannerItem({ b }: { b: Banner }) {
+  const { t, money } = useGameT();
+  const drop = useClock((c) => c.dropBanner);
+  useEffect(() => {
+    const id = window.setTimeout(() => drop(b.id), b.report.month_report ? 15000 : 7000);
+    return () => window.clearTimeout(id);
+  }, [b.id, b.report.month_report, drop]);
+  const r = b.report;
+  const c = calendar(r.week);
+  return (
+    <button
+      className="pointer-events-auto px-panel w-full p-2 text-left"
+      onClick={() => {
+        drop(b.id);
+        useGame.setState({ report: r });
+      }}
+      aria-label={t('banner.open')}
+    >
+      <div className="flex justify-between gap-2 text-sm">
+        <span className="text-gold">{r.month_report ? t('banner.month') : t('report.title', { week: `${c.year}-${c.month}-${c.weekOfMonth}` })}</span>
+        <span className={r.money_delta >= 0 ? 'text-mint' : 'text-ruby'}>{r.money_delta >= 0 ? '+' : ''}{money(r.money_delta)}</span>
+      </div>
+      <ul className="truncate text-sm">
+        {r.lines.slice(0, 2).map((l, i) => <ReportLine key={i} k={l.key} vars={l.vars} />)}
+      </ul>
+    </button>
+  );
+}
+
+function Banners() {
+  const banners = useClock((c) => c.banners);
+  const { t } = useGameT();
+  const s = useGame((x) => x.state);
+  const speed = useClock((c) => c.speed);
+  const waiting = s && speed > 0 && pendingEvents(s).length > 0;
+  return (
+    <div className="pointer-events-none absolute inset-x-2 top-2 z-20 flex flex-col gap-1" aria-live="polite">
+      {waiting && <div className="bg-tangerine px-2 text-[#1b1429]">{t('clock.waitEvent')}</div>}
+      {banners.map((b) => <BannerItem key={b.id} b={b} />)}
+    </div>
   );
 }
 
@@ -227,14 +420,22 @@ export function GameShell({ children }: { children: React.ReactNode }) {
   const toasts = useGame((x) => x.toasts);
   const selectedIdol = useGame((x) => x.selectedIdol);
   const selectedRoom = useGame((x) => x.selectedRoom);
+  const path = usePathname();
   if (!s) return null;
+  const home = path === '/game';
   return (
-    <div className="flex min-h-[calc(100dvh-7rem)] flex-col">
-      <Hud s={s} />
-      <div className="flex flex-1 flex-col lg:flex-row">
-        <Nav s={s} />
-        <div className="min-w-0 flex-1 p-3">{children}</div>
+    <div className="fixed inset-0 flex justify-center bg-[#0e0a18]">
+      <div className="relative flex h-full w-full max-w-[600px] flex-col overflow-hidden bg-night shadow-[0_0_0_4px_#4b3a6b]">
+        <Hud s={s} />
+        <Toolbar s={s} />
+        <div className="relative min-h-0 flex-1">
+          <BuildingView className="absolute inset-0" />
+          <Banners />
+          {home ? <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 [&>*]:pointer-events-auto">{children}</div> : <Sheet s={s}>{children}</Sheet>}
+        </div>
+        <Dock s={s} />
       </div>
+      <Ticker />
       <OfflineModal />
       <ReportModal />
       <EventModal s={s} />

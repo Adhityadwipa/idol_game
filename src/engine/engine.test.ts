@@ -218,3 +218,21 @@ function summary(s: GameState) {
     achievements: Object.keys(s.achievements).sort(),
   };
 }
+
+describe('harga tiket konser', () => {
+  it('tiket lebih mahal → penonton lebih sedikit, perkiraan deterministik', async () => {
+    const { concertForecast } = await import('./stage');
+    const s = fresh();
+    const g = Object.values(s.groups).find((x) => x.status === 'active')!;
+    const cheap = concertForecast(s, g.id, 'arena', 'KR', 0.6)!;
+    const dear = concertForecast(s, g.id, 'arena', 'KR', 1.6)!;
+    expect(cheap.attendance).toBeGreaterThanOrEqual(dear.attendance);
+    expect(dear.price).toBeGreaterThan(cheap.price);
+    expect(concertForecast(s, g.id, 'arena', 'KR', 1)).toEqual(concertForecast(s, g.id, 'arena', 'KR', 1));
+  });
+  it('pengali harga di luar batas ditolak', () => {
+    const s = fresh();
+    const r = applyAction(s, { type: 'plan_concert', group_id: 'x', venue: 'hall', market: 'KR', ticket_mult: 3 });
+    expect(r.error).toBeTruthy();
+  });
+});

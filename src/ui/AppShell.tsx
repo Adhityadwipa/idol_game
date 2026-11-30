@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { LOCALES, type Locale } from '@/i18n';
 import { getAuthMode } from '@/lib/auth';
@@ -33,6 +34,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [locale, textScale, reduceMotion]);
 
   const local = getAuthMode() === 'local';
+  const path = usePathname();
+  // Layar game memakai bingkai penuh sendiri (HUD + dok); banner mode lokal tampil di HUD.
+  if (path?.startsWith('/game')) return <main className="min-h-dvh">{children}</main>;
   const isDev = process.env.NODE_ENV === 'development';
 
   return (

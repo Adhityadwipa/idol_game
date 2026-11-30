@@ -154,3 +154,14 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - Belum: pembajakan staf oleh rival (§14.1), deploy produksi, terjemahan Korea lengkap, playtest manusia.
 - Test: 50 unit test + 4 E2E lulus; `pnpm build` sukses (31 rute).
 
+
+### Restyle layar ponsel (permintaan pemilik, referensi gaya game manajemen idol ponsel)
+- [x] Bingkai game layar penuh portrait (maks 600 px): gedung mengisi layar (`PixelStage fit="fill"`), header situs disembunyikan di `/game`.
+- [x] HUD atas: level + bar EXP, uang, fans (ringkas), tanggal dengan bar kemajuan minggu, banner "Mode lokal".
+- [x] Waktu berjalan: jeda / jalan (10 dtk/minggu) / cepat (4 dtk/minggu); berhenti otomatis saat ada dialog/keputusan. Laporan otomatis tampil sebagai banner (ketuk untuk detail). Tombol ⏭ tetap untuk maju manual.
+- [x] Toolbar ikon (kotak masuk + badge, chart, SNS, industri, kota, pencapaian, pengaturan).
+- [x] Dok bawah: Artis, Produksi, Konser, Promosi, Agensi → panel popup bertab di atas gedung (desktop: modal besar, dok tetap terlihat).
+- [x] Gedung: label nama di atas kepala idol (bertingkat bila bertumpuk), bar aktivitas di ruangan yang dipakai, jalan + pohon.
+- [x] Idol: tab Trainee / Artis / Rekrut, kartu grid dengan badge rank & ikon peran utama.
+- [x] Layar konser baru `/game/concert`: adegan venue, kursi, sewa tempat, harga tiket −/+ (0,6×–1,6×) dengan perkiraan penonton/pendapatan/laba yang transparan.
+- Test: 52 unit + 4 E2E lulus.

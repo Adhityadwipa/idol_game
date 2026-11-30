@@ -5,10 +5,36 @@ import { skillRank } from '@/engine/idol';
 import { signingFee, traineeCapacity, type RecruitChannel } from '@/engine/recruit';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
-import { Card, IdolSprite, PageTitle, Portrait, Tag, useGameT, Modal } from '@/ui/game/kit';
+import { Card, IdolSprite, PageTitle, Portrait, PxIcon, Tag, useGameT, Modal } from '@/ui/game/kit';
+import type { Idol } from '@/engine';
 import { IdolProfile } from '@/ui/game/panels';
 
 const CHANNELS: RecruitChannel[] = ['open_audition', 'street_casting', 'sns_cover', 'global_audition', 'transfer'];
+const ROLE_ICON = { vocal: 'mic', dance: 'dance-shoe', rap: 'music', visual: 'camera' } as const;
+const RANK_BG: Record<string, string> = { S: 'bg-gold text-[#1b1429]', A: 'bg-pink text-snow', B: 'bg-violet text-snow', C: 'bg-mint text-[#1b1429]', D: 'bg-sky text-[#1b1429]' };
+
+function mainRole(i: Idol): keyof typeof ROLE_ICON {
+  const r = (['vocal', 'dance', 'rap', 'visual'] as const).map((k) => [k, i.stats[k]] as const);
+  return r.reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+}
+
+/** Kartu idol bergaya game ponsel: sprite besar, badge rank, ikon peran, bar stamina. */
+function IdolCard({ i, onClick }: { i: Idol; onClick: () => void }) {
+  const { t } = useGameT();
+  const rank = skillRank(i);
+  const role = mainRole(i);
+  return (
+    <button className="px-panel relative flex flex-col items-center p-1 pt-2 text-center" onClick={onClick} data-testid="idol-card">
+      <span className={`absolute top-1 left-1 min-w-7 px-1 font-bold ${RANK_BG[rank[0]!] ?? 'bg-lilac text-[#1b1429]'}`} title={t('rank.skill')}>{rank}</span>
+      <span className="absolute top-1 right-1 bg-night/80 p-0.5" title={t(`role.${role}`)}><PxIcon name={ROLE_ICON[role]} /></span>
+      <IdolSprite app={i.appearance} outfit={outfitSprite(i)} scale={3} injured={i.condition.injury_weeks > 0} />
+      <span className="w-full truncate font-bold text-pink">{i.stage_name}</span>
+      <span className="w-full truncate text-sm text-lilac">{t(`act.${i.activity}`)}</span>
+      <span className="mt-0.5 h-1.5 w-full bg-night" aria-hidden><span className="block h-full bg-mint" style={{ width: `${i.condition.stamina}%` }} /></span>
+      <span className="mt-0.5 h-1.5 w-full bg-night" aria-hidden><span className="block h-full bg-tangerine" style={{ width: `${i.condition.stress}%` }} /></span>
+    </button>
+  );
+}
 
 export default function IdolsPage() {
   const { t, money } = useGameT();
@@ -21,10 +47,26 @@ export default function IdolsPage() {
   const roster = Object.values(s.idols).filter((i) => i.agency_id === a.id && i.status !== 'left' && i.status !== 'candidate');
   const candidates = s.candidates.map((id) => s.idols[id]!).filter(Boolean);
   const cap = traineeCapacity(s);
+  const trainees = roster.filter((i) => i.status === 'trainee');
+  const artists = roster.filter((i) => i.status !== 'trainee');
+  const [tab, setTab] = useState<'trainee' | 'artist' | 'recruit'>(() => (trainees.length ? 'trainee' : 'recruit'));
+  const shown = tab === 'trainee' ? trainees : artists;
+  const tabs = [
+    { id: 'trainee', label: `${t('idols.tabTrainee')} ${trainees.length}` },
+    { id: 'artist', label: `${t('idols.tabArtist')} ${artists.length}` },
+    { id: 'recruit', label: `${t('idols.tabRecruit')}${candidates.length ? ` ${candidates.length}` : ''}` },
+  ] as const;
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="user" right={<span className="text-lilac">{roster.length}/{cap}</span>}>{t('nav.idols')}</PageTitle>
-      <Card>
+      <div className="grid grid-cols-3 gap-1" role="tablist">
+        {tabs.map((x) => (
+          <button key={x.id} role="tab" aria-selected={tab === x.id} className={`min-h-11 border-2 font-bold ${tab === x.id ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setTab(x.id)} data-testid={`tab-${x.id}`}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'recruit' && <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('feature.recruit')}</h2>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {CHANNELS.map((c) => {
@@ -37,8 +79,8 @@ export default function IdolsPage() {
             );
           })}
         </div>
-      </Card>
-      {candidates.length > 0 && (
+      </Card>}
+      {tab === 'recruit' && candidates.length > 0 && (
         <Card>
           <h2 className="mb-2 text-xl font-bold text-gold">{t('status.candidate')} ({candidates.length})</h2>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -66,25 +108,16 @@ export default function IdolsPage() {
           </div>
         </Card>
       )}
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        {roster.map((i) => (
-          <button key={i.id} className="px-panel flex items-center gap-3 p-2 text-left" onClick={() => select(i.id)} data-testid="idol-card">
-            <IdolSprite app={i.appearance} outfit={outfitSprite(i)} scale={2} injured={i.condition.injury_weeks > 0} />
-            <div className="min-w-0 flex-1">
-              <div className="font-bold text-pink">{i.stage_name}</div>
-              <div className="text-sm">{t(`status.${i.status}`)} · {t('rank.skill')} {skillRank(i)}</div>
-              <div className="text-sm text-lilac">{t(`act.${i.activity}`)}</div>
-              <div className="mt-1 h-2 bg-night"><div className="h-full bg-mint" style={{ width: `${i.condition.stamina}%` }} /></div>
-              <div className="mt-1 h-2 bg-night"><div className="h-full bg-tangerine" style={{ width: `${i.condition.stress}%` }} /></div>
-            </div>
-          </button>
-        ))}
-      </div>
-      {roster.length > 0 && (
+      {tab !== 'recruit' && (shown.length ? (
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          {shown.map((i) => <IdolCard key={i.id} i={i} onClick={() => select(i.id)} />)}
+        </div>
+      ) : <p className="text-lilac">{t('idols.empty')}</p>)}
+      {tab !== 'recruit' && shown.length > 0 && (
         <details className="px-panel p-3">
-          <summary className="cursor-pointer text-lilac">Putus kontrak</summary>
+          <summary className="cursor-pointer text-lilac">{t('idols.release')}</summary>
           <div className="mt-2 flex flex-wrap gap-2">
-            {roster.map((i) => <button key={i.id} className="px-btn secondary" onClick={() => setConfirmRelease(i.id)}>{i.stage_name}</button>)}
+            {shown.map((i) => <button key={i.id} className="px-btn secondary" onClick={() => setConfirmRelease(i.id)}>{i.stage_name}</button>)}
           </div>
         </details>
       )}
@@ -104,7 +137,7 @@ export default function IdolsPage() {
             </>
           }
         >
-          <p>Putus kontrak {s.idols[confirmRelease]?.stage_name}? Fans grup bisa kecewa.</p>
+          <p>{t('idols.releaseAsk', { name: s.idols[confirmRelease]?.stage_name ?? '' })}</p>
         </Modal>
       )}
     </div>

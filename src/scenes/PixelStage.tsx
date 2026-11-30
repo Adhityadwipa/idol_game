@@ -18,13 +18,15 @@ interface Props {
   mode?: 'auto' | Orientation;
   background?: number;
   className?: string;
+  /** 'fill': resolusi internal mengikuti ukuran kotak (lebar ±190–300 px), tetap skala integer. */
+  fit?: 'fixed' | 'fill';
 }
 
 /**
  * Kanvas PixiJS beresolusi internal 480×270 (atau 270×480 di HP portrait),
  * diperbesar dengan skala integer dan nearest-neighbor; sisa ruang = letterbox.
  */
-export function PixelStage({ onLayout, mode = 'auto', background = 0x1b1429, className }: Props) {
+export function PixelStage({ onLayout, mode = 'auto', background = 0x1b1429, className, fit = 'fixed' }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const layoutRef = useRef(onLayout);
   const [scale, setScale] = useState(1);
@@ -40,6 +42,15 @@ export function PixelStage({ onLayout, mode = 'auto', background = 0x1b1429, cla
     if (!box) return;
     const measure = () => {
       const { clientWidth: cw, clientHeight: ch } = box;
+      if (fit === 'fill') {
+        if (cw < 10 || ch < 10) return;
+        const sc = Math.max(1, Math.floor(cw / 190));
+        const w = Math.floor(cw / sc);
+        const h = Math.floor(ch / sc);
+        setScale(sc);
+        setSize((prev) => (prev && prev.w === w && prev.h === h ? prev : { w, h, o: h > w ? 'portrait' : 'landscape' }));
+        return;
+      }
       const o = pickOrientation(cw, ch, mode);
       const dims = o === 'portrait' ? STAGE_PORTRAIT : STAGE_LANDSCAPE;
       setScale(fitIntegerScale(cw, ch, dims.width, dims.height));
@@ -49,7 +60,7 @@ export function PixelStage({ onLayout, mode = 'auto', background = 0x1b1429, cla
     const ro = new ResizeObserver(measure);
     ro.observe(box);
     return () => ro.disconnect();
-  }, [mode]);
+  }, [mode, fit]);
 
   // Buat aplikasi Pixi sekali; ubah ukuran saat orientasi berubah.
   useEffect(() => {
@@ -82,7 +93,8 @@ export function PixelStage({ onLayout, mode = 'auto', background = 0x1b1429, cla
       cancelled = true;
       void ready.then(() => {
         if (typeof cleanup === 'function') cleanup();
-        app.destroy(true, { children: true });
+        // jangan lepas sumber daya global Pixi: kanvas gedung tetap hidup di balik panel
+        app.destroy({ removeView: true, releaseGlobalResources: false }, { children: true });
       });
     };
   }, [size, background]);
