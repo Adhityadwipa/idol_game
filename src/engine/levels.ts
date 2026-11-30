@@ -1,5 +1,6 @@
 // Level agensi & unlock bertahap (SPEC §14.5, solusi K1).
 import { addLog, balance, player } from './core';
+import { rewardOutfit } from './style';
 import type { GameState, WeekReport } from './types';
 
 const EXP = balance.levels.exp;
@@ -47,5 +48,6 @@ export function achieve(state: GameState, id: string, report?: WeekReport, exp =
   gainExp(state, exp, report);
   report?.lines.push({ key: 'rep.achievement', vars: { id } });
   addLog(state, 'log.achievement', { id });
+  rewardOutfit(state, 'mission', report);
   return true;
 }

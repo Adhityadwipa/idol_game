@@ -1,0 +1,299 @@
+'use client';
+import { useMemo, useState } from 'react';
+import { CONCEPTS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFormat } from '@/engine';
+import { availableThemes, costMult, demoOptions, formatAllowed, gapOk, randomTitle, stageCost, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
+import { makeRng } from '@/engine/core';
+import { defaultLines, members } from '@/engine/group';
+import { topTrends, trendMatch } from '@/engine/market';
+import { outfitSprite, owns } from '@/engine/style';
+import { outfits } from '@/data/catalog';
+import { useGame } from '@/game/store';
+import { Card, PageTitle, Tag, useGameT } from '@/ui/game/kit';
+import { AlbumCover, Photocard } from '@/ui/game/assets';
+import { PerformanceView } from '@/ui/game/PerformanceView';
+import type { Backdrop } from '@/scenes/performance';
+import type { AnimationId } from '@/sprites/body/anchors';
+
+const FORMATS: ReleaseFormat[] = ['digital_single', 'single', 'mini', 'full', 'repackage', 'japanese'];
+
+function perfMembers(s: GameState, g: Group) {
+  return members(s, g).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m) }));
+}
+
+export function WhyPanel({ r }: { r: Release }) {
+  const { t } = useGameT();
+  const sc = r.score;
+  const rows: [string, number, number][] = [
+    ['score.song', sc.song, 0.25], ['score.perform', sc.perform, 0.2], ['score.visual', sc.visual, 0.15],
+    ['score.trend', sc.trend, 0.15], ['score.fandom', sc.fandom, 0.15], ['score.buzz', sc.buzz, 0.1],
+  ];
+  return (
+    <div className="grid gap-1">
+      {rows.map(([k, v, w]) => (
+        <div key={k} className="grid grid-cols-[7rem_1fr_6rem] items-center gap-2 text-sm">
+          <span>{t(k)} ×{w}</span>
+          <div className="h-3 bg-night"><div className="h-full bg-pink" style={{ width: `${v}%` }} /></div>
+          <span className="text-right tabular-nums">{v.toFixed(1)} → +{(v * w).toFixed(1)}</span>
+        </div>
+      ))}
+      <div className="grid grid-cols-[7rem_1fr_6rem] gap-2 text-sm text-ruby"><span>{t('score.competition')}</span><span /><span className="text-right">−{sc.competition.toFixed(1)}</span></div>
+      <div className="text-xl font-bold text-gold">{t('score.total')}: {sc.total.toFixed(1)} · {sc.grade}</div>
+      <ul className="list-disc pl-5 text-sm">
+        {sc.notes.map((n, i) => <li key={i}>{t(n.key, n.vars)}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+function StageScene({ s, g, p }: { s: GameState; g: Group; p: Production }) {
+  const ms = perfMembers(s, g);
+  const lead = Object.entries(p.line_distribution ?? {}).sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  const map: Record<number, { backdrop: Backdrop; anim: AnimationId }> = {
+    1: { backdrop: 'studio', anim: 'idle' },
+    2: { backdrop: `mv:${p.concept ?? g.identity_concept}`, anim: 'wave' },
+    3: { backdrop: 'studio', anim: 'sing' },
+    4: { backdrop: 'dance', anim: `dance-${p.choreo_difficulty ?? 2}` as AnimationId },
+    5: { backdrop: `mv:${p.concept ?? g.identity_concept}`, anim: 'idle' },
+    6: { backdrop: `mv:${p.concept ?? g.identity_concept}`, anim: `dance-${p.choreo_difficulty ?? 2}` as AnimationId },
+    7: { backdrop: 'variety', anim: 'wave' },
+  };
+  const sc = map[p.stage] ?? map[1]!;
+  return <PerformanceView options={{ ...sc, members: ms, accent: g.official_colors[0], lines: p.stage >= 3 ? lead.slice(0, 4) : undefined, closeups: p.stage === 6 }} className="aspect-video max-h-[42dvh] w-full" />;
+}
+
+function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
+  const { t, money } = useGameT();
+  const dispatch = useGame((x) => x.dispatch);
+  const a = s.agencies[s.player_agency_id]!;
+  const decide = (decision: StageDecision) => dispatch({ type: 'decide_stage', production_id: p.id, decision: decision as unknown as Record<string, unknown> });
+  const trends = topTrends(s);
+  const [concept, setConcept] = useState<Concept>(p.concept ?? trends.concepts[0] ?? g.identity_concept);
+  const themes = availableThemes(s);
+  const [theme, setTheme] = useState(themes.sort((x, y) => themeFit(concept, y) - themeFit(concept, x))[0]!);
+  const [lines, setLines] = useState<Record<string, number>>(() => defaultLines(s, g));
+  const [diff, setDiff] = useState(2);
+  const [stylist, setStylist] = useState(1);
+  const [versions, setVersions] = useState(2);
+  const [outfitId, setOutfitId] = useState<string>('');
+  const [mvTier, setMvTier] = useState(2);
+  const [loc, setLoc] = useState('studio');
+  const [pre, setPre] = useState({ teaser: true, medley: false, challenge: false });
+  const total = Object.values(lines).reduce((x, y) => x + y, 0);
+  const cost = (d: StageDecision) => money(stageCost(s, p, d));
+  switch (p.stage) {
+    case 1: {
+      const demos = demoOptions(s, p);
+      return (
+        <div className="grid gap-2 md:grid-cols-2">
+          {demos.map((d) => (
+            <button key={d.id} className="px-btn secondary text-left" disabled={a.money < d.price} onClick={() => decide({ stage: 1, demo_id: d.id })}>
+              <div>{d.composer} · {d.genre}</div>
+              <div className="text-sm font-normal">{t('prod.quality')} {d.quality} · {t('prod.hook')} {d.hook} · {d.price ? money(d.price) : t('common.free')}</div>
+              <div className="text-sm font-normal text-lilac">{t('prod.trendFit')}: {trendMatch(s, concept, d.genre) > 0.3 ? '▲' : trendMatch(s, concept, d.genre) < 0 ? '▼' : '–'}{d.member_id ? ` · ${t('prod.selfMade')}` : ''}</div>
+            </button>
+          ))}
+        </div>
+      );
+    }
+    case 2: {
+      const fit = themeFit(concept, theme);
+      return (
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="flex flex-col gap-1">{t('grp.concept')}
+            <select className="px-input" value={concept} onChange={(e) => setConcept(e.target.value as Concept)}>{CONCEPTS.map((c) => <option key={c}>{c}{trends.concepts.includes(c) ? ' 🔥' : ''}</option>)}</select>
+          </label>
+          <label className="flex flex-col gap-1">{t('prod.theme')}
+            <select className="px-input" value={theme} onChange={(e) => setTheme(e.target.value)}>{themes.map((th) => <option key={th} value={th}>{t(`theme.${th}`)} ({themeFit(concept, th) >= 0 ? '+' : ''}{themeFit(concept, th)})</option>)}</select>
+          </label>
+          <p className={`md:col-span-2 ${fit < 0 ? 'text-ruby' : 'text-mint'}`}>{fit <= -2 ? t('why.themeBad') : `${t('prod.fit')}: ${fit >= 0 ? '+' : ''}${fit}`} · {t('prod.trends')}: {trends.concepts.join(', ')} / {trends.genres.join(', ')}{a.staff.ar ? '' : ` (${t('prod.noAR')})`}</p>
+          <button className="px-btn md:col-span-2" onClick={() => decide({ stage: 2, concept, theme })}>{t('common.save')}</button>
+        </div>
+      );
+    }
+    case 3: {
+      const ms = members(s, g);
+      return (
+        <div className="grid gap-2">
+          {ms.map((m) => (
+            <label key={m.id} className="grid grid-cols-[7rem_1fr_3rem] items-center gap-2">
+              <span>{m.stage_name}</span>
+              <input type="range" min={0} max={100} value={lines[m.id] ?? 0} onChange={(e) => setLines({ ...lines, [m.id]: Number(e.target.value) })} aria-label={m.stage_name} />
+              <span className="tabular-nums">{lines[m.id] ?? 0}%</span>
+            </label>
+          ))}
+          <div className={total === 100 ? 'text-mint' : 'text-ruby'}>{t('prod.linesTotal', { n: total })}</div>
+          <div className="flex gap-2">
+            <button className="px-btn secondary" onClick={() => setLines(defaultLines(s, g))}>{t('prod.default')}</button>
+            <button className="px-btn secondary" onClick={() => setLines(Object.fromEntries(ms.map((m, k) => [m.id, k === ms.length - 1 ? 100 - Math.floor(100 / ms.length) * (ms.length - 1) : Math.floor(100 / ms.length)])))}>{t('prod.equal')}</button>
+            <button className="px-btn ml-auto" disabled={total !== 100} onClick={() => decide({ stage: 3, lines })}>{t('common.save')} · {cost({ stage: 3, lines })}</button>
+          </div>
+        </div>
+      );
+    }
+    case 4:
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          {[1, 2, 3, 4, 5].map((d) => <button key={d} className={`px-btn ${diff === d ? '' : 'secondary'}`} onClick={() => setDiff(d)}>{'★'.repeat(d)}</button>)}
+          <span className="text-sm text-lilac">{t('prod.choreoHint')}</span>
+          <button className="px-btn ml-auto" onClick={() => decide({ stage: 4, difficulty: diff })}>{t('common.save')} · {cost({ stage: 4, difficulty: diff })}</button>
+        </div>
+      );
+    case 5: {
+      const stage = outfits().filter((o) => owns(s, o.id) && (o.usage === 'Stage' || o.usage === 'Music Video' || o.concept === (p.concept ?? '')));
+      return (
+        <div className="grid gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {[0, 1, 2, 3].map((k) => <button key={k} className={`px-btn ${stylist === k ? '' : 'secondary'}`} onClick={() => setStylist(k)}>{t(`prod.stylist.${k}`)}</button>)}
+          </div>
+          {p.format !== 'digital_single' && (
+            <label className="flex items-center gap-2">{t('prod.versions')}
+              <input className="px-input w-20" type="number" min={1} max={4} value={versions} onChange={(e) => setVersions(Math.max(1, Math.min(4, Number(e.target.value))))} />
+            </label>
+          )}
+          <label className="flex flex-col gap-1">{t('prod.stageOutfit')}
+            <select className="px-input" value={outfitId} onChange={(e) => setOutfitId(e.target.value)}>
+              <option value="">{t('prod.ownOutfits')}</option>
+              {stage.map((o) => <option key={o.id} value={o.id}>{o.name} (+{o.bonus.concept_points})</option>)}
+            </select>
+          </label>
+          <div className="flex flex-wrap items-end gap-3">
+            <AlbumCover s={s} g={g} title={p.title} concept={p.concept ?? g.identity_concept} seed={p.started_week * 7 + 1} />
+            {g.member_ids.slice(0, 3).map((id, k) => <Photocard key={id} s={s} idolId={id} color={g.official_colors[k % g.official_colors.length]!} seed={k + p.started_week} scale={2} />)}
+          </div>
+          <button className="px-btn" onClick={() => decide({ stage: 5, stylist_tier: stylist, versions, outfit_id: outfitId || undefined })}>{t('common.save')} · {cost({ stage: 5, stylist_tier: stylist, versions })}</button>
+        </div>
+      );
+    }
+    case 6:
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          {[1, 2, 3, 4, 5].map((k) => <button key={k} className={`px-btn ${mvTier === k ? '' : 'secondary'}`} onClick={() => setMvTier(k)}>{t('prod.director', { tier: k })}</button>)}
+          <select className="px-input" value={loc} onChange={(e) => setLoc(e.target.value)} aria-label={t('prod.location')}>
+            {['studio', 'city', 'nature', 'overseas'].map((l) => <option key={l} value={l}>{t(`prod.loc.${l}`)}</option>)}
+          </select>
+          <button className="px-btn ml-auto" onClick={() => decide({ stage: 6, tier: mvTier, location: loc })}>{t('common.save')} · {cost({ stage: 6, tier: mvTier, location: loc })}</button>
+        </div>
+      );
+    case 7:
+      return (
+        <div className="flex flex-wrap items-center gap-3">
+          {(['teaser', 'medley', 'challenge'] as const).map((k) => (
+            <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={pre[k]} onChange={(e) => setPre({ ...pre, [k]: e.target.checked })} />{t(`prod.pre.${k}`)}</label>
+          ))}
+          <button className="px-btn ml-auto" onClick={() => decide({ stage: 7, ...pre })}>{t('common.save')} · {cost({ stage: 7, ...pre })}</button>
+        </div>
+      );
+  }
+  return null;
+}
+
+function ActiveProduction({ s, p }: { s: GameState; p: Production }) {
+  const { t, money } = useGameT();
+  const g = s.groups[p.group_id]!;
+  const decided = (() => {
+    switch (p.stage) {
+      case 1: return !!p.demo;
+      case 2: return !!p.concept;
+      case 3: return !!p.line_distribution;
+      case 4: return !!p.choreo_difficulty;
+      case 5: return !!p.styling;
+      case 6: return !!p.mv;
+      case 7: return !!p.prerelease;
+      default: return true;
+    }
+  })();
+  return (
+    <Card>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <h2 className="flex-1 text-xl font-bold text-gold">“{p.title}” · {g.name} · {t(`format.${p.format}`)}</h2>
+        <span className="text-sm text-lilac">{t('common.cost')}: {money(p.spent)}</span>
+      </div>
+      <ol className="mb-3 grid grid-cols-4 gap-1 text-xs sm:grid-cols-8">
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
+          <li key={k} className={`p-1 text-center ${k < p.stage ? 'bg-mint text-night' : k === p.stage ? 'bg-pink text-night' : 'bg-night'}`}>{k}. {t(`stage.${k}`)}</li>
+        ))}
+      </ol>
+      {p.stage < 8 && <StageScene s={s} g={g} p={p} />}
+      <div className="mt-3">
+        {p.stage < 8 && (decided ? (
+          <p className="text-mint">{t('prod.waiting', { weeks: Math.max(1, STAGE_WEEKS[p.stage]! - p.weeks_in_stage) })}</p>
+        ) : (
+          <StageDecide s={s} g={g} p={p} />
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function StartProduction({ s }: { s: GameState }) {
+  const { t, money } = useGameT();
+  const dispatch = useGame((x) => x.dispatch);
+  const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && (g.status === 'active' || g.status === 'predebut') && !Object.values(s.productions).some((p) => p.group_id === g.id && p.stage < 8));
+  const [gid, setGid] = useState(groups[0]?.id ?? '');
+  const g = s.groups[gid];
+  const [format, setFormat] = useState<ReleaseFormat>('digital_single');
+  const rng = useMemo(() => makeRng(s.week * 31 + s.counters.uid), [s.week, s.counters.uid]);
+  const [title, setTitle] = useState(() => randomTitle(rng));
+  if (!groups.length) return <p className="text-lilac">{t('prod.noGroup')}</p>;
+  return (
+    <Card>
+      <h2 className="mb-2 text-xl font-bold text-gold">{t('prod.new')}</h2>
+      <div className="grid gap-3 md:grid-cols-3">
+        <select className="px-input" value={gid} onChange={(e) => setGid(e.target.value)} aria-label={t('nav.groups')}>{groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+        <select className="px-input" value={format} onChange={(e) => setFormat(e.target.value as ReleaseFormat)} aria-label="format">
+          {FORMATS.map((f) => <option key={f} value={f} disabled={!g || !formatAllowed(s, g, f)}>{t(`format.${f}`)} ×{costMult(f)}{g && !gapOk(s, g, f) ? ` (${t('prod.gap')})` : ''}</option>)}
+        </select>
+        <div className="flex gap-2">
+          <input className="px-input flex-1" maxLength={40} value={title} onChange={(e) => setTitle(e.target.value)} aria-label={t('prod.title')} />
+          <button className="px-btn secondary" onClick={() => setTitle(randomTitle(makeRng(Date.now() & 0xffff)))} aria-label="acak">🎲</button>
+        </div>
+      </div>
+      <p className="mt-2 text-sm text-lilac">{t('prod.estimate', { min: money(60_000_000 * costMult(format)), max: money(150_000_000 * costMult(format)) })}</p>
+      <button className="px-btn mt-2" disabled={!g || !formatAllowed(s, g, format)} onClick={() => dispatch({ type: 'start_production', group_id: gid, format, title })}>{g?.status === 'predebut' ? t('prod.startDebut') : t('prod.start')}</button>
+    </Card>
+  );
+}
+
+export default function ProductionPage() {
+  const { t, num } = useGameT();
+  const s = useGame((x) => x.state)!;
+  const prods = Object.values(s.productions).filter((p) => s.groups[p.group_id]?.agency_id === s.player_agency_id && p.stage < 8);
+  const releases = Object.values(s.releases).filter((r) => r.agency_id === s.player_agency_id).sort((a, b) => b.release_week - a.release_week);
+  const [open, setOpen] = useState<string | null>(releases[0]?.id ?? null);
+  return (
+    <div className="flex flex-col gap-3">
+      <PageTitle icon="album">{t('nav.production')}</PageTitle>
+      {prods.map((p) => <ActiveProduction key={p.id} s={s} p={p} />)}
+      <StartProduction s={s} />
+      {releases.length > 0 && (
+        <Card>
+          <h2 className="mb-2 text-xl font-bold text-gold">{t('prod.discography')}</h2>
+          <div className="flex flex-col gap-2">
+            {releases.map((r) => {
+              const g = s.groups[r.group_id]!;
+              return (
+                <div key={r.id} className="bg-night/60 p-2">
+                  <button className="flex w-full flex-wrap items-center gap-3 text-left" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}>
+                    <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={1} />
+                    <div className="flex-1">
+                      <b className="text-pink">{r.title}</b> · {g.name} · {t(`format.${r.format}`)}
+                      <div className="text-sm text-lilac">{r.concept} · {t(`theme.${r.theme}`)} · {r.genre} · #{r.peak.melodyon ?? '-'} · {num(r.physical_total)} album · 🏆 {r.wins}</div>
+                    </div>
+                    <Tag tone="gold">{r.score.grade} {r.score.total.toFixed(0)}</Tag>
+                    <span className="text-sm underline">{t('common.why')}</span>
+                  </button>
+                  {open === r.id && (
+                    <div className="mt-2 grid gap-3 md:grid-cols-[auto_1fr]">
+                      <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={3} />
+                      <WhyPanel r={r} />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}

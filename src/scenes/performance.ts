@@ -1,0 +1,271 @@
+// Adegan panggung serbaguna (VISUAL_SPEC §4, §4.2): studio, ruang dance, set MV per konsep,
+// music show, konser (laut lightstick), award, fansign, variety, survival, bandara.
+import { AnimatedSprite, Container, Graphics, Sprite, type Application, type Texture } from 'pixi.js';
+import type { OutfitSprite } from '@/data/schemas';
+import { ANIMATIONS, type AnimationId } from '@/sprites/body/anchors';
+import { composeLightstick, type LightstickShape } from '@/sprites/assets';
+import type { Appearance } from '@/sprites/character';
+import { bufferTexture, characterTexture } from '@/sprites/render';
+
+export type Backdrop =
+  | 'studio' | 'dance' | 'music_show' | 'concert' | 'award' | 'fansign' | 'variety' | 'survival' | 'airport'
+  | `mv:${string}`;
+
+export interface PerfMember {
+  id: string;
+  app: Appearance;
+  outfit: OutfitSprite | null;
+  anim?: AnimationId;
+}
+
+export interface PerfOptions {
+  backdrop: Backdrop;
+  members: PerfMember[];
+  anim: AnimationId;
+  crowd?: number; // 0–1 kepadatan penonton
+  lightstick?: { shape: LightstickShape; color: string };
+  accent?: string;
+  /** Urutan id anggota yang sedang menyanyi (maju & disorot), berganti tiap beberapa detik. */
+  lines?: string[];
+  closeups?: boolean;
+  confetti?: boolean;
+  reduceMotion?: boolean;
+  speed?: number;
+}
+
+const MV_SETS: Record<string, [number, number, number]> = {
+  'Girl Crush': [0x1b1429, 0xff3e7f, 0x4fa3ff], // gudang neon
+  'Boy Crush': [0x141a2e, 0x2b5fd9, 0xe0475b],
+  Fresh: [0x9be7c4, 0xfff6a8, 0x5ed6a0],
+  Pure: [0xf4eeff, 0xffd6e8, 0xb39ddb], // taman bunga
+  Cute: [0xffc0dc, 0xfff0f6, 0xff6fa8],
+  Elegant: [0x2e2244, 0xd4af37, 0x7a5fa3],
+  Dark: [0x0e0a16, 0x4b3a6b, 0xe0475b],
+  Retro: [0xff8c42, 0x2fa8a0, 0xffc857],
+  Y2K: [0xb9f2ff, 0xff6fa8, 0xc0c0c8],
+  'Hip-hop': [0x2b2b3a, 0xffc857, 0x5ed6a0],
+  Fantasy: [0x8a6bd3, 0x9be7ff, 0xfff6a8], // istana awan
+  Sporty: [0x4fa3ff, 0xffffff, 0xe0475b],
+  Classic: [0x6b4a2f, 0xf7f4ee, 0xd4af37],
+  Trot: [0xe0475b, 0xffc857, 0xffffff],
+  Rock: [0x1e1a24, 0xff3e7f, 0xc0c0c8],
+};
+
+/** Formasi otomatis 1–13 anggota, center di depan tengah. */
+export function formation(n: number, w: number, floorY: number): { x: number; y: number }[] {
+  const rows = n <= 5 ? [n] : n <= 9 ? [n - Math.floor(n / 2), Math.floor(n / 2)] : [n - 2 * Math.floor(n / 3), Math.floor(n / 3), Math.floor(n / 3)];
+  const out: { x: number; y: number }[] = [];
+  rows.forEach((count, r) => {
+    const gap = Math.min(44, (w - 80) / Math.max(1, count));
+    for (let k = 0; k < count; k++) out.push({ x: Math.round(w / 2 + (k - (count - 1) / 2) * gap + (r % 2) * (gap / 2) * (count % 2 ? 0 : 1)), y: floorY - r * 12 });
+  });
+  // urutkan: tengah depan lebih dulu (index 0 = center)
+  return out.sort((a, b) => b.y - a.y || Math.abs(a.x - w / 2) - Math.abs(b.x - w / 2));
+}
+
+export function buildPerformance(app: Application, w: number, h: number, o: PerfOptions): { destroy: () => void; setSpeed: (s: number) => void } {
+  const root = new Container();
+  const world = new Container();
+  root.addChild(world);
+  app.stage.addChild(root);
+  const bg = new Graphics();
+  const fx = new Graphics();
+  const accent = parseInt((o.accent ?? '#FF6FA8').slice(1), 16);
+  const floorY = Math.round(h * (o.backdrop === 'concert' || o.backdrop === 'music_show' ? 0.66 : 0.84));
+  drawBackdrop(bg, o.backdrop, w, h, floorY, accent);
+  world.addChild(bg);
+
+  // penonton + lightstick
+  const crowd = new Container();
+  if (o.crowd && (o.backdrop === 'concert' || o.backdrop === 'music_show' || o.backdrop === 'fansign' || o.backdrop === 'survival')) {
+    const tex = o.lightstick ? bufferTexture(`ls|${o.lightstick.shape}|${o.lightstick.color}`, () => composeLightstick(o.lightstick!.shape, o.lightstick!.color)) : null;
+    const rows = o.backdrop === 'fansign' ? 1 : 4;
+    const density = Math.max(0.05, Math.min(1, o.crowd));
+    for (let r = 0; r < rows; r++)
+      for (let x = 6 + (r % 2) * 6; x < w; x += 12) {
+        if (((x * 7 + r * 13) % 100) / 100 > density) continue;
+        const y = h - 6 - r * 12;
+        const head = new Graphics().circle(0, 0, 4).fill([0x3b2a2a, 0x2b1d16, 0x6b4226, 0xb39ddb][(x + r) % 4]!).rect(-5, 4, 10, 8).fill(0x2e2244);
+        head.x = x;
+        head.y = y;
+        crowd.addChild(head);
+        if (tex && (x + r) % 2 === 0) {
+          const ls = new Sprite(tex);
+          ls.anchor.set(0.5, 1);
+          ls.scale.set(0.5);
+          ls.x = x + 4;
+          ls.y = y - 2;
+          (ls as Sprite & { base?: number }).base = ls.y;
+          crowd.addChild(ls);
+        }
+      }
+  }
+
+  // anggota
+  const perf = new Container();
+  const pos = formation(o.members.length, w, floorY);
+  const sprites: { s: AnimatedSprite; home: { x: number; y: number }; id: string }[] = [];
+  o.members.forEach((m, i) => {
+    const a = m.anim ?? o.anim;
+    const tex: Texture[] = ANIMATIONS[a].frames.map((_, f) => characterTexture(m.app, m.outfit, a, f));
+    const s = new AnimatedSprite(tex);
+    s.anchor.set(0.5, 1);
+    s.animationSpeed = (ANIMATIONS[a].fps / 60) * (o.speed ?? 1);
+    s.scale.set(o.members.length > 9 ? 1 : 2);
+    const p = pos[i]!;
+    s.x = p.x;
+    s.y = p.y;
+    if (!o.reduceMotion) s.gotoAndPlay((i * 2) % tex.length);
+    perf.addChild(s);
+    sprites.push({ s, home: p, id: m.id });
+  });
+  perf.children.sort((a, b) => a.y - b.y);
+  const spot = new Graphics();
+  world.addChild(spot, perf, fx);
+  root.addChild(crowd);
+
+  let t = 0;
+  let speed = o.speed ?? 1;
+  const particles: { x: number; y: number; vx: number; vy: number; c: number }[] = [];
+  const tick = (tk: { deltaTime: number }) => {
+    const dt = tk.deltaTime * speed;
+    t += dt;
+    if (o.reduceMotion) return;
+    // line aktif: maju satu langkah + sorot
+    const lineIdx = o.lines?.length ? Math.floor(t / 150) % o.lines.length : -1;
+    const active = lineIdx >= 0 ? o.lines![lineIdx] : undefined;
+    spot.clear();
+    for (const sp of sprites) {
+      const on = sp.id === active;
+      sp.s.y += ((on ? sp.home.y + 6 : sp.home.y) - sp.s.y) * 0.1;
+      if (on) spot.poly([sp.s.x - 4, 0, sp.s.x + 4, 0, sp.s.x + 20, sp.s.y, sp.s.x - 20, sp.s.y]).fill({ color: 0xfff6a8, alpha: 0.18 });
+    }
+    // shot kamera: zoom ×2 ke anggota aktif sesekali
+    if (o.closeups && active && Math.floor(t / 150) % 3 === 1) {
+      const sp = sprites.find((x) => x.id === active)!;
+      world.scale.set(2);
+      world.x = Math.round(w / 2 - sp.s.x * 2);
+      world.y = Math.round(h * 0.75 - (sp.s.y - 30) * 2);
+    } else {
+      world.scale.set(1);
+      world.x = 0;
+      world.y = 0;
+    }
+    // lightstick bergoyang
+    for (const c of crowd.children) {
+      const b = (c as Sprite & { base?: number }).base;
+      if (b !== undefined) c.y = b + Math.round(Math.sin(t / 10 + c.x) * 1.5);
+    }
+    // efek: confetti, flash, bintang
+    if (o.confetti && particles.length < 90 && Math.floor(t) % 3 === 0)
+      particles.push({ x: Math.random() * w, y: -4, vx: (Math.random() - 0.5) * 0.6, vy: 0.6 + Math.random() * 0.8, c: [0xff6fa8, 0xffc857, 0x5ed6a0, 0x4fa3ff, 0xffffff][Math.floor(Math.random() * 5)]! });
+    fx.clear();
+    for (const p of particles) {
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      fx.rect(Math.round(p.x), Math.round(p.y), 2, 2).fill(p.c);
+    }
+    for (let k = particles.length - 1; k >= 0; k--) if (particles[k]!.y > h) particles.splice(k, 1);
+    if ((o.backdrop === 'music_show' || o.backdrop === 'concert') && Math.floor(t / 60) % 4 === 0 && Math.floor(t) % 60 < 4) fx.rect(0, 0, w, h).fill({ color: 0xffffff, alpha: 0.12 });
+  };
+  app.ticker.add(tick);
+  return {
+    destroy: () => {
+      app.ticker.remove(tick);
+      root.destroy({ children: true });
+    },
+    setSpeed: (s: number) => {
+      speed = s;
+      for (const sp of sprites) sp.s.animationSpeed = (ANIMATIONS[o.anim].fps / 60) * s;
+    },
+  };
+}
+
+function drawBackdrop(g: Graphics, b: Backdrop, w: number, h: number, floorY: number, accent: number): void {
+  const floor = (c: number) => g.rect(0, floorY, w, h - floorY).fill(c);
+  switch (true) {
+    case b === 'studio': {
+      g.rect(0, 0, w, h).fill(0x2f3e5a);
+      g.rect(20, 20, w * 0.45, h * 0.5).fill({ color: 0x88c8e8, alpha: 0.35 });
+      g.rect(20, 20, w * 0.45, 2).fill(0xffffff);
+      g.rect(w * 0.55, h * 0.45, w * 0.4, 30).fill(0x2b2b3a);
+      for (let k = 0; k < 14; k++) g.rect(w * 0.57 + k * 8, h * 0.45 + 6, 3, 6 + (k % 4) * 3).fill(0x5ed6a0);
+      for (let k = 0; k < 6; k++) g.rect(30 + k * 26, h * 0.62, 1, floorY - h * 0.62).fill(0x8a8aa0);
+      floor(0x4a3a2f);
+      break;
+    }
+    case b === 'dance': {
+      g.rect(0, 0, w, h).fill(0x3a5d7a);
+      g.rect(10, 10, w - 20, floorY - 30).fill({ color: 0x9ad5f0, alpha: 0.3 });
+      for (let x = 10; x < w - 10; x += 60) g.rect(x, 10, 1, floorY - 30).fill({ color: 0xffffff, alpha: 0.5 });
+      g.rect(10, floorY - 30, w - 20, 2).fill(0xd4af37);
+      floor(0xc08a52);
+      for (let x = 0; x < w; x += 16) g.rect(x, floorY, 1, h - floorY).fill({ color: 0x000000, alpha: 0.15 });
+      break;
+    }
+    case b === 'music_show':
+    case b === 'concert': {
+      g.rect(0, 0, w, h).fill(0x0e0a16);
+      // LED backdrop berwarna konsep
+      for (let x = 20; x < w - 20; x += 10)
+        for (let y = 10; y < floorY - 20; y += 10) g.rect(x, y, 8, 8).fill({ color: (x + y) % 30 === 0 ? 0xffffff : accent, alpha: 0.25 + ((x * y) % 7) / 20 });
+      g.rect(0, floorY, w, 6).fill(accent);
+      floor(0x2e2244);
+      for (let k = 0; k < 5; k++) g.poly([w * (0.1 + k * 0.2) - 3, 0, w * (0.1 + k * 0.2) + 3, 0, w * (0.1 + k * 0.2) + 30, floorY, w * (0.1 + k * 0.2) - 30, floorY]).fill({ color: k % 2 ? 0x4fa3ff : 0xff6fa8, alpha: 0.12 });
+      // asap
+      for (let x = 0; x < w; x += 18) g.circle(x, floorY + 2, 10).fill({ color: 0xffffff, alpha: 0.08 });
+      break;
+    }
+    case b === 'award': {
+      g.rect(0, 0, w, h).fill(0x1b1429);
+      for (let k = 0; k < 30; k++) g.circle((k * 53) % w, (k * 31) % (h / 2), 1).fill(0xffc857);
+      g.rect(w / 2 - 60, 10, 120, floorY - 20).fill({ color: 0xd4af37, alpha: 0.25 });
+      g.rect(0, floorY, w, h - floorY).fill(0xb3203f); // karpet merah
+      for (let x = 0; x < w; x += 20) g.rect(x, floorY, 10, 2).fill(0xd4af37);
+      break;
+    }
+    case b === 'fansign': {
+      g.rect(0, 0, w, h).fill(0xf4a6c6);
+      for (let x = 0; x < w; x += 24) g.circle(x, 20, 6).fill(0xffffff);
+      g.rect(0, floorY - 14, w, 12).fill(0xf7f4ee); // meja panjang
+      g.rect(0, floorY - 2, w, 2).fill(0x8a6a45);
+      floor(0x9a6b47);
+      break;
+    }
+    case b === 'variety': {
+      g.rect(0, 0, w, h).fill(0xffc857);
+      for (let x = 0; x < w; x += 30) g.rect(x, 0, 15, h * 0.4).fill(0xff8c42);
+      g.rect(w - 70, 20, 60, 30).fill(0x2b2b3a); // papan skor
+      g.rect(w - 64, 26, 20, 18).fill(0xe0475b);
+      g.rect(w - 38, 26, 20, 18).fill(0x4fa3ff);
+      floor(0x2fa8a0);
+      break;
+    }
+    case b === 'survival': {
+      g.rect(0, 0, w, h).fill(0x141a2e);
+      for (let r = 0; r < 6; r++) g.rect(w / 2 - (r + 1) * 30, 20 + r * 14, (r + 1) * 60, 12).fill({ color: 0x2b5fd9, alpha: 0.4 + r * 0.08 }); // piramida
+      g.rect(10, 10, 60, 40).fill(0x2b2b3a); // layar ranking
+      for (let k = 0; k < 5; k++) g.rect(14, 14 + k * 7, 52 - k * 6, 4).fill(0xffc857);
+      floor(0x2e2244);
+      break;
+    }
+    case b === 'airport': {
+      g.rect(0, 0, w, h).fill(0xdff3ff);
+      for (let x = 0; x < w; x += 60) g.rect(x, 10, 50, floorY - 40).fill({ color: 0x88c8e8, alpha: 0.5 });
+      floor(0xc0c0c8);
+      break;
+    }
+    case b.startsWith('mv:'): {
+      const [c1, c2, c3] = MV_SETS[b.slice(3)] ?? [0x2e2244, 0xff6fa8, 0x4fa3ff];
+      g.rect(0, 0, w, h).fill(c1);
+      const concept = b.slice(3);
+      if (concept === 'Pure' || concept === 'Fresh' || concept === 'Cute') for (let k = 0; k < 40; k++) g.circle((k * 47) % w, floorY - 4 - ((k * 13) % 20), 3).fill(k % 2 ? c2 : c3);
+      else if (concept === 'Fantasy') for (let k = 0; k < 8; k++) g.circle((k * 70) % w, 40 + (k % 3) * 20, 24).fill({ color: 0xffffff, alpha: 0.5 });
+      else if (concept === 'Girl Crush' || concept === 'Dark' || concept === 'Rock') for (let k = 0; k < 6; k++) g.rect(20 + k * (w / 6), 20, 4, floorY - 30).fill(k % 2 ? c2 : c3);
+      else for (let k = 0; k < 12; k++) g.rect((k * 41) % w, 20 + ((k * 23) % 60), 30, 10).fill({ color: k % 2 ? c2 : c3, alpha: 0.6 });
+      floor(c3);
+      g.rect(0, floorY, w, 2).fill(c2);
+      break;
+    }
+  }
+}

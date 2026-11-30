@@ -1,0 +1,190 @@
+'use client';
+import { useState } from 'react';
+import { CONCEPTS, POSITIONS, type Concept, type Group, type Position } from '@/engine';
+import { chemistry, members, relation } from '@/engine/group';
+import { groupFans } from '@/engine/idol';
+import { hasUnlock, unlockLevel } from '@/engine/levels';
+import { outfitSprite } from '@/engine/style';
+import { useGame } from '@/game/store';
+import { Card, IdolSprite, PageTitle, Portrait, Tag, useGameT } from '@/ui/game/kit';
+import { Lightstick, Logo } from '@/ui/game/assets';
+
+const COLORS = ['#FF6FA8', '#FF3E7F', '#FFC857', '#FF8C42', '#5ED6A0', '#2FA8A0', '#4FA3FF', '#2B5FD9', '#B39DDB', '#7A5FA3', '#E0475B', '#F4EEFF'];
+const LS = ['star', 'heart', 'round', 'crown', 'moon', 'gem'] as const;
+
+function CreateGroup() {
+  const { t } = useGameT();
+  const s = useGame((x) => x.state)!;
+  const dispatch = useGame((x) => x.dispatch);
+  const free = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active') && !i.group_ids.some((g) => s.groups[g]?.status !== 'disbanded' && s.groups[g]?.type !== 'unit' && s.groups[g]?.type !== 'project'));
+  const debuted = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && i.status === 'active');
+  const [unit, setUnit] = useState(false);
+  const pool = unit ? debuted : free;
+  const [picked, setPicked] = useState<string[]>([]);
+  const [name, setName] = useState('');
+  const [fandom, setFandom] = useState('');
+  const [colors, setColors] = useState<string[]>([COLORS[0]!]);
+  const [concept, setConcept] = useState<Concept>('Fresh');
+  const [logo, setLogo] = useState(0);
+  const [ls, setLs] = useState<(typeof LS)[number]>('star');
+  const toggleColor = (c: string) => setColors((cs) => (cs.includes(c) ? (cs.length > 1 ? cs.filter((x) => x !== c) : cs) : [...cs, c].slice(-2)));
+  return (
+    <Card>
+      <h2 className="mb-2 text-xl font-bold text-gold">{t('grp.create')}</h2>
+      {hasUnlock(s, 'unit') && (
+        <label className="mb-2 flex min-h-11 items-center gap-2">
+          <input type="checkbox" className="h-5 w-5" checked={unit} onChange={(e) => { setUnit(e.target.checked); setPicked([]); }} /> {t('grp.unit')}
+        </label>
+      )}
+      <div className="mb-3 flex flex-wrap gap-2">
+        {pool.map((i) => (
+          <button key={i.id} className={`flex items-center gap-2 border-4 p-1 ${picked.includes(i.id) ? 'border-pink bg-violet' : 'border-night bg-night/60'}`} onClick={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id].slice(0, 13)))} aria-pressed={picked.includes(i.id)}>
+            <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />
+            <span>{i.stage_name}</span>
+          </button>
+        ))}
+        {!pool.length && <p className="text-lilac">{t('tut.recruit')}</p>}
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="flex flex-col gap-1">{t('grp.name')}<input className="px-input" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} /></label>
+        <label className="flex flex-col gap-1">{t('grp.fandom')}<input className="px-input" maxLength={24} value={fandom} onChange={(e) => setFandom(e.target.value)} placeholder={name ? `${name}ies` : ''} /></label>
+        <label className="flex flex-col gap-1">{t('grp.concept')}
+          <select className="px-input" value={concept} onChange={(e) => setConcept(e.target.value as Concept)}>{CONCEPTS.map((c) => <option key={c}>{c}</option>)}</select>
+        </label>
+        <div>
+          <div className="mb-1">{t('grp.colors')}</div>
+          <div className="flex flex-wrap gap-1">
+            {COLORS.map((c) => <button key={c} className={`h-11 w-11 border-4 ${colors.includes(c) ? 'border-snow' : 'border-night'}`} style={{ background: c }} onClick={() => toggleColor(c)} aria-label={c} aria-pressed={colors.includes(c)} />)}
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap items-end gap-4">
+        <div>
+          <div className="mb-1">{t('grp.logo')}</div>
+          <div className="flex flex-wrap gap-1">
+            {[0, 1, 2, 3, 4, 5].map((k) => (
+              <button key={k} className={`border-4 ${logo === k ? 'border-pink' : 'border-night'}`} onClick={() => setLogo(k)} aria-pressed={logo === k}>
+                <Logo name={name || 'LOGO'} color={colors[0]!} style={k} scale={1} />
+              </button>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="mb-1">{t('grp.lightstick')}</div>
+          <div className="flex gap-1">
+            {LS.map((k) => (
+              <button key={k} className={`border-4 ${ls === k ? 'border-pink' : 'border-night'}`} onClick={() => setLs(k)} aria-label={t(`ls.${k}`)} aria-pressed={ls === k}>
+                <Lightstick shape={k} color={colors[colors.length - 1]!} scale={1} />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <Logo name={name || 'LOGO'} color={colors[0]!} style={logo} scale={3} />
+        <Lightstick shape={ls} color={colors[colors.length - 1]!} scale={3} />
+        <button
+          className="px-btn ml-auto"
+          disabled={!picked.length || !name.trim()}
+          onClick={async () => {
+            if (await dispatch({ type: 'create_group', name, member_ids: picked, fandom_name: fandom || `${name}ies`, colors, concept, logo_style: logo, lightstick: ls, unit })) {
+              setPicked([]);
+              setName('');
+            }
+          }}
+        >
+          {t('grp.form', { n: picked.length })}
+        </button>
+      </div>
+    </Card>
+  );
+}
+
+function GroupCard({ g }: { g: Group }) {
+  const { t, num } = useGameT();
+  const s = useGame((x) => x.state)!;
+  const dispatch = useGame((x) => x.dispatch);
+  const ms = members(s, g);
+  const [edit, setEdit] = useState(false);
+  const [pos, setPos] = useState<Record<string, Position[]>>(g.positions);
+  const chem = chemistry(s, g);
+  return (
+    <Card>
+      <div className="flex flex-wrap items-center gap-3">
+        <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={2} />
+        <Lightstick shape={g.lightstick} color={g.official_colors[g.official_colors.length - 1]!} scale={2} />
+        <div className="flex-1">
+          <div className="flex flex-wrap gap-1">
+            <Tag tone={g.status === 'active' ? 'mint' : 'gold'}>{t(`grp.status.${g.status}`)}</Tag>
+            <Tag>{g.identity_concept}</Tag>
+            <Tag tone="pink">{g.fandom_name}</Tag>
+            <Tag tone="sky">{t('hud.fans')} {num(groupFans(g))}</Tag>
+            <Tag tone="gold">🏆 {g.trophies}</Tag>
+          </div>
+          <div className="mt-1 text-sm text-lilac">{t('grp.chemistry')}: {chem >= 0 ? '+' : ''}{chem.toFixed(1)} · core {num(g.fans.core)} · casual {num(g.fans.casual)} · buzz {Math.round(g.buzz)}</div>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-3">
+        {ms.map((m) => (
+          <div key={m.id} className="flex flex-col items-center gap-1 bg-night/60 p-2">
+            <IdolSprite app={m.appearance} outfit={outfitSprite(m)} scale={2} />
+            <b>{m.stage_name}</b>
+            {edit ? (
+              <select multiple className="px-input h-28 text-sm" value={pos[m.id] ?? []} onChange={(e) => setPos({ ...pos, [m.id]: [...e.target.selectedOptions].map((o) => o.value as Position) })} aria-label={m.stage_name}>
+                {POSITIONS.map((p) => <option key={p} value={p}>{t(`pos.${p}`)}</option>)}
+              </select>
+            ) : (
+              <div className="flex max-w-32 flex-wrap justify-center gap-1">{(g.positions[m.id] ?? []).map((p) => <Tag key={p} tone="mint">{t(`pos.${p}`)}</Tag>)}</div>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {edit ? (
+          <button className="px-btn" onClick={async () => { await dispatch({ type: 'set_positions', group_id: g.id, positions: pos }); setEdit(false); }}>{t('common.save')}</button>
+        ) : (
+          <button className="px-btn secondary" onClick={() => { setPos(g.positions); setEdit(true); }}>{t('grp.positions')}</button>
+        )}
+        {g.status === 'predebut' &&
+          (['cover', 'reality', 'showcase'] as const).map((k) => (
+            <button key={k} className="px-btn secondary" disabled={!!g.predebut?.weeks_left} onClick={() => dispatch({ type: 'start_predebut', group_id: g.id, kind: k })}>{t(`predebut.${k}`)}</button>
+          ))}
+      </div>
+      {g.predebut && g.predebut.weeks_left > 0 && <p className="mt-1 text-gold">{t(`predebut.${g.predebut.kind}`)} · {t('common.weeks', { n: g.predebut.weeks_left })}</p>}
+      {g.status === 'predebut' && <p className="mt-1 text-sm text-lilac">{t('grp.debutHint', { level: unlockLevel('debut') })}</p>}
+      {ms.length > 1 && (
+        <details className="mt-2">
+          <summary className="cursor-pointer text-lilac">{t('grp.relations')}</summary>
+          <div className="mt-1 overflow-x-auto">
+            <table className="text-sm">
+              <tbody>
+                {ms.map((a) => (
+                  <tr key={a.id}>
+                    <th className="pr-2 text-left">{a.stage_name}</th>
+                    {ms.map((b) => {
+                      const r = a.id === b.id ? null : relation(g, a.id, b.id);
+                      return <td key={b.id} className={`px-1 text-center ${r === null ? '' : r > 30 ? 'text-mint' : r < -40 ? 'text-ruby' : ''}`}>{r === null ? '·' : Math.round(r)}</td>;
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      )}
+    </Card>
+  );
+}
+
+export default function GroupsPage() {
+  const { t } = useGameT();
+  const s = useGame((x) => x.state)!;
+  const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status !== 'disbanded');
+  return (
+    <div className="flex flex-col gap-3">
+      <PageTitle icon="fans">{t('nav.groups')}</PageTitle>
+      {groups.map((g) => <GroupCard key={g.id} g={g} />)}
+      <CreateGroup />
+    </div>
+  );
+}

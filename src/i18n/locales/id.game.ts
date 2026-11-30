@@ -373,6 +373,37 @@ export const idGame: Record<string, string> = {
   'ls.star': 'Bintang', 'ls.heart': 'Hati', 'ls.round': 'Bulat', 'ls.crown': 'Mahkota', 'ls.moon': 'Bulan', 'ls.gem': 'Permata',
   'fame.Rookie': 'Rookie', 'fame.Rising': 'Rising', 'fame.Popular': 'Popular', 'fame.Top': 'Top', 'fame.Legend': 'Legend',
 
+  // ---- grup (Fase 5) ----
+  'grp.create': 'Bentuk grup baru', 'grp.unit': 'Unit (dari anggota yang sudah debut)', 'grp.name': 'Nama grup', 'grp.fandom': 'Nama fandom',
+  'grp.concept': 'Konsep identitas', 'grp.colors': 'Warna resmi (1–2)', 'grp.logo': 'Logo', 'grp.lightstick': 'Lightstick',
+  'grp.form': 'Bentuk grup ({n} anggota)', 'grp.positions': 'Atur posisi', 'grp.relations': 'Relasi anggota', 'grp.chemistry': 'Chemistry',
+  'grp.status.predebut': 'Pra-debut', 'grp.status.active': 'Aktif', 'grp.status.hiatus': 'Hiatus', 'grp.status.disbanded': 'Bubar',
+  'grp.debutHint': 'Debut = rilis lagu pertama (butuh 1 lagu + MV, agensi Lv {level}). Mulai di menu Produksi.',
+
+  // ---- dressing room ----
+  'dr.wear': 'Pakai', 'dr.remove': 'Lepas', 'dr.compare': 'Bandingkan', 'dr.front': 'Depan', 'dr.side': 'Samping',
+  'dr.previewing': 'Pratinjau', 'dr.applyAll': 'Terapkan ke semua anggota {group}', 'dr.groupColor': 'Cari warna resmi grup',
+  'dr.tab.outfit': 'Outfit', 'dr.tab.hair': 'Rambut', 'dr.tab.makeup': 'Makeup',
+  'dr.f.concept': 'Semua konsep', 'dr.f.usage': 'Semua kegunaan', 'dr.f.rarity': 'Semua kelangkaan', 'dr.f.owned': 'Dimiliki/belum', 'dr.f.color': 'Warna',
+  'dr.owned': 'Dimiliki', 'dr.notOwned': 'Belum dimiliki',
+  'dr.unlock.mission': 'Hadiah misi', 'dr.unlock.award': 'Hadiah award', 'dr.unlock.trophy': 'Hadiah trofi', 'dr.unlock.achievement': 'Hadiah pencapaian',
+  'dr.unlock.event': 'Hadiah event', 'dr.unlock.season': 'Hadiah musim', 'dr.unlock.collab': 'Hadiah kolab', 'dr.unlock.grand_award': 'Hadiah award besar', 'dr.unlock.shop': 'Toko',
+
+  // ---- produksi (Fase 6) ----
+  'prod.new': 'Produksi baru', 'prod.start': 'Mulai produksi', 'prod.startDebut': 'Mulai produksi lagu debut', 'prod.title': 'Judul',
+  'prod.noGroup': 'Bentuk grup dulu, atau semua grup sedang produksi.', 'prod.gap': 'jarak rilis belum cukup',
+  'prod.estimate': 'Perkiraan total biaya: {min}–{max} (demo, rekaman, koreo, styling, MV, pra-rilis).',
+  'prod.quality': 'Kualitas', 'prod.hook': 'Hook', 'prod.trendFit': 'Cocok tren', 'prod.selfMade': 'ditulis anggota',
+  'prod.theme': 'Tema lirik', 'prod.fit': 'Kecocokan konsep×tema', 'prod.trends': 'Tren', 'prod.noAR': 'tanpa A&R: info tren kasar',
+  'prod.linesTotal': 'Total line: {n}%', 'prod.default': 'Sesuai posisi', 'prod.equal': 'Rata',
+  'prod.choreoHint': 'Lebih sulit = poin performa lebih tinggi, asal dance anggota cukup.',
+  'prod.stylist.0': 'Tanpa stylist', 'prod.stylist.1': 'Stylist junior', 'prod.stylist.2': 'Stylist senior', 'prod.stylist.3': 'Stylist top',
+  'prod.versions': 'Versi album fisik', 'prod.stageOutfit': 'Outfit panggung', 'prod.ownOutfits': 'Pakai outfit masing-masing',
+  'prod.director': 'Sutradara tier {tier}', 'prod.location': 'Lokasi',
+  'prod.loc.studio': 'Studio', 'prod.loc.city': 'Kota', 'prod.loc.nature': 'Alam', 'prod.loc.overseas': 'Luar negeri',
+  'prod.pre.teaser': 'Teaser (₩1 jt)', 'prod.pre.medley': 'Highlight medley (₩3 jt)', 'prod.pre.challenge': 'Dance challenge (₩6 jt)',
+  'prod.waiting': 'Diproses… {weeks} minggu lagi. Tekan "Minggu berikutnya".', 'prod.discography': 'Diskografi',
+
   // ---- gedung & onboarding ----
   'bld.room': '{room} · Lv {level}',
   'bld.upgrade': 'Tingkatkan (₩{cost})',

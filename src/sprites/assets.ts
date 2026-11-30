@@ -1,0 +1,196 @@
+// Aset grafis prosedural (VISUAL_SPEC §5): font pixel, logo grup, lightstick, cover album, photocard.
+import { PixelBuffer, Tag } from './buffer';
+import { darken, hashString, hexToRgba, lighten, mix, OUTLINE_DARK, rng, type RGBA } from './color';
+import { composeCharacter, type Appearance } from './character';
+import type { OutfitSprite } from '@/data/schemas';
+
+
+// ---------- Font pixel 5×7 (huruf besar, angka, beberapa tanda baca) ----------
+const G: Record<string, string> = {
+  A: '01110100011000111111100011000110001', B: '11110100011000111110100011000111110', C: '01110100011000010000100001000101110',
+  D: '11110100011000110001100011000111110', E: '11111100001000011110100001000011111', F: '11111100001000011110100001000010000',
+  G: '01110100011000010111100011000101111', H: '10001100011000111111100011000110001', I: '01110001000010000100001000010001110',
+  J: '00111000100001000010000101001001100', K: '10001100101010011000101001001010001', L: '10000100001000010000100001000011111',
+  M: '10001110111010110101100011000110001', N: '10001110011010110011100011000110001', O: '01110100011000110001100011000101110',
+  P: '11110100011000111110100001000010000', Q: '01110100011000110001101011001001101', R: '11110100011000111110101001001010001',
+  S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100', U: '10001100011000110001100011000101110',
+  V: '10001100011000110001100010101000100', W: '10001100011000110101101011010101010', X: '10001100010101000100010101000110001',
+  Y: '10001100010101000100001000010000100', Z: '11111000010001000100010001000011111', '0': '01110100011001110101110011000101110',
+  '1': '00100011000010000100001000010001110', '2': '01110100010000100010001000100011111', '3': '11111000100010000010000011000101110',
+  '4': '00010001100101010010111110001000010', '5': '11111100001111000001000011000101110', '6': '00110010001000011110100011000101110',
+  '7': '11111000010001000100010000100001000', '8': '01110100011000101110100011000101110', '9': '01110100011000101111000010001001100',
+  ' ': '00000000000000000000000000000000000', '-': '00000000000000011111000000000000000', ':': '00000001100110000000011000110000000',
+  '!': '00100001000010000100001000000000100', '?': '01110100010000100010001000000000100', '.': '00000000000000000000000000110001100',
+  '&': '01100100101010001000101011001001101', '+': '00000001000010011111001000010000000', '*': '00000101010111001110101010000000000',
+  "'": '00100001000100000000000000000000000', '/': '00001000010001000100010001000010000',
+};
+
+export function textWidth(s: string, scale = 1): number {
+  return Math.max(0, s.length * 6 - 1) * scale;
+}
+
+/** Tulis teks 5×7 (skala integer) dengan outline opsional. */
+export function drawText(buf: PixelBuffer, text: string, x: number, y: number, color: RGBA, scale = 1, outline?: RGBA): void {
+  const s = text.toUpperCase();
+  const plot = (px: number, py: number, c: RGBA) => {
+    for (let dy = 0; dy < scale; dy++) for (let dx = 0; dx < scale; dx++) buf.set(px + dx, py + dy, c, Tag.Other);
+  };
+  if (outline)
+    for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const)
+      [...s].forEach((ch, i) => {
+        const g = G[ch] ?? G['?']!;
+        for (let k = 0; k < 35; k++) if (g[k] === '1') plot(x + (i * 6 + (k % 5)) * scale + ox, y + Math.floor(k / 5) * scale + oy, outline);
+      });
+  [...s].forEach((ch, i) => {
+    const g = G[ch] ?? G['?']!;
+    for (let k = 0; k < 35; k++) if (g[k] === '1') plot(x + (i * 6 + (k % 5)) * scale, y + Math.floor(k / 5) * scale, color);
+  });
+}
+
+// ---------- Logo grup 64×24 ----------
+export function composeLogo(name: string, color: string, style: number): PixelBuffer {
+  const b = new PixelBuffer(64, 24);
+  const C = hexToRgba(color);
+  const text = name.slice(0, 10);
+  const scale = textWidth(text) <= 54 && text.length <= 5 ? 2 : 1;
+  const w = textWidth(text, scale);
+  const x = Math.max(1, Math.floor((64 - w) / 2));
+  const y = scale === 2 ? 5 : 8;
+  const r = rng(hashString(name));
+  switch (style % 6) {
+    case 0: // bingkai persegi
+      b.rect(0, 0, 63, 0, C);
+      b.rect(0, 23, 63, 23, C);
+      b.rect(0, 0, 0, 23, C);
+      b.rect(63, 0, 63, 23, C);
+      break;
+    case 1: // bintang di sisi
+      for (const sx of [3, 58]) {
+        b.rect(sx, 11, sx + 2, 11, lighten(C, 0.3));
+        b.rect(sx + 1, 10, sx + 1, 12, lighten(C, 0.3));
+      }
+      break;
+    case 2: // garis bawah tebal
+      b.rect(x - 2, y + 7 * scale + 2, x + w + 1, y + 7 * scale + 3, C);
+      break;
+    case 3: // pita latar
+      b.rect(0, 4, 63, 19, darken(C, 0.4));
+      break;
+    case 4: // mahkota kecil
+      for (const k of [0, 3, 6]) b.rect(28 + k, 0, 28 + k, 2, hexToRgba('#FFC857'));
+      b.rect(28, 2, 34, 3, hexToRgba('#FFC857'));
+      break;
+    case 5: // glitch
+      for (let k = 0; k < 8; k++) {
+        const gy = r() * 22;
+        b.rect(Math.floor(r() * 50), Math.floor(gy), Math.floor(r() * 50) + 8, Math.floor(gy), mix(C, hexToRgba('#4FA3FF'), 0.5));
+      }
+      break;
+  }
+  drawText(b, text, x, y, style % 6 === 3 ? hexToRgba('#FFFFFF') : C, scale, OUTLINE_DARK);
+  return b;
+}
+
+// ---------- Lightstick 16×32 ----------
+export type LightstickShape = 'star' | 'heart' | 'round' | 'crown' | 'moon' | 'gem';
+const LS: Record<LightstickShape, string[]> = {
+  star: ['.......x........', '......xxx.......', '......xxx.......', '..xxxxxxxxxxx...', '...xxxxxxxxx....', '....xxxxxxx.....', '....xxx.xxx.....', '...xx.....xx....'],
+  heart: ['................', '..xxx...xxx.....', '.xxxxx.xxxxx....', '.xxxxxxxxxxx....', '..xxxxxxxxx.....', '...xxxxxxx......', '....xxxxx.......', '......x.........'],
+  round: ['.....xxxxx......', '...xxxxxxxxx....', '..xxxxxxxxxxx...', '..xxxxxxxxxxx...', '..xxxxxxxxxxx...', '..xxxxxxxxxxx...', '...xxxxxxxxx....', '.....xxxxx......'],
+  crown: ['................', '..x...x...x.....', '..xx.xxx.xx.....', '..xxxxxxxxx.....', '..xxxxxxxxx.....', '..xxxxxxxxx.....', '..xxxxxxxxx.....', '................'],
+  moon: ['......xxxx......', '....xxx.........', '...xxx..........', '...xxx..........', '...xxx..........', '...xxx..........', '....xxx.........', '......xxxx......'],
+  gem: ['................', '....xxxxxxx.....', '...xxxxxxxxx....', '..xxxxxxxxxxx...', '...xxxxxxxxx....', '....xxxxxxx.....', '.....xxxxx......', '.......x........'],
+};
+
+export function composeLightstick(shape: LightstickShape, color: string, glow = true): PixelBuffer {
+  const b = new PixelBuffer(16, 32);
+  const C = hexToRgba(color);
+  const head = LS[shape];
+  head.forEach((row, y) =>
+    [...row].forEach((ch, x) => {
+      if (ch !== 'x') return;
+      const edge = row[x + 1] !== 'x' || head[y + 1]?.[x] !== 'x';
+      b.set(x, y + 3, edge ? darken(C, 0.2) : lighten(C, glow ? 0.45 : 0.1), Tag.Other);
+    }),
+  );
+  if (glow) for (let y = 1; y < 13; y++) for (let x = 0; x < 15; x++) if (!b.opaque(x, y) && (b.opaque(x - 1, y) || b.opaque(x + 1, y) || b.opaque(x, y - 1) || b.opaque(x, y + 1))) b.set(x, y, hexToRgba(color, 90), Tag.Other);
+  b.rect(6, 12, 9, 13, hexToRgba('#C9C6D6'));
+  b.rect(6, 14, 9, 29, hexToRgba('#2E2638'));
+  b.rect(7, 14, 7, 29, hexToRgba('#4A4458'));
+  b.rect(6, 18, 9, 18, C);
+  b.rect(6, 30, 9, 31, hexToRgba('#C9C6D6'));
+  b.outline(() => OUTLINE_DARK);
+  return b;
+}
+
+// ---------- Cover album 64×64 ----------
+const CONCEPT_BG: Record<string, [string, string]> = {
+  'Girl Crush': ['#1B1429', '#E0475B'], 'Boy Crush': ['#1B1429', '#2B5FD9'], Fresh: ['#5ED6A0', '#FFF6A8'], Pure: ['#F4EEFF', '#B39DDB'],
+  Cute: ['#FF9CC5', '#FFF0F6'], Elegant: ['#2E2244', '#D4AF37'], Dark: ['#0E0A16', '#4B3A6B'], Retro: ['#FF8C42', '#2FA8A0'],
+  Y2K: ['#B9F2FF', '#FF6FA8'], 'Hip-hop': ['#2B2B3A', '#FFC857'], Fantasy: ['#8A6BD3', '#9BE7FF'], Sporty: ['#4FA3FF', '#FFFFFF'],
+  Classic: ['#6B4A2F', '#F7F4EE'], Trot: ['#E0475B', '#FFC857'], Rock: ['#1E1A24', '#FF3E7F'],
+};
+
+export function composeAlbumCover(o: { title: string; group: string; concept: string; seed: number; members: { app: Appearance; outfit: OutfitSprite | null }[] }): PixelBuffer {
+  const b = new PixelBuffer(64, 64);
+  const [c1, c2] = CONCEPT_BG[o.concept] ?? ['#2E2244', '#FF6FA8'];
+  const A = hexToRgba(c1);
+  const B = hexToRgba(c2);
+  const r = rng(o.seed);
+  const layout = Math.floor(r() * 3);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++) {
+      const t = layout === 0 ? y / 63 : layout === 1 ? Math.hypot(x - 32, y - 28) / 45 : (x + y) / 126;
+      const dither = (x + y) % 2 === 0 ? 0.04 : -0.04;
+      b.set(x, y, mix(A, B, Math.max(0, Math.min(1, t + dither))), Tag.Other);
+    }
+  // dekor sesuai konsep
+  for (let k = 0; k < 18; k++) {
+    const x = Math.floor(r() * 64);
+    const y = Math.floor(r() * 40);
+    b.set(x, y, lighten(B, 0.5), Tag.Other);
+    if (o.concept === 'Fantasy' || o.concept === 'Pure') b.set(x + 1, y, lighten(B, 0.5), Tag.Other);
+  }
+  // siluet anggota
+  const ms = o.members.slice(0, 5);
+  ms.forEach((m, i) => {
+    const body = composeCharacter(m.app, m.outfit, 'idle', 0);
+    const spread = ms.length === 1 ? 0 : (i - (ms.length - 1) / 2) * Math.min(12, 48 / ms.length);
+    const sil = false;
+    for (let y = 0; y < 32; y++)
+      for (let x = 0; x < 24; x++) {
+        const c = body.get(x, y);
+        if ((c & 255) < 200) continue;
+        b.set(20 + x + Math.round(spread), 26 + y + (i % 2), sil ? darken(A, 0.4) : c, Tag.Other);
+      }
+  });
+  // judul & nama grup
+  const words = o.title.toUpperCase().split(' ');
+  const lines: string[] = [];
+  for (const w of words) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && (last + ' ' + w).length <= 10) lines[lines.length - 1] = last + ' ' + w;
+    else lines.push(w.slice(0, 10));
+  }
+  lines.slice(0, 2).forEach((ln, k) => drawText(b, ln, Math.max(1, Math.floor((64 - textWidth(ln)) / 2)), 3 + k * 9, hexToRgba('#FFFFFF'), 1, OUTLINE_DARK));
+  const g = o.group.slice(0, 10);
+  drawText(b, g, Math.max(1, Math.floor((64 - textWidth(g)) / 2)), 55, lighten(B, 0.3), 1, OUTLINE_DARK);
+  return b;
+}
+
+// ---------- Photocard 32×48 ----------
+export function composePhotocard(app: Appearance, outfit: OutfitSprite | null, color: string, seed: number): PixelBuffer {
+  const b = new PixelBuffer(32, 48);
+  const C = hexToRgba(color);
+  const r = rng(seed);
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 32; x++) b.set(x, y, mix(lighten(C, 0.4), C, y / 47 + ((x + y) % 2 ? 0.03 : 0)), Tag.Other);
+  for (let k = 0; k < 10; k++) b.set(Math.floor(r() * 32), Math.floor(r() * 20), hexToRgba('#FFFFFF'), Tag.Other);
+  const pose = r() < 0.5 ? 'wave' : 'idle';
+  const body = composeCharacter(app, outfit, pose, 1);
+  b.draw(body.crop(0, 0, 24, 30), 4, 16);
+  b.rect(0, 0, 31, 0, hexToRgba('#FFFFFF'));
+  b.rect(0, 47, 31, 47, hexToRgba('#FFFFFF'));
+  b.rect(0, 0, 0, 47, hexToRgba('#FFFFFF'));
+  b.rect(31, 0, 31, 47, hexToRgba('#FFFFFF'));
+  return b;
+}

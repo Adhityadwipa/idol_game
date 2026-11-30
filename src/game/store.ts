@@ -88,3 +88,6 @@ export const useGame = create<GameStore>((set, get) => ({
   selectRoom: (selectedRoom) => set({ selectedRoom }),
   exit: () => set({ state: null, slot: null, report: null }),
 }));
+
+// Akses debug untuk test E2E & pengembangan (tidak aktif di produksi).
+if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') (window as unknown as { __kas: typeof useGame }).__kas = useGame;

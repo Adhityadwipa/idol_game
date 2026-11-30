@@ -47,15 +47,15 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] Pindah data local mode → akun saat pemain login pertama kali
 
 ## Fase 5 — Grup, debut, dressing room 👀
-- [ ] Bentuk grup: posisi, nama, fandom, warna, logo & lightstick prosedural (§7, VISUAL §5)
-- [ ] Dressing room lengkap (VISUAL §7), preset, terapkan ke grup
-- [ ] Pre-debut content + debut
+- [x] Bentuk grup: posisi, nama, fandom, warna, logo & lightstick prosedural (§7, VISUAL §5)
+- [x] Dressing room lengkap (VISUAL §7), preset, terapkan ke grup
+- [x] Pre-debut content + debut
 
 ## Fase 6 — Produksi comeback 👀
-- [ ] Wizard 8 tahap (§8.1) dengan visual tiap tahap (studio, ruang dance, set MV)
-- [ ] Format rilis, konsep, tema, genre, tren pasar (§8.2–8.4)
-- [ ] Skor comeback + panel "Kenapa?" (§8.5–8.6)
-- [ ] Cover album prosedural + photocard
+- [x] Wizard 8 tahap (§8.1) dengan visual tiap tahap (studio, ruang dance, set MV)
+- [x] Format rilis, konsep, tema, genre, tren pasar (§8.2–8.4)
+- [x] Skor comeback + panel "Kenapa?" (§8.5–8.6)
+- [x] Cover album prosedural + photocard
 
 ## Fase 7 — Dunia NPC & industri 👀
 - [ ] Generator 15–25 agensi NPC + 40–60 grup dari `data/npc_names.json` (§11.1–11.2)
@@ -127,4 +127,10 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - API `/api/saves` (daftar/buat), `/api/saves/:slot` (ambil + progres offline / hapus), `/actions` (aksi divalidasi server), `/rollback`, `/import` (pindah save lokal), `/api/bug`.
 - Logika server di `src/server/saveService.ts` diuji dengan repo memori (5 test). Langkah pemasangan: `docs/SUPABASE.md`.
 - ⚠️ Belum dicoba dengan project Supabase sungguhan (perlu kunci dari pemilik).
+
+### 2026-11-30 — Fase 5 & 6 selesai
+- `/game/groups`: bentuk grup/unit (nama, fandom, 1–2 warna, konsep, 6 gaya logo, 6 bentuk lightstick prosedural), atur posisi, matriks relasi, chemistry, konten pra-debut (cover/reality/showcase).
+- `/game/dressing`: preview ×4/×6/×8, depan/samping, thumbnail dari template, label warna, filter konsep/kegunaan/kelangkaan/dimiliki/warna, bandingkan 2 outfit, toko (outfit/rambut/makeup), "terapkan ke semua anggota", cari warna resmi grup.
+- `/game/production`: wizard 8 tahap dengan adegan pixel per tahap (studio, set MV per konsep, ruang dance sesuai tingkat koreo), pilihan demo, konsep+tema (kecocokan −2..+2), pembagian line, koreo 1–5, stylist/versi/outfit panggung, sutradara MV, pra-rilis. Cover album & photocard prosedural. Panel "Kenapa?" berisi rincian skor dan saran.
+- Debut = rilis pertama (butuh agensi Lv 2).
 
