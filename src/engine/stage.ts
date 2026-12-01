@@ -2,7 +2,7 @@
 import { addLog, addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans } from './fans';
 import { autoPositions, groupType, members } from './group';
-import { generateIdol, groupFans, hasTrait, isAvailable, skillScore } from './idol';
+import { generateIdol, groupFans, hasTrait, isAvailable, skillScore, idolTag } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { emptyFans } from './fans';
 import { stressGain } from './training';
@@ -590,9 +590,9 @@ export function runSurvival(state: GameState, report: WeekReport): void {
       c.eliminated_round = s.round;
       c.out_episode = ep;
     }
-    for (const c of mineAlive) report.lines.push({ key: c.rank <= keep ? 'rep.survivalPass' : 'rep.survivalOut', vars: { name: state.idols[c.idol_id]!.stage_name, rank: c.rank, round: ep } });
+    for (const c of mineAlive) report.lines.push({ key: c.rank <= keep ? 'rep.survivalPass' : 'rep.survivalOut', vars: { name: idolTag(state, state.idols[c.idol_id]!), rank: c.rank, round: ep } });
     s.round++;
-  } else for (const c of mineAlive) report.lines.push({ key: 'rep.survivalRank', vars: { name: state.idols[c.idol_id]!.stage_name, rank: c.rank, ep } });
+  } else for (const c of mineAlive) report.lines.push({ key: 'rep.survivalRank', vars: { name: idolTag(state, state.idols[c.idol_id]!), rank: c.rank, ep } });
   s.last = { episode: ep, mission, mvp: mvp?.idol_id, cut: keep };
   if (ep === SURVIVAL_EPISODES) formProjectGroup(state, alive.slice(0, keep!).map((c) => c.idol_id), report);
 }
@@ -728,7 +728,7 @@ export function signProjectMember(state: GameState, idolId: ID): void {
   i.contract = { type: 'trainee', start_week: state.week, length_weeks: 7 * 48, agency_share: balance.contract.agency_share, debt: 0, salary: 0 };
   o.idol_ids = o.idol_ids.filter((x) => x !== idolId);
   if (!o.idol_ids.length) state.project_end_offer = null;
-  addLog(state, 'log.projectSigned', { name: i.stage_name });
+  addLog(state, 'log.projectSigned', { name: idolTag(state, i) });
 }
 
 export function closeProjectOffer(state: GameState): void {

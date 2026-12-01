@@ -2,7 +2,7 @@
 import { addLog, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans, emptyFans } from './fans';
 import { autoPositions, changeRelation, members, UNIQUE_POSITIONS } from './group';
-import { hasTrait } from './idol';
+import { hasTrait, idolTag } from './idol';
 import { achieve, hasUnlock } from './levels';
 import { post } from './fandom';
 import { GameError } from './recruit';
@@ -137,7 +137,7 @@ export function releaseIdol(state: GameState, idolId: ID): void {
   i.group_ids = [];
   i.agency_id = null;
   i.status = 'left';
-  addLog(state, 'log.released', { name: i.stage_name });
+  addLog(state, 'log.released', { name: idolTag(state, i) });
 }
 
 // ---------- Mingguan: umur, relasi asrama, kontrak, militer ----------
@@ -216,15 +216,15 @@ function military(state: GameState, report: WeekReport): void {
     if (i.age >= balance.contract.military_age && weekOfYear === 40) {
       if (state.achievements.daesang && !(i as { deferred?: boolean }).deferred) {
         (i as { deferred?: boolean }).deferred = true;
-        report.lines.push({ key: 'rep.militaryDeferred', vars: { name: i.stage_name } });
+        report.lines.push({ key: 'rep.militaryDeferred', vars: { name: idolTag(state, i) } });
         continue;
       }
       const rng = rngFor(state, state.week, `mil|${i.id}`);
       i.status = 'military';
       i.hiatus_weeks = rng.int(...(balance.contract.military_weeks as [number, number]));
       i.military_done = true;
-      report.lines.push({ key: 'rep.military', vars: { name: i.stage_name, weeks: i.hiatus_weeks } });
-      post(state, { kind: 'news', key: 'feed.news.military', vars: { name: i.stage_name }, idol_id: i.id, likes: Math.round(i.personal_fame * 0.1) + 100 });
+      report.lines.push({ key: 'rep.military', vars: { name: idolTag(state, i), weeks: i.hiatus_weeks } });
+      post(state, { kind: 'news', key: 'feed.news.military', vars: { name: idolTag(state, i) }, idol_id: i.id, likes: Math.round(i.personal_fame * 0.1) + 100 });
     }
   }
   for (const i of Object.values(state.idols))

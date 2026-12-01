@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { idolTag } from '@/engine/idol';
 import { ACTIVITY_GROUPS, ACTIVITY_ICON } from './iconMap';
 import { RANK_STYLE, RankBadge, RankLegend, StatRow } from './rank';
 import { STAT_KEYS, type FacilityId, type GameState, type Idol } from '@/engine';
@@ -129,7 +130,7 @@ export function BondList({ s, idol }: { s: GameState; idol: Idol }) {
           return (
             <li key={other.id} className="grid grid-cols-[auto_6rem_1fr_auto] items-center gap-2 text-sm">
               <Portrait app={other.appearance} outfit={outfitSprite(other)} scale={1} />
-              <span className="truncate font-bold">{other.stage_name}</span>
+              <span className="truncate font-bold">{idolTag(s, other)}</span>
               <span className="relative h-2.5 bg-night" role="meter" aria-valuenow={Math.round(bond.rel)} aria-valuemin={-100} aria-valuemax={100} aria-label={other.stage_name}>
                 <span className="absolute inset-y-0 left-1/2 w-px bg-lilac" aria-hidden />
                 <span className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: BOND_COLOR[lb] }} />
@@ -230,7 +231,7 @@ export function IdolProfile({ s, idol }: { s: GameState; idol: Idol }) {
         <span className="p-1" style={{ background: RANK_STYLE[skillRank(idol)].bg }}><Portrait app={idol.appearance} outfit={outfitSprite(idol)} scale={3} /></span>
         <IdolSprite app={idol.appearance} outfit={outfitSprite(idol)} scale={3} injured={cond.injury_weeks > 0} anim={cond.stress > 70 ? 'sad' : 'idle'} />
         <div className="min-w-0 flex-1">
-          <div className="text-2xl font-bold text-pink">{idol.stage_name}</div>
+          <div className="text-2xl font-bold text-pink">{idolTag(s, idol)}</div>
           <div className="text-lilac">{idol.name} · {idol.age} · {t(`market.${idol.nationality}`)}</div>
           <div className="mt-1 flex flex-wrap gap-1">
             <span className="inline-flex items-center gap-1 text-sm">{t('rank.skill')} <RankBadge rank={skillRank(idol)} /></span>
@@ -285,7 +286,7 @@ export function IdolPanel({ s, id }: { s: GameState; id: string }) {
   if (!idol) return null;
   const mine = idol.agency_id === s.player_agency_id;
   return (
-    <Modal title={idol.stage_name} onClose={close} wide>
+    <Modal title={idolTag(s, idol)} onClose={close} wide>
       <IdolProfile s={s} idol={idol} />
       {mine && idol.group_ids.length > 0 && (
         <div className="mt-3">

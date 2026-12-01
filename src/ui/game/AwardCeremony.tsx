@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { idolTag } from '@/engine/idol';
 import type { AwardResult, GameState, Idol } from '@/engine';
 import { members } from '@/engine/group';
 import { CEREMONIES, DAESANG } from '@/engine/stage';
@@ -123,7 +124,7 @@ export function AwardCeremony({ s, q }: { s: GameState; q: AwardShowItem }) {
     case 'interview':
       return (
         <SceneStep key="interview" {...common} title={`${cerName} · ${t('cer.interview')}`} icon="mic" backdrop="red_carpet" anim="wave" cast={star ? [star] : cast} speaker={star?.stage_name ?? agency} accent={lead?.official_colors[0]}
-          text={t(reporterLines[h % reporterLines.length]!, { fandom, name: star?.stage_name ?? '', ceremony: cerName })} />
+          text={t(reporterLines[h % reporterLines.length]!, { fandom, name: (star ? idolTag(s, star) : undefined) ?? '', ceremony: cerName })} />
       );
     case 'opening':
       return (
@@ -141,7 +142,7 @@ export function AwardCeremony({ s, q }: { s: GameState; q: AwardShowItem }) {
       return <CategoryView key={`cat-${st.n}`} s={s} q={q} cat={st.cat} step={i} total={total} onNext={go} onSkip={done} mc={mc} heading={`${cerName} ${q.year}`} />;
     case 'speech': {
       const ws = winnersOf(s, st.cat);
-      const who = st.cat.winner_idol ? ws[0]?.stage_name : s.groups[st.cat.winner_group]?.name;
+      const who = st.cat.winner_idol ? (ws[0] ? idolTag(s, ws[0]) : undefined) : s.groups[st.cat.winner_group]?.name;
       const lines = ['cer.speech1', 'cer.speech2', 'cer.speech3', 'cer.speech4'];
       const big = DAESANG.includes(st.cat.category);
       return (

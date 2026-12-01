@@ -2,7 +2,7 @@
 import { addLog, addMoney, balance, clamp, rngFor } from './core';
 import { assertActiveIdol, isFrozenIdol } from './focus';
 import { pills } from '@/data/catalog';
-import { hasTrait } from './idol';
+import { hasTrait, idolTag } from './idol';
 import { GameError } from './recruit';
 import type { Activity, Agency, FacilityId, GameState, Idol, StaffRole, StatKey, WeekReport } from './types';
 
@@ -119,14 +119,14 @@ export function updateConditions(state: GameState, report: WeekReport): void {
     if (cond.injury_weeks > 0) {
       cond.injury_weeks -= 1;
       cond.stamina += 15;
-      if (cond.injury_weeks === 0 && isPlayer) report.lines.push({ key: 'rep.recovered', vars: { name: i.stage_name } });
+      if (cond.injury_weeks === 0 && isPlayer) report.lines.push({ key: 'rep.recovered', vars: { name: idolTag(state, i) } });
     }
     if (i.hiatus_weeks > 0) {
       i.hiatus_weeks -= 1;
       cond.stress -= 12;
       if (i.hiatus_weeks === 0) {
         if (i.status === 'hiatus') i.status = i.group_ids.length ? 'active' : 'trainee';
-        if (isPlayer) report.lines.push({ key: 'rep.hiatusEnd', vars: { name: i.stage_name } });
+        if (isPlayer) report.lines.push({ key: 'rep.hiatusEnd', vars: { name: idolTag(state, i) } });
       }
     }
     cond.stamina = clamp(cond.stamina, 0, 100);
@@ -143,21 +143,21 @@ export function updateConditions(state: GameState, report: WeekReport): void {
       if (rng.chance(p)) {
         cond.injury_weeks = rng.int(2, 4);
         cond.health = 35;
-        report.lines.push({ key: 'rep.injured', vars: { name: i.stage_name, weeks: cond.injury_weeks } });
-        addLog(state, 'log.injured', { name: i.stage_name });
+        report.lines.push({ key: 'rep.injured', vars: { name: idolTag(state, i), weeks: cond.injury_weeks } });
+        addLog(state, 'log.injured', { name: idolTag(state, i) });
       }
     }
     if (i.hiatus_weeks <= 0) {
       if (cond.stress > c.forced_hiatus_stress) {
         i.hiatus_weeks = 3;
         i.status = 'hiatus';
-        report.lines.push({ key: 'rep.forcedHiatus', vars: { name: i.stage_name } });
-        addLog(state, 'log.hiatus', { name: i.stage_name });
+        report.lines.push({ key: 'rep.forcedHiatus', vars: { name: idolTag(state, i) } });
+        addLog(state, 'log.hiatus', { name: idolTag(state, i) });
       } else if (cond.stress > c.burnout_stress && rng.chance(c.burnout_chance)) {
         i.hiatus_weeks = 2;
         i.status = 'hiatus';
         cond.mood -= 15;
-        report.lines.push({ key: 'rep.burnout', vars: { name: i.stage_name } });
+        report.lines.push({ key: 'rep.burnout', vars: { name: idolTag(state, i) } });
       }
     }
   }
@@ -256,6 +256,6 @@ export function takePill(state: GameState, idolId: string, pillId: string): Part
     if (d > 0) gains[k] = d;
   }
   state.last_pill = { idol_id: i.id, pill_id: p.id, gains };
-  addLog(state, 'log.pill', { name: i.stage_name });
+  addLog(state, 'log.pill', { name: idolTag(state, i) });
   return gains;
 }

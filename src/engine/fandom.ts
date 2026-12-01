@@ -2,7 +2,7 @@
 import { addLog, addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans, GENERAL_CAP, saturation } from './fans';
 import { members } from './group';
-import { groupFans, hasTrait, isAvailable } from './idol';
+import { groupFans, hasTrait, isAvailable, idolTag } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { topTrends } from './market';
 import { stressGain } from './training';
@@ -124,7 +124,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
           const careless = ms.find((m) => hasTrait(m, 'careless_sns'));
           if (careless && rng.chance(0.03)) {
             pushScandal(state, 'live_blunder', careless.id, g.id, 1);
-            report.lines.push({ key: 'rep.liveBlunder', vars: { name: careless.stage_name } });
+            report.lines.push({ key: 'rep.liveBlunder', vars: { name: idolTag(state, careless) } });
           }
           break;
         }
@@ -266,7 +266,7 @@ export function generateFeed(state: GameState): void {
     const { weekOfYear } = calendar(state.week);
     for (const m of members(state, g))
       if (m.birthday_week === weekOfYear) {
-        post(state, { kind: 'fan', key: 'feed.fan.birthday', vars: { name: m.stage_name, fandom: g.fandom_name }, group_id: g.id, idol_id: m.id, likes: Math.round(fans * 0.05) + 10 });
+        post(state, { kind: 'fan', key: 'feed.fan.birthday', vars: { name: idolTag(state, m), fandom: g.fandom_name }, group_id: g.id, idol_id: m.id, likes: Math.round(fans * 0.05) + 10 });
         g.fans.loyalty = clamp(g.fans.loyalty + 2, 0, 100);
         m.condition.mood += 10;
       }
@@ -337,7 +337,7 @@ export function generateOffers(state: GameState, report: WeekReport): void {
       if (!rng.chance(p)) continue;
       const fee = Math.round((r.fee * (0.6 + fameBoost * 2) * (0.8 + a.reputation / 250)) / 100_000) * 100_000;
       state.offers.push({ id: uid(state, 'o'), idol_id: i.id, kind: r.kind, fee, weeks: r.weeks, fame: Math.round(fee / 2000), expires_week: state.week + 2, created: state.week });
-      report.lines.push({ key: 'rep.offer', vars: { name: i.stage_name, kind: r.kind } });
+      report.lines.push({ key: 'rep.offer', vars: { name: idolTag(state, i), kind: r.kind } });
       break;
     }
   }
@@ -349,7 +349,7 @@ export function acceptOffer(state: GameState, offerId: ID): void {
   const i = state.idols[o.idol_id];
   if (!i || !isAvailable(i)) throw new GameError('err.unavailable');
   o.active_until = state.week + o.weeks;
-  addLog(state, 'log.offerAccepted', { name: i.stage_name, kind: o.kind });
+  addLog(state, 'log.offerAccepted', { name: idolTag(state, i), kind: o.kind });
 }
 
 export function declineOffer(state: GameState, offerId: ID): void {
@@ -383,7 +383,7 @@ export function progressOffers(state: GameState, report: WeekReport): void {
       if (o.kind === 'model' || o.kind === 'cf' || o.kind === 'magazine' || o.kind === 'fashion_week') i.stats.fashion = Math.min(i.potential.fashion, i.stats.fashion + 2);
       if (o.kind === 'reality') i.stats.variety = Math.min(i.potential.variety, i.stats.variety + 3);
       gainExp(state, 10, report);
-      report.lines.push({ key: 'rep.offerDone', vars: { name: i.stage_name, kind: o.kind, fee: o.fee } });
+      report.lines.push({ key: 'rep.offerDone', vars: { name: idolTag(state, i), kind: o.kind, fee: o.fee } });
       state.offers = state.offers.filter((x) => x !== o);
     }
   }

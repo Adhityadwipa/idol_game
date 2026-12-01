@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { idolTag } from '@/engine/idol';
 import { useState } from 'react';
 import { calendar, FACILITIES, MARKETS, STAFF_ROLES, type Market, type VenueId } from '@/engine';
 import { facilityCost, monthlyCosts, staffSalary } from '@/engine/finance';
@@ -140,7 +141,7 @@ export default function AgencyPage() {
               <li key={i.id} className="flex items-center gap-2 border-2 border-violet bg-night/60 p-1.5">
                 <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1"><b className="truncate">{i.stage_name}</b> <Tag>{c.type}</Tag> {i.status === 'military' && <Tag tone="ruby">{t('status.military')}</Tag>}</div>
+                  <div className="flex items-center gap-1"><b className="truncate">{idolTag(s, i)}</b> <Tag>{c.type}</Tag> {i.status === 'military' && <Tag tone="ruby">{t('status.military')}</Tag>}</div>
                   <div className="mt-0.5 h-1.5 bg-night" aria-hidden><div className="h-full bg-mint" style={{ width: `${pct}%` }} /></div>
                   <div className="flex gap-2 text-xs text-lilac"><span>{t('ag.ends', { year: calendar(Math.max(1, end)).year })}</span><span>· {Math.round(c.agency_share * 100)}%</span>{c.debt > 0 && <span className="text-tangerine">· −{money(c.debt)}</span>}</div>
                 </div>

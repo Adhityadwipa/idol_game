@@ -105,10 +105,10 @@ function agencyName(rng: Rng, used: Set<string>): string {
 /** 15–25 agensi NPC dengan 40–60 grup aktif. */
 export function generateNpcWorld(state: GameState, rng: Rng): void {
   const tiers: { tier: Agency['tier']; count: number; groups: [number, number]; money: [number, number]; rep: [number, number]; quality: number }[] = [
-    { tier: 'big', count: 4, groups: [4, 6], money: [50e9, 200e9], rep: [80, 95], quality: 0.85 },
-    { tier: 'mid', count: rng.int(6, 8), groups: [2, 4], money: [5e9, 30e9], rep: [45, 70], quality: 0.6 },
-    { tier: 'small', count: rng.int(6, 9), groups: [1, 2], money: [0.5e9, 3e9], rep: [15, 40], quality: 0.35 },
-    { tier: 'foreign', count: rng.int(2, 3), groups: [1, 2], money: [10e9, 50e9], rep: [50, 75], quality: 0.6 },
+    { tier: 'big', count: 5, groups: [5, 7], money: [50e9, 200e9], rep: [80, 95], quality: 0.88 },
+    { tier: 'mid', count: rng.int(9, 11), groups: [3, 5], money: [5e9, 30e9], rep: [45, 70], quality: 0.65 },
+    { tier: 'small', count: rng.int(9, 12), groups: [1, 3], money: [0.5e9, 3e9], rep: [15, 40], quality: 0.4 },
+    { tier: 'foreign', count: rng.int(3, 4), groups: [1, 3], money: [10e9, 50e9], rep: [50, 75], quality: 0.65 },
   ];
   const used = new Set<string>([state.agencies[state.player_agency_id]!.name]);
   const groupNames = rng.shuffle([...npcNames().group_names]);
@@ -141,10 +141,13 @@ export function generateNpcWorld(state: GameState, rng: Rng): void {
       };
       state.agencies[id] = a;
       const ng = rng.int(...t.groups);
-      for (let g = 0; g < ng; g++) {
-        const name = groupNames[gi++ % groupNames.length]! + (gi > groupNames.length ? ` ${Math.ceil(gi / groupNames.length)}` : '');
-        createNpcGroup(state, rng, a, name, t.quality, rng.int(0, 6));
-      }
+      const nextName = () => groupNames[gi++ % groupNames.length]! + (gi > groupNames.length ? ` ${Math.ceil(gi / groupNames.length)}` : '');
+      for (let g = 0; g < ng; g++) createNpcGroup(state, rng, a, nextName(), t.quality, rng.int(0, 6));
+      // agensi besar: grup legenda (8–10 tahun, fandom raksasa) — pesaing berat di chart & award
+      if (t.tier === 'big') createNpcGroup(state, rng, a, nextName(), 0.98, rng.int(8, 10));
+      // penyanyi solo: besar 2, menengah 1, kecil kadang-kadang
+      const solos = t.tier === 'big' ? 2 : t.tier === 'mid' ? 1 : rng.chance(0.4) ? 1 : 0;
+      for (let k2 = 0; k2 < solos; k2++) createNpcGroup(state, rng, a, '', t.quality + 0.05, rng.int(1, 7), 1);
       for (let tr = 0; tr < Math.ceil(a.trainee_target / 2); tr++) {
         const idol = generateIdol(state, rng, { agencyId: a.id, quality: t.quality * 0.8, status: 'trainee' });
         idol.contract = { type: 'trainee', start_week: 1, length_weeks: 336, agency_share: 1, debt: 0, salary: 0 };
@@ -155,9 +158,9 @@ export function generateNpcWorld(state: GameState, rng: Rng): void {
 }
 
 /** Grup NPC lengkap dengan anggota, fandom, dan umur karier `yearsActive`. */
-export function createNpcGroup(state: GameState, rng: Rng, a: Agency, name: string, quality: number, yearsActive: number): Group {
+export function createNpcGroup(state: GameState, rng: Rng, a: Agency, name: string, quality: number, yearsActive: number, fixedSize?: number): Group {
   const gender = rng.chance(0.5) ? 'female' : 'male';
-  const size = rng.pick([1, 2, 4, 4, 5, 5, 6, 7, 9]);
+  const size = fixedSize ?? rng.pick([2, 4, 4, 5, 5, 6, 7, 7, 8, 9, 11, 13]);
   const members: ID[] = [];
   for (let m = 0; m < size; m++) {
     const idol = generateIdol(state, rng, {
@@ -177,6 +180,8 @@ export function createNpcGroup(state: GameState, rng: Rng, a: Agency, name: stri
     state.idols[idol.id] = idol;
     members.push(idol.id);
   }
+  // penyanyi solo memakai nama panggungnya sendiri
+  if (!name) name = state.idols[members[0]!]!.stage_name;
   const id = uid(state, 'g');
   const fans = emptyFans();
   const scale = 10 ** (2.4 + quality * 2.8 + Math.min(yearsActive, 6) * 0.18) * rng.range(0.5, 1.5);

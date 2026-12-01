@@ -1235,4 +1235,5 @@ export const koGame: Record<string, string> = {
   "credit.solo": "솔로",
   "credit.trainee": "연습생",
   "credit.members": "{n}인",
+  "promo.otherTab": "기타(연습생/솔로)",
 };

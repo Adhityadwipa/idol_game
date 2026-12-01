@@ -1,5 +1,6 @@
 'use client';
 import { Credit } from './Credit';
+import { idolTag } from '@/engine/idol';
 import { useState } from 'react';
 import type { GameState } from '@/engine';
 import { brandById } from '@/engine/brands';
@@ -29,7 +30,7 @@ export function BrandOfferCard({ s, o, onDone }: { s: GameState; o: Offer; onDon
         </div>
       </div>
       <Credit s={s} idolId={i.id} label={t('credit.for')} />
-      <p className="text-sm">{t('brand.wants', { name: i.stage_name })} · <span className="text-lilac">{t('brand.expires', { n: Math.max(0, o.expires - s.week) })}</span></p>
+      <p className="text-sm">{t('brand.wants', { name: idolTag(s, i) })} · <span className="text-lilac">{t('brand.expires', { n: Math.max(0, o.expires - s.week) })}</span></p>
       <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label={t('brand.length')}>
         {opts.map((op, k) => (
           <button key={k} role="radio" aria-checked={pick === k} className={`flex flex-col items-center border-2 p-1.5 text-center ${pick === k ? 'border-gold bg-violet' : 'border-violet bg-night'}`} onClick={() => setPick(k)} data-testid={`brand-opt-${k}`}>

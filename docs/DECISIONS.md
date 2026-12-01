@@ -32,3 +32,4 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - 2026-12-01: Anggota grup proyek dari agensi lain dipinjamkan (`loan_from`) selama kontrak lalu dikembalikan; kontrak lanjutan sebagai trainee dengan biaya tetap ₩30 jt.
 - 2026-12-01: Tur agensi boleh mengikutsertakan semua grup aktif (termasuk grup non-fokus) karena merupakan acara seluruh agensi; tur dunia & konser tetap hanya untuk grup fokus.
 - 2026-12-01: Artis luar negeri kolab disimpan sebagai grup berstatus hiatus di agensi tersembunyi "Global Partners" (tier `overseas`) agar punya sprite & fans, tanpa ikut simulasi NPC, chart, award, atau peta kota.
+- 2026-12-01: Permintaan menambah grup/artis nyata dengan nama diplesetkan TIDAK diterapkan — melanggar aturan proyek "semua nama fiktif, jangan memakai nama idol/agensi nyata" (parodi nama tetap merujuk orang/merek nyata). Sebagai gantinya ditambahkan grup "legenda" fiktif ber-fandom raksasa dan lebih banyak grup/solo fiktif.

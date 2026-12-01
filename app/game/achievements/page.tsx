@@ -1,5 +1,6 @@
 'use client';
 import { calendar } from '@/engine';
+import { idolTag } from '@/engine/idol';
 import { balance } from '@/engine/core';
 import { THEMES } from '@/engine/comeback';
 import { unlocksAt } from '@/engine/levels';
@@ -67,7 +68,7 @@ export default function AchievementsPage() {
                 <PxIcon name={['artist_of_year', 'song_of_year', 'album_of_year'].includes(x.category) ? 'crown' : 'trophy'} scale={2} />
                 <div className="min-w-0">
                   <div className="truncate font-bold">{t(`award.${x.category}`)}</div>
-                  <div className="truncate text-xs text-lilac">{t(`ceremony.${x.ceremony}`)} {x.year} · {x.winner_idol ? s.idols[x.winner_idol]?.stage_name : s.groups[x.winner_group]?.name}</div>
+                  <div className="truncate text-xs text-lilac">{t(`ceremony.${x.ceremony}`)} {x.year} · {x.winner_idol ? (s.idols[x.winner_idol] ? idolTag(s, s.idols[x.winner_idol]!) : undefined) : s.groups[x.winner_group]?.name}</div>
                 </div>
               </div>
             ))}

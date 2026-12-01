@@ -1,5 +1,6 @@
 'use client';
 import type { GameState, Release } from '@/engine';
+import { idolTag } from '@/engine/idol';
 import { releaseArtist } from '@/engine/collab';
 import { useGameT } from './kit';
 
@@ -9,6 +10,6 @@ export function useArtist(s: GameState) {
   return (r: Release): string => {
     const base = releaseArtist(s, r);
     const f = r.feat ? s.idols[r.feat.idol_id] : undefined;
-    return f ? t('credit.feat', { artist: base, name: f.stage_name }) : base;
+    return f ? t('credit.feat', { artist: base, name: idolTag(s, f) }) : base;
   };
 }

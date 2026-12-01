@@ -1,5 +1,6 @@
 // Evaluasi bulanan trainee (SPEC §6.7) + penyempitan rentang potensi (§6.1).
 import { addLog, balance, rngFor } from './core';
+import { idolTag } from './idol';
 import { STAT_KEYS, type GameState, type WeekReport } from './types';
 
 export function monthlyEvaluation(state: GameState, report: WeekReport): void {
@@ -22,9 +23,9 @@ export function monthlyEvaluation(state: GameState, report: WeekReport): void {
       if (rng.chance(cfg.quit_chance)) {
         s.i.status = 'left';
         s.i.agency_id = null;
-        report.lines.push({ key: 'rep.traineeQuit', vars: { name: s.i.stage_name } });
-        addLog(state, 'log.traineeQuit', { name: s.i.stage_name });
-      } else report.lines.push({ key: 'rep.traineeWarn', vars: { name: s.i.stage_name } });
+        report.lines.push({ key: 'rep.traineeQuit', vars: { name: idolTag(state, s.i) } });
+        addLog(state, 'log.traineeQuit', { name: idolTag(state, s.i) });
+      } else report.lines.push({ key: 'rep.traineeWarn', vars: { name: idolTag(state, s.i) } });
     }
     // rentang potensi menyempit 30% menuju nilai asli
     for (const key of STAT_KEYS) {

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { idolTag } from '@/engine/idol';
 import { useState } from 'react';
 import { outfits } from '@/data/catalog';
 import { STYLE_SLOTS, type StyleSlot } from '@/engine';
@@ -47,7 +48,7 @@ export default function StylePage() {
       <div className="flex gap-2 overflow-x-auto pb-1" role="radiogroup">
         {roster.map((i) => (
           <button key={i.id} role="radio" aria-checked={i.id === idolId} className={`flex shrink-0 items-center gap-1 border-4 p-1 ${i.id === idolId ? 'border-pink' : 'border-night'}`} onClick={() => setIdolId(i.id)}>
-            <Portrait app={i.appearance} outfit={outfitSprite(i, slot)} scale={1} /> {i.stage_name}
+            <Portrait app={i.appearance} outfit={outfitSprite(i, slot)} scale={1} /> {idolTag(s, i)}
           </button>
         ))}
       </div>

@@ -1,5 +1,6 @@
 'use client';
 import type { Activity } from '@/engine';
+import { idolTag } from '@/engine/idol';
 import { ACTIVITY_ICON } from '@/ui/game/iconMap';
 import { outfitSprite } from '@/engine/style';
 import { activityTarget } from '@/scenes/building';
@@ -34,7 +35,7 @@ export default function SchedulePage() {
             <div key={i.id} className="px-panel grid grid-cols-[auto_1fr] items-center gap-3 p-2 sm:grid-cols-[auto_10rem_1fr_14rem]">
               <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={2} />
               <div>
-                <div className="font-bold text-pink">{i.stage_name}</div>
+                <div className="font-bold text-pink">{idolTag(s, i)}</div>
                 <div className="flex items-center gap-1 text-sm text-lilac"><PxIcon name="building" /> {t(`fac.${activityTarget(s, i).room}`)}</div>
               </div>
               <div className="col-span-2 grid grid-cols-2 gap-2 text-sm sm:col-span-1">

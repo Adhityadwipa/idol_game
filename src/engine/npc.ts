@@ -4,7 +4,7 @@ import { addLog, addMoney, avg, balance, calendar, clamp, rngFor } from './core'
 import { computeScore, createRelease, randomTitle, takenTitles, competitionPenalty, availableThemes, themeFit } from './comeback';
 import { createNpcGroup } from './world';
 import { defaultLines, members } from './group';
-import { generateIdol } from './idol';
+import { generateIdol, idolTag } from './idol';
 import { shiftTrends, topTrends, trendMatch } from './market';
 import { post } from './fandom';
 import { saturation } from './fans';
@@ -121,7 +121,7 @@ export function simulateNpcs(state: GameState, report: WeekReport): void {
         i.agency_id = a.id;
         i.status = 'trainee';
         state.candidates = state.candidates.filter((c) => c !== stolen);
-        report.lines.push({ key: 'rep.candidateStolen', vars: { name: i.stage_name, agency: a.name } });
+        report.lines.push({ key: 'rep.candidateStolen', vars: { name: idolTag(state, i), agency: a.name } });
       } else {
         const i = generateIdol(state, rng, { agencyId: a.id, quality: a.reputation / 120, status: 'trainee' });
         state.idols[i.id] = i;

@@ -1,5 +1,6 @@
 'use client';
 import { BrandOfferCard } from '@/ui/game/BrandOfferCard';
+import { idolTag } from '@/engine/idol';
 import { useState } from 'react';
 import { brands } from '@/data/catalog';
 import type { Brand } from '@/data/schemas';
@@ -71,7 +72,7 @@ export default function BrandsPage() {
                 <BrandHead b={b} />
                 <div className="mt-2 flex items-center gap-2 text-sm">
                   <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />
-                  <span className="flex-1 font-bold text-pink">{i.stage_name}</span>
+                  <span className="flex-1 font-bold text-pink">{idolTag(s, i)}</span>
                   <span className="text-gold">{money(d.fee_week)} / {t('brand.week')}</span>
                 </div>
                 <div className="mt-1 h-2 bg-night" aria-hidden><div className="h-full bg-mint" style={{ width: `${pct}%` }} /></div>
@@ -100,7 +101,7 @@ export default function BrandsPage() {
                 <div key={b.id} className={`border-2 p-2 ${holder ? 'border-gold bg-violet' : 'border-violet bg-night'} ${reach || holder ? '' : 'opacity-60'}`}>
                   <BrandHead b={b} stacked />
                   <div className="mt-1 text-center text-xs text-lilac">{t('brand.need', { v: num(b.min_appeal) })} · ~{money(b.fee_week)}/{t('brand.week')}</div>
-                  {holder && <div className="text-center text-xs text-gold">★ {s.idols[holder.idol_id]?.stage_name}</div>}
+                  {holder && <div className="text-center text-xs text-gold">★ {(s.idols[holder.idol_id] ? idolTag(s, s.idols[holder.idol_id]!) : undefined)}</div>}
                 </div>
               );
             })}

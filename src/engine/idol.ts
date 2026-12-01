@@ -189,3 +189,10 @@ export function hasTrait(i: Idol, t: TraitId): boolean {
 export function isAvailable(i: Idol): boolean {
   return (i.status === 'trainee' || i.status === 'active') && i.condition.injury_weeks <= 0 && i.hiatus_weeks <= 0 && i.condition.health >= 40;
 }
+
+/** Nama tampilan idol + grupnya, mis. "JIWOO (LUMINA)" — dipakai di laporan, berita, tawaran (kegiatan solo pun jelas grupnya). */
+export function idolTag(state: GameState, i: Idol): string {
+  const gs = i.group_ids.map((id) => state.groups[id]).filter((g): g is Group => !!g && g.status !== 'disbanded' && g.type !== 'solo');
+  const g = gs.find((x) => x.type === 'group') ?? gs[0];
+  return g ? `${i.stage_name} (${g.name})` : i.stage_name;
+}

@@ -1,5 +1,6 @@
 'use client';
 import { gigById, gigFee, plannedIncome } from '@/engine/gigs';
+import { idolTag } from '@/engine/idol';
 import { useGame } from '@/game/store';
 import { Card, PageTitle, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 import { PromoOffers } from '@/ui/game/PromoOffers';
@@ -10,7 +11,7 @@ export default function GigsPage() {
   const s = useGame((x) => x.state)!;
   const dispatch = useGame((x) => x.dispatch);
   const total = plannedIncome(s);
-  const nameOf = (k: 'group' | 'solo', x: string) => (k === 'group' ? s.groups[x]?.name : s.idols[x]?.stage_name) ?? '?';
+  const nameOf = (k: 'group' | 'solo', x: string) => (k === 'group' ? s.groups[x]?.name : (s.idols[x] ? idolTag(s, s.idols[x]) : undefined)) ?? '?';
   const planned = (['group', 'solo'] as const).flatMap((kind) => Object.entries(s.gig_plan?.[kind] ?? {}).flatMap(([id, list]) => list.map((g) => ({ kind, id, g }))));
   return (
     <div className="flex flex-col gap-3">

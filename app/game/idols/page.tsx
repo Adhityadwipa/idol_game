@@ -2,7 +2,7 @@
 import { RANK_STYLE, RankBadge } from '@/ui/game/rank';
 import { useState } from 'react';
 import { balance } from '@/engine';
-import { skillRank } from '@/engine/idol';
+import { idolTag, skillRank } from '@/engine/idol';
 import { signingFee, traineeCapacity, type RecruitChannel } from '@/engine/recruit';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
@@ -22,6 +22,7 @@ function mainRole(i: Idol): keyof typeof ROLE_ICON {
 /** Kartu idol bergaya game ponsel: sprite besar, badge rank, ikon peran, bar stamina. */
 function IdolCard({ i, onClick }: { i: Idol; onClick: () => void }) {
   const { t } = useGameT();
+  const s = useGame((x) => x.state)!;
   const rank = skillRank(i);
   const role = mainRole(i);
   return (
@@ -30,7 +31,7 @@ function IdolCard({ i, onClick }: { i: Idol; onClick: () => void }) {
       <span className="absolute top-1 right-1 bg-night/80 p-0.5" title={t(`role.${role}`)}><PxIcon name={ROLE_ICON[role]} /></span>
       <span className={`absolute top-8 left-1 px-1 text-sm font-bold ${i.gender === 'male' ? 'bg-sky text-[#1b1429]' : 'bg-pink text-snow'}`} title={t(`gender.${i.gender}`)}>{i.gender === 'male' ? '♂' : '♀'}</span>
       <IdolSprite app={i.appearance} outfit={outfitSprite(i)} scale={3} injured={i.condition.injury_weeks > 0} />
-      <span className="w-full truncate font-bold text-pink">{i.stage_name}</span>
+      <span className="w-full truncate font-bold text-pink">{idolTag(s, i)}</span>
       <span className="w-full truncate text-sm text-lilac">{t(`act.${i.activity}`)}</span>
       <span className="mt-0.5 h-1.5 w-full bg-night" aria-hidden><span className="block h-full bg-mint" style={{ width: `${i.condition.stamina}%` }} /></span>
       <span className="mt-0.5 h-1.5 w-full bg-night" aria-hidden><span className="block h-full bg-tangerine" style={{ width: `${i.condition.stress}%` }} /></span>
@@ -131,7 +132,7 @@ export default function IdolsPage() {
         </details>
       )}
       {inspect && s.idols[inspect] && (
-        <Modal title={s.idols[inspect]!.stage_name} onClose={() => setInspect(null)} wide>
+        <Modal title={idolTag(s, s.idols[inspect]!)} onClose={() => setInspect(null)} wide>
           <IdolProfile s={s} idol={s.idols[inspect]!} />
         </Modal>
       )}

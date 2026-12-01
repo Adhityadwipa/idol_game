@@ -2,7 +2,7 @@
 import { addLog, addMoney, balance, clamp, player, rngFor, uid } from './core';
 import { addFans } from './fans';
 import { changeRelation, members, relation } from './group';
-import { groupFans, hasTrait } from './idol';
+import { groupFans, hasTrait, idolTag } from './idol';
 import { achieve } from './levels';
 import { crisisChoices, pushScandal } from './fandom';
 import { rewardOutfit } from './style';
@@ -54,13 +54,13 @@ export function rollEvents(state: GameState, report: WeekReport): void {
     if (fame > 500_000) pool.push({ w: 1.5, run: () => pushScandal(state, 'sasaeng', m.id, g.id, 1) });
     if (player(state).staff.legal === 0) pool.push({ w: 0.5, run: () => pushScandal(state, 'leak', undefined, g.id, 1) });
     pool.push({ w: 0.15, run: () => pushScandal(state, 'bullying', m.id, g.id, 3) });
-    pool.push({ w: 3, run: () => add({ type: 'fancam', key: 'event.fancam', vars: { name: m.stage_name, group: g.name }, choices: [{ id: 'promote', key: 'choice.promote' }, { id: 'thanks', key: 'choice.thanks' }], idol_id: m.id, group_id: g.id }) });
+    pool.push({ w: 3, run: () => add({ type: 'fancam', key: 'event.fancam', vars: { name: idolTag(state, m), group: g.name }, choices: [{ id: 'promote', key: 'choice.promote' }, { id: 'thanks', key: 'choice.thanks' }], idol_id: m.id, group_id: g.id }) });
     pool.push({ w: 2, run: () => add({ type: 'fan_request', key: 'event.fanRequest', vars: { group: g.name, fandom: g.fandom_name }, choices: [{ id: 'accept', key: 'choice.fulfill' }, { id: 'decline', key: 'choice.decline' }], group_id: g.id }) });
-    pool.push({ w: 1.5, run: () => add({ type: 'brand', key: 'event.brand', vars: { name: m.stage_name }, choices: [{ id: 'accept', key: 'choice.accept' }, { id: 'decline', key: 'choice.decline' }], idol_id: m.id, group_id: g.id }) });
+    pool.push({ w: 1.5, run: () => add({ type: 'brand', key: 'event.brand', vars: { name: idolTag(state, m) }, choices: [{ id: 'accept', key: 'choice.accept' }, { id: 'decline', key: 'choice.decline' }], idol_id: m.id, group_id: g.id }) });
   }
   const t = rng.pick(roster);
-  pool.push({ w: 2, run: () => add({ type: 'homesick', key: 'event.homesick', vars: { name: t.stage_name }, choices: [{ id: 'vacation', key: 'choice.vacation' }, { id: 'call', key: 'choice.call' }, { id: 'ignore', key: 'choice.ignore' }], idol_id: t.id }) });
-  if (t.condition.stress > 50) pool.push({ w: 2, run: () => add({ type: 'stress_talk', key: 'event.stressTalk', vars: { name: t.stage_name }, choices: [{ id: 'counsel', key: 'choice.counsel' }, { id: 'push', key: 'choice.push' }], idol_id: t.id }) });
+  pool.push({ w: 2, run: () => add({ type: 'homesick', key: 'event.homesick', vars: { name: idolTag(state, t) }, choices: [{ id: 'vacation', key: 'choice.vacation' }, { id: 'call', key: 'choice.call' }, { id: 'ignore', key: 'choice.ignore' }], idol_id: t.id }) });
+  if (t.condition.stress > 50) pool.push({ w: 2, run: () => add({ type: 'stress_talk', key: 'event.stressTalk', vars: { name: idolTag(state, t) }, choices: [{ id: 'counsel', key: 'choice.counsel' }, { id: 'push', key: 'choice.push' }], idol_id: t.id }) });
   pool.push({ w: 1.5, run: () => add({ type: 'composer', key: 'event.composer', vars: {}, choices: [{ id: 'accept', key: 'choice.accept' }, { id: 'decline', key: 'choice.decline' }] }) });
   pool.push({ w: 1, run: () => add({ type: 'sponsor', key: 'event.sponsor', vars: {}, choices: [{ id: 'accept', key: 'choice.accept' }, { id: 'decline', key: 'choice.decline' }] }) });
   const total = pool.reduce((s, p) => s + p.w, 0);

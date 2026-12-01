@@ -1,5 +1,6 @@
 'use client';
 import { releaseArtist, releasePerformers } from '@/engine/collab';
+import { idolTag } from '@/engine/idol';
 import { useEffect, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import type { AwardResult, GameState } from '@/engine';
@@ -60,7 +61,7 @@ export function AwardInviteModal({ s }: { s: GameState }) {
         <p>{t('awi.body')}</p>
         <div className="flex flex-wrap justify-center gap-2">
           {inv.group_ids.map((id) => { const g = s.groups[id]; return g ? <span key={id} className="flex items-center gap-1 bg-night/70 px-2 py-1"><Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} /> {g.name}</span> : null; })}
-          {inv.idol_ids.slice(0, 6).map((id) => { const i = s.idols[id]; return i ? <span key={id} className="flex flex-col items-center text-xs"><Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />{i.stage_name}</span> : null; })}
+          {inv.idol_ids.slice(0, 6).map((id) => { const i = s.idols[id]; return i ? <span key={id} className="flex flex-col items-center text-xs"><Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />{idolTag(s, i)}</span> : null; })}
         </div>
         <ul className="w-full text-left text-sm">
           <li className="text-mint">✓ {t('awi.attendFx')}</li>
@@ -79,7 +80,7 @@ function NomineeLabel({ s, e }: { s: GameState; e: NonNullable<AwardResult['top'
     <div className="flex min-w-0 items-center gap-2">
       {i ? <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} /> : r && g ? <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={0.5} /> : g ? <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} /> : null}
       <div className="min-w-0">
-        <b className="block truncate">{i ? i.stage_name : r ? `“${r.title}”` : g?.name ?? '?'}</b>
+        <b className="block truncate">{i ? idolTag(s, i) : r ? `“${r.title}”` : g?.name ?? '?'}</b>
         <span className="block truncate text-xs text-lilac">{i ? g?.name ?? '' : r ? releaseArtist(s, r) : ''}</span>
       </div>
     </div>
@@ -173,5 +174,5 @@ function NomineeName({ s, e }: { s: GameState; e: NonNullable<AwardResult['top']
   const g = s.groups[e.group];
   const i = e.idol ? s.idols[e.idol] : undefined;
   const r = e.release ? s.releases[e.release] : undefined;
-  return <>{i ? i.stage_name : r ? `${releaseArtist(s, r)} · “${r.title}”` : g?.name ?? '?'}</>;
+  return <>{i ? idolTag(s, i) : r ? `${releaseArtist(s, r)} · “${r.title}”` : g?.name ?? '?'}</>;
 }

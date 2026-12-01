@@ -1,5 +1,6 @@
 'use client';
 import { Credit } from './Credit';
+import { idolTag } from '@/engine/idol';
 import type { CollabOffer, GameState } from '@/engine';
 import { collabCost, collabInfo, defaultProd, sideName } from '@/engine/collab';
 import { useGame } from '@/game/store';
@@ -22,7 +23,7 @@ export function CollabOfferCard({ s, o }: { s: GameState; o: CollabOffer }) {
   if (!theirs) return null;
   const info = collabInfo(o.type);
   const cost = collabCost(o.type, o.profit_split * 0.6, info.song ? defaultProd(theirs) : undefined);
-  const withGroup = (gid: string, iid?: string) => (iid && s.idols[iid] ? `${s.idols[iid]!.stage_name} (${s.groups[gid]?.name ?? ''})` : sideName(s, { group_id: gid }));
+  const withGroup = (gid: string, iid?: string) => (iid && s.idols[iid] ? `${idolTag(s, s.idols[iid]!)} (${s.groups[gid]?.name ?? ''})` : sideName(s, { group_id: gid }));
   const them = withGroup(o.their_group, o.their_idol);
   const us = withGroup(o.my_group, o.my_idol);
   return (

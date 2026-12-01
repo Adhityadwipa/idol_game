@@ -3,7 +3,7 @@ import { idolWishDefs } from '@/data/catalog';
 import type { IdolWishDef } from '@/data/schemas';
 import { addLog, addMoney, balance, clamp, player, rngFor, uid } from './core';
 import { isFrozenIdol } from './focus';
-import { hasTrait } from './idol';
+import { hasTrait, idolTag } from './idol';
 import { GameError } from './recruit';
 import { GENRES, type GameState, type ID, type StatKey, type WeekReport } from './types';
 
@@ -36,7 +36,7 @@ export function rollIdolWishes(state: GameState, report: WeekReport): void {
   let r = rng() * total;
   const def = pool.find((w) => (r -= weight(w)) <= 0) ?? pool[0]!;
   state.idol_wishes.push({ id: uid(state, 'w'), idol_id: i.id, wish: def.id, created: state.week, expires: state.week + 3 });
-  report.lines.push({ key: 'rep.idolWish', vars: { name: i.stage_name, wish: def.id } });
+  report.lines.push({ key: 'rep.idolWish', vars: { name: idolTag(state, i), wish: def.id } });
 }
 
 /** Terima: biaya dibayar, idol mendapat skill/mood/fame; beberapa keinginan menghasilkan demo lagu buatan sendiri. */
@@ -70,7 +70,7 @@ export function acceptWish(state: GameState, wishId: ID): Partial<Record<StatKey
   (i.wish_history ??= []).push(def.id);
   state.idol_wishes = state.idol_wishes!.filter((x) => x.id !== wishId);
   state.last_wish = { idol_id: i.id, wish: def.id, gains, accepted: true };
-  addLog(state, 'log.wishYes', { name: i.stage_name, wish: def.id });
+  addLog(state, 'log.wishYes', { name: idolTag(state, i), wish: def.id });
   return gains;
 }
 

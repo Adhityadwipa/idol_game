@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { idolTag } from '@/engine/idol';
 import { create } from 'zustand';
 import type { GameState } from '@/engine';
 import type { RepGroup, RepPerson } from '@/engine/reputation';
@@ -83,7 +84,7 @@ export function BrandRepBody({ s }: { s: GameState }) {
 const KIND_ICON: Record<string, string> = { actor: 'film', singer: 'mic', mc: 'tv', model: 'camera', comedian: 'heart', idol: 'star' };
 
 function nameOf(s: GameState, p: RepPerson): string {
-  return p.kind === 'idol' ? s.idols[p.id]?.stage_name ?? '?' : p.name ?? '?';
+  return p.kind === 'idol' ? (s.idols[p.id] ? idolTag(s, s.idols[p.id]!) : undefined) ?? '?' : p.name ?? '?';
 }
 function subOf(s: GameState, p: RepPerson, t: (k: string, v?: Record<string, string | number>) => string): string {
   if (p.kind !== 'idol') return t(`brep.kind.${p.kind}${p.kind === 'actor' && p.gender === 'female' ? 'f' : ''}`);

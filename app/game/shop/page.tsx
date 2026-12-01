@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { idolTag } from '@/engine/idol';
 import { useEffect, useMemo, useState } from 'react';
 import { hair as hairCat, makeup as makeupCat, merchItems, outfits, pills } from '@/data/catalog';
 import { merchLinesOf, merchSlots, merchUnits } from '@/engine/shop';
@@ -286,7 +287,7 @@ function PillShop() {
         {roster.map((i) => (
           <button key={i.id} role="radio" aria-checked={i.id === idolId} className={`flex shrink-0 items-center gap-1 border-4 p-1 ${i.id === idolId ? 'border-pink' : 'border-night'}`} onClick={() => { setIdolId(i.id); setAnim(null); }}>
             <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />
-            <span className="flex flex-col text-left text-sm leading-tight">{i.stage_name}<span className="text-xs text-lilac">{t('svi.skill')} {skillRank(i)}</span></span>
+            <span className="flex flex-col text-left text-sm leading-tight">{idolTag(s, i)}<span className="text-xs text-lilac">{t('svi.skill')} {skillRank(i)}</span></span>
           </button>
         ))}
       </div>
@@ -294,7 +295,7 @@ function PillShop() {
         <div className="mb-2 flex items-center gap-2">
           <Portrait app={idol.appearance} outfit={outfitSprite(idol)} scale={2} />
           <div className="flex-1">
-            <b className="block text-lg">{idol.stage_name}</b>
+            <b className="block text-lg">{idolTag(s, idol)}</b>
             <span className="text-sm text-lilac">{t('pill.progress')}</span>
           </div>
           {anim && <span key={anim.n} className="bg-mint px-2 py-1 text-sm font-bold text-[#1b1429]" style={{ animation: 'px-pop .4s both' }} data-testid="pill-result">{Object.entries(anim.gains).map(([k, v]) => `+${v} ${t(`stat.${k}`)}`).join(' · ') || t('pill.maxed')}</span>}

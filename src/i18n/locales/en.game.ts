@@ -1392,4 +1392,5 @@ export const enGame: Record<string, string> = {
   "credit.solo": "Solo",
   "credit.trainee": "Trainee",
   "credit.members": "{n} members",
+  "promo.otherTab": "Others (trainees/solo)",
 };

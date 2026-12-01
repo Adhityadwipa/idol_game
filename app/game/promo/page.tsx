@@ -1,5 +1,7 @@
 'use client';
+import { useState } from 'react';
 import { Credit } from '@/ui/game/Credit';
+import { Logo } from '@/ui/game/assets';
 import { releaseArtist, releasePerformers } from '@/engine/collab';
 import { isFocusGroup } from '@/engine/focus';
 import { studioCrowd } from '@/engine/fans';
@@ -88,13 +90,34 @@ export default function PromoPage() {
   const s = useGame((x) => x.state)!;
   const dispatch = useGame((x) => x.dispatch);
   const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status !== 'disbanded' && isFocusGroup(s, g.id));
-  const offers = s.offers.filter((o) => s.idols[o.idol_id]).sort((a, b) => a.fee - b.fee);
+  const all = s.offers.filter((o) => s.idols[o.idol_id]).sort((a, b) => a.fee - b.fee);
+  // tab per grup: promosi grup + tawaran individu anggotanya; tab "Lainnya" untuk trainee / idol tanpa grup fokus
+  const tabs = [...groups.map((g) => g.id), ...(all.some((o) => !groups.some((g) => g.member_ids.includes(o.idol_id))) || !groups.length ? ['__other'] : [])];
+  const [tab, setTab] = useState(tabs[0] ?? '__other');
+  const cur = tabs.includes(tab) ? tab : tabs[0] ?? '__other';
+  const curG = s.groups[cur];
+  const offers = all.filter((o) => (curG ? curG.member_ids.includes(o.idol_id) : !groups.some((g) => g.member_ids.includes(o.idol_id))));
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="mic">{t('nav.promo')}</PageTitle>
-      {groups.map((g) => <GroupPromo key={g.id} g={g} />)}
+      {tabs.length > 1 && (
+        <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" data-testid="promo-tabs">
+          {tabs.map((k) => {
+            const g = s.groups[k];
+            const n = all.filter((o) => (g ? g.member_ids.includes(o.idol_id) : !groups.some((x) => x.member_ids.includes(o.idol_id)))).length + (s.promo_offers ?? []).filter((o) => o.target_id === k).length;
+            return (
+              <button key={k} role="tab" aria-selected={cur === k} onClick={() => setTab(k)} data-testid="promo-tab"
+                className={`flex min-h-11 shrink-0 items-center gap-1 border-2 px-2 ${cur === k ? 'border-gold bg-violet' : 'border-violet bg-night'}`}>
+                {g ? <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} /> : <PxIcon name="user" />}
+                <span>{g ? g.name : t('promo.otherTab')}</span>{n > 0 && <b className="bg-gold px-1 text-xs text-[#1b1429]">{n}</b>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {curG && <GroupPromo key={curG.id} g={curG} />}
       <Card>
-        <h2 className="mb-2 text-xl font-bold text-gold">{t('promo.offers')}</h2>
+        <h2 className="mb-2 text-xl font-bold text-gold">{t('promo.offers')}{curG ? ` · ${curG.name}` : ''}</h2>
         {!offers.length && <p className="text-lilac">{t('promo.noOffers')}</p>}
         <div className="grid gap-2 md:grid-cols-2">
           {offers.map((o) => {

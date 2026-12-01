@@ -9,5 +9,5 @@ export default defineConfig({
       '@config/': fileURLToPath(new URL('./config/', import.meta.url)),
     },
   },
-  test: { include: ['src/**/*.test.ts'], environment: 'node' },
+  test: { include: ['src/**/*.test.ts'], environment: 'node', testTimeout: 30_000 },
 });

@@ -1645,4 +1645,5 @@ export const idGame: Record<string, string> = {
   "credit.solo": "Solo",
   "credit.trainee": "Trainee",
   "credit.members": "{n} anggota",
+  "promo.otherTab": "Lainnya (trainee/solo)",
 };

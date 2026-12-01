@@ -1,6 +1,6 @@
 // Rekrutmen tanpa gacha (SPEC §6.1): kandidat diketahui sebelum dikontrak, potensi berupa rentang.
 import { addLog, addMoney, balance, player, rngFor } from './core';
-import { generateIdol, type Profile } from './idol';
+import { generateIdol, type Profile, idolTag } from './idol';
 import type { GameState, ID, Market } from './types';
 
 export type RecruitChannel = 'open_audition' | 'street_casting' | 'sns_cover' | 'global_audition' | 'transfer';
@@ -69,7 +69,7 @@ export function signCandidate(state: GameState, idolId: ID): void {
   idol.joined_week = state.week;
   idol.contract = { type: 'trainee', start_week: state.week, length_weeks: balance.contract.length_weeks, agency_share: 1, debt: 0, salary: 0 };
   state.candidates = state.candidates.filter((c) => c !== idolId);
-  addLog(state, 'log.sign', { name: idol.stage_name });
+  addLog(state, 'log.sign', { name: idolTag(state, idol) });
 }
 
 export function signingFee(stats: { vocal: number; dance: number; rap: number; stage: number }): number {

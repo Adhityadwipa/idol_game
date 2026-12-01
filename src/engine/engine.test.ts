@@ -30,14 +30,15 @@ describe('waktu & RNG (SPEC §4)', () => {
 });
 
 describe('dunia awal (SPEC §11.1)', () => {
-  it('15–25 agensi NPC dan 40–60 grup', () => {
+  it('25–40 agensi NPC dan 90–160 grup (termasuk solo & legenda)', () => {
     const s = fresh();
     const npc = Object.values(s.agencies).filter((a) => !a.is_player);
-    expect(npc.length).toBeGreaterThanOrEqual(15);
-    expect(npc.length).toBeLessThanOrEqual(25);
+    expect(npc.length).toBeGreaterThanOrEqual(25);
+    expect(npc.length).toBeLessThanOrEqual(40);
     const groups = Object.values(s.groups);
-    expect(groups.length).toBeGreaterThanOrEqual(30);
-    expect(groups.length).toBeLessThanOrEqual(70);
+    expect(groups.length).toBeGreaterThanOrEqual(90);
+    expect(groups.length).toBeLessThanOrEqual(160);
+    expect(groups.filter((g) => g.type === 'solo').length).toBeGreaterThanOrEqual(10);
     expect(player(s).money).toBe(500_000_000);
   });
 });

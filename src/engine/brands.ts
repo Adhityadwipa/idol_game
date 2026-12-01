@@ -2,7 +2,7 @@
 import { brands } from '@/data/catalog';
 import type { Brand } from '@/data/schemas';
 import { addLog, addMoney, clamp, rngFor, uid } from './core';
-import { groupFans } from './idol';
+import { groupFans, idolTag } from './idol';
 import { GameError } from './recruit';
 import type { GameState, ID, Idol, WeekReport } from './types';
 
@@ -62,7 +62,7 @@ export function rollBrandOffers(state: GameState, report: WeekReport): void {
   ];
   const offer: BrandOffer = { id: uid(state, 'bo'), brand_id: pick.b.id, idol_id: pick.i.id, weeks: pick.b.weeks, fee_week: fee, expires: state.week + 3, options: lengths, created: state.week };
   state.brand_offers.push(offer);
-  report.lines.push({ key: 'rep.brandOffer', vars: { name: pick.i.stage_name, brand: pick.b.name } });
+  report.lines.push({ key: 'rep.brandOffer', vars: { name: idolTag(state, pick.i), brand: pick.b.name } });
 }
 
 export function acceptBrand(state: GameState, offerId: ID, option = 1): void {
@@ -78,7 +78,7 @@ export function acceptBrand(state: GameState, offerId: ID, option = 1): void {
   (state.brand_deals ??= []).push(deal);
   (i.brand_history ??= []).push({ brand_id: b.id, start: deal.start, end: deal.end, status: 'active' });
   i.personal_fame += 2000 * b.tier;
-  addLog(state, 'log.brandSigned', { name: i.stage_name, brand: b.name });
+  addLog(state, 'log.brandSigned', { name: idolTag(state, i), brand: b.name });
 }
 
 export function declineBrand(state: GameState, offerId: ID): void {
@@ -105,7 +105,7 @@ export function runBrands(state: GameState, report: WeekReport): void {
     }
     if (i.public_reputation < -25) {
       closeHistory(i, d, 'terminated', state.week);
-      report.lines.push({ key: 'rep.brandDropped', vars: { name: i.stage_name, brand: b.name } });
+      report.lines.push({ key: 'rep.brandDropped', vars: { name: idolTag(state, i), brand: b.name } });
       continue;
     }
     addMoney(state, state.player_agency_id, d.fee_week, 'endorsement');
@@ -115,7 +115,7 @@ export function runBrands(state: GameState, report: WeekReport): void {
     if (g) g.buzz = clamp(g.buzz + 0.3 * b.tier, 0, 100);
     if (state.week >= d.end) {
       closeHistory(i, d, 'done', d.end);
-      report.lines.push({ key: 'rep.brandDone', vars: { name: i.stage_name, brand: b.name } });
+      report.lines.push({ key: 'rep.brandDone', vars: { name: idolTag(state, i), brand: b.name } });
       continue;
     }
     keep.push(d);

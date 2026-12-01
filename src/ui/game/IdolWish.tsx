@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { idolTag } from '@/engine/idol';
 import type { GameState } from '@/engine';
 import { wishDef, type IdolWish } from '@/engine/wishes';
 import { idolLevel, skillRank } from '@/engine/idol';
@@ -24,7 +25,7 @@ export function WishCard({ s, w, onAnswer }: { s: GameState; w: IdolWish; onAnsw
       <div className="flex items-end gap-2">
         <div className="flex shrink-0 flex-col items-center">
           <IdolSprite app={i.appearance} outfit={outfitSprite(i)} anim="wave" scale={3} />
-          <b className="text-sm">{i.stage_name}</b>
+          <b className="text-sm">{idolTag(s, i)}</b>
           <span className="flex items-center gap-1 text-xs text-lilac">Lv {idolLevel(i)} <RankBadge rank={skillRank(i)} small /></span>
         </div>
         {/* gelembung bicara */}
@@ -61,7 +62,7 @@ function WishResult({ s, onOk }: { s: GameState; onOk: () => void }) {
   return (
     <div className="flex flex-col items-center gap-2 text-center" data-testid="wish-result">
       <IdolSprite app={i.appearance} outfit={outfitSprite(i)} anim={r.accepted ? 'celebrate' : 'sad'} scale={4} />
-      <b className="text-lg">{t(r.accepted ? 'wish.thanks' : 'wish.sad', { name: i.stage_name })}</b>
+      <b className="text-lg">{t(r.accepted ? 'wish.thanks' : 'wish.sad', { name: idolTag(s, i) })}</b>
       <div className="flex flex-wrap justify-center gap-1">
         {Object.entries(r.gains).map(([k, v], n) => <span key={k} className="bg-mint px-2 py-0.5 font-bold text-[#1b1429]" style={{ animation: `px-pop .4s ${n * 0.15}s both` }}>{t(`stat.${k}`)} +{v}</span>)}
       </div>

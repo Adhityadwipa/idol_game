@@ -64,7 +64,9 @@ export function computeBrandRep(state: GameState): BrandRep {
     c.fame = Math.round(clamp(c.fame * rng.range(0.85, 1.18), 150_000, 9_000_000));
     return { id: c.id, kind: c.kind, gender: c.gender, name: c.name, pts: c.fame, prev: prevP.get(c.id) ?? null };
   });
-  const people = [...idols, ...celebs].sort((a, b) => b.pts - a.pts).slice(0, 60);
+  // daftar campuran: 40 idol teratas + 20 selebritas teratas (aktor, MC, dll.), diurutkan bersama
+  const top = (xs: RepPerson[], n: number) => [...xs].sort((a, b) => b.pts - a.pts).slice(0, n);
+  const people = [...top(idols, 40), ...top(celebs, 20)].sort((a, b) => b.pts - a.pts);
   const rep: BrandRep = { week: state.week, year, month, groups, people };
   state.brand_rep = rep;
   return rep;

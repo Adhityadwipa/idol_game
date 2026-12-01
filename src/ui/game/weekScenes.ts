@@ -1,5 +1,6 @@
 // Menyusun "rekap animasi" satu minggu dari state sebelum & sesudah advance_week.
 import { calendar, SHOWS, type GameState, type Idol, type Offer, type ShowId, type WeekReport } from '@/engine';
+import { idolTag } from '@/engine/idol';
 import { studioCrowd } from '@/engine/fans';
 import { members } from '@/engine/group';
 import { promotedRelease, releasePerformers } from '@/engine/collab';
@@ -78,7 +79,7 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
     if (!i || out.length >= 3) continue;
     const sc = OFFER_SCENE[o.kind];
     busyIds.add(i.id);
-    out.push({ id: `offer-${o.id}`, backdrop: sc.backdrop, anim: sc.anim, members: [pm(i)], title: `wk.offer.${o.kind}`, vars: { name: i.stage_name }, icon: sc.icon, day: 1 + (out.length % 3), crowd: o.kind === 'musical' ? 0.7 : undefined });
+    out.push({ id: `offer-${o.id}`, backdrop: sc.backdrop, anim: sc.anim, members: [pm(i)], title: `wk.offer.${o.kind}`, vars: { name: idolTag(after, i) }, icon: sc.icon, day: 1 + (out.length % 3), crowd: o.kind === 'musical' ? 0.7 : undefined });
   }
 
   // 2. promosi grup: variety / fansign
@@ -112,7 +113,7 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
   for (const d of (after.brand_deals ?? []).filter((x) => x.start === before.week)) {
     const i = after.idols[d.idol_id];
     const b = brandById(d.brand_id);
-    if (i && b) out.push({ id: `brand-${d.id}`, backdrop: 'photo', anim: 'wave', members: [pm(i)], title: 'wk.brand', vars: { name: i.stage_name, brand: b.name }, icon: 'crown', day: 4, accent: b.logo.bg });
+    if (i && b) out.push({ id: `brand-${d.id}`, backdrop: 'photo', anim: 'wave', members: [pm(i)], title: 'wk.brand', vars: { name: idolTag(after, i), brand: b.name }, icon: 'crown', day: 4, accent: b.logo.bg });
   }
 
   // 2c. kerja berbayar (grup & solo) yang dijadwalkan minggu ini
@@ -123,7 +124,7 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
         if (!gig) continue;
         const ms = kind === 'group' ? (after.groups[id] ? members(after, after.groups[id]!).slice(0, 6) : []) : after.idols[id] ? [after.idols[id]!] : [];
         if (!ms.length) continue;
-        const name = kind === 'group' ? after.groups[id]!.name : after.idols[id]!.stage_name;
+        const name = kind === 'group' ? after.groups[id]!.name : idolTag(after, after.idols[id]!);
         out.push({ id: `gig-${kind}-${id}-${gid}`, backdrop: gig.backdrop as Backdrop, anim: gig.anim as AnimationId, members: ms.map((m) => pm(m)), title: `gig.${gid}`, vars: { name }, icon: gig.icon, day: 1 + ((gid.length + id.length) % 7), crowd: ['festival', 'fansign', 'fanmeeting', 'street'].includes(gig.backdrop) ? 0.7 : undefined });
       }
 

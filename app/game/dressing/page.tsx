@@ -1,5 +1,6 @@
 'use client';
 import { hairFits } from '@/engine/idol';
+import { idolTag } from '@/engine/idol';
 import { useMemo, useState } from 'react';
 import { hair as hairCat, makeup as makeupCat, outfits } from '@/data/catalog';
 import { ConceptSchema, RaritySchema, UsageSchema, type Outfit } from '@/data/schemas';
@@ -113,7 +114,7 @@ export default function DressingPage() {
       <div className="flex gap-2 overflow-x-auto pb-1">
         {roster.map((i) => (
           <button key={i.id} className={`flex shrink-0 items-center gap-1 border-4 p-1 ${i.id === idolId ? 'border-pink' : 'border-night'}`} onClick={() => { setIdolId(i.id); setPreview(null); }} aria-pressed={i.id === idolId}>
-            <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} /> {i.stage_name}
+            <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} /> {idolTag(s, i)}
           </button>
         ))}
       </div>
