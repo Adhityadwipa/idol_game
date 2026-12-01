@@ -9,10 +9,15 @@ import { useGame } from '@/game/store';
 import { useAuth } from '@/ui/auth';
 import { useSettings } from '@/ui/settings';
 import { playSfx, setBgm } from '@/ui/sfx';
-import { Card, PageTitle, useGameT } from '@/ui/game/kit';
+import { Card, PageTitle, useGameT, PxIcon } from '@/ui/game/kit';
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return <label className="flex min-h-11 flex-wrap items-center gap-3"><span className="w-48">{label}</span>{children}</label>;
+function Row({ label, icon = 'settings', children }: { label: string; icon?: string; children: React.ReactNode }) {
+  return (
+    <label className="flex min-h-12 flex-wrap items-center gap-3 border-b border-violet/60 py-1 last:border-0">
+      <span className="flex w-48 items-center gap-2"><PxIcon name={icon} scale={2} /> {label}</span>
+      {children}
+    </label>
+  );
 }
 
 export default function SettingsPage() {
@@ -63,29 +68,29 @@ export default function SettingsPage() {
       <PageTitle icon="settings">{t('nav.settingsPage')}</PageTitle>
       <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('set.display')}</h2>
-        <Row label={t('settings.language')}>
+        <Row label={t('settings.language')} icon="news">
           <select className="px-input" value={st.locale} onChange={(e) => st.setLocale(e.target.value as Locale)}>{LOCALES.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}</select>
         </Row>
-        <Row label={t('settings.textSize')}>
+        <Row label={t('settings.textSize')} icon="info">
           <input type="range" min={100} max={150} step={5} value={Math.round(st.textScale * 100)} onChange={(e) => st.setTextScale(Number(e.target.value) / 100)} /> {Math.round(st.textScale * 100)}%
         </Row>
-        <Row label={t('set.theme')}>
+        <Row label={t('set.theme')} icon="star">
           <select className="px-input" value={st.theme} onChange={(e) => st.setTheme(e.target.value as 'dark' | 'light')}><option value="dark">{t('set.dark')}</option><option value="light">{t('set.light')}</option></select>
         </Row>
-        <Row label={t('wk.setting')}><input type="checkbox" className="h-6 w-6" checked={st.weekAnim} onChange={(e) => st.setWeekAnim(e.target.checked)} /></Row>
-        <Row label={t('settings.reduceMotion')}><input type="checkbox" className="h-6 w-6" checked={st.reduceMotion} onChange={(e) => st.setReduceMotion(e.target.checked)} /></Row>
+        <Row label={t('wk.setting')} icon="calendar"><input type="checkbox" className="h-6 w-6" checked={st.weekAnim} onChange={(e) => st.setWeekAnim(e.target.checked)} /></Row>
+        <Row label={t('settings.reduceMotion')} icon="clock"><input type="checkbox" className="h-6 w-6" checked={st.reduceMotion} onChange={(e) => st.setReduceMotion(e.target.checked)} /></Row>
       </Card>
       <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('set.sound')}</h2>
-        <Row label={t('set.sfx')}>
+        <Row label={t('set.sfx')} icon="music">
           <input type="range" min={0} max={100} value={Math.round(st.sfx * 100)} onChange={(e) => st.setSfx(Number(e.target.value) / 100)} onMouseUp={() => playSfx('coin', st.sfx)} /> {Math.round(st.sfx * 100)}%
         </Row>
-        <Row label={t('set.bgm')}><input type="checkbox" className="h-6 w-6" checked={st.bgm} onChange={(e) => st.setBgmOn(e.target.checked)} /> <span className="text-sm text-lilac">{t('set.bgmHint')}</span></Row>
+        <Row label={t('set.bgm')} icon="mic"><input type="checkbox" className="h-6 w-6" checked={st.bgm} onChange={(e) => st.setBgmOn(e.target.checked)} /> <span className="text-sm text-lilac">{t('set.bgmHint')}</span></Row>
       </Card>
       <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('set.game')}</h2>
-        <Row label={t('set.offline')}><input type="checkbox" className="h-6 w-6" checked={s.options.offline_stamina} onChange={(e) => dispatch({ type: 'set_option', key: 'offline_stamina', value: e.target.checked })} /></Row>
-        <Row label={t('set.military')}><input type="checkbox" className="h-6 w-6" checked={s.options.realism_military} onChange={(e) => dispatch({ type: 'set_option', key: 'realism_military', value: e.target.checked })} /></Row>
+        <Row label={t('set.offline')} icon="stamina"><input type="checkbox" className="h-6 w-6" checked={s.options.offline_stamina} onChange={(e) => dispatch({ type: 'set_option', key: 'offline_stamina', value: e.target.checked })} /></Row>
+        <Row label={t('set.military')} icon="contract"><input type="checkbox" className="h-6 w-6" checked={s.options.realism_military} onChange={(e) => dispatch({ type: 'set_option', key: 'realism_military', value: e.target.checked })} /></Row>
       </Card>
       <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('set.account')}</h2>

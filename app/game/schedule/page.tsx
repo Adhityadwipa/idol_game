@@ -1,9 +1,10 @@
 'use client';
-import { ACTIVITIES, type Activity } from '@/engine';
+import type { Activity } from '@/engine';
+import { ACTIVITY_ICON } from '@/ui/game/iconMap';
 import { outfitSprite } from '@/engine/style';
 import { activityTarget } from '@/scenes/building';
 import { useGame } from '@/game/store';
-import { PageTitle, Portrait, useGameT } from '@/ui/game/kit';
+import { PageTitle, Portrait, PxIcon, useGameT } from '@/ui/game/kit';
 import { ActivitySelect } from '@/ui/game/panels';
 
 export default function SchedulePage() {
@@ -15,10 +16,16 @@ export default function SchedulePage() {
   return (
     <div>
       <PageTitle icon="calendar">{t('nav.schedule')}</PageTitle>
-      <div className="mb-3 flex flex-wrap gap-2">
-        {(['rest', 'vocal', 'dance', 'rap', 'stage'] as Activity[]).map((a) => (
-          <button key={a} className="px-btn secondary" onClick={() => setAll(a)}>{t('common.all')}: {t(`act.${a}`)}</button>
-        ))}
+      <div className="px-panel mb-3 p-2">
+        <div className="mb-1 flex items-center gap-1 text-sm font-bold text-gold"><PxIcon name="fans" /> {t('sched.all')}</div>
+        <div className="grid grid-cols-5 gap-1">
+          {(['vocal', 'dance', 'rap', 'stage', 'rest'] as Activity[]).map((a) => (
+            <button key={a} className="flex min-h-16 flex-col items-center justify-center gap-0.5 border-2 border-violet bg-night text-xs transition-transform hover:border-gold active:scale-95" onClick={() => setAll(a)}>
+              <PxIcon name={ACTIVITY_ICON[a]} scale={2} />
+              <span className="w-full truncate text-center">{t(`act.${a}`)}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <div className="grid gap-2">
         {roster.map((i) => {
@@ -28,11 +35,11 @@ export default function SchedulePage() {
               <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={2} />
               <div>
                 <div className="font-bold text-pink">{i.stage_name}</div>
-                <div className="text-sm text-lilac">→ {t(`fac.${activityTarget(s, i).room}`)}</div>
+                <div className="flex items-center gap-1 text-sm text-lilac"><PxIcon name="building" /> {t(`fac.${activityTarget(s, i).room}`)}</div>
               </div>
               <div className="col-span-2 grid grid-cols-2 gap-2 text-sm sm:col-span-1">
-                <div>{t('cond.stamina')} <div className="h-2 bg-night"><div className={`h-full ${i.condition.stamina < 20 ? 'bg-ruby' : 'bg-mint'}`} style={{ width: `${i.condition.stamina}%` }} /></div></div>
-                <div>{t('cond.stress')} <div className="h-2 bg-night"><div className={`h-full ${i.condition.stress > 70 ? 'bg-ruby' : 'bg-tangerine'}`} style={{ width: `${i.condition.stress}%` }} /></div></div>
+                <div className="flex items-center gap-1"><PxIcon name="stamina" /><div className="h-2 flex-1 bg-night"><div className={`h-full ${i.condition.stamina < 20 ? 'bg-ruby' : 'bg-mint'}`} style={{ width: `${i.condition.stamina}%` }} /></div></div>
+                <div className="flex items-center gap-1"><PxIcon name="stress" /><div className="h-2 flex-1 bg-night"><div className={`h-full ${i.condition.stress > 70 ? 'bg-ruby' : 'bg-tangerine'}`} style={{ width: `${i.condition.stress}%` }} /></div></div>
               </div>
               <div className="col-span-2 sm:col-span-1">{busy ? <span className="text-ruby">{t(i.condition.injury_weeks > 0 ? 'status.injured' : 'status.hiatus')}</span> : <ActivitySelect idol={i} />}</div>
             </div>
@@ -40,7 +47,10 @@ export default function SchedulePage() {
         })}
         {!roster.length && <p className="text-lilac">{t('tut.recruit')}</p>}
       </div>
-      <p className="mt-3 text-sm text-lilac">{ACTIVITIES.length} aktivitas · latihan: stamina −10, stres +4 · istirahat: stamina +35, stres −20</p>
+      <div className="mt-3 flex flex-wrap gap-2 text-sm text-lilac">
+        <span className="flex items-center gap-1"><PxIcon name="mic" /> −10 <PxIcon name="stamina" /> +4 <PxIcon name="stress" /></span>
+        <span className="flex items-center gap-1"><PxIcon name="home" /> +35 <PxIcon name="stamina" /> −20 <PxIcon name="stress" /></span>
+      </div>
     </div>
   );
 }

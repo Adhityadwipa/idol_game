@@ -4,9 +4,11 @@ import { MARKETS, type GameState, type Market } from '@/engine';
 import { Card, PxIcon, useGameT } from './kit';
 
 function TopList({ title, icon, rec, color }: { title: string; icon: string; rec: Record<string, number>; color: string }) {
-  const total = Object.values(rec).reduce((a, b) => a + b, 0) || 1;
-  const top = Object.entries(rec).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  const max = top[0]?.[1] ?? 1;
+  // bobot tren bisa negatif (tidak disukai): persentase dihitung dari bobot positif saja
+  const pos = Object.entries(rec).map(([k, v]) => [k, Math.max(0, v)] as const);
+  const total = pos.reduce((a, [, v]) => a + v, 0) || 1;
+  const top = [...pos].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const max = top[0]?.[1] || 1;
   return (
     <div>
       <div className="mb-1 flex items-center gap-1 text-sm font-bold"><PxIcon name={icon} /> {title}</div>

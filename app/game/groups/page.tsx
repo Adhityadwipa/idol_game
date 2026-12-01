@@ -6,7 +6,7 @@ import { groupFans } from '@/engine/idol';
 import { hasUnlock, unlockLevel } from '@/engine/levels';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
-import { Card, IdolSprite, PageTitle, Portrait, Tag, useGameT } from '@/ui/game/kit';
+import { Card, IdolSprite, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { Lightstick, Logo } from '@/ui/game/assets';
 
 const COLORS = ['#FF6FA8', '#FF3E7F', '#FFC857', '#FF8C42', '#5ED6A0', '#2FA8A0', '#4FA3FF', '#2B5FD9', '#B39DDB', '#7A5FA3', '#E0475B', '#F4EEFF'];
@@ -122,7 +122,11 @@ function GroupCard({ g }: { g: Group }) {
             <Tag tone="sky">{t('hud.fans')} {num(groupFans(g))}</Tag>
             <Tag tone="gold">🏆 {g.trophies}</Tag>
           </div>
-          <div className="mt-1 text-sm text-lilac">{t('grp.chemistry')}: {chem >= 0 ? '+' : ''}{chem.toFixed(1)} · core {num(g.fans.core)} · casual {num(g.fans.casual)} · buzz {Math.round(g.buzz)}</div>
+          <div className="mt-1 flex flex-wrap gap-1 text-sm">
+            {([['collab', t('grp.chemistry'), `${chem >= 0 ? '+' : ''}${chem.toFixed(1)}`], ['heart', t('fan.core'), num(g.fans.core)], ['fans', t('fan.casual'), num(g.fans.casual)], ['sns', 'Buzz', String(Math.round(g.buzz))]] as const).map(([ic, label, v]) => (
+              <span key={label} className="flex items-center gap-1 border border-violet bg-night/70 px-1.5 py-0.5" title={label}><PxIcon name={ic} /> <span className="text-lilac">{label}</span> <b>{v}</b></span>
+            ))}
+          </div>
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-3">

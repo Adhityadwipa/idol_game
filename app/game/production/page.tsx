@@ -10,7 +10,7 @@ import { topTrends, trendMatch } from '@/engine/market';
 import { outfitSprite, owns } from '@/engine/style';
 import { outfits } from '@/data/catalog';
 import { useGame } from '@/game/store';
-import { Card, PageTitle, Tag, useGameT } from '@/ui/game/kit';
+import { Card, PageTitle, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { AlbumCover, Photocard } from '@/ui/game/assets';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 import type { Backdrop } from '@/scenes/performance';
@@ -40,8 +40,8 @@ export function WhyPanel({ r }: { r: Release }) {
       ))}
       <div className="grid grid-cols-[7rem_1fr_6rem] gap-2 text-sm text-ruby"><span>{t('score.competition')}</span><span /><span className="text-right">−{sc.competition.toFixed(1)}</span></div>
       <div className="text-xl font-bold text-gold">{t('score.total')}: {sc.total.toFixed(1)} · {sc.grade}</div>
-      <ul className="list-disc pl-5 text-sm">
-        {sc.notes.map((n, i) => <li key={i}>{t(n.key, n.vars)}</li>)}
+      <ul className="flex flex-col gap-1 text-sm">
+        {sc.notes.map((n, i) => <li key={i} className="flex items-start gap-1.5 border-l-4 border-violet bg-night/50 px-2 py-0.5"><PxIcon name="info" /> {t(n.key, n.vars)}</li>)}
       </ul>
     </div>
   );

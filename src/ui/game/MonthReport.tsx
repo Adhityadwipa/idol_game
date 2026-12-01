@@ -4,7 +4,8 @@ import { create } from 'zustand';
 import type { GameState, Release } from '@/engine';
 import { releaseFeedback } from '@/engine/feedback';
 import { AlbumCover } from './assets';
-import { Modal, useGameT } from './kit';
+import { Modal, PxIcon, useGameT } from './kit';
+import { iconForKey } from './iconMap';
 import { MiniChart } from './ReleaseResults';
 
 export type ReportStage = 'preorder' | 'week1' | 'final';
@@ -109,12 +110,12 @@ function FeedbackBlock({ s, r }: { s: GameState; r: Release }) {
     <div className="mt-3 flex flex-col gap-2">
       <div className={`px-2 py-1 text-center font-bold ${tone}`}>{t(`fb.verdict.${fb.verdict}`)}</div>
       {fb.strengths.length > 0 && (
-        <div><h3 className="font-bold text-mint">✓ {t('fb.strengths')}</h3><ul className="list-disc pl-5 text-sm">{fb.strengths.map((x, k) => <li key={k}>{t(x.key, x.vars)}</li>)}</ul></div>
+        <div><h3 className="font-bold text-mint">✓ {t('fb.strengths')}</h3><ul className="flex flex-col gap-1 text-sm">{fb.strengths.map((x, k) => <li key={k} className="flex items-start gap-1.5 border-l-4 border-mint bg-night/50 px-2 py-0.5"><PxIcon name="check" /> {t(x.key, x.vars)}</li>)}</ul></div>
       )}
       {fb.weaknesses.length > 0 && (
-        <div><h3 className="font-bold text-ruby">✗ {t('fb.weaknesses')}</h3><ul className="list-disc pl-5 text-sm">{fb.weaknesses.map((x, k) => <li key={k}>{t(x.key, x.vars)}</li>)}</ul></div>
+        <div><h3 className="font-bold text-ruby">✗ {t('fb.weaknesses')}</h3><ul className="flex flex-col gap-1 text-sm">{fb.weaknesses.map((x, k) => <li key={k} className="flex items-start gap-1.5 border-l-4 border-ruby bg-night/50 px-2 py-0.5"><PxIcon name="cross" /> {t(x.key, x.vars)}</li>)}</ul></div>
       )}
-      <div><h3 className="font-bold text-gold">💡 {t('fb.tips')}</h3><ul className="list-disc pl-5 text-sm">{fb.tips.map((x, k) => <li key={k}>{t(x.key, x.vars)}</li>)}</ul></div>
+      <div><h3 className="font-bold text-gold">💡 {t('fb.tips')}</h3><ul className="flex flex-col gap-1 text-sm">{fb.tips.map((x, k) => <li key={k} className="flex items-start gap-1.5 border-l-4 border-gold bg-night/50 px-2 py-0.5"><PxIcon name={iconForKey(x.key)} /> {t(x.key, x.vars)}</li>)}</ul></div>
     </div>
   );
 }

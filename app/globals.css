@@ -253,3 +253,115 @@ body {
 .px-ribbon .text-mist {
   color: #1b1429;
 }
+
+/* ===== Penghalusan: transisi & animasi masuk (dimatikan oleh "kurangi gerakan") ===== */
+body {
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+}
+.px-btn,
+.px-dock,
+.px-tool,
+.px-tab,
+button,
+a {
+  transition:
+    transform 90ms ease-out,
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease;
+}
+.px-btn:not(:disabled):hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.px-dock:hover {
+  filter: brightness(1.06);
+}
+.px-dock:active,
+.px-tool:active {
+  transform: translateY(2px) scale(0.98);
+}
+.px-tool:hover {
+  transform: translateY(-1px);
+}
+button.px-panel:hover,
+.px-card-hover:hover {
+  transform: translateY(-2px);
+}
+@keyframes px-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes px-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes px-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes px-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+[data-testid='sheet'] > .px-panel {
+  animation: px-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.px-sheet-body > * {
+  animation: px-rise 260ms ease-out both;
+}
+.px-sheet-body > *:nth-child(2) { animation-delay: 30ms; }
+.px-sheet-body > *:nth-child(3) { animation-delay: 60ms; }
+.px-sheet-body > *:nth-child(4) { animation-delay: 90ms; }
+.px-sheet-body > *:nth-child(n + 5) { animation-delay: 120ms; }
+[role='dialog'] {
+  animation: px-fade 160ms ease-out both;
+}
+[role='dialog'] > .px-panel {
+  animation: px-pop 200ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+.px-pop {
+  animation: px-pop 180ms ease-out both;
+}
+.px-sheet-body {
+  scroll-behavior: smooth;
+}
+/* bar & meter bergerak halus saat nilainya berubah */
+[role='meter'] > *,
+.h-2 > *,
+.h-1\.5 > *,
+.h-2\.5 > *,
+.h-3 > * {
+  transition: width 400ms ease;
+}
+:root[data-reduce-motion='true'] *,
+:root[data-reduce-motion='true'] *::before {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

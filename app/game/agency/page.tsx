@@ -8,8 +8,21 @@ import { hasUnlock } from '@/engine/levels';
 import { VENUE_IDS, VENUES } from '@/engine/stage';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
-import { Card, PageTitle, PxIcon, Tag, useGameT } from '@/ui/game/kit';
+import { Card, PageTitle, PxIcon, Tag, useGameT, Portrait } from '@/ui/game/kit';
 import { PerformanceView } from '@/ui/game/PerformanceView';
+
+const FAC_ICON: Record<string, string> = { dance: 'dance-shoe', vocal: 'mic', rap: 'music', studio: 'album', dorm: 'home', gym: 'stamina', cafeteria: 'star', counseling: 'mood', content: 'camera', building: 'building' };
+const STAFF_ICON: Record<string, string> = { manager: 'calendar', trainer_vocal: 'mic', trainer_dance: 'dance-shoe', trainer_rap: 'music', producer: 'album', choreographer: 'star', stylist: 'outfit', ar: 'chart', pr: 'news', legal: 'contract', counselor: 'mood', marketing: 'sns' };
+
+/** Level 0–5 sebagai blok berwarna. */
+function Levels({ l }: { l: number }) {
+  return (
+    <div className="flex gap-0.5" role="meter" aria-valuenow={l} aria-valuemin={0} aria-valuemax={5} aria-label={`Lv ${l}`}>
+      {[1, 2, 3, 4, 5].map((k) => <span key={k} className={`h-2.5 flex-1 ${k <= l ? 'bg-gold' : 'bg-night'}`} />)}
+      <span className="ml-1 text-xs font-bold text-gold">Lv {l}</span>
+    </div>
+  );
+}
 
 function Concerts() {
   const { t } = useGameT();
@@ -50,9 +63,13 @@ export default function AgencyPage() {
           {[...FACILITIES].sort((x, y) => facilityCost(a.facilities[x]) - facilityCost(a.facilities[y])).map((f) => {
             const l = a.facilities[f];
             return (
-              <div key={f} className="flex flex-col gap-1 bg-night/60 p-2">
-                <div className="flex items-center gap-2"><b className="flex-1">{t(`fac.${f}`)}</b><span className="text-gold">{'★'.repeat(l)}{'☆'.repeat(5 - l)}</span></div>
-                <span className="text-sm text-lilac">{t(`fac.${f}.d`)}</span>
+              <div key={f} className="flex flex-col gap-1 border-2 border-violet bg-night/60 p-2 transition-colors hover:border-gold" title={t(`fac.${f}.d`)}>
+                <div className="flex items-center gap-2">
+                  <PxIcon name={FAC_ICON[f] ?? 'building'} scale={2} />
+                  <b className="min-w-0 flex-1 truncate">{t(`fac.${f}`)}</b>
+                </div>
+                <Levels l={l} />
+                <span className="truncate text-xs text-lilac">{t(`fac.${f}.d`)}</span>
                 {l < 5 && <button className="px-btn secondary" disabled={a.money < facilityCost(l)} onClick={() => dispatch({ type: 'upgrade_facility', facility: f })}>{t('bld.upgrade', { cost: money(facilityCost(l)).replace('₩', '') })}</button>}
               </div>
             );
@@ -65,13 +82,17 @@ export default function AgencyPage() {
           {[...STAFF_ROLES].sort((x, y) => staffSalary(x, Math.min(5, a.staff[x] + 1)) - staffSalary(y, Math.min(5, a.staff[y] + 1))).map((r) => {
             const l = a.staff[r];
             return (
-              <div key={r} className="flex flex-col gap-1 bg-night/60 p-2">
-                <b>{t(`staff.${r}`)} {l ? `· Lv ${l}` : ''}</b>
-                <span className="text-sm text-lilac">{t(`staff.${r}.d`)}</span>
-                <span className="text-sm">{t('ag.salary')}: {money(staffSalary(r, Math.max(1, l)))}{t('ag.perMonth')}</span>
-                <div className="flex gap-1">
-                  <button className="px-btn secondary" disabled={l <= 0} onClick={() => dispatch({ type: 'set_staff', role: r, level: l - 1 })}>−</button>
-                  <button className="px-btn" disabled={l >= 5} onClick={() => dispatch({ type: 'set_staff', role: r, level: l + 1 })}>+</button>
+              <div key={r} className="flex flex-col gap-1 border-2 border-violet bg-night/60 p-2 transition-colors hover:border-gold" title={t(`staff.${r}.d`)}>
+                <div className="flex items-center gap-2">
+                  <PxIcon name={STAFF_ICON[r] ?? 'user'} scale={2} />
+                  <b className="min-w-0 flex-1 truncate">{t(`staff.${r}`)}</b>
+                </div>
+                <Levels l={l} />
+                <span className="truncate text-xs text-lilac">{t(`staff.${r}.d`)}</span>
+                <div className="flex items-center gap-1">
+                  <button className="px-btn secondary" disabled={l <= 0} onClick={() => dispatch({ type: 'set_staff', role: r, level: l - 1 })} aria-label="−">−</button>
+                  <span className="flex flex-1 items-center justify-center gap-1 text-sm"><PxIcon name="money" /> {money(staffSalary(r, Math.max(1, l)))}</span>
+                  <button className="px-btn" disabled={l >= 5} onClick={() => dispatch({ type: 'set_staff', role: r, level: l + 1 })} aria-label="+">+</button>
                 </div>
               </div>
             );
@@ -109,7 +130,17 @@ export default function AgencyPage() {
           {contracts.map((i) => {
             const c = i.contract!;
             const end = c.start_week + c.length_weeks;
-            return <li key={i.id} className="flex items-center gap-2 bg-night/60 p-1"><PxIcon name="contract" scale={1} /> {i.stage_name} · {c.type} · {Math.round(c.agency_share * 100)}% · {t('ag.ends', { year: calendar(Math.max(1, end)).year })} · debt {money(c.debt)}{i.status === 'military' ? ` · ${t('status.military')}` : ''}</li>;
+            const pct = Math.min(100, ((s.week - c.start_week) / Math.max(1, c.length_weeks)) * 100);
+            return (
+              <li key={i.id} className="flex items-center gap-2 border-2 border-violet bg-night/60 p-1.5">
+                <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1"><b className="truncate">{i.stage_name}</b> <Tag>{c.type}</Tag> {i.status === 'military' && <Tag tone="ruby">{t('status.military')}</Tag>}</div>
+                  <div className="mt-0.5 h-1.5 bg-night" aria-hidden><div className="h-full bg-mint" style={{ width: `${pct}%` }} /></div>
+                  <div className="flex gap-2 text-xs text-lilac"><span>{t('ag.ends', { year: calendar(Math.max(1, end)).year })}</span><span>· {Math.round(c.agency_share * 100)}%</span>{c.debt > 0 && <span className="text-tangerine">· −{money(c.debt)}</span>}</div>
+                </div>
+              </li>
+            );
           })}
         </ul>
         <p className="mt-2 text-sm text-lilac">{t('ag.contractInfo')}</p>

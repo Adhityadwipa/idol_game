@@ -12,6 +12,7 @@ import { IdolPanel, RoomPanel } from './panels';
 import { BuildingView } from './BuildingView';
 import { useClock, WEEK_SECONDS, type Banner, type Speed } from './clock';
 import { getAuthMode } from '@/lib/auth';
+import { EVENT_ICON, iconForKey } from './iconMap';
 import { topTrends } from '@/engine/market';
 import { useSettings } from '../settings';
 import { usePlayback } from './playback';
@@ -337,13 +338,30 @@ function Toasts({ toasts }: { toasts: Toast[] }) {
 
 export function ReportLine({ k, vars }: { k: string; vars: Record<string, string | number> }) {
   const { t, money } = useGameT();
+  if (k === 'log.eventResolved') {
+    // tampilkan nama event & pilihan yang manusiawi, bukan kode internal
+    const ty = String(vars.type);
+    const ch = String(vars.choice);
+    const chKey = `choice.${ch}`;
+    const chTxt = t(chKey) === chKey ? ch : t(chKey);
+    return (
+      <li className="flex items-start gap-1.5">
+        <span className="mt-0.5 shrink-0"><PxIcon name={EVENT_ICON[ty] ?? 'info'} /></span>
+        <span>{t('log.eventResolved2', { type: t(`evtype.${ty}`), choice: chTxt })}</span>
+      </li>
+    );
+  }
   const v: Record<string, string | number> = { ...vars };
   for (const key of ['show', 'kind', 'venue', 'category', 'ceremony', 'market', 'type', 'channel']) if (typeof v[key] === 'string') v[key] = t(`${key === 'kind' ? 'offer' : key === 'category' ? 'award' : key === 'type' ? 'collab' : key}.${v[key]}`);
   if (typeof v.id === 'string') v.id = t(`ach.${v.id}`);
   if (typeof v.unlocks === 'string') v.unlocks = (v.unlocks as string).split(', ').filter(Boolean).map((f) => t(`feature.${f}`)).join(', ');
   for (const key of ['fee', 'rev', 'amount']) if (typeof v[key] === 'number') v[key] = money(v[key] as number).replace('₩', '');
-  if (v.prev === 0 && k === 'rep.chart') return <li>{t(k, v)} <span className="text-mint">NEW</span></li>;
-  return <li>{t(k, v)}</li>;
+  return (
+    <li className="flex items-start gap-1.5">
+      <span className="mt-0.5 shrink-0"><PxIcon name={iconForKey(k)} /></span>
+      <span>{t(k, v)}{v.prev === 0 && k === 'rep.chart' ? <span className="ml-1 text-mint">NEW</span> : null}</span>
+    </li>
+  );
 }
 
 function ReportModal() {
@@ -361,7 +379,7 @@ function ReportModal() {
         <span>{t('report.money')}: <b className={report.money_delta >= 0 ? 'text-mint' : 'text-ruby'}>{report.money_delta >= 0 ? '+' : ''}{money(report.money_delta)}</b></span>
         <span>{t('report.fans')}: <b className="text-mint">+{num(Math.max(0, report.fans_delta))}</b></span>
       </div>
-      <ul className="list-disc space-y-1 pl-5">
+      <ul className="space-y-1">
         {report.lines.length ? report.lines.map((l, i) => <ReportLine key={i} k={l.key} vars={l.vars} />) : <li>{t('report.nothing')}</li>}
       </ul>
       {report.evaluation && (
@@ -437,7 +455,7 @@ function UnlockModal({ s }: { s: GameState }) {
   return (
     <Modal title={t('unlock.title')} onClose={() => setSeen(level)} actions={<button className="px-btn" onClick={() => setSeen(level)}>OK</button>}>
       <p className="mb-2 text-2xl text-gold">{t('hud.level', { level })}</p>
-      <ul className="list-disc pl-5">{feats.map((f) => <li key={f}>{t(`feature.${f}`)}</li>)}</ul>
+      <ul className="grid grid-cols-2 gap-1">{feats.map((f) => <li key={f} className="px-pop flex items-center gap-1.5 border-2 border-gold bg-night/70 px-2 py-1"><PxIcon name={iconForKey(f)} /> {t(`feature.${f}`)}</li>)}</ul>
     </Modal>
   );
 }

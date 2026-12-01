@@ -6,7 +6,7 @@ import { members } from '@/engine/group';
 import { useGame } from '@/game/store';
 import { composeFanAvatar } from '@/sprites/assets';
 import { hasUnlock } from '@/engine/levels';
-import { Card, PageTitle, Portrait, Tag, useGameT } from '@/ui/game/kit';
+import { Card, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { outfitSprite } from '@/engine/style';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 
@@ -63,11 +63,48 @@ export default function FandomPage() {
                     <span className="text-right">{num(g.fans[k])}</span>
                   </div>
                 ))}
-                <div className="mt-1 flex flex-wrap gap-1 text-sm"><Tag>{t('fan.loyalty')} {Math.round(g.fans.loyalty)}</Tag><Tag>{t('fan.mood')} {Math.round(g.fans.mood)}</Tag><Tag>Buzz {Math.round(g.buzz)}</Tag></div>
-                <h3 className="mt-2 font-bold">{t('fan.byMember')}</h3>
-                <ul className="text-sm">{members(s, g).map((m) => <li key={m.id}>{m.stage_name}: {num(g.fans.by_member[m.id] ?? 0)}</li>)}</ul>
-                <h3 className="mt-2 font-bold">{t('fan.byCountry')}</h3>
-                <div className="flex flex-wrap gap-1 text-sm">{MARKETS.map((m) => <Tag key={m}>{t(`market.${m}`)} {num(g.fans.by_country[m] ?? 0)}</Tag>)}</div>
+                <div className="mt-2 grid grid-cols-3 gap-1 text-sm">
+                  {([['heart', t('fan.loyalty'), g.fans.loyalty, '#FF3E7F'], ['mood', t('fan.mood'), g.fans.mood, '#FFC857'], ['sns', 'Buzz', g.buzz, '#4FA3FF']] as const).map(([ic, label, v, col]) => (
+                    <div key={label} className="flex flex-col items-center border-2 border-violet bg-night/60 p-1">
+                      <PxIcon name={ic} scale={2} />
+                      <span className="text-xs text-lilac">{label}</span>
+                      <span className="h-1.5 w-full bg-night" aria-hidden><span className="block h-full" style={{ width: `${Math.min(100, v)}%`, background: col }} /></span>
+                      <span className="font-bold tabular-nums">{Math.round(v)}</span>
+                    </div>
+                  ))}
+                </div>
+                <h3 className="mt-2 flex items-center gap-1 font-bold"><PxIcon name="user" /> {t('fan.byMember')}</h3>
+                {(() => {
+                  const ms = members(s, g);
+                  const max = Math.max(1, ...ms.map((m) => g.fans.by_member[m.id] ?? 0));
+                  return (
+                    <ul className="flex flex-col gap-1 text-sm">
+                      {[...ms].sort((a, b) => (g.fans.by_member[b.id] ?? 0) - (g.fans.by_member[a.id] ?? 0)).map((m, k) => (
+                        <li key={m.id} className="grid grid-cols-[auto_5.5rem_1fr_4rem] items-center gap-2">
+                          <Portrait app={m.appearance} outfit={outfitSprite(m)} scale={1} />
+                          <span className="truncate font-bold">{k === 0 ? '👑 ' : ''}{m.stage_name}</span>
+                          <span className="h-2.5 bg-night" aria-hidden><span className="block h-full bg-pink" style={{ width: `${((g.fans.by_member[m.id] ?? 0) / max) * 100}%` }} /></span>
+                          <span className="text-right tabular-nums">{num(g.fans.by_member[m.id] ?? 0)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                })()}
+                <h3 className="mt-2 flex items-center gap-1 font-bold"><PxIcon name="plane" /> {t('fan.byCountry')}</h3>
+                {(() => {
+                  const max = Math.max(1, ...MARKETS.map((m) => g.fans.by_country[m] ?? 0));
+                  return (
+                    <ul className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+                      {[...MARKETS].sort((a, b) => (g.fans.by_country[b] ?? 0) - (g.fans.by_country[a] ?? 0)).map((m) => (
+                        <li key={m} className="grid grid-cols-[2.2rem_1fr_3.6rem] items-center gap-1">
+                          <span className="bg-violet px-1 text-center text-xs font-bold">{m}</span>
+                          <span className="h-2 bg-night" aria-hidden><span className="block h-full bg-sky" style={{ width: `${((g.fans.by_country[m] ?? 0) / max) * 100}%` }} /></span>
+                          <span className="text-right tabular-nums">{num(g.fans.by_country[m] ?? 0)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                })()}
               </Card>
             );
           })}

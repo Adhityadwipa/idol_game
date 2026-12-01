@@ -1,6 +1,8 @@
 'use client';
+import { useState } from 'react';
+import { ACTIVITY_GROUPS, ACTIVITY_ICON } from './iconMap';
 import { RANK_STYLE, RankBadge, RankLegend, StatRow } from './rank';
-import { ACTIVITIES, STAT_KEYS, type FacilityId, type GameState, type Idol } from '@/engine';
+import { STAT_KEYS, type FacilityId, type GameState, type Idol } from '@/engine';
 import { fameRank, skillRank, groupFans } from '@/engine/idol';
 import { facilityCost } from '@/engine/finance';
 import { outfitSprite } from '@/engine/style';
@@ -117,19 +119,41 @@ export function SessionPicker({ s, idol, onStart }: { s: GameState; idol: Idol; 
 export function ActivitySelect({ idol }: { idol: Idol }) {
   const { t } = useGameT();
   const dispatch = useGame((x) => x.dispatch);
+  const [open, setOpen] = useState(false);
+  const cur = idol.activity;
   return (
-    <select
-      className="px-input w-full"
-      value={idol.activity}
-      aria-label={t('nav.schedule')}
-      onChange={(e) => dispatch({ type: 'set_activity', idol_id: idol.id, activity: e.target.value as Idol['activity'] })}
-    >
-      {ACTIVITIES.map((a) => (
-        <option key={a} value={a}>
-          {t(`act.${a}`)}
-        </option>
-      ))}
-    </select>
+    <div>
+      <button className="flex min-h-11 w-full items-center gap-2 border-2 border-violet bg-night px-2 text-left transition-colors hover:border-gold" aria-expanded={open} onClick={() => setOpen(!open)} aria-label={t('nav.schedule')}>
+        <PxIcon name={ACTIVITY_ICON[cur]} scale={2} />
+        <span className="flex-1 font-bold">{t(`act.${cur}`)}</span>
+        <span className="text-lilac" aria-hidden>{open ? '▲' : '▼'}</span>
+      </button>
+      {open && (
+        <div className="px-pop mt-1 flex flex-col gap-1 border-2 border-violet bg-plum p-1.5">
+          {ACTIVITY_GROUPS.map((g) => (
+            <div key={g.key}>
+              <div className="mb-0.5 text-xs text-lilac">{t(g.key)}</div>
+              <div className="grid grid-cols-4 gap-1">
+                {g.items.map((a) => (
+                  <button
+                    key={a}
+                    className={`flex min-h-14 flex-col items-center justify-center gap-0.5 border-2 p-0.5 text-center text-xs leading-tight transition-transform active:scale-95 ${a === cur ? 'border-gold bg-violet text-gold' : 'border-violet bg-night hover:border-lilac'}`}
+                    aria-pressed={a === cur}
+                    onClick={() => {
+                      void dispatch({ type: 'set_activity', idol_id: idol.id, activity: a });
+                      setOpen(false);
+                    }}
+                  >
+                    <PxIcon name={ACTIVITY_ICON[a]} scale={2} />
+                    <span className="w-full truncate">{t(`act.${a}`)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
