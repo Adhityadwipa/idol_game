@@ -2,6 +2,7 @@
 import { calendar, SHOWS, type GameState, type Idol, type Offer, type ShowId, type WeekReport } from '@/engine';
 import { studioCrowd } from '@/engine/fans';
 import { members } from '@/engine/group';
+import { promotedRelease, releasePerformers } from '@/engine/collab';
 import { SHOW_DAYS } from '@/engine/musicshow';
 import { brandById } from '@/engine/brands';
 import { gigById } from '@/engine/gigs';
@@ -99,7 +100,10 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
     });
     if (shows.length && promoting) {
       const first = shows[0]!;
-      out.push({ id: `ms-${g.id}`, backdrop: 'music_show', anim: 'dance-3', members: ms.map((m) => pm(m)), title: 'wk.show', vars: { show: first }, icon: 'mic', day: SHOW_DAYS[first], crowd: studioCrowd(g), lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], lines: g.member_ids });
+      // lagu kolab: anggota grup partner ikut tampil di panggung
+      const cur = promotedRelease(before, g);
+      const stage = cur?.partner_group_ids?.length ? releasePerformers(after, cur, 8) : ms;
+      out.push({ id: `ms-${g.id}`, backdrop: 'music_show', anim: 'dance-3', members: stage.map((m) => pm(m)), title: 'wk.show', vars: { show: first }, icon: 'mic', day: SHOW_DAYS[first], crowd: studioCrowd(g), lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], lines: g.member_ids });
     }
     for (const m of ms) busyIds.add(m.id);
   }
@@ -127,7 +131,7 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
   for (const r of Object.values(after.releases).filter((x) => x.agency_id === me && x.release_week === before.week)) {
     const g = after.groups[r.group_id];
     if (!g) continue;
-    out.push({ id: `rel-${r.id}`, backdrop: `mv:${r.concept}`, anim: 'dance-4', members: members(after, g).slice(0, 6).map((m) => pm(m)), title: 'wk.release', vars: { title: r.title }, icon: 'album', day: 1, accent: g.official_colors[0] });
+    out.push({ id: `rel-${r.id}`, backdrop: `mv:${r.concept}`, anim: 'dance-4', members: releasePerformers(after, r, 8).map((m) => pm(m)), title: 'wk.release', vars: { title: r.title }, icon: 'album', day: 1, accent: g.official_colors[0] });
   }
 
   // 4. konser yang digelar minggu ini

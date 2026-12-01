@@ -5,7 +5,8 @@ import { groupFans } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { GameError } from './recruit';
 import { rewardOutfit } from './style';
-import { GENRES, type Collab, type CollabType, type ComebackScore, type GameState, type ID, type WeekReport } from './types';
+import { GENRES, type Collab, type CollabType, type ComebackScore, type GameState, type Group, type ID, type Idol, type Release, type WeekReport } from './types';
+import { post } from './fandom';
 import { availableThemes, createRelease, gradeOf, randomTitle, takenTitles } from './comeback';
 import { members } from './group';
 
@@ -129,6 +130,7 @@ export function progressCollabs(state: GameState, report: WeekReport): void {
         genre: rng.pick(GENRES), score, versions: 1,
       });
       rel.collab_id = c.id;
+      rel.partner_group_ids = [a, b].filter((x) => x.id !== mine.id).map((x) => x.id);
       c.release_id = rel.id;
     }
     gainExp(state, 35, report);
@@ -143,4 +145,59 @@ export function progressCollabs(state: GameState, report: WeekReport): void {
     }
     report.lines.push({ key: 'rep.collabDone', vars: { a: a.name, b: b.name, type: c.type, fans: transfer } });
   }
+}
+
+/** Semua grup yang tampil di sebuah rilis: grup utama + partner kolaborasi. */
+export function releaseGroups(state: GameState, r: Release): Group[] {
+  return [r.group_id, ...(r.partner_group_ids ?? [])].map((id) => state.groups[id]).filter((g): g is Group => !!g);
+}
+
+/** Nama artis rilis, mis. "AURORA × NOVA". */
+export function releaseArtist(state: GameState, r: Release): string {
+  return releaseGroups(state, r).map((g) => g.name).join(' × ') || '?';
+}
+
+/** Penampil lagu: anggota semua grup yang ikut (kolab → campuran kedua grup). */
+export function releasePerformers(state: GameState, r: Release, max = 6): Idol[] {
+  const gs = releaseGroups(state, r);
+  if (gs.length <= 1) return gs[0] ? members(state, gs[0]).slice(0, max) : [];
+  const per = Math.max(2, Math.floor(max / gs.length));
+  return gs.flatMap((g) => members(state, g).slice(0, per)).slice(0, max);
+}
+
+/** Rilis yang sedang dipromosikan grup (≤ 4 minggu), bila ada. */
+export function promotedRelease(state: GameState, g: Group): Release | undefined {
+  const r = g.release_ids.length ? state.releases[g.release_ids[g.release_ids.length - 1]!] : undefined;
+  return r && state.week - r.release_week < 4 && state.week >= r.release_week ? r : undefined;
+}
+
+/** Kolaborasi antar grup NPC: sesekali dua grup dari dunia industri merilis lagu bersama. */
+export function npcCollabs(state: GameState, report: WeekReport): void {
+  const rng = rngFor(state, state.week, 'npc-collab');
+  if (!rng.chance(balance.collab.npc_weekly)) return;
+  const pool = Object.values(state.groups).filter((g) => g.status === 'active' && g.agency_id !== state.player_agency_id && g.type !== 'project' && !state.agencies[g.agency_id]?.bankrupt);
+  if (pool.length < 2) return;
+  const a = rng.pick(pool);
+  const others = pool.filter((g) => g.id !== a.id && (g.agency_id !== a.agency_id || rng.chance(0.3)));
+  if (!others.length) return;
+  // partner condong ke grup dengan popularitas sebanding
+  others.sort((x, y) => Math.abs(groupFans(x) - groupFans(a)) - Math.abs(groupFans(y) - groupFans(a)));
+  const b = rng.pick(others.slice(0, 6));
+  const ms = [...members(state, a), ...members(state, b)];
+  const avgOf = (f: (i: Idol) => number) => (ms.length ? ms.reduce((n, i) => n + f(i), 0) / ms.length : 50);
+  const song = clamp(Math.round(rng.range(50, 85)), 0, 100);
+  const perform = clamp(Math.round(avgOf((i) => (i.stats.vocal + i.stats.dance + i.stats.stage) / 3) + 6), 0, 100);
+  const visual = clamp(Math.round(avgOf((i) => (i.stats.visual + i.stats.charisma) / 2) + 5), 0, 100);
+  const fandom = clamp(Math.round(100 * (1 - Math.exp(-(a.fans.core + b.fans.core) / 60_000))), 0, 100);
+  const buzz = clamp(Math.round((a.buzz + b.buzz) / 2) + 10, 0, 100);
+  const total = Math.round(song * 0.3 + perform * 0.25 + visual * 0.15 + 60 * 0.1 + fandom * 0.12 + buzz * 0.08);
+  const score: ComebackScore = { song, perform, visual, trend: 60, fandom, buzz, competition: 0, total, grade: gradeOf(total), notes: [] };
+  const rel = createRelease(state, a, {
+    title: randomTitle(rng, { taken: takenTitles(state) }), format: 'digital_single', concept: a.identity_concept, theme: availableThemes(state)[0] ?? 'love',
+    genre: rng.pick(GENRES), score, versions: 1,
+  });
+  rel.partner_group_ids = [b.id];
+  for (const g of [a, b]) g.buzz = clamp(g.buzz + 12, 0, 100);
+  post(state, { kind: 'news', key: 'feed.news.collabRelease', vars: { a: a.name, b: b.name, title: rel.title }, group_id: a.id, likes: Math.round((a.fans.core + b.fans.core) * 0.05) + 200 });
+  void report;
 }

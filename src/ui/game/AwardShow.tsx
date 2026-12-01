@@ -1,4 +1,5 @@
 'use client';
+import { releaseArtist, releasePerformers } from '@/engine/collab';
 import { useEffect, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import type { AwardResult, GameState } from '@/engine';
@@ -79,7 +80,7 @@ function NomineeLabel({ s, e }: { s: GameState; e: NonNullable<AwardResult['top'
       {i ? <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} /> : r && g ? <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={0.5} /> : g ? <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} /> : null}
       <div className="min-w-0">
         <b className="block truncate">{i ? i.stage_name : r ? `“${r.title}”` : g?.name ?? '?'}</b>
-        <span className="block truncate text-xs text-lilac">{i ? g?.name ?? '' : r ? g?.name : ''}</span>
+        <span className="block truncate text-xs text-lilac">{i ? g?.name ?? '' : r ? releaseArtist(s, r) : ''}</span>
       </div>
     </div>
   );
@@ -109,7 +110,7 @@ export function CategoryView({ s, q, cat, step, total, onNext, onSkip, heading, 
   const max = Math.max(...top.map((e) => e.score), 1);
   const winner = top[0]!;
   const mine = agencyOf(s, winner) === s.player_agency_id;
-  const stageMembers = winner.idol ? [s.idols[winner.idol]].filter((x) => !!x) : s.groups[winner.group] ? members(s, s.groups[winner.group]!) : [];
+  const stageMembers = winner.idol ? [s.idols[winner.idol]].filter((x) => !!x) : winner.release && s.releases[winner.release] ? releasePerformers(s, s.releases[winner.release]!, 8) : s.groups[winner.group] ? members(s, s.groups[winner.group]!) : [];
   const big = DAESANG.includes(cat.category);
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0b0712]/90 p-3" role="dialog" aria-modal aria-label={t(`ceremony.${q.ceremony}`)} data-testid="award-show">
@@ -172,5 +173,5 @@ function NomineeName({ s, e }: { s: GameState; e: NonNullable<AwardResult['top']
   const g = s.groups[e.group];
   const i = e.idol ? s.idols[e.idol] : undefined;
   const r = e.release ? s.releases[e.release] : undefined;
-  return <>{i ? i.stage_name : r ? `${g?.name ?? ''} · “${r.title}”` : g?.name ?? '?'}</>;
+  return <>{i ? i.stage_name : r ? `${releaseArtist(s, r)} · “${r.title}”` : g?.name ?? '?'}</>;
 }

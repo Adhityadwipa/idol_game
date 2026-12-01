@@ -1110,4 +1110,7 @@ export const enGame: Record<string, string> = {
   "err.notFocus": "This group is idle. Make it a focus group first (max {max}) in Groups.",
   "err.idolFrozen": "{name} is idle (their group isn't a focus group).",
   "err.focusMax": "Choose 1–{max} focus groups.",
+  "credit.feat": "{artist} (Feat. {name})",
+  "credit.collab": "COLLAB",
+  "feed.news.collabRelease": "[News] {a} × {b} drop collab song \"{title}\"",
 };

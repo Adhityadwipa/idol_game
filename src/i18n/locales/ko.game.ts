@@ -945,4 +945,7 @@ export const koGame: Record<string, string> = {
   "err.notFocus": "휴면 중인 그룹입니다. 그룹 메뉴에서 포커스 그룹(최대 {max})으로 지정하세요.",
   "err.idolFrozen": "{name}은(는) 휴면 중입니다(포커스 그룹 아님).",
   "err.focusMax": "포커스 그룹을 1–{max}개 선택하세요.",
+  "credit.feat": "{artist} (Feat. {name})",
+  "credit.collab": "콜라보",
+  "feed.news.collabRelease": "[뉴스] {a} × {b} 콜라보 곡 \"{title}\" 발매",
 };

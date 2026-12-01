@@ -1,4 +1,5 @@
 'use client';
+import { useArtist } from '@/ui/game/credit';
 import { useState } from 'react';
 import { calendar, type AwardResult } from '@/engine';
 import { members } from '@/engine/group';
@@ -15,6 +16,7 @@ const KIND_TONE: Record<CeremonyKind, string> = { music: 'border-pink', disc: 'b
 export default function AwardsPage() {
   const { t } = useGameT();
   const s = useGame((x) => x.state)!;
+  const artist = useArtist(s);
   const { weekOfYear, year } = calendar(s.week);
   const years = [...new Set(s.awards.map((a) => a.year))].sort((a, b) => b - a);
   const [y, setY] = useState(years[0] ?? year);
@@ -36,7 +38,7 @@ export default function AwardsPage() {
     }
     const g = s.groups[a.winner_group];
     const r = a.winner_release ? s.releases[a.winner_release] : undefined;
-    return `${g?.name ?? '?'}${r ? ` · “${r.title}”` : ''}`;
+    return `${r ? artist(r) : g?.name ?? '?'}${r ? ` · “${r.title}”` : ''}`;
   }
   // panggung: pemenang hadiah utama (atau pertama) di atas panggung
   const star = list[0];

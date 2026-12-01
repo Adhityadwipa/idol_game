@@ -807,3 +807,21 @@ describe('grup proyek survival & grup fokus', () => {
     expect(applyAction(t, { type: 'set_promo', group_id: idle.id, kinds: [] }).error).toBeUndefined();
   });
 });
+
+describe('kolaborasi lintas grup', () => {
+  it('grup NPC juga merilis lagu kolab dan kreditnya "A × B"', async () => {
+    const { npcCollabs, releaseArtist, releasePerformers } = await import('./collab');
+    const s = fresh(11);
+    const rep = { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] };
+    for (let w = 0; w < 60; w++) { s.week += 1; npcCollabs(s, rep); }
+    const collabs = Object.values(s.releases).filter((r) => r.partner_group_ids?.length);
+    expect(collabs.length).toBeGreaterThan(0);
+    const r = collabs[0]!;
+    const a = s.groups[r.group_id]!;
+    const b = s.groups[r.partner_group_ids![0]!]!;
+    expect(releaseArtist(s, r)).toBe(`${a.name} × ${b.name}`);
+    const perf = releasePerformers(s, r, 8);
+    expect(perf.some((i) => a.member_ids.includes(i.id))).toBe(true);
+    expect(perf.some((i) => b.member_ids.includes(i.id))).toBe(true);
+  });
+});

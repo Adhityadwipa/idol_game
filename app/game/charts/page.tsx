@@ -1,4 +1,5 @@
 'use client';
+import { useArtist } from '@/ui/game/credit';
 import { useState } from 'react';
 import { CHARTS, type ChartId } from '@/engine';
 import { useGame } from '@/game/store';
@@ -22,6 +23,7 @@ export default function ChartsPage() {
     for (const e of s.charts[c]?.entries ?? []) if (isMine(e.release_id)) mineAll.set(e.release_id, [...(mineAll.get(e.release_id) ?? []), { chart: c, rank: e.rank }]);
   const entries = (data?.entries ?? []).filter((e) => !onlyMine || isMine(e.release_id));
   const events = s.chart_events ?? [];
+  const artist = useArtist(s);
   const evOf = (rid: string) => events.find((e) => e.release_id === rid);
   const icon = (kind: string) => chartEventDefs().find((d) => d.id === kind)?.icon ?? 'news';
   return (
@@ -39,7 +41,7 @@ export default function ChartsPage() {
                   <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={0.5} />
                   <div className="min-w-0 flex-1">
                     <b className="block truncate text-pink">{r.title}</b>
-                    <span className="text-sm text-lilac">{g.name}</span>
+                    <span className="text-sm text-lilac">{artist(r)}</span>
                   </div>
                   <div className="flex flex-wrap justify-end gap-1">
                     {list.map((x) => (
@@ -68,7 +70,7 @@ export default function ChartsPage() {
                   <PxIcon name={icon(e.kind)} />
                   <div className="min-w-0 flex-1">
                     <b className="block truncate">{t(`cev.${e.kind}`)}</b>
-                    <span className="block truncate text-sm text-lilac">“{r.title}” · {g.name}{s.week - r.release_week > 24 ? ` · ${t('cev.oldSong')}` : ''}</span>
+                    <span className="block truncate text-sm text-lilac">“{r.title}” · {artist(r)}{s.week - r.release_week > 24 ? ` · ${t('cev.oldSong')}` : ''}</span>
                   </div>
                   <span className={`text-right text-sm font-bold ${e.sign > 0 ? 'text-mint' : 'text-ruby'}`}>{e.sign > 0 ? '▲' : '▼'} ×{e.mult.toFixed(1)}<span className="block text-xs font-normal text-lilac">{rank ? `#${rank}` : t('cev.out')}</span></span>
                 </li>
@@ -95,7 +97,8 @@ export default function ChartsPage() {
                 <b className="flex h-9 w-9 items-center justify-center text-xl" style={e.rank <= 3 ? { background: MEDAL[e.rank - 1], color: '#1b1429' } : { color: '#FFC857' }}>{e.rank}</b>
                 <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={0.5} />
                 <div className="min-w-0">
-                  <b className={mine ? 'text-pink' : ''}>{r.title}</b> <span className="text-lilac">· {g.name}</span>
+                  <b className={mine ? 'text-pink' : ''}>{r.title}</b> <span className="text-lilac">· {artist(r)}</span>
+                  {!!r.partner_group_ids?.length && <span className="ml-1 bg-sky px-1 text-xs font-bold text-[#1b1429]" data-testid="chart-collab">{t('credit.collab')}</span>}
                   {mine && <span className="ml-1 bg-gold px-1 text-xs font-bold text-[#1b1429]">★ {t('chart.ours')}</span>}
                   {evOf(e.release_id) && <span className={`ml-1 px-1 text-xs font-bold ${evOf(e.release_id)!.sign > 0 ? 'bg-mint text-[#1b1429]' : 'bg-ruby text-snow'}`} title={t(`cev.${evOf(e.release_id)!.kind}`)}>{evOf(e.release_id)!.sign > 0 ? '🔥' : '⚠'} {t(`cev.${evOf(e.release_id)!.kind}`)}</span>}
                 </div>

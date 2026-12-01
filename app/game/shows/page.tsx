@@ -1,4 +1,6 @@
 'use client';
+import { releasePerformers } from '@/engine/collab';
+import { useArtist } from '@/ui/game/credit';
 import { isFocusGroup } from '@/engine/focus';
 import { studioCrowd } from '@/engine/fans';
 import Link from 'next/link';
@@ -16,6 +18,7 @@ import { PerformanceView } from '@/ui/game/PerformanceView';
 export default function ShowsPage() {
   const { t } = useGameT();
   const s = useGame((x) => x.state)!;
+  const artist = useArtist(s);
   const dispatch = useGame((x) => x.dispatch);
   const [watch, setWatch] = useState<string | null>(null);
   const lastWeek = s.show_results.length ? s.show_results[s.show_results.length - 1]!.week : 0;
@@ -31,9 +34,9 @@ export default function ShowsPage() {
       <PageTitle icon="trophy">{t('nav.shows')}</PageTitle>
       {wg && winner && (
         <Card>
-          <h2 className="mb-2 text-xl font-bold text-gold">🏆 {wg.name} — “{winner.title}”</h2>
+          <h2 className="mb-2 text-xl font-bold text-gold">🏆 {artist(winner)} — “{winner.title}”</h2>
           <PerformanceView
-            options={{ backdrop: 'music_show', anim: 'celebrate', members: members(s, wg).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m, 'stage') })), crowd: studioCrowd(wg), lightstick: { shape: wg.lightstick, color: wg.official_colors[0]! }, accent: wg.official_colors[0], confetti: true }}
+            options={{ backdrop: 'music_show', anim: 'celebrate', members: releasePerformers(s, winner, 8).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m, 'stage') })), crowd: studioCrowd(wg), lightstick: { shape: wg.lightstick, color: wg.official_colors[0]! }, accent: wg.official_colors[0], confetti: true }}
             duration={20}
             onDone={() => setWatch(null)}
           />
@@ -55,7 +58,7 @@ export default function ShowsPage() {
                 {show ? (
                   <>
                     <PxIcon name={mineWin ? 'trophy' : 'tv'} />
-                    <span className="text-[0.7rem] leading-tight">{rel ? s.groups[rel.group_id]?.name : '—'}</span>
+                    <span className="text-[0.7rem] leading-tight">{rel ? artist(rel) : '—'}</span>
                   </>
                 ) : <span className="mt-2 text-xs text-lilac">—</span>}
               </div>
@@ -73,7 +76,7 @@ export default function ShowsPage() {
                   {g && rel && <AlbumCover s={s} g={g} title={rel.title} concept={rel.concept} seed={rel.cover_seed} scale={1} />}
                   <div className="min-w-0 flex-1">
                     <div className="text-sm text-lilac">{t(`day.${SHOW_DAYS[r.show]}`)} · {t(`show.${r.show}`)}</div>
-                    <div className="truncate font-bold text-gold">{t('ms.no1')} {g?.name} — “{rel?.title}”</div>
+                    <div className="truncate font-bold text-gold">{t('ms.no1')} {rel ? artist(rel) : g?.name} — “{rel?.title}”</div>
                     {rel?.agency_id === s.player_agency_id && <Tag tone="gold">{t('ms.mine')}</Tag>}
                   </div>
                 </div>
@@ -83,7 +86,7 @@ export default function ShowsPage() {
                     return (
                       <li key={x.release_id} className={`flex items-center gap-1 ${rr?.agency_id === s.player_agency_id ? 'text-pink' : ''}`}>
                         <span className="w-4">{k + 1}</span>
-                        <span className="w-24 truncate">{rr ? s.groups[rr.group_id]?.name : '?'}</span>
+                        <span className="w-24 truncate">{rr ? artist(rr) : '?'}</span>
                         <span className="h-2 flex-1 bg-night" aria-hidden><span className={`block h-full ${k === 0 ? 'bg-gold' : 'bg-lilac'}`} style={{ width: `${(x.score / top) * 100}%` }} /></span>
                         <span className="w-14 text-right tabular-nums">{x.score}</span>
                       </li>

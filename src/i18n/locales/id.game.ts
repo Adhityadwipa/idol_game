@@ -1363,4 +1363,7 @@ export const idGame: Record<string, string> = {
   "err.notFocus": "Grup ini sedang diam. Jadikan grup fokus dulu (maks {max}) di menu Grup.",
   "err.idolFrozen": "{name} sedang diam (grupnya bukan grup fokus).",
   "err.focusMax": "Pilih 1–{max} grup fokus.",
+  "credit.feat": "{artist} (Feat. {name})",
+  "credit.collab": "KOLAB",
+  "feed.news.collabRelease": "[Berita] {a} × {b} merilis lagu kolaborasi \"{title}\"",
 };

@@ -78,8 +78,10 @@ export function weeklyStreams(state: GameState, r: Release): { domestic: number;
   // lagu lama yang viral lagi (역주행): dihitung ulang dengan peluruhan seperti lagu minggu ke-6
   const revived = age > ACTIVE_WEEKS && ev > 1;
   if (age < 0 || (age > ACTIVE_WEEKS && !revived)) return { domestic: 0, global: 0 };
-  const fans = g.fans.casual + g.fans.core;
-  const publicPool = g.fans.general + balance.chart.general_public * 0.02;
+  // lagu kolaborasi: fans grup partner ikut streaming (½ bobot)
+  const partners = (r.partner_group_ids ?? []).map((id) => state.groups[id]).filter((x) => !!x);
+  const fans = g.fans.casual + g.fans.core + partners.reduce((n, p) => n + (p.fans.casual + p.fans.core) * 0.5, 0);
+  const publicPool = g.fans.general + partners.reduce((n, p) => n + p.fans.general * 0.3, 0) + balance.chart.general_public * 0.02;
   const daily = (fans * 0.6 + (publicPool * g.buzz) / 100) * (r.score.total / 100);
   let dec = 0;
   const effAge = revived ? 6 : age;

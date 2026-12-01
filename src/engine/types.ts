@@ -203,6 +203,8 @@ export interface Release {
   wins: number;
   show_wins: Partial<Record<ShowId, number>>;
   collab_id?: ID;
+  /** Grup lain yang ikut di lagu kolaborasi (ditampilkan "A × B" di chart & lainnya). */
+  partner_group_ids?: ID[];
   plagiarism?: boolean;
   revenue: number;
   cover_seed: number;

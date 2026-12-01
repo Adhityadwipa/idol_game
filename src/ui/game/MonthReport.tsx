@@ -1,4 +1,5 @@
 'use client';
+import { releaseArtist } from '@/engine/collab';
 import Link from 'next/link';
 import { create } from 'zustand';
 import type { GameState, Release } from '@/engine';
@@ -52,7 +53,7 @@ function Header({ s, r }: { s: GameState; r: Release }) {
       {g && <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={2} />}
       <div>
         <div className="text-lg font-bold text-pink">“{r.title}”</div>
-        <div className="text-sm text-lilac">{g?.name} · {t(`format.${r.format}`)} · {r.concept} · {r.genre}</div>
+        <div className="text-sm text-lilac">{releaseArtist(s, r)} · {t(`format.${r.format}`)} · {r.concept} · {r.genre}</div>
         <div className="text-sm">{t('res.grade')}: <b className="text-gold">{r.score.grade} ({r.score.total.toFixed(0)})</b></div>
       </div>
     </div>
@@ -149,7 +150,7 @@ export function MonthReportModal({ s }: { s: GameState }) {
         {g && <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={2} />}
         <div>
           <div className="text-lg font-bold text-pink">“{r.title}”</div>
-          <div className="text-sm text-lilac">{g?.name} · {t(`format.${r.format}`)} · {r.concept} · {r.genre} · {r.score.grade}</div>
+          <div className="text-sm text-lilac">{releaseArtist(s, r)} · {t(`format.${r.format}`)} · {r.concept} · {r.genre} · {r.score.grade}</div>
           <div className="mt-1 text-sm">{t('res.peak')}: <b className="text-gold">{r.peak.melodyon ? `#${r.peak.melodyon}` : '—'}</b> · {salesLabel}: <b className="text-gold">{digital ? compact(salesCum[salesCum.length - 1] ?? 0) : num(salesCum[salesCum.length - 1] ?? 0)}</b> · {t('res.mv')}: <b className="text-gold">{compact(mv[mv.length - 1] ?? 0)}</b></div>
         </div>
       </div>
