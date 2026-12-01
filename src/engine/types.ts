@@ -197,6 +197,7 @@ export interface Release {
   plagiarism?: boolean;
   revenue: number;
   cover_seed: number;
+  focus?: ReleaseFocus;
 }
 
 export const CHARTS = ['melodyon', 'cirque', 'hansales', 'global'] as const;
@@ -228,7 +229,12 @@ export interface Production {
   mv?: { tier: number; location: string };
   prerelease?: { teaser: boolean; medley: boolean; challenge: boolean };
   spent: number;
+  /** Fokus hasil rilis: penjualan album, views MV, atau peringkat chart (streaming). */
+  focus?: ReleaseFocus;
 }
+
+export const RELEASE_FOCUS = ['balanced', 'sales', 'mv', 'chart'] as const;
+export type ReleaseFocus = (typeof RELEASE_FOCUS)[number];
 
 export interface Agency {
   id: ID;
@@ -409,6 +415,9 @@ export interface GameState {
   concerts: Concert[];
   awards: AwardResult[];
   award_stage: Record<ID, boolean>; // special stage disiapkan
+  /** Selebritas fiktif non-idol & brand reputasi bulanan. */
+  celebs?: import('./reputation').Celeb[];
+  brand_rep?: import('./reputation').BrandRep | null;
   /** Undangan upacara award minggu ini: hadir atau tidak. */
   award_invite?: { ceremony: string; week: number; group_ids: ID[]; idol_ids: ID[]; status: 'pending' | 'accepted' | 'declined' } | null;
   survival: SurvivalShow | null;

@@ -20,6 +20,7 @@ import { runShop, socialTime } from './shop';
 import { weeklyBonds } from './romance';
 import { rollBrandOffers, runBrands } from './brands';
 import { rollPromoOffers, runGigs } from './gigs';
+import { computeBrandRep } from './reputation';
 import type { GameState, WeekReport } from './types';
 
 export function advanceWeek(state: GameState): WeekReport {
@@ -104,6 +105,11 @@ export function advanceWeek(state: GameState): WeekReport {
   state.show_attendance = {};
   if (hadPromo) report.lines.push({ key: 'rep.promoReset', vars: {} });
   rollAwardInvite(state, report);
+  if (calendar(state.week).weekOfMonth === 1) {
+    const rep = computeBrandRep(state);
+    const top = rep.groups[0] ? state.groups[rep.groups[0].id]?.name : undefined;
+    if (top) report.lines.push({ key: 'rep.brandRep', vars: { group: top } });
+  }
   // pilihan acara musik hanya berlaku untuk grup yang masih promosi
   for (const gid of Object.keys(state.show_attendance)) {
     const g = state.groups[gid];

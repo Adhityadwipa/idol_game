@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import type { AwardResult, GameState } from '@/engine';
 import { members } from '@/engine/group';
@@ -98,7 +98,7 @@ export function AwardShowOverlay({ s }: { s: GameState }) {
   return <CategoryView key={`${q.ceremony}|${q.year}|${step}`} s={s} q={q} cat={cat} step={step} total={cats.length} onNext={() => (step + 1 < cats.length ? setStep(step + 1) : done())} onSkip={done} />;
 }
 
-function CategoryView({ s, q, cat, step, total, onNext, onSkip }: { s: GameState; q: { ceremony: string; year: number }; cat: AwardResult; step: number; total: number; onNext: () => void; onSkip: () => void }) {
+export function CategoryView({ s, q, cat, step, total, onNext, onSkip, heading, title, extra }: { s: GameState; q: { ceremony: string; year: number }; cat: AwardResult; step: number; total: number; onNext: () => void; onSkip: () => void; heading?: string; title?: string; extra?: ReactNode }) {
   const { t, num } = useGameT();
   const reduce = useSettings((x) => x.reduceMotion);
   const [phase, setPhase] = useState<'bars' | 'winner'>('bars');
@@ -120,12 +120,13 @@ function CategoryView({ s, q, cat, step, total, onNext, onSkip }: { s: GameState
         <div className="flex items-center gap-2">
           <PxIcon name="trophy" scale={2} />
           <div className="flex-1">
-            <div className="font-bold text-gold">{t(`ceremony.${q.ceremony}`)} {q.year}</div>
+            <div className="font-bold text-gold">{heading ?? `${t(`ceremony.${q.ceremony}`)} ${q.year}`}</div>
             <div className="text-xs text-lilac">{t('aws.step', { n: step + 1, total })}</div>
           </div>
           <button className="px-btn secondary" onClick={onSkip}>{t('aws.skip')}</button>
         </div>
-        <div className={`border-4 px-2 py-1 text-center text-xl font-bold ${big ? 'border-gold bg-gold text-[#1b1429]' : 'border-pink bg-pink/30 text-snow'}`}>{big ? '★ ' : ''}{t(`award.${cat.category}`)}</div>
+        <div className={`border-4 px-2 py-1 text-center text-xl font-bold ${big ? 'border-gold bg-gold text-[#1b1429]' : 'border-pink bg-pink/30 text-snow'}`}>{big ? '★ ' : ''}{title ?? t(`award.${cat.category}`)}</div>
+        {extra}
 
         {phase === 'winner' && (
           <div className="relative" style={{ animation: 'px-pop .4s both' }}>

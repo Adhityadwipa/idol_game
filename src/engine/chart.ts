@@ -28,7 +28,8 @@ export function weeklyStreams(state: GameState, r: Release): { domestic: number;
   const mf = marketFactor(state, r);
   const rng = rngFor(state, state.week, `stream|${r.id}`);
   const noise = rng.range(0.92, 1.08);
-  return { domestic: Math.round(daily * dec * mf.domestic * noise), global: Math.round(((mf.global * 0.6 + publicPool * 0.05) * (r.score.total / 100)) * dec * noise) };
+  const fs = balance.release_focus[r.focus ?? 'balanced'].streams;
+  return { domestic: Math.round(daily * dec * mf.domestic * noise * fs), global: Math.round(((mf.global * 0.6 + publicPool * 0.05) * (r.score.total / 100)) * dec * noise * fs) };
 }
 
 function rank(state: GameState, chart: ChartId, values: { release_id: string; value: number }[]): void {
@@ -58,13 +59,14 @@ export function updateCharts(state: GameState, report: WeekReport): void {
     const s = weeklyStreams(state, r);
     r.weekly_streams.push(s.domestic + s.global);
     r.streams_total += s.domestic + s.global;
-    r.mv_views += Math.round((s.domestic + s.global) * 0.4);
+    const fm = balance.release_focus[r.focus ?? 'balanced'];
+    r.mv_views += Math.round(((s.domestic + s.global) * 0.4 * fm.mv) / fm.streams);
     dom.push({ release_id: r.id, value: s.domestic });
     glob.push({ release_id: r.id, value: s.global });
     const g = state.groups[r.group_id]!;
     if (age === 0) first.push({ release_id: r.id, value: r.first_week_sales });
     else if (r.format !== 'digital_single' && r.format !== 'ost') {
-      const sales = Math.round((g.fans.core * 0.05 + g.fans.casual * 0.004) * Math.exp(-age / 3) * (0.5 + r.score.total / 100));
+      const sales = Math.round((g.fans.core * 0.05 + g.fans.casual * 0.004) * Math.exp(-age / 3) * (0.5 + r.score.total / 100) * fm.sales);
       r.weekly_sales.push(sales);
       r.physical_total += sales;
       const rev = sales * balance.economy.album_price * balance.economy.album_agency_cut;

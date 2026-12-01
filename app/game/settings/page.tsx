@@ -84,6 +84,7 @@ export default function SettingsPage() {
           </select>
         </Row>
         <Row label={t('wk.setting')} icon="calendar"><input type="checkbox" className="h-6 w-6" checked={st.weekAnim} onChange={(e) => st.setWeekAnim(e.target.checked)} /></Row>
+        <Row label={t('wks.setting')} icon="chart"><input type="checkbox" className="h-6 w-6" checked={st.weeklyShow} onChange={(e) => st.setWeeklyShow(e.target.checked)} /></Row>
         <Row label={t('settings.reduceMotion')} icon="clock"><input type="checkbox" className="h-6 w-6" checked={st.reduceMotion} onChange={(e) => st.setReduceMotion(e.target.checked)} /></Row>
       </Card>
       <Card>

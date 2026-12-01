@@ -16,7 +16,7 @@ import { acceptPromoOffer, declinePromoOffer, setGigs } from './gigs';
 import { planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
 import { applyGroupOutfit, buyItem, gachaPull, equipHair, equipMakeup, equipOutfit } from './style';
 import {
-  ACTIVITIES, CONCEPTS, FACILITIES, MARKETS, VENUE_LIST, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
+  ACTIVITIES, CONCEPTS, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
 } from './types';
 
 const id = z.string().min(1).max(40);
@@ -45,7 +45,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('set_positions'), group_id: id, positions: z.record(z.string(), z.array(z.enum(POSITIONS))) }),
   z.object({ type: z.literal('update_group'), group_id: id, fandom_name: z.string().max(24).optional(), colors: z.array(hex).max(2).optional(), logo_style: z.number().int().min(0).max(5).optional(), lightstick: lightstick.optional() }),
   z.object({ type: z.literal('start_predebut'), group_id: id, kind: z.enum(['cover', 'reality', 'showcase']) }),
-  z.object({ type: z.literal('start_production'), group_id: id, format: z.enum(['digital_single', 'single', 'mini', 'full', 'repackage', 'ost', 'japanese']), title: z.string().max(40) }),
+  z.object({ type: z.literal('start_production'), group_id: id, format: z.enum(['digital_single', 'single', 'mini', 'full', 'repackage', 'ost', 'japanese']), title: z.string().max(40), focus: z.enum(RELEASE_FOCUS).optional() }),
   z.object({ type: z.literal('decide_stage'), production_id: id, decision: z.record(z.string(), z.unknown()) }),
   z.object({ type: z.literal('set_shows'), group_id: id, shows: z.array(z.enum(SHOWS)).max(6) }),
   z.object({ type: z.literal('set_promo'), group_id: id, kinds: z.array(z.enum(['busking', 'live', 'challenge', 'radio', 'content', 'magazine', 'variety', 'fansign', 'festival', 'fanmeeting'])).max(10) }),
@@ -145,7 +145,7 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         startPredebut(state, action.group_id, action.kind);
         break;
       case 'start_production':
-        startProduction(state, action.group_id, action.format, action.title);
+        startProduction(state, action.group_id, action.format, action.title, action.focus);
         break;
       case 'decide_stage':
         decideStage(state, action.production_id, action.decision as unknown as StageDecision);

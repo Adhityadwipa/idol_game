@@ -21,6 +21,8 @@ import { WeekPlayback } from './WeekPlayback';
 import { MonthReportModal, useMonthReport } from './MonthReport';
 import { BrandOfferModal } from './BrandOfferCard';
 import { AwardInviteModal, AwardShowOverlay, useAwardShow } from './AwardShow';
+import { useWeeklyShow, WeeklyShowOverlay } from './WeeklyShow';
+import { BrandRepModal, useBrandRepArticle } from './BrandRepArticle';
 import { buildWeekScenes } from './weekScenes';
 
 /** Maju satu minggu; lalu putar rekap animasi jadwal (bila diaktifkan). */
@@ -41,6 +43,9 @@ async function advanceWeek(auto: boolean) {
     else if (age === 2) useMonthReport.getState().push({ id: x.id, stage: 'week1' });
     else if (age === 4) useMonthReport.getState().push({ id: x.id, stage: 'final' });
   }
+  // rekap akhir minggu (3 besar chart → juara) & artikel brand reputasi awal bulan
+  if (useSettings.getState().weeklyShow) useWeeklyShow.getState().open(before.week);
+  if (st.state.brand_rep?.week === st.state.week) useBrandRepArticle.getState().open(st.state.week);
   // upacara award yang dihadiri → scene penghargaan
   const inv = before.award_invite;
   if (inv && inv.week === before.week && inv.status !== 'declined') {
@@ -464,7 +469,11 @@ function UnlockModal({ s }: { s: GameState }) {
   const report = useGame((x) => x.report);
   const level = s.agencies[s.player_agency_id]!.level;
   const [seen, setSeen] = useState(level);
-  if (report || level <= seen) return null;
+  const b1 = useBrandRepArticle((x) => x.week !== null);
+  const b2 = useWeeklyShow((x) => x.week !== null);
+  const b3 = useAwardShow((x) => x.queue.length > 0);
+  const busy = b1 || b2 || b3;
+  if (report || busy || level <= seen) return null;
   const feats = Array.from({ length: level - seen }, (_, k) => unlocksAt(seen + k + 1)).flat();
   return (
     <Modal title={t('unlock.title')} onClose={() => setSeen(level)} actions={<button className="px-btn" onClick={() => setSeen(level)}>OK</button>}>
@@ -533,10 +542,14 @@ function BrandGate({ s }: { s: GameState }) {
   const playing = usePlayback((p) => !!p.scenes);
   const month = useMonthReport((x) => x.queue.length > 0);
   const show = useAwardShow((x) => x.queue.length > 0);
+  const weekly = useWeeklyShow((x) => x.week !== null);
+  const article = useBrandRepArticle((x) => x.week !== null);
   if (playing) return null;
   if (show) return <AwardShowOverlay s={s} />;
+  if (weekly) return <WeeklyShowOverlay s={s} />;
   if (report || month || pendingEvents(s).length) return null;
   if (s.award_invite?.week === s.week && s.award_invite.status === 'pending') return <AwardInviteModal s={s} />;
+  if (article) return <BrandRepModal s={s} />;
   return <BrandOfferModal s={s} />;
 }
 

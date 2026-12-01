@@ -9,7 +9,7 @@ import { GameError } from './recruit';
 import { hasUnlock } from './levels';
 import {
   CONCEPTS, GENRES, type ComebackScore, type Concept, type GameState, type Genre, type Group, type ID, type Idol, type Production,
-  type Release, type ReleaseFormat,
+  type Release, type ReleaseFocus, type ReleaseFormat,
 } from './types';
 
 // ---------- Tema & kecocokan konsep (−2..+2) ----------
@@ -151,7 +151,12 @@ export function demoOptions(state: GameState, p: Production): DemoOption[] {
   return out;
 }
 
-export function startProduction(state: GameState, groupId: ID, format: ReleaseFormat, title: string): Production {
+/** Pengali hasil per fokus rilis (balance.release_focus). */
+export function focusMult(f: ReleaseFocus | undefined) {
+  return balance.release_focus[f ?? 'balanced'];
+}
+
+export function startProduction(state: GameState, groupId: ID, format: ReleaseFormat, title: string, focus: ReleaseFocus = 'balanced'): Production {
   const g = state.groups[groupId];
   if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
   if (Object.values(state.productions).some((p) => p.group_id === groupId && p.stage < 8)) throw new GameError('err.productionBusy');
@@ -166,6 +171,7 @@ export function startProduction(state: GameState, groupId: ID, format: ReleaseFo
     started_week: state.week,
     title: title.trim().slice(0, 40) || 'Untitled',
     spent: 0,
+    focus,
   };
   state.productions[p.id] = p;
   addLog(state, 'log.productionStart', { group: g.name, title: p.title });
@@ -414,6 +420,7 @@ function releaseProduction(state: GameState, p: Production): Release {
     genre: input.demo.genre,
     score,
     versions: p.styling?.versions ?? 1,
+    focus: p.focus,
   });
   if (p.demo?.cheap) {
     const rng = rngFor(state, state.week, `plag|${rel.id}`);
@@ -442,6 +449,7 @@ export interface ReleaseInput {
   genre: Genre;
   score: ComebackScore;
   versions: number;
+  focus?: ReleaseFocus;
 }
 
 /** Buat rilis (pemain atau NPC) + penjualan minggu pertama (SPEC §9.1). */
@@ -459,7 +467,8 @@ export function createRelease(state: GameState, g: Group, r: ReleaseInput): Rele
     addFans(g.fans, 'core', Math.round(6_000 * q * (1 + ag.reputation / 50)));
   }
   const buyers = g.fans.core * 0.9 + g.fans.casual * 0.04;
-  const firstWeek = Math.round(physical * buyers * versionsFactor * (0.6 + r.score.total / 250) * rng.range(0.9, 1.1));
+  const fm = focusMult(r.focus);
+  const firstWeek = Math.round(physical * buyers * versionsFactor * (0.6 + r.score.total / 250) * rng.range(0.9, 1.1) * fm.sales);
   const rel: Release = {
     id,
     group_id: g.id,
@@ -486,6 +495,7 @@ export function createRelease(state: GameState, g: Group, r: ReleaseInput): Rele
     show_wins: {},
     revenue: 0,
     cover_seed: rng.int(0, 1e9),
+    ...(r.focus && r.focus !== 'balanced' ? { focus: r.focus } : {}),
   };
   state.releases[id] = rel;
   g.release_ids.push(id);

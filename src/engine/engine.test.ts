@@ -468,3 +468,27 @@ describe('stamina penuh instan', () => {
     for (const i of Object.values(r.state.idols).filter((x) => x.agency_id === s.player_agency_id)) expect(i.condition.stamina).toBe(100);
   });
 });
+
+describe('fokus rilis & brand reputasi', () => {
+  it('fokus penjualan menaikkan penjualan minggu pertama dibanding fokus chart', async () => {
+    const { createRelease } = await import('./comeback');
+    const mk = (focus: 'sales' | 'chart') => {
+      const s = fresh();
+      const g = Object.values(s.groups).find((x) => x.status === 'active')!;
+      g.fans.core = 50_000;
+      const score = { total: 70, grade: 'A', parts: {} } as unknown as Parameters<typeof createRelease>[2]['score'];
+      return createRelease(s, g, { title: 'T', format: 'mini', concept: 'Fresh', theme: 'love', genre: 'Dance-pop', score, versions: 1, focus }).first_week_sales;
+    };
+    expect(mk('sales')).toBeGreaterThan(mk('chart'));
+  });
+  it('brand reputasi dihitung di awal bulan: grup & individu (idol + selebritas) terurut', () => {
+    let s = fresh();
+    for (let k = 0; k < 4; k++) s = applyAction(s, { type: 'advance_week' }).state;
+    expect(s.brand_rep).toBeTruthy();
+    const g = s.brand_rep!.groups;
+    expect(g.length).toBeGreaterThan(3);
+    for (let k = 1; k < g.length; k++) expect(g[k - 1]!.pts).toBeGreaterThanOrEqual(g[k]!.pts);
+    expect(s.brand_rep!.people.some((p) => p.kind !== 'idol')).toBe(true);
+    expect(s.brand_rep!.people.some((p) => p.kind === 'idol')).toBe(true);
+  });
+});

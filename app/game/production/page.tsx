@@ -5,9 +5,11 @@ import { groupType } from '@/engine/group';
 import { TrendCard } from '@/ui/game/TrendCard';
 import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
-import { CONCEPTS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFormat } from '@/engine';
+import { CONCEPTS, RELEASE_FOCUS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat } from '@/engine';
 import { availableThemes, costMult, demoOptions, formatAllowed, gapOk, randomTitle, stageCost, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
-import { makeRng } from '@/engine/core';
+import { balance, makeRng } from '@/engine/core';
+
+const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
 import { defaultLines, members } from '@/engine/group';
 import { topTrends, trendMatch } from '@/engine/market';
 import { outfitSprite, owns } from '@/engine/style';
@@ -255,6 +257,7 @@ function StartProduction({ s }: { s: GameState }) {
   const [format, setFormat] = useState<ReleaseFormat>('digital_single');
   const rng = useMemo(() => makeRng(s.week * 31 + s.counters.uid), [s.week, s.counters.uid]);
   const [title, setTitle] = useState(() => randomTitle(rng));
+  const [focus, setFocus] = useState<ReleaseFocus>('balanced');
   if (!groups.length) return <p className="text-lilac">{t('prod.noGroup')}</p>;
   return (
     <Card>
@@ -269,8 +272,27 @@ function StartProduction({ s }: { s: GameState }) {
           <button className="px-btn secondary" onClick={() => setTitle(randomTitle(makeRng(Date.now() & 0xffff)))} aria-label="acak">🎲</button>
         </div>
       </div>
+      <h3 className="mt-3 font-bold text-gold">{t('focus.title')}</h3>
+      <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={t('focus.title')}>
+        {RELEASE_FOCUS.map((f) => {
+          const m = balance.release_focus[f];
+          const pct = (x: number) => (x === 1 ? '±0' : `${x > 1 ? '+' : '−'}${Math.round(Math.abs(x - 1) * 100)}%`);
+          return (
+            <button key={f} role="radio" aria-checked={focus === f} data-testid={`focus-${f}`} onClick={() => setFocus(f)}
+              className={`flex flex-col items-start gap-1 border-4 p-2 text-left ${focus === f ? 'border-gold bg-violet' : 'border-night bg-night/70'}`}>
+              <span className="flex items-center gap-1 font-bold"><PxIcon name={FOCUS_ICON[f]} /> {t(`focus.${f}`)}</span>
+              <span className="grid w-full grid-cols-3 gap-1 text-xs">
+                {(['sales', 'streams', 'mv'] as const).map((k) => (
+                  <span key={k} className={`px-0.5 text-center ${m[k] > 1 ? 'bg-mint text-[#1b1429]' : m[k] < 1 ? 'bg-ruby/60' : 'bg-night'}`}>{t(`focus.k.${k}`)}<br />{pct(m[k])}</span>
+                ))}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-1 text-sm text-lilac">{t(`focus.${focus}.d`)}</p>
       <p className="mt-2 text-sm text-lilac">{t('prod.estimate', { min: money(60_000_000 * costMult(format)), max: money(150_000_000 * costMult(format)) })}</p>
-      <button className="px-btn mt-2" disabled={!g || !formatAllowed(s, g, format)} onClick={() => dispatch({ type: 'start_production', group_id: gid, format, title })}>{g?.status === 'predebut' ? t('prod.startDebut') : t('prod.start')}</button>
+      <button className="px-btn mt-2" disabled={!g || !formatAllowed(s, g, format)} onClick={() => dispatch({ type: 'start_production', group_id: gid, format, title, focus })}>{g?.status === 'predebut' ? t('prod.startDebut') : t('prod.start')}</button>
     </Card>
   );
 }
