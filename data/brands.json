@@ -538,5 +538,1085 @@
    "fg": "#FFFFFF",
    "mono": "SA"
   }
+ },
+ {
+  "id": "lunaria",
+  "name": "Lunaria Diamonds",
+  "category": "jewelry",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "ring",
+   "bg": "#0E1A2E",
+   "fg": "#BFE8FF",
+   "mono": "LD"
+  }
+ },
+ {
+  "id": "rosemoon",
+  "name": "Rosemoon Jewelry",
+  "category": "jewelry",
+  "tier": 2,
+  "min_appeal": 165000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "moon",
+   "bg": "#3A1E3F",
+   "fg": "#FFD6E8",
+   "mono": "RJ"
+  }
+ },
+ {
+  "id": "pebblegem",
+  "name": "Pebble Gem",
+  "category": "jewelry",
+  "tier": 1,
+  "min_appeal": 36000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "hexagon",
+   "bg": "#5ED6A0",
+   "fg": "#1B1429",
+   "mono": "PG"
+  }
+ },
+ {
+  "id": "orveil",
+  "name": "Orveil Paris",
+  "category": "luxury",
+  "tier": 3,
+  "min_appeal": 585000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "crown",
+   "bg": "#1C1C2E",
+   "fg": "#FFC857",
+   "mono": "OP"
+  }
+ },
+ {
+  "id": "sevrine",
+  "name": "Sevrine",
+  "category": "luxury",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 49500000,
+  "weeks": 48,
+  "logo": {
+   "shape": "monogram",
+   "bg": "#F4EEFF",
+   "fg": "#3A0E18",
+   "mono": "SV"
+  }
+ },
+ {
+  "id": "kanghwa",
+  "name": "Kanghwa Atelier",
+  "category": "luxury",
+  "tier": 2,
+  "min_appeal": 165000,
+  "fee_week": 14400000,
+  "weeks": 24,
+  "logo": {
+   "shape": "hexagon",
+   "bg": "#2E2244",
+   "fg": "#E5E4E2",
+   "mono": "KA"
+  }
+ },
+ {
+  "id": "modeseoul",
+  "name": "Mode Seoul",
+  "category": "luxury",
+  "tier": 1,
+  "min_appeal": 36000,
+  "fee_week": 3000000,
+  "weeks": 12,
+  "logo": {
+   "shape": "wordmark",
+   "bg": "#FF6FA8",
+   "fg": "#FFFFFF",
+   "mono": "MS"
+  }
+ },
+ {
+  "id": "hypelane",
+  "name": "HYPELANE",
+  "category": "street",
+  "tier": 3,
+  "min_appeal": 585000,
+  "fee_week": 49500000,
+  "weeks": 48,
+  "logo": {
+   "shape": "triangle",
+   "bg": "#FFC857",
+   "fg": "#111111",
+   "mono": "HL"
+  }
+ },
+ {
+  "id": "concrete9",
+  "name": "Concrete 9",
+  "category": "street",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 14400000,
+  "weeks": 24,
+  "logo": {
+   "shape": "square",
+   "bg": "#4A4458",
+   "fg": "#FFFFFF",
+   "mono": "C9"
+  }
+ },
+ {
+  "id": "dongdaemun",
+  "name": "DDM Crew",
+  "category": "street",
+  "tier": 1,
+  "min_appeal": 33000,
+  "fee_week": 3000000,
+  "weeks": 12,
+  "logo": {
+   "shape": "bolt",
+   "bg": "#FF8C42",
+   "fg": "#1B1429",
+   "mono": "DD"
+  }
+ },
+ {
+  "id": "glossiere",
+  "name": "Glossière",
+  "category": "cosmetics",
+  "tier": 3,
+  "min_appeal": 540000,
+  "fee_week": 49500000,
+  "weeks": 48,
+  "logo": {
+   "shape": "drop",
+   "bg": "#FFF0F6",
+   "fg": "#C2185B",
+   "mono": "GL"
+  }
+ },
+ {
+  "id": "moonlip",
+  "name": "Moonlip",
+  "category": "cosmetics",
+  "tier": 2,
+  "min_appeal": 195000,
+  "fee_week": 14400000,
+  "weeks": 24,
+  "logo": {
+   "shape": "moon",
+   "bg": "#2B1E4F",
+   "fg": "#FF6FA8",
+   "mono": "ML"
+  }
+ },
+ {
+  "id": "pinkpeach",
+  "name": "Pink Peach",
+  "category": "cosmetics",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3000000,
+  "weeks": 12,
+  "logo": {
+   "shape": "heart",
+   "bg": "#FFB3A1",
+   "fg": "#7A2E2E",
+   "mono": "PP"
+  }
+ },
+ {
+  "id": "hydrasol",
+  "name": "Hydrasol",
+  "category": "skincare",
+  "tier": 3,
+  "min_appeal": 495000,
+  "fee_week": 49500000,
+  "weeks": 48,
+  "logo": {
+   "shape": "drop",
+   "bg": "#E6F6FF",
+   "fg": "#2B5FD9",
+   "mono": "HY"
+  }
+ },
+ {
+  "id": "ricebloom",
+  "name": "Rice Bloom",
+  "category": "skincare",
+  "tier": 2,
+  "min_appeal": 180000,
+  "fee_week": 14400000,
+  "weeks": 24,
+  "logo": {
+   "shape": "leaf",
+   "bg": "#FFF6E0",
+   "fg": "#6B4226",
+   "mono": "RB"
+  }
+ },
+ {
+  "id": "cicacloud",
+  "name": "Cica Cloud",
+  "category": "skincare",
+  "tier": 1,
+  "min_appeal": 39000,
+  "fee_week": 3000000,
+  "weeks": 12,
+  "logo": {
+   "shape": "cloud",
+   "bg": "#BFE8FF",
+   "fg": "#2FA8A0",
+   "mono": "CC"
+  }
+ },
+ {
+  "id": "aetherre",
+  "name": "Aetherre",
+  "category": "perfume",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 49500000,
+  "weeks": 48,
+  "logo": {
+   "shape": "triangle",
+   "bg": "#1B1429",
+   "fg": "#D4AF37",
+   "mono": "AE"
+  }
+ },
+ {
+  "id": "blossomrain",
+  "name": "Blossom Rain",
+  "category": "perfume",
+  "tier": 2,
+  "min_appeal": 165000,
+  "fee_week": 14400000,
+  "weeks": 24,
+  "logo": {
+   "shape": "cloud",
+   "bg": "#FFE6EF",
+   "fg": "#A06CFF",
+   "mono": "BR"
+  }
+ },
+ {
+  "id": "cottonday",
+  "name": "Cotton Day",
+  "category": "perfume",
+  "tier": 1,
+  "min_appeal": 36000,
+  "fee_week": 3000000,
+  "weeks": 12,
+  "logo": {
+   "shape": "cloud",
+   "bg": "#F4EEFF",
+   "fg": "#4FA3FF",
+   "mono": "CD"
+  }
+ },
+ {
+  "id": "ellumine",
+  "name": "ELLUMINE",
+  "category": "magazine",
+  "tier": 3,
+  "min_appeal": 585000,
+  "fee_week": 49500000,
+  "weeks": 48,
+  "logo": {
+   "shape": "wordmark",
+   "bg": "#111111",
+   "fg": "#FFFFFF",
+   "mono": "EL"
+  }
+ },
+ {
+  "id": "seoulset",
+  "name": "SEOUL SET",
+  "category": "magazine",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 14400000,
+  "weeks": 24,
+  "logo": {
+   "shape": "square",
+   "bg": "#E0475B",
+   "fg": "#FFFFFF",
+   "mono": "SS"
+  }
+ },
+ {
+  "id": "idolweekly",
+  "name": "Idol Weekly",
+  "category": "magazine",
+  "tier": 1,
+  "min_appeal": 33000,
+  "fee_week": 3000000,
+  "weeks": 12,
+  "logo": {
+   "shape": "star",
+   "bg": "#FFC857",
+   "fg": "#E0475B",
+   "mono": "IW"
+  }
+ },
+ {
+  "id": "vantime",
+  "name": "Vantime Geneva",
+  "category": "watch",
+  "tier": 3,
+  "min_appeal": 540000,
+  "fee_week": 49500000,
+  "weeks": 48,
+  "logo": {
+   "shape": "ring",
+   "bg": "#1B1429",
+   "fg": "#E5E4E2",
+   "mono": "VG"
+  }
+ },
+ {
+  "id": "hourglassco",
+  "name": "Hourglass Co.",
+  "category": "watch",
+  "tier": 2,
+  "min_appeal": 195000,
+  "fee_week": 14400000,
+  "weeks": 24,
+  "logo": {
+   "shape": "hexagon",
+   "bg": "#6B4226",
+   "fg": "#FFC857",
+   "mono": "HG"
+  }
+ },
+ {
+  "id": "pulseband",
+  "name": "Pulse Band",
+  "category": "watch",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3000000,
+  "weeks": 12,
+  "logo": {
+   "shape": "bolt",
+   "bg": "#4FA3FF",
+   "fg": "#FFFFFF",
+   "mono": "PB"
+  }
+ },
+ {
+  "id": "aerostep",
+  "name": "Aerostep",
+  "category": "sports",
+  "tier": 3,
+  "min_appeal": 495000,
+  "fee_week": 49500000,
+  "weeks": 48,
+  "logo": {
+   "shape": "triangle",
+   "bg": "#2B5FD9",
+   "fg": "#FFFFFF",
+   "mono": "AS"
+  }
+ },
+ {
+  "id": "kickflip",
+  "name": "Kickflip",
+  "category": "sports",
+  "tier": 2,
+  "min_appeal": 180000,
+  "fee_week": 14400000,
+  "weeks": 24,
+  "logo": {
+   "shape": "circle",
+   "bg": "#FF3E7F",
+   "fg": "#FFFFFF",
+   "mono": "KF"
+  }
+ },
+ {
+  "id": "dashfit",
+  "name": "Dash Fit",
+  "category": "sports",
+  "tier": 1,
+  "min_appeal": 39000,
+  "fee_week": 3000000,
+  "weeks": 12,
+  "logo": {
+   "shape": "bolt",
+   "bg": "#FFC857",
+   "fg": "#1B1429",
+   "mono": "DF"
+  }
+ },
+ {
+  "id": "sparkleau",
+  "name": "Sparkleau",
+  "category": "drink",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 49500000,
+  "weeks": 48,
+  "logo": {
+   "shape": "drop",
+   "bg": "#BFE8FF",
+   "fg": "#2B5FD9",
+   "mono": "SP"
+  }
+ },
+ {
+  "id": "pomipop",
+  "name": "Pomi Pop",
+  "category": "drink",
+  "tier": 2,
+  "min_appeal": 165000,
+  "fee_week": 14400000,
+  "weeks": 24,
+  "logo": {
+   "shape": "circle",
+   "bg": "#E0475B",
+   "fg": "#FFF6A8",
+   "mono": "PO"
+  }
+ },
+ {
+  "id": "milkiebear",
+  "name": "Milkie Bear",
+  "category": "drink",
+  "tier": 1,
+  "min_appeal": 36000,
+  "fee_week": 3000000,
+  "weeks": 12,
+  "logo": {
+   "shape": "heart",
+   "bg": "#F4EEFF",
+   "fg": "#6B4226",
+   "mono": "MB"
+  }
+ },
+ {
+  "id": "quantix",
+  "name": "Quantix",
+  "category": "tech",
+  "tier": 3,
+  "min_appeal": 585000,
+  "fee_week": 49500000,
+  "weeks": 48,
+  "logo": {
+   "shape": "hexagon",
+   "bg": "#0E0A16",
+   "fg": "#5ED6A0",
+   "mono": "QX"
+  }
+ },
+ {
+  "id": "echobud",
+  "name": "Echobud",
+  "category": "tech",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 14400000,
+  "weeks": 24,
+  "logo": {
+   "shape": "ring",
+   "bg": "#F4EEFF",
+   "fg": "#2E2244",
+   "mono": "EB"
+  }
+ },
+ {
+  "id": "selcam",
+  "name": "Selca Cam",
+  "category": "tech",
+  "tier": 1,
+  "min_appeal": 33000,
+  "fee_week": 3000000,
+  "weeks": 12,
+  "logo": {
+   "shape": "square",
+   "bg": "#FF6FA8",
+   "fg": "#FFFFFF",
+   "mono": "SC"
+  }
+ },
+ {
+  "id": "valcour",
+  "name": "Valcour Automobili",
+  "category": "car",
+  "tier": 3,
+  "min_appeal": 540000,
+  "fee_week": 49500000,
+  "weeks": 48,
+  "logo": {
+   "shape": "crown",
+   "bg": "#3A0E18",
+   "fg": "#E5E4E2",
+   "mono": "VA"
+  }
+ },
+ {
+  "id": "zipcar",
+  "name": "Zippi EV",
+  "category": "car",
+  "tier": 1,
+  "min_appeal": 39000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "bolt",
+   "bg": "#5ED6A0",
+   "fg": "#1B1429",
+   "mono": "ZE"
+  }
+ },
+ {
+  "id": "aurorajet",
+  "name": "Aurora Jet",
+  "category": "airline",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "wing",
+   "bg": "#1C2A4A",
+   "fg": "#FFC857",
+   "mono": "AJ"
+  }
+ },
+ {
+  "id": "hopair",
+  "name": "Hop Air",
+  "category": "airline",
+  "tier": 1,
+  "min_appeal": 33000,
+  "fee_week": 3300000,
+  "weeks": 12,
+  "logo": {
+   "shape": "cloud",
+   "bg": "#FFC857",
+   "fg": "#2B5FD9",
+   "mono": "HA"
+  }
+ },
+ {
+  "id": "goldfork",
+  "name": "Gold Fork Dining",
+  "category": "food",
+  "tier": 3,
+  "min_appeal": 540000,
+  "fee_week": 54000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "crown",
+   "bg": "#1B1429",
+   "fg": "#FFC857",
+   "mono": "GF"
+  }
+ },
+ {
+  "id": "crispymoon",
+  "name": "Crispy Moon",
+  "category": "food",
+  "tier": 2,
+  "min_appeal": 195000,
+  "fee_week": 12000000,
+  "weeks": 24,
+  "logo": {
+   "shape": "moon",
+   "bg": "#FF8C42",
+   "fg": "#FFF6A8",
+   "mono": "CM"
+  }
+ },
+ {
+  "id": "bunnybakery",
+  "name": "Bunny Bakery",
+  "category": "food",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3300000,
+  "weeks": 12,
+  "logo": {
+   "shape": "heart",
+   "bg": "#FFD6E8",
+   "fg": "#6B4226",
+   "mono": "BB"
+  }
+ },
+ {
+  "id": "noodlepop",
+  "name": "Noodle Pop",
+  "category": "food",
+  "tier": 1,
+  "min_appeal": 33000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "circle",
+   "bg": "#E0475B",
+   "fg": "#FFFFFF",
+   "mono": "NP"
+  }
+ },
+ {
+  "id": "velvetbean",
+  "name": "Velvet Bean",
+  "category": "coffee",
+  "tier": 3,
+  "min_appeal": 540000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "cup",
+   "bg": "#3B2418",
+   "fg": "#F4E6C8",
+   "mono": "VB"
+  }
+ },
+ {
+  "id": "morningdew",
+  "name": "Morning Dew Cafe",
+  "category": "coffee",
+  "tier": 2,
+  "min_appeal": 195000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "cup",
+   "bg": "#2FA8A0",
+   "fg": "#FFFFFF",
+   "mono": "MD"
+  }
+ },
+ {
+  "id": "latteland",
+  "name": "Latte Land",
+  "category": "coffee",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "cup",
+   "bg": "#F4E6C8",
+   "fg": "#6B4226",
+   "mono": "LL"
+  }
+ },
+ {
+  "id": "questforge",
+  "name": "Questforge",
+  "category": "game",
+  "tier": 3,
+  "min_appeal": 495000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "shield",
+   "bg": "#2E2244",
+   "fg": "#5ED6A0",
+   "mono": "QF"
+  }
+ },
+ {
+  "id": "pixelheart",
+  "name": "Pixel Heart Games",
+  "category": "game",
+  "tier": 2,
+  "min_appeal": 180000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "heart",
+   "bg": "#A06CFF",
+   "fg": "#FFFFFF",
+   "mono": "PH"
+  }
+ },
+ {
+  "id": "tapstar",
+  "name": "Tap Star",
+  "category": "game",
+  "tier": 1,
+  "min_appeal": 39000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "star",
+   "bg": "#4FA3FF",
+   "fg": "#FFFFFF",
+   "mono": "TS"
+  }
+ },
+ {
+  "id": "hanseo",
+  "name": "Hanseo Bank",
+  "category": "finance",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "square",
+   "bg": "#0E2A1E",
+   "fg": "#FFC857",
+   "mono": "HB"
+  }
+ },
+ {
+  "id": "coinly",
+  "name": "Coinly Pay",
+  "category": "finance",
+  "tier": 2,
+  "min_appeal": 165000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "ring",
+   "bg": "#2B5FD9",
+   "fg": "#FFFFFF",
+   "mono": "CP"
+  }
+ },
+ {
+  "id": "savey",
+  "name": "Savey",
+  "category": "finance",
+  "tier": 1,
+  "min_appeal": 36000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "circle",
+   "bg": "#5ED6A0",
+   "fg": "#1B1429",
+   "mono": "SY"
+  }
+ },
+ {
+  "id": "optique",
+  "name": "Optique Lune",
+  "category": "eyewear",
+  "tier": 3,
+  "min_appeal": 585000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "ring",
+   "bg": "#1B1429",
+   "fg": "#E5E4E2",
+   "mono": "OL"
+  }
+ },
+ {
+  "id": "clearview",
+  "name": "Clear View",
+  "category": "eyewear",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "circle",
+   "bg": "#BFE8FF",
+   "fg": "#1B1429",
+   "mono": "CV"
+  }
+ },
+ {
+  "id": "frameup",
+  "name": "Frame Up",
+  "category": "eyewear",
+  "tier": 1,
+  "min_appeal": 33000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "square",
+   "bg": "#FF8C42",
+   "fg": "#1B1429",
+   "mono": "FU"
+  }
+ },
+ {
+  "id": "maisonsac",
+  "name": "Maison Sac",
+  "category": "bag",
+  "tier": 3,
+  "min_appeal": 540000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "bag",
+   "bg": "#3A0E18",
+   "fg": "#D4AF37",
+   "mono": "SA"
+  }
+ },
+ {
+  "id": "totalove",
+  "name": "Tote Love",
+  "category": "bag",
+  "tier": 2,
+  "min_appeal": 195000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "bag",
+   "bg": "#F4E6C8",
+   "fg": "#E0475B",
+   "mono": "TL"
+  }
+ },
+ {
+  "id": "packpal",
+  "name": "Pack Pal",
+  "category": "bag",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "bag",
+   "bg": "#4FA3FF",
+   "fg": "#FFFFFF",
+   "mono": "PK"
+  }
+ },
+ {
+  "id": "solenne",
+  "name": "Solenne Shoes",
+  "category": "shoes",
+  "tier": 3,
+  "min_appeal": 495000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "triangle",
+   "bg": "#1C1C2E",
+   "fg": "#FFD6E8",
+   "mono": "SL"
+  }
+ },
+ {
+  "id": "bouncy",
+  "name": "Bouncy Kicks",
+  "category": "shoes",
+  "tier": 2,
+  "min_appeal": 180000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "wave",
+   "bg": "#FF3E7F",
+   "fg": "#FFFFFF",
+   "mono": "BK"
+  }
+ },
+ {
+  "id": "stepstep",
+  "name": "Step Step",
+  "category": "shoes",
+  "tier": 1,
+  "min_appeal": 39000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "bolt",
+   "bg": "#FFC857",
+   "fg": "#1B1429",
+   "mono": "ST"
+  }
+ },
+ {
+  "id": "silkora",
+  "name": "Silkora Hair",
+  "category": "haircare",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "wave",
+   "bg": "#2E2244",
+   "fg": "#FFD6E8",
+   "mono": "SH"
+  }
+ },
+ {
+  "id": "shinyday",
+  "name": "Shiny Day",
+  "category": "haircare",
+  "tier": 2,
+  "min_appeal": 165000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "drop",
+   "bg": "#FFF6A8",
+   "fg": "#A06CFF",
+   "mono": "SD"
+  }
+ },
+ {
+  "id": "fluffy",
+  "name": "Fluffy Puff",
+  "category": "haircare",
+  "tier": 1,
+  "min_appeal": 36000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "cloud",
+   "bg": "#FFD6E8",
+   "fg": "#C2185B",
+   "mono": "FP"
+  }
+ },
+ {
+  "id": "skylink",
+  "name": "SkyLink Mobile",
+  "category": "telecom",
+  "tier": 3,
+  "min_appeal": 585000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "wing",
+   "bg": "#2B5FD9",
+   "fg": "#FFFFFF",
+   "mono": "SK"
+  }
+ },
+ {
+  "id": "wavetel",
+  "name": "WaveTel",
+  "category": "telecom",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "wave",
+   "bg": "#2FA8A0",
+   "fg": "#FFFFFF",
+   "mono": "WT"
+  }
+ },
+ {
+  "id": "chatterbox",
+  "name": "Chatter",
+  "category": "telecom",
+  "tier": 1,
+  "min_appeal": 33000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "cloud",
+   "bg": "#5ED6A0",
+   "fg": "#1B1429",
+   "mono": "CH"
+  }
+ },
+ {
+  "id": "streamora",
+  "name": "Streamora",
+  "category": "streaming",
+  "tier": 3,
+  "min_appeal": 540000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "triangle",
+   "bg": "#E0475B",
+   "fg": "#FFFFFF",
+   "mono": "SO"
+  }
+ },
+ {
+  "id": "melodyon_app",
+  "name": "MelodyOn Music",
+  "category": "streaming",
+  "tier": 2,
+  "min_appeal": 195000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "ring",
+   "bg": "#5ED6A0",
+   "fg": "#1B1429",
+   "mono": "MO"
+  }
+ },
+ {
+  "id": "clipzy",
+  "name": "Clipzy",
+  "category": "streaming",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "square",
+   "bg": "#FF6FA8",
+   "fg": "#FFFFFF",
+   "mono": "CZ"
+  }
+ },
+ {
+  "id": "grandazure",
+  "name": "Grand Azure Hotels",
+  "category": "travel",
+  "tier": 3,
+  "min_appeal": 495000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "crown",
+   "bg": "#1C2A4A",
+   "fg": "#E5E4E2",
+   "mono": "GA"
+  }
+ },
+ {
+  "id": "tripjoy",
+  "name": "TripJoy",
+  "category": "travel",
+  "tier": 2,
+  "min_appeal": 180000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "wing",
+   "bg": "#FF8C42",
+   "fg": "#FFFFFF",
+   "mono": "TJ"
+  }
+ },
+ {
+  "id": "hostelhub",
+  "name": "Hostel Hub",
+  "category": "travel",
+  "tier": 1,
+  "min_appeal": 39000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "hexagon",
+   "bg": "#2FA8A0",
+   "fg": "#FFFFFF",
+   "mono": "HH"
+  }
  }
 ]

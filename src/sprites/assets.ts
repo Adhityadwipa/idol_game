@@ -229,7 +229,9 @@ export function composeBrandLogo(spec: BrandLogoSpec): PixelBuffer {
   const c = S / 2;
   const disc = (r: number) => (x: number, y: number) => (x - c) ** 2 + (y - c) ** 2 <= r * r;
   // latar kotak membulat tipis agar semua logo seragam di grid
-  const tile = mix(BG, hexToRgba('#1B1429'), 0.55);
+  // latar ubin: brand berwarna gelap diberi ubin lebih terang agar bentuknya terlihat
+  const lum = (((BG >>> 24) & 255) * 0.3 + ((BG >>> 16) & 255) * 0.59 + ((BG >>> 8) & 255) * 0.11) / 255;
+  const tile = lum < 0.22 ? lighten(BG, 0.32) : mix(BG, hexToRgba('#1B1429'), 0.55);
   inside((x, y) => x > 1 && y > 1 && x < S - 1 && y < S - 1 && !((x < 3 || x > S - 3) && (y < 3 || y > S - 3)), tile);
   let textDy = 0;
   switch (spec.shape) {
@@ -301,13 +303,55 @@ export function composeBrandLogo(spec: BrandLogoSpec): PixelBuffer {
       break;
     case 'crown':
       inside((x, y) => x > 3 && y > 3 && x < S - 3 && y < S - 3, BG);
-      for (const [x0, h] of [[7, 6], [16, 9], [25, 6]] as const) for (let y = 4; y < 4 + h; y++) for (let x = x0; x < x0 + 4; x++) b.set(x, y + (9 - h), FG);
-      for (let x = 7; x < 29; x++) b.set(x, 13, FG);
+      // mahkota kecil di atas, monogram di bawahnya
+      for (const [x0, h] of [[10, 3], [16, 5], [22, 3]] as const) for (let y = 0; y < h; y++) for (let x = x0; x < x0 + 4; x++) b.set(x, 5 + (5 - h) + y, FG);
+      for (let x = 10; x < 26; x++) b.set(x, 10, FG);
       break;
     case 'wave':
       inside((x, y) => x > 3 && y > 3 && x < S - 3 && y < S - 3, BG);
       for (let x = 4; x < S - 4; x++) b.set(x, 28 + Math.round(Math.sin(x / 3) * 2), FG);
       textDy = -3;
+      break;
+    case 'ring':
+      inside((x, y) => disc(15)(x, y) && !disc(10)(x, y), BG);
+      inside((x, y) => disc(15)(x, y) && !disc(14)(x, y), lighten(BG, 0.3));
+      inside((x, y) => (x - c) ** 2 + (y - 4) ** 2 <= 9, FG); // permata kecil di atas
+      break;
+    case 'moon':
+      inside((x, y) => disc(15)(x, y) && !((x - c - 7) ** 2 + (y - c + 3) ** 2 <= 140), BG);
+      inside((x, y) => (x - 28) ** 2 + (y - 7) ** 2 <= 3, FG);
+      textDy = 0;
+      break;
+    case 'hexagon':
+      inside((x, y) => {
+        const dx = Math.abs(x - c);
+        const dy = Math.abs(y - c);
+        return dy <= 14 && dx <= 15 - dy * 0.55;
+      }, BG);
+      break;
+    case 'triangle':
+      inside((x, y) => y > 4 && y < 32 && Math.abs(x - c) <= (y - 4) * 0.58, BG);
+      textDy = 5;
+      break;
+    case 'square':
+      inside((x, y) => x > 5 && y > 5 && x < S - 5 && y < S - 5, BG);
+      inside((x, y) => x > 5 && x < S - 5 && y > S - 9 && y < S - 5, FG);
+      textDy = -2;
+      break;
+    case 'cloud':
+      inside((x, y) => (x - 12) ** 2 + (y - 20) ** 2 <= 64 || (x - 20) ** 2 + (y - 15) ** 2 <= 90 || (x - 26) ** 2 + (y - 21) ** 2 <= 49 || (x > 10 && x < 28 && y > 18 && y < 28), BG);
+      textDy = 2;
+      break;
+    case 'cup':
+      inside((x, y) => x > 7 && x < 25 && y > 10 && y < 29 && !(y > 24 && (x < 9 + (y - 24) || x > 23 - (y - 24))), BG);
+      inside((x, y) => ((x - 27) ** 2 + (y - 18) ** 2 <= 20) && !((x - 27) ** 2 + (y - 18) ** 2 <= 6), BG);
+      for (const sx of [12, 17, 22]) for (let y = 4; y < 9; y++) b.set(sx + (y % 2), y, lighten(BG, 0.4)); // uap
+      textDy = 2;
+      break;
+    case 'bag':
+      inside((x, y) => x > 6 && x < 30 && y > 13 && y < 31, BG);
+      inside((x, y) => ((x - c) ** 2 + (y - 13) ** 2 <= 49) && !((x - c) ** 2 + (y - 13) ** 2 <= 25) && y < 13, FG);
+      textDy = 4;
       break;
     case 'wordmark':
     default:
@@ -321,6 +365,6 @@ export function composeBrandLogo(spec: BrandLogoSpec): PixelBuffer {
   const text = spec.mono.toUpperCase();
   const scale = textWidth(text, 2) <= 26 ? 2 : 1;
   const w = textWidth(text, scale);
-  drawText(b, text, Math.round(c - w / 2), Math.round(c - (7 * scale) / 2) + (spec.shape === 'crown' ? 3 : 0) + textDy, FG, scale);
+  drawText(b, text, Math.round(c - w / 2), Math.round(c - (7 * scale) / 2) + (spec.shape === 'crown' ? 5 : 0) + textDy, FG, scale);
   return b;
 }

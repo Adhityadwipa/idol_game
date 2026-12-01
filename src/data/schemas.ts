@@ -99,7 +99,7 @@ export type Makeup = z.infer<typeof MakeupSchema>;
 export type NpcNames = z.infer<typeof NpcNamesSchema>;
 export type SpriteIndex = z.infer<typeof SpriteIndexSchema>;
 
-export const BrandCategorySchema = z.enum(['jewelry', 'luxury', 'street', 'cosmetics', 'skincare', 'perfume', 'magazine', 'watch', 'sports', 'drink', 'tech', 'car', 'airline']);
+export const BrandCategorySchema = z.enum(['jewelry', 'luxury', 'street', 'cosmetics', 'skincare', 'perfume', 'magazine', 'watch', 'sports', 'drink', 'tech', 'car', 'airline', 'food', 'coffee', 'game', 'finance', 'eyewear', 'bag', 'shoes', 'haircare', 'telecom', 'streaming', 'travel']);
 export const BrandSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -108,7 +108,7 @@ export const BrandSchema = z.object({
   min_appeal: z.number(),
   fee_week: z.number(),
   weeks: z.number().int(),
-  logo: z.object({ shape: z.enum(['diamond', 'star', 'heart', 'monogram', 'shield', 'circle', 'bolt', 'wing', 'leaf', 'drop', 'crown', 'wordmark', 'wave']), bg: z.string(), fg: z.string(), mono: z.string().max(3) }),
+  logo: z.object({ shape: z.enum(['diamond', 'star', 'heart', 'monogram', 'shield', 'circle', 'bolt', 'wing', 'leaf', 'drop', 'crown', 'wordmark', 'wave', 'ring', 'moon', 'hexagon', 'triangle', 'square', 'cloud', 'cup', 'bag']), bg: z.string(), fg: z.string(), mono: z.string().max(3) }),
 });
 export type Brand = z.infer<typeof BrandSchema>;
 export type BrandCategory = z.infer<typeof BrandCategorySchema>;

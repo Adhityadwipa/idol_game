@@ -36,14 +36,16 @@ export default function BrandsPage() {
   const [tab, setTab] = useState<'offers' | 'active' | 'all'>(offers.length ? 'offers' : deals.length ? 'active' : 'all');
   const roster = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'active' || i.status === 'trainee'));
   const best = Math.max(0, ...roster.map((i) => appeal(s, i)));
-  const all = [...brands()].sort((a, b) => a.min_appeal - b.min_appeal || a.fee_week - b.fee_week);
+  const [cat, setCat] = useState<string>('');
+  const cats = [...new Set(brands().map((b) => b.category))];
+  const all = [...brands()].filter((b) => !cat || b.category === cat).sort((a, b) => a.min_appeal - b.min_appeal || a.fee_week - b.fee_week);
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="crown">{t('brand.title')}</PageTitle>
       <div className="grid grid-cols-3 gap-1" role="tablist">
         {(['offers', 'active', 'all'] as const).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} className={`min-h-11 border-2 font-bold ${tab === k ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setTab(k)}>
-            {t(`brand.tab.${k}`)} {k === 'offers' ? offers.length : k === 'active' ? deals.length : all.length}
+            {t(`brand.tab.${k}`)} {k === 'offers' ? offers.length : k === 'active' ? deals.length : brands().length}
           </button>
         ))}
       </div>
@@ -101,6 +103,13 @@ export default function BrandsPage() {
       {tab === 'all' && (
         <>
           <p className="text-sm">{t('brand.yourAppeal', { v: num(best) })}</p>
+          <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label={t('brand.filter')}>
+            {['', ...cats].map((c) => (
+              <button key={c || 'all'} role="tab" aria-selected={cat === c} className={`shrink-0 border-2 px-2 py-1 text-sm ${cat === c ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setCat(c)}>
+                {c ? t(`brandcat.${c}`) : t('common.all')}
+              </button>
+            ))}
+          </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {all.map((b) => {
               const reach = best >= b.min_appeal;
