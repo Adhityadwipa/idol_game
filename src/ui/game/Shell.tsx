@@ -138,8 +138,8 @@ function Hud({ s }: { s: GameState }) {
   const expPct = next ? Math.min(100, ((a.exp - prev) / (next - prev)) * 100) : 100;
   const local = getAuthMode() === 'local';
   return (
-    <div className="z-30 flex flex-col gap-1 bg-plum/95 px-2 pt-2 pb-1">
-      <div className="flex items-center gap-1">
+    <div className="z-30 flex flex-col gap-1 bg-plum/95 px-2 pt-2 pb-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2 lg:pb-2">
+      <div className="flex items-center gap-1 lg:w-[30rem] lg:shrink-0">
         <span className="flex min-h-9 shrink-0 flex-col justify-center border-2 border-gold bg-night/90 px-1.5 font-bold leading-none text-gold" title={`EXP ${a.exp}${next ? ` / ${next}` : ''}`}>
           <span className="flex items-center gap-1"><PxIcon name="star" /> {t('hud.level', { level: a.level })}</span>
           <span className="mt-0.5 h-1.5 w-full bg-violet" aria-hidden><span className="block h-full bg-gold" style={{ width: `${expPct}%` }} /></span>
@@ -147,7 +147,7 @@ function Hud({ s }: { s: GameState }) {
         <Pill icon="money" color="#FFC857" className={`min-w-0 flex-[1.3] ${a.money < 0 ? 'text-ruby' : ''}`} title={t('hud.money')}>{money(a.money)}</Pill>
         <Pill icon="fans" color="#FF6FA8" className="flex-1" title={`${t('hud.fans')}: ${num(fans)}`}>{new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(fans)}</Pill>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 lg:min-w-[26rem] lg:flex-1">
         <span className="relative flex min-h-11 min-w-0 flex-1 items-center gap-1 overflow-hidden border-2 border-violet bg-night/90 px-2 font-semibold">
           <span className="absolute inset-y-0 left-0 bg-violet/60" style={{ width: `${progress * 100}%` }} aria-hidden />
           <span className="relative flex min-w-0 items-center gap-1"><PxIcon name="calendar" /> <span className="truncate">{t('hud.week', { year: c.year, month: t(`month.${c.month}`), week: c.weekOfMonth })}</span></span>
@@ -164,7 +164,7 @@ function Hud({ s }: { s: GameState }) {
           {busy ? '…' : '⏭'}
         </button>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 lg:basis-full xl:basis-auto">
         {local && <span className="bg-gold px-2 text-sm text-[#1b1429]" role="status">{t('mode.local')}</span>}
         <Link href="/game/industry" className="flex min-w-0 items-center gap-1 bg-night/90 px-2 text-sm" data-testid="trend-chip" title={t('trend.title')}>
           <span aria-hidden>🔥</span> <span className="truncate">{t('trend.chip', { c: topTrends(s).concepts[0] ?? '-', g: topTrends(s).genres[0] ?? '-' })}</span>
@@ -179,7 +179,7 @@ function Toolbar({ s }: { s: GameState }) {
   const path = useGamePath();
   const inbox = pendingEvents(s).length + s.offers.filter((o) => o.active_until === undefined).length;
   return (
-    <nav className="z-20 flex gap-1.5 overflow-x-auto bg-plum/80 px-2 pt-0.5 pb-1.5" aria-label={t('dock.system')}>
+    <nav className="z-20 flex gap-1.5 overflow-x-auto bg-plum/80 px-2 pt-0.5 pb-1.5 lg:justify-end lg:py-1.5" aria-label={t('dock.system')}>
       {TOOLBAR.map((href) => {
         const n = navOf(href);
         return (
@@ -197,7 +197,7 @@ function Dock({ s }: { s: GameState }) {
   const { t } = useGameT();
   const path = useGamePath();
   return (
-    <nav className="z-30 grid grid-cols-5 gap-1 border-t-4 border-[#1b1429] bg-plum px-1 pt-1.5 pb-[max(0.25rem,env(safe-area-inset-bottom))]" aria-label="Menu game">
+    <nav className="z-30 grid grid-cols-5 gap-1 border-t-4 border-[#1b1429] bg-plum px-1 pt-1.5 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:w-32 lg:shrink-0 lg:grid-cols-1 lg:content-start lg:gap-2 lg:border-t-0 lg:border-r-4 lg:px-2 lg:pt-2" aria-label="Menu game">
       {SECTIONS.filter((x) => x.id !== 'system').map((sec) => {
         const active = sec.routes.includes(path);
         const locked = sec.id === 'production' && !hasUnlock(s, 'debut');
@@ -205,7 +205,7 @@ function Dock({ s }: { s: GameState }) {
           <Link
             key={sec.id}
             href={active ? '/game' : sec.routes[0]!}
-            className={`px-dock flex min-h-[72px] flex-col items-center justify-center gap-0.5 ${locked ? 'opacity-60 grayscale' : ''}`}
+            className={`px-dock flex min-h-[72px] flex-col lg:min-h-24 items-center justify-center gap-0.5 ${locked ? 'opacity-60 grayscale' : ''}`}
             style={{ '--accent': sec.color } as React.CSSProperties}
             aria-current={active ? 'page' : undefined}
             data-testid={`dock-${sec.id}`}
@@ -232,8 +232,8 @@ function Sheet({ s, children }: { s: GameState; children: React.ReactNode }) {
   }, [router]);
   const routes = sec?.routes ?? [path];
   return (
-    <div className="absolute inset-0 z-40 flex flex-col lg:fixed lg:bottom-[92px] lg:items-center lg:justify-center lg:bg-night/70 lg:p-4" data-testid="sheet" style={{ '--accent': sec?.color ?? '#FF6FA8' } as React.CSSProperties}>
-      <div className="px-panel flex h-full w-full flex-col lg:h-full lg:max-w-5xl">
+    <div className="absolute inset-0 z-40 flex flex-col lg:left-auto lg:w-[min(860px,62%)] lg:p-2" data-testid="sheet" style={{ '--accent': sec?.color ?? '#FF6FA8' } as React.CSSProperties}>
+      <div className="px-panel flex h-full w-full flex-col shadow-[-8px_0_24px_rgba(0,0,0,0.45)]">
         <div className="px-sheet-head flex items-center gap-1 p-1.5">
           <div className="flex flex-1 gap-1 overflow-x-auto" role="tablist">
             {routes.map((href) => {
@@ -502,9 +502,10 @@ export function GameShell({ children }: { children: React.ReactNode }) {
   const home = path === '/game';
   return (
     <div className="fixed inset-0 flex justify-center bg-[#0e0a18]">
-      <div className="relative flex h-full w-full max-w-[600px] flex-col overflow-hidden bg-night shadow-[0_0_0_4px_#4b3a6b]">
+      <div className="relative flex h-full w-full max-w-[640px] flex-col overflow-hidden bg-night shadow-[0_0_0_4px_#4b3a6b] md:max-w-none 2xl:max-w-[1800px]">
         <Hud s={s} />
         <Toolbar s={s} />
+        <div className="flex min-h-0 flex-1 flex-col lg:flex-row-reverse">
         <div className="relative min-h-0 flex-1">
           <BuildingView className="absolute inset-0" />
           <Banners />
@@ -512,6 +513,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
           {home ? <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 [&>*]:pointer-events-auto">{children}</div> : <Sheet s={s}>{children}</Sheet>}
         </div>
         <Dock s={s} />
+        </div>
       </div>
       <Ticker />
       <OfflineModal />

@@ -300,7 +300,10 @@ export class BuildingScene {
     const floorRooms: RoomId[][] = [['lobby', 'shop']];
     for (let k = 0; k < upper.length; k += perFloor) floorRooms.push(upper.slice(k, k + perFloor));
     const floors = floorRooms.length;
-    const heights = floorRooms.map((_, f) => (f === 0 ? GROUND_H : FLOOR_H));
+    const baseH = floorRooms.map((_, f) => (f === 0 ? GROUND_H : FLOOR_H));
+    // layar tinggi (tablet/desktop): ruangan ikut meninggi agar gedung mengisi layar, maks ×1,6
+    const k = Math.max(1, Math.min(1.6, (this.h - 56 - 30) / baseH.reduce((a, b) => a + b, 0)));
+    const heights = baseH.map((v) => Math.round(v * k));
     const bodyH = heights.reduce((a, b) => a + b, 0);
     const totalH = bodyH + 56;
     this.floorHeights = heights;

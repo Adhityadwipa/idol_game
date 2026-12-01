@@ -44,8 +44,8 @@ export function PixelStage({ onLayout, mode = 'auto', background = 0x1b1429, cla
       const { clientWidth: cw, clientHeight: ch } = box;
       if (fit === 'fill') {
         if (cw < 10 || ch < 10) return;
-        // HP: ±195 px lebar internal (skala 2); layar lebar: lebih banyak gedung terlihat (±280 px per skala)
-        const sc = Math.max(1, cw < 480 ? Math.floor(cw / 190) : Math.floor(cw / 280));
+        // HP: ±195 px lebar internal (skala 2); tablet/desktop: ≥ ±400 px agar seluruh lebar gedung terlihat
+        const sc = Math.max(1, cw < 480 ? Math.floor(cw / 190) : Math.max(2, Math.floor(cw / 440)));
         const w = Math.floor(cw / sc);
         const h = Math.floor(ch / sc);
         setScale(sc);
