@@ -18,6 +18,7 @@ import { useSettings } from '../settings';
 import { usePlayback } from './playback';
 import { WeekPlayback } from './WeekPlayback';
 import { MonthReportModal, useMonthReport } from './MonthReport';
+import { BrandOfferModal } from './BrandOfferCard';
 import { buildWeekScenes } from './weekScenes';
 
 /** Maju satu minggu; lalu putar rekap animasi jadwal (bila diaktifkan). */
@@ -57,6 +58,7 @@ export const GAME_NAV: { href: string; key: string; icon: string; unlock?: strin
   { href: '/game/industry', key: 'nav.industry', icon: 'news' },
   { href: '/game/city', key: 'nav.city', icon: 'home' },
   { href: '/game/collab', key: 'nav.collab', icon: 'collab', unlock: 'collab_challenge' },
+  { href: '/game/shop', key: 'nav.shop', icon: 'gift' },
   { href: '/game/dressing', key: 'nav.dressing', icon: 'outfit' },
   { href: '/game/concert', key: 'nav.concert', icon: 'concert', unlock: 'concert' },
   { href: '/game/survival', key: 'nav.survival', icon: 'pyramid' },
@@ -81,10 +83,11 @@ export function pendingEvents(s: GameState): GameEvent[] {
 
 /** Kelompok menu: tiap tombol dok membuka panel popup bertab di atas gedung. */
 export const SECTIONS: { id: string; icon: string; routes: string[]; color: string }[] = [
-  { id: 'artist', icon: 'user', routes: ['/game/idols', '/game/schedule', '/game/groups', '/game/dressing', '/game/survival'], color: '#FF6FA8' },
+  { id: 'artist', icon: 'user', routes: ['/game/idols', '/game/schedule', '/game/groups', '/game/survival'], color: '#FF6FA8' },
   { id: 'production', icon: 'album', routes: ['/game/production', '/game/results', '/game/collab'], color: '#4FA3FF' },
   { id: 'concert', icon: 'concert', routes: ['/game/concert'], color: '#FF8C42' },
   { id: 'promo', icon: 'mic', routes: ['/game/promo', '/game/shows', '/game/awards', '/game/charts', '/game/fandom'], color: '#5ED6A0' },
+  { id: 'shop', icon: 'gift', routes: ['/game/shop', '/game/dressing'], color: '#E879F9' },
   { id: 'agency', icon: 'building', routes: ['/game/agency', '/game/city', '/game/industry'], color: '#FFC857' },
   { id: 'system', icon: 'settings', routes: ['/game/inbox', '/game/achievements', '/game/settings'], color: '#B39DDB' },
 ];
@@ -129,6 +132,7 @@ function ClockControls() {
 
 function Hud({ s }: { s: GameState }) {
   const { t, money, num, locale } = useGameT();
+  const timeMode = useSettings((x) => x.timeMode);
   const busy = useGame((x) => x.busy);
   const progress = useClock((c) => c.progress);
   const a = s.agencies[s.player_agency_id]!;
@@ -153,16 +157,16 @@ function Hud({ s }: { s: GameState }) {
           <span className="absolute inset-y-0 left-0 bg-violet/60" style={{ width: `${progress * 100}%` }} aria-hidden />
           <span className="relative flex min-w-0 items-center gap-1"><PxIcon name="calendar" /> <span className="truncate">{t('hud.week', { year: c.year, month: t(`month.${c.month}`), week: c.weekOfMonth })}</span></span>
         </span>
-        <ClockControls />
+        {timeMode === 'auto' && <ClockControls />}
         <button
-          className="px-btn"
+          className={`px-btn ${timeMode === 'manual' ? 'gold flex items-center gap-1 whitespace-nowrap' : ''}`}
           disabled={busy || a.bankrupt}
           onClick={() => void advanceWeek(false)}
           data-testid="next-week"
           aria-label={t('hud.next')}
-          title={t('hud.next')}
+          title={t('hud.runHint')}
         >
-          {busy ? '…' : '⏭'}
+          {busy ? '…' : timeMode === 'manual' ? <>▶ {t('hud.run')}</> : '⏭'}
         </button>
       </div>
       <div className="flex items-center gap-1 lg:basis-full xl:basis-auto">
@@ -198,7 +202,7 @@ function Dock({ s }: { s: GameState }) {
   const { t } = useGameT();
   const path = useGamePath();
   return (
-    <nav className="z-30 grid grid-cols-5 gap-1 border-t-4 border-[#1b1429] bg-plum px-1 pt-1.5 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:w-32 lg:shrink-0 lg:grid-cols-1 lg:content-start lg:gap-2 lg:border-t-0 lg:border-r-4 lg:px-2 lg:pt-2" aria-label="Menu game">
+    <nav className="z-30 grid grid-cols-6 gap-0.5 border-t-4 border-[#1b1429] bg-plum px-0.5 pt-1.5 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:w-32 lg:shrink-0 lg:grid-cols-1 lg:content-start lg:gap-2 lg:border-t-0 lg:border-r-4 lg:px-2 lg:pt-2" aria-label="Menu game">
       {SECTIONS.filter((x) => x.id !== 'system').map((sec) => {
         const active = sec.routes.includes(path);
         const locked = sec.id === 'production' && !hasUnlock(s, 'debut');
@@ -212,7 +216,7 @@ function Dock({ s }: { s: GameState }) {
             data-testid={`dock-${sec.id}`}
           >
             <span className="px-dock-icon"><PxIcon name={locked ? 'lock' : sec.icon} scale={2} /></span>
-            <span className="text-base leading-none font-bold">{t(`dock.${sec.id}`)}</span>
+            <span className="max-w-full text-base leading-none font-bold tracking-[-0.07em] lg:tracking-normal">{t(`dock.${sec.id}`)}</span>
           </Link>
         );
       })}
@@ -266,7 +270,7 @@ function Ticker() {
       const c = useClock.getState();
       const g = useGame.getState();
       const st = g.state;
-      if (!c.speed || !st || g.busy || g.report || g.offline || document.querySelector('[role="dialog"]') || pendingEvents(st).length || st.agencies[st.player_agency_id]!.bankrupt) return;
+      if (useSettings.getState().timeMode !== 'auto' || !c.speed || !st || g.busy || g.report || g.offline || document.querySelector('[role="dialog"]') || pendingEvents(st).length || st.agencies[st.player_agency_id]!.bankrupt) return;
       const p = c.progress + dt / WEEK_SECONDS[c.speed];
       if (p < 1) {
         c.setProgress(p);
@@ -353,7 +357,7 @@ export function ReportLine({ k, vars }: { k: string; vars: Record<string, string
     );
   }
   const v: Record<string, string | number> = { ...vars };
-  if (typeof v.gig === 'string') v.gig = t(`gig.${v.gig}`);
+  if (typeof v.gig === 'string') v.gig = v.gig.startsWith('promo:') ? t(`promo.${v.gig.slice(6)}`).replace(/ \(.*\)$/, '') : t(`gig.${v.gig}`);
   for (const key of ['show', 'kind', 'venue', 'category', 'ceremony', 'market', 'type', 'channel']) if (typeof v[key] === 'string') v[key] = t(`${key === 'kind' ? 'offer' : key === 'category' ? 'award' : key === 'type' ? 'collab' : key}.${v[key]}`);
   if (typeof v.id === 'string') v.id = t(`ach.${v.id}`);
   if (typeof v.unlocks === 'string') v.unlocks = (v.unlocks as string).split(', ').filter(Boolean).map((f) => t(`feature.${f}`)).join(', ');
@@ -483,6 +487,15 @@ function MonthGate({ s }: { s: GameState }) {
   return <MonthReportModal s={s} />;
 }
 
+/** Pop-up tawaran brand muncul setelah rekap & laporan ditutup. */
+function BrandGate({ s }: { s: GameState }) {
+  const report = useGame((x) => x.report);
+  const playing = usePlayback((p) => !!p.scenes);
+  const month = useMonthReport((x) => x.queue.length > 0);
+  if (report || playing || month || pendingEvents(s).length) return null;
+  return <BrandOfferModal s={s} />;
+}
+
 function Bankrupt() {
   const { t } = useGameT();
   const router = useRouter();
@@ -522,6 +535,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
       <ReportModal />
       <EventModal s={s} />
       <MonthGate s={s} />
+      <BrandGate s={s} />
       <UnlockModal key={s.seed} s={s} />
       {selectedIdol && <IdolPanel s={s} id={selectedIdol} />}
       {selectedRoom && <RoomPanel s={s} room={selectedRoom} />}

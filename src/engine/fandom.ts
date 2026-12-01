@@ -65,6 +65,9 @@ export function updateFandom(state: GameState, report: WeekReport): void {
 
 export const PROMO_KINDS = ['busking', 'live', 'challenge', 'radio', 'content', 'magazine', 'variety', 'fansign', 'festival', 'fanmeeting'] as const;
 export type PromoKind = (typeof PROMO_KINDS)[number];
+/** 5 promosi utama yang selalu bisa dipilih; sisanya hanya muncul lewat tawaran. */
+export const MAIN_PROMOS: PromoKind[] = ['busking', 'live', 'radio', 'variety', 'fansign'];
+export const OFFER_PROMOS: PromoKind[] = ['challenge', 'content', 'magazine', 'festival', 'fanmeeting'];
 export const PROMO_UNLOCK: Record<PromoKind, string> = {
   busking: 'debut', live: 'sns', challenge: 'sns', radio: 'variety', content: 'sns', magazine: 'variety', variety: 'variety', fansign: 'fansign', festival: 'concert', fanmeeting: 'concert',
 };
@@ -80,7 +83,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
     if (!ms.length) continue;
     const rng = rngFor(state, state.week, `promo|${gid}`);
     for (const k of kinds) {
-      if (!hasUnlock(state, PROMO_UNLOCK[k])) continue;
+      if (!MAIN_PROMOS.includes(k) && !(state.promo_extra?.[gid] ?? []).includes(k)) continue;
       switch (k) {
         case 'variety': {
           const v = avg(ms.map((m) => m.stats.variety * (hasTrait(m, 'cheerful') ? 1.1 : 1) * (hasTrait(m, 'introvert') ? 0.85 : 1)));

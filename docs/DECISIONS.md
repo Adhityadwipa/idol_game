@@ -23,3 +23,6 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - 2026-11-30: Award perorangan untuk idol NPC memakai "karya tersirat" dari stat (mis. acting ≥ 50 = main drama) karena NPC tidak menerima tawaran; idol pemain dihitung dari pekerjaan nyata tahun itu (year_works).
 - 2026-11-30: Riwayat mingguan (rank, MV) hanya disimpan untuk rilis pemain agar save tetap kecil.
 - 2026-12-01: Brand ambassador memakai brand fiktif (bukan merek nyata seperti yang diminta) sesuai aturan proyek "semua nama fiktif, tanpa aset berhak cipta"; logo digambar prosedural dari bentuk + monogram.
+- 2026-12-01: Waktu default manual (maju per minggu lewat tombol) atas permintaan pemilik; mode otomatis disimpan sebagai opsi.
+- 2026-12-01: Gacha memakai uang dalam game (tanpa uang asli), peluang ditampilkan jelas + pity agar adil; RNG deterministik dari seed + jumlah tarikan.
+- 2026-12-01: Outfit tambahan dibuat dari kombinasi template sprite yang sudah ada + palet baru (generator deterministik), bukan template baru, agar konsisten dengan renderer.

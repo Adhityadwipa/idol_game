@@ -1,4 +1,5 @@
 'use client';
+import { BrandOfferCard } from '@/ui/game/BrandOfferCard';
 import { useState } from 'react';
 import { brands } from '@/data/catalog';
 import type { Brand } from '@/data/schemas';
@@ -52,28 +53,9 @@ export default function BrandsPage() {
 
       {tab === 'offers' && (offers.length ? (
         <div className="grid gap-2 sm:grid-cols-2">
-          {offers.map((o) => {
-            const b = brandById(o.brand_id);
-            const i = s.idols[o.idol_id];
-            if (!b || !i) return null;
-            return (
-              <Card key={o.id}>
-                <BrandHead b={b} />
-                <div className="mt-2 flex items-center gap-2">
-                  <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={2} />
-                  <div className="text-sm">
-                    <div>{t('brand.wants', { name: i.stage_name })}</div>
-                    <div className="text-gold">{money(o.fee_week)} / {t('brand.week')} · {t('common.weeks', { n: o.weeks })}</div>
-                    <div className="text-lilac">{t('brand.total', { v: money(o.fee_week * o.weeks) })} · {t('brand.expires', { n: Math.max(0, o.expires - s.week) })}</div>
-                  </div>
-                </div>
-                <div className="mt-2 flex gap-2">
-                  <button className="px-btn" onClick={() => dispatch({ type: 'accept_brand', offer_id: o.id })} data-testid="brand-accept">{t('choice.accept')}</button>
-                  <button className="px-btn secondary" onClick={() => dispatch({ type: 'decline_brand', offer_id: o.id })}>{t('choice.decline')}</button>
-                </div>
-              </Card>
-            );
-          })}
+          {offers.map((o) => (
+            <Card key={o.id}><BrandOfferCard s={s} o={o} /></Card>
+          ))}
         </div>
       ) : <p className="text-lilac">{t('brand.noOffers')}</p>)}
 

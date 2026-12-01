@@ -12,6 +12,9 @@ interface SettingsState {
   bgm: boolean;
   /** Animasi jadwal mingguan (±15 dtk) setelah tiap minggu. */
   weekAnim: boolean;
+  /** 'manual': minggu maju hanya saat pemain menekan Jalankan minggu; 'auto': waktu berjalan sendiri. */
+  timeMode: 'manual' | 'auto';
+  setTimeMode: (v: 'manual' | 'auto') => void;
   setWeekAnim: (v: boolean) => void;
   setTheme: (t: 'dark' | 'light') => void;
   setSfx: (v: number) => void;
@@ -31,6 +34,8 @@ export const useSettings = create<SettingsState>()(
       sfx: 0.6,
       bgm: false,
       weekAnim: true,
+      timeMode: 'manual',
+      setTimeMode: (timeMode) => set({ timeMode }),
       setWeekAnim: (weekAnim) => set({ weekAnim }),
       setTheme: (theme) => set({ theme }),
       setSfx: (sfx) => set({ sfx: Math.min(1, Math.max(0, sfx)) }),

@@ -6,7 +6,7 @@ import type { WeekReport } from '@/engine';
 
 export type Speed = 0 | 1 | 2;
 /** Detik nyata per minggu game untuk tiap kecepatan. */
-export const WEEK_SECONDS: Record<Exclude<Speed, 0>, number> = { 1: 10, 2: 4 };
+export const WEEK_SECONDS: Record<Exclude<Speed, 0>, number> = { 1: 30, 2: 15 };
 
 export interface Banner {
   id: number;

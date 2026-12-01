@@ -19,7 +19,7 @@ import { applyTraining, updateConditions } from './training';
 import { runShop, socialTime } from './shop';
 import { weeklyBonds } from './romance';
 import { rollBrandOffers, runBrands } from './brands';
-import { runGigs } from './gigs';
+import { rollPromoOffers, runGigs } from './gigs';
 import type { GameState, WeekReport } from './types';
 
 export function advanceWeek(state: GameState): WeekReport {
@@ -35,6 +35,7 @@ export function advanceWeek(state: GameState): WeekReport {
   runGigs(state, report);
   runBrands(state, report);
   rollBrandOffers(state, report);
+  rollPromoOffers(state, report);
   socialTime(state);
   weeklyBonds(state, report);
   for (const r of advanceProductions(state)) {
@@ -99,6 +100,7 @@ export function advanceWeek(state: GameState): WeekReport {
   const hadPromo = Object.entries(state.group_promo).some(([gid, k]) => state.groups[gid]?.agency_id === state.player_agency_id && k.length) ||
     Object.entries(state.show_attendance).some(([gid, k]) => state.groups[gid]?.agency_id === state.player_agency_id && k.length);
   state.group_promo = {};
+  state.promo_extra = {};
   state.show_attendance = {};
   if (hadPromo) report.lines.push({ key: 'rep.promoReset', vars: {} });
   // pilihan acara musik hanya berlaku untuk grup yang masih promosi

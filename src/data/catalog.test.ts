@@ -3,7 +3,7 @@ import { hair, makeup, npcNames, outfits, spriteIndex } from './catalog';
 
 describe('katalog data', () => {
   it('memvalidasi semua file JSON', () => {
-    expect(outfits()).toHaveLength(1000);
+    expect(outfits()).toHaveLength(1600);
     expect(hair()).toHaveLength(150);
     expect(makeup()).toHaveLength(69);
     expect(npcNames().group_names.length).toBeGreaterThan(20);
@@ -12,7 +12,7 @@ describe('katalog data', () => {
 
   it('id outfit unik', () => {
     const ids = new Set(outfits().map((o) => o.id));
-    expect(ids.size).toBe(1000);
+    expect(ids.size).toBe(1600);
   });
 
   it('setiap sprite outfit merujuk template yang ada di indeks', () => {

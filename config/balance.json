@@ -1,7 +1,7 @@
 {
   "$comment": "Semua angka balancing (SPEC §19 + rumus bagian 6–14). Satuan uang: won (₩). Ubah di sini, jangan di kode.",
   "economy": {
-    "starting_money": 300000000,
+    "starting_money": 500000000,
     "trainee_cost_per_month": 800000,
     "mini_album_cost": { "min": 60000000, "max": 150000000 },
     "mv_tier3_cost": 50000000,
@@ -12,11 +12,11 @@
       "stadium_50000": { "seats": 50000, "cost": 1500000000 }
     },
     "target_bankrupt_rate_year1": 0.1,
-    "office_rent_per_month": 5000000,
+    "office_rent_per_month": 4000000,
     "idol_salary_per_month": 1500000,
-    "stream_value": 4.5,
-    "album_price": 15000,
-    "album_agency_cut": 0.55,
+    "stream_value": 6.5,
+    "album_price": 16000,
+    "album_agency_cut": 0.65,
     "merch_per_attendee": 25000,
     "loan_rate_per_month": 0.01,
     "loan_max": 500000000,
@@ -63,19 +63,14 @@
       "japanese": { "tracks": [3, 6], "cost_mult": 1.2, "gap": 8 }
     },
     "recording_cost": 3000000,
-    "choreo_cost": [2000000, 4000000, 7000000, 12000000, 20000000],
-    "styling_cost": [5000000, 12000000, 22000000, 40000000],
-    "mv_cost": [10000000, 25000000, 50000000, 100000000, 200000000],
+    "choreo_cost": [1400000, 2800000, 4900000, 8400000, 14000000],
+    "styling_cost": [3500000, 8400000, 15400000, 28000000],
+    "mv_cost": [6000000, 15000000, 30000000, 60000000, 120000000],
     "prerelease_cost": { "teaser": 1000000, "medley": 3000000, "challenge": 6000000 },
     "promo_weeks": 4
   },
   "chart": { "decay": 0.97, "decay_good": 0.985, "general_public": 2000000, "chart_size": 50 },
-  "fans": {
-    "general_to_casual": 0.02,
-    "casual_to_core": 0.01,
-    "core_churn_idle": 0.005,
-    "core_churn_scandal": 0.05
-  },
+  "fans": { "general_to_casual": 0.02, "casual_to_core": 0.01, "core_churn_idle": 0.005, "core_churn_scandal": 0.05 },
   "show": { "stamina": 8, "encore_viral": 0.05, "encore_blunder": 0.03 },
   "venues": {
     "hall": { "seats": 1000, "cost": 10000000, "ticket": 99000, "shows": 1, "level": 5, "markets": ["KR"] },
@@ -85,20 +80,20 @@
     "world_tour": { "seats": 18000, "cost": 2500000000, "ticket": 150000, "shows": 16, "level": 12, "markets": ["US", "EU", "SEA", "JP"] }
   },
   "facility_cost": [30000000, 80000000, 200000000, 500000000, 1200000000],
-  "facility_upkeep": 1000000,
+  "facility_upkeep": 600000,
   "staff_salary": {
-    "manager": [3000000, 10000000],
-    "trainer_vocal": [3000000, 12000000],
-    "trainer_dance": [3000000, 12000000],
-    "trainer_rap": [3000000, 12000000],
-    "producer": [8000000, 30000000],
-    "choreographer": [5000000, 20000000],
-    "stylist": [3000000, 12000000],
-    "ar": [5000000, 15000000],
-    "pr": [5000000, 15000000],
-    "legal": [8000000, 20000000],
-    "counselor": [4000000, 10000000],
-    "marketing": [10000000, 25000000]
+    "manager": [1500000, 5000000],
+    "trainer_vocal": [1500000, 6000000],
+    "trainer_dance": [1500000, 6000000],
+    "trainer_rap": [1500000, 6000000],
+    "producer": [4000000, 15000000],
+    "choreographer": [2500000, 10000000],
+    "stylist": [1500000, 6000000],
+    "ar": [2500000, 7500000],
+    "pr": [2500000, 7500000],
+    "legal": [4000000, 10000000],
+    "counselor": [2000000, 5000000],
+    "marketing": [5000000, 12500000]
   },
   "levels": {
     "exp": [0, 100, 300, 700, 1300, 2200, 3500, 5200, 7500, 10500, 14500, 19500, 26000, 34000, 44000],
@@ -117,5 +112,12 @@
   },
   "contract": { "length_weeks": 336, "agency_share": 0.7, "military_age": 28, "military_weeks": [72, 84] },
   "events": { "weekly_chance": 0.35 },
-  "collab": { "accept": 60, "counter": 45, "fan_transfer": 0.05, "fan_war": 0.1 }
+  "collab": { "accept": 60, "counter": 45, "fan_transfer": 0.05, "fan_war": 0.1 },
+  "gacha": {
+    "cost_single": 300000,
+    "cost_ten": 2700000,
+    "rates": { "Common": 0.6, "Rare": 0.28, "Epic": 0.1, "Legendary": 0.02 },
+    "pity_legendary": 50,
+    "dupe_refund": { "Common": 20000, "Rare": 80000, "Epic": 300000, "Legendary": 1000000 }
+  }
 }

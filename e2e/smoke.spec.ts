@@ -23,9 +23,9 @@ test('galeri sprite memuat semua bagian', async ({ page }) => {
 test('galeri outfit: paginasi 50 per halaman dan filter', async ({ page }) => {
   await page.goto('/dev/outfits');
   await expect(page.getByTestId('outfit-card')).toHaveCount(50);
-  await expect(page.getByText('Halaman 1 / 20').first()).toBeVisible();
+  await expect(page.getByText('Halaman 1 / 32').first()).toBeVisible();
   await page.getByRole('button', { name: /Berikutnya/ }).first().click();
-  await expect(page.getByText('Halaman 2 / 20').first()).toBeVisible();
+  await expect(page.getByText('Halaman 2 / 32').first()).toBeVisible();
   await page.getByLabel('Kelangkaan').selectOption('Legendary');
   const n = await page.getByTestId('outfit-card').count();
   expect(n).toBeGreaterThan(0);

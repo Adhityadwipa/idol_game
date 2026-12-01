@@ -5,16 +5,16 @@ import { advanceWeek } from './advance';
 import { answerCounter, proposeCollab } from './collab';
 import { decideStage, startProduction, type StageDecision } from './comeback';
 import { respondEvent } from './events';
-import { acceptOffer, declineOffer, officialPost, startPredebut } from './fandom';
+import { acceptOffer, declineOffer, officialPost, startPredebut, MAIN_PROMOS } from './fandom';
 import { repayLoan, takeLoan, upgradeFacility } from './finance';
 import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
 import { trainSession } from './training';
 import { acceptBrand, declineBrand } from './brands';
-import { setGigs } from './gigs';
+import { acceptPromoOffer, declinePromoOffer, setGigs } from './gigs';
 import { planConcert, prepareAwardStage, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
-import { applyGroupOutfit, buyItem, equipHair, equipMakeup, equipOutfit } from './style';
+import { applyGroupOutfit, buyItem, gachaPull, equipHair, equipMakeup, equipOutfit } from './style';
 import {
   ACTIVITIES, CONCEPTS, FACILITIES, MARKETS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
 } from './types';
@@ -48,12 +48,13 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start_production'), group_id: id, format: z.enum(['digital_single', 'single', 'mini', 'full', 'repackage', 'ost', 'japanese']), title: z.string().max(40) }),
   z.object({ type: z.literal('decide_stage'), production_id: id, decision: z.record(z.string(), z.unknown()) }),
   z.object({ type: z.literal('set_shows'), group_id: id, shows: z.array(z.enum(SHOWS)).max(6) }),
-  z.object({ type: z.literal('set_promo'), group_id: id, kinds: z.array(z.enum(['busking', 'live', 'challenge', 'radio', 'content', 'magazine', 'variety', 'fansign', 'festival', 'fanmeeting'])).max(4) }),
+  z.object({ type: z.literal('set_promo'), group_id: id, kinds: z.array(z.enum(['busking', 'live', 'challenge', 'radio', 'content', 'magazine', 'variety', 'fansign', 'festival', 'fanmeeting'])).max(10) }),
   z.object({ type: z.literal('official_post'), group_id: id, kind: z.enum(['selca', 'teaser', 'thanks', 'live']) }),
   z.object({ type: z.literal('accept_offer'), offer_id: id }),
   z.object({ type: z.literal('decline_offer'), offer_id: id }),
   z.object({ type: z.literal('respond_event'), event_id: id, choice: z.string().max(20) }),
   z.object({ type: z.literal('buy_item'), item_id: id }),
+  z.object({ type: z.literal('gacha_pull'), count: z.union([z.literal(1), z.literal(10)]), banner: z.enum(['girl', 'boy', 'all']) }),
   z.object({ type: z.literal('equip_outfit'), idol_id: id, outfit_id: id.nullable() }),
   z.object({ type: z.literal('equip_hair'), idol_id: id, hair_id: id }),
   z.object({ type: z.literal('equip_makeup'), idol_id: id, makeup_ids: z.array(id).max(5) }),
@@ -69,7 +70,9 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('register_survival'), idol_ids: z.array(id).max(5) }),
   z.object({ type: z.literal('train_session'), idol_id: id, room: z.enum(['vocal', 'dance', 'rap', 'studio', 'gym', 'content']) }),
   z.object({ type: z.literal('set_gigs'), kind: z.enum(['group', 'solo']), id, gigs: z.array(z.string().max(40)).max(2) }),
-  z.object({ type: z.literal('accept_brand'), offer_id: id }),
+  z.object({ type: z.literal('accept_promo_offer'), offer_id: id }),
+  z.object({ type: z.literal('decline_promo_offer'), offer_id: id }),
+  z.object({ type: z.literal('accept_brand'), offer_id: id, option: z.number().int().min(0).max(2).optional() }),
   z.object({ type: z.literal('decline_brand'), offer_id: id }),
   z.object({ type: z.literal('survival_support'), level: z.number().int().min(0).max(3) }),
   z.object({ type: z.literal('survival_strategy'), strategy: z.enum(['balanced', 'screen_time', 'skill']) }),
@@ -155,7 +158,9 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
       case 'set_promo': {
         const g = state.groups[action.group_id];
         if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
-        state.group_promo[g.id] = action.kinds.filter((k) => hasUnlock(state, k === 'live' || k === 'content' ? 'sns' : k));
+        // 5 promosi utama + promosi khusus yang tawarannya sudah diterima minggu ini
+        const extra = state.promo_extra?.[g.id] ?? [];
+        state.group_promo[g.id] = [...new Set(action.kinds)].filter((k) => MAIN_PROMOS.includes(k) || extra.includes(k)).slice(0, 4 + extra.length);
         break;
       }
       case 'official_post':
@@ -172,6 +177,9 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'buy_item':
         buyItem(state, action.item_id);
+        break;
+      case 'gacha_pull':
+        gachaPull(state, action.count, action.banner);
         break;
       case 'equip_outfit':
         equipOutfit(state, action.idol_id, action.outfit_id);
@@ -219,8 +227,14 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
       case 'set_gigs':
         setGigs(state, action.kind, action.id, action.gigs);
         break;
+      case 'accept_promo_offer':
+        acceptPromoOffer(state, action.offer_id);
+        break;
+      case 'decline_promo_offer':
+        declinePromoOffer(state, action.offer_id);
+        break;
       case 'accept_brand':
-        acceptBrand(state, action.offer_id);
+        acceptBrand(state, action.offer_id, action.option ?? 1);
         gainExp(state, 15);
         break;
       case 'decline_brand':

@@ -2,7 +2,7 @@
 import { hair, makeup, outfits } from '@/data/catalog';
 import type { Outfit } from '@/data/schemas';
 import { makeupColor, type MakeupLayer } from '@/sprites/makeup';
-import { addLog, addMoney, player, rngFor } from './core';
+import { addLog, addMoney, balance, player, rngFor } from './core';
 import { GameError } from './recruit';
 import type { GameState, ID, Idol, WeekReport } from './types';
 
@@ -22,6 +22,57 @@ export function itemInfo(id: string): { kind: ItemKind; price: number; unlock: s
 export function isShopItem(id: string): boolean {
   const info = itemInfo(id);
   return !!info && info.unlock === 'shop';
+}
+
+export type GachaBanner = 'girl' | 'boy' | 'all';
+export const GACHA_RARITIES = ['Common', 'Rare', 'Epic', 'Legendary'] as const;
+
+/** Isi gacha: outfit toko + outfit eksklusif gacha, disaring per lini (girl/boy; unisex ikut keduanya). */
+export function gachaPool(banner: GachaBanner): Outfit[] {
+  return outfits().filter((o) => (o.unlock === 'shop' || o.unlock === 'gacha') && (banner === 'all' || outfitLine(o) === banner || outfitLine(o) === 'unisex'));
+}
+
+/**
+ * Tarik gacha 1× atau 10×. Peluang transparan dari balance.gacha.rates; 10× menjamin minimal 1 Epic+,
+ * dan Legendary dijamin setelah `pity_legendary` tarikan tanpa Legendary. Duplikat dikonversi jadi uang.
+ */
+export function gachaPull(state: GameState, count: 1 | 10, banner: GachaBanner): void {
+  const g = balance.gacha;
+  const cost = count === 10 ? g.cost_ten : g.cost_single;
+  const a = player(state);
+  if (a.money < cost) throw new GameError('err.money');
+  const pool = gachaPool(banner);
+  const byRarity = Object.fromEntries(GACHA_RARITIES.map((r) => [r, pool.filter((o) => o.rarity === r)]));
+  state.gacha ??= { pulls: 0, pity: 0, last: [] };
+  const st = state.gacha;
+  const rng = rngFor(state, state.week, `gacha|${st.pulls}`);
+  addMoney(state, a.id, -cost, 'styling');
+  const rolled: string[] = [];
+  for (let k = 0; k < count; k++) {
+    let rarity: string = 'Common';
+    if (st.pity + 1 >= g.pity_legendary) rarity = 'Legendary';
+    else {
+      let r = rng();
+      for (const x of GACHA_RARITIES) {
+        const w = g.rates[x];
+        if (r < w) { rarity = x; break; }
+        r -= w;
+      }
+    }
+    if (count === 10 && k === 9 && !rolled.some((x) => x === 'Epic' || x === 'Legendary') && rarity !== 'Legendary') rarity = 'Epic';
+    rolled.push(rarity);
+    st.pulls++;
+    st.pity = rarity === 'Legendary' ? 0 : st.pity + 1;
+  }
+  st.last = rolled.map((rarity) => {
+    const list = byRarity[rarity]!.length ? byRarity[rarity]! : pool;
+    const o = rng.pick(list);
+    const dupe = owns(state, o.id);
+    const refund = dupe ? g.dupe_refund[o.rarity as keyof typeof g.dupe_refund] ?? 0 : 0;
+    if (dupe) addMoney(state, a.id, refund, 'styling');
+    else state.owned_items[o.id] = 1;
+    return { id: o.id, rarity: o.rarity, dupe, refund };
+  });
 }
 
 export function owns(state: GameState, id: string): boolean {

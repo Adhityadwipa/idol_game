@@ -36,7 +36,7 @@ describe('dunia awal (SPEC §11.1)', () => {
     const groups = Object.values(s.groups);
     expect(groups.length).toBeGreaterThanOrEqual(30);
     expect(groups.length).toBeLessThanOrEqual(70);
-    expect(player(s).money).toBe(300_000_000);
+    expect(player(s).money).toBe(500_000_000);
   });
 });
 
@@ -87,7 +87,7 @@ describe('rekrutmen tanpa gacha (SPEC §6.1)', () => {
     const [lo, hi] = c.potential_seen.vocal;
     expect(lo).toBeLessThanOrEqual(c.potential.vocal);
     expect(hi).toBeGreaterThanOrEqual(c.potential.vocal);
-    expect(player(s).money).toBe(300_000_000 - 2_000_000);
+    expect(player(s).money).toBe(500_000_000 - 2_000_000);
   });
   it('aksi tidak valid ditolak tanpa mengubah state', () => {
     const s = fresh();
@@ -360,13 +360,45 @@ describe('kerja berbayar', () => {
     s = applyAction(s, { type: 'recruit', channel: 'open_audition' }).state;
     s = applyAction(s, { type: 'sign_candidate', idol_id: s.candidates[0]! }).state;
     const i = Object.values(s.idols).find((x) => x.agency_id === s.player_agency_id)!;
-    expect(applyAction(s, { type: 'set_gigs', kind: 'solo', id: i.id, gigs: ['school_festival'] }).error?.key).toBe('err.gigMode');
-    s = applyAction(s, { type: 'set_gigs', kind: 'solo', id: i.id, gigs: ['live_stream'] }).state;
+    expect(applyAction(s, { type: 'set_gigs', kind: 'solo', id: i.id, gigs: ['live_stream'] }).error?.key).toBe('err.gigNotOffered');
+    const mk = (id: string, ref: string) => ({ id, kind: 'gig' as const, ref, target: 'solo' as const, target_id: i.id, fee: 0, expires: s.week + 2, created: s.week });
+    s.promo_offers = [mk('o1', 'school_festival'), mk('o2', 'live_stream')];
+    expect(applyAction(s, { type: 'accept_promo_offer', offer_id: 'o1' }).error?.key).toBe('err.gigMode');
+    s = applyAction(s, { type: 'accept_promo_offer', offer_id: 'o2' }).state;
+    expect(s.promo_offers).toHaveLength(1);
     const m0 = s.agencies[s.player_agency_id]!.money;
     const r = applyAction(s, { type: 'advance_week' });
     expect(r.report?.lines.some((l) => l.key.startsWith('rep.gig'))).toBe(true);
     expect(r.state.gig_log?.[0]?.fee).toBeGreaterThan(0);
     expect(Object.keys(r.state.gig_plan?.solo ?? {})).toHaveLength(0);
     void m0;
+  });
+});
+
+describe('gacha outfit', () => {
+  it('10× memotong uang, menjamin Epic+, deterministik, dan duplikat dikonversi uang', () => {
+    const s0 = fresh();
+    const m0 = s0.agencies[s0.player_agency_id]!.money;
+    const r1 = applyAction(s0, { type: 'gacha_pull', count: 10, banner: 'girl' });
+    const r2 = applyAction(s0, { type: 'gacha_pull', count: 10, banner: 'girl' });
+    expect(r1.error).toBeUndefined();
+    expect(r1.state.gacha?.last).toHaveLength(10);
+    expect(r1.state.gacha?.last.map((x) => x.id)).toEqual(r2.state.gacha?.last.map((x) => x.id));
+    expect(r1.state.gacha!.last.some((x) => x.rarity === 'Epic' || x.rarity === 'Legendary')).toBe(true);
+    const refunds = r1.state.gacha!.last.reduce((n, x) => n + x.refund, 0);
+    expect(r1.state.agencies[s0.player_agency_id]!.money).toBe(m0 - 2_700_000 + refunds);
+    for (const x of r1.state.gacha!.last) expect(r1.state.owned_items[x.id]).toBe(1);
+    // tarikan berikutnya memakai RNG lain
+    const r3 = applyAction(r1.state, { type: 'gacha_pull', count: 10, banner: 'girl' });
+    expect(r3.state.gacha?.last.map((x) => x.id)).not.toEqual(r1.state.gacha?.last.map((x) => x.id));
+  });
+  it('pity menjamin Legendary dan uang kurang ditolak', () => {
+    const s = fresh();
+    s.gacha = { pulls: 0, pity: 49, last: [] };
+    const r = applyAction(s, { type: 'gacha_pull', count: 1, banner: 'boy' });
+    expect(r.state.gacha?.last[0]?.rarity).toBe('Legendary');
+    expect(r.state.gacha?.pity).toBe(0);
+    s.agencies[s.player_agency_id]!.money = 100;
+    expect(applyAction(s, { type: 'gacha_pull', count: 1, banner: 'boy' }).error?.key).toBe('err.money');
   });
 });

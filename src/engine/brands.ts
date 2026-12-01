@@ -6,7 +6,7 @@ import { groupFans } from './idol';
 import { GameError } from './recruit';
 import type { GameState, ID, Idol, WeekReport } from './types';
 
-export interface BrandOffer { id: ID; brand_id: string; idol_id: ID; weeks: number; fee_week: number; expires: number }
+export interface BrandOffer { id: ID; brand_id: string; idol_id: ID; weeks: number; fee_week: number; expires: number; options?: { weeks: number; fee_week: number }[]; created?: number }
 export interface BrandDeal { id: ID; brand_id: string; idol_id: ID; start: number; end: number; fee_week: number }
 export interface BrandHistory { brand_id: string; start: number; end: number; status: 'active' | 'done' | 'terminated' }
 
@@ -45,12 +45,20 @@ export function rollBrandOffers(state: GameState, report: WeekReport): void {
   let roll = rng.range(0, options.reduce((s, o) => s + o.w, 0));
   const pick = options.find((o) => (roll -= o.w) <= 0) ?? options[0]!;
   const bonus = Math.min(2, appeal(state, pick.i) / pick.b.min_appeal);
-  const offer: BrandOffer = { id: uid(state, 'bo'), brand_id: pick.b.id, idol_id: pick.i.id, weeks: pick.b.weeks, fee_week: Math.round((pick.b.fee_week * (0.85 + bonus * 0.15)) / 100_000) * 100_000, expires: state.week + 3 };
+  const fee = Math.round((pick.b.fee_week * (0.85 + bonus * 0.15)) / 100_000) * 100_000;
+  const r100 = (v: number) => Math.round(v / 100_000) * 100_000;
+  // tiga pilihan durasi: pendek (bayaran per minggu lebih tinggi), standar, panjang (per minggu lebih rendah, total lebih besar)
+  const lengths = [
+    { weeks: Math.max(4, Math.round(pick.b.weeks / 2)), fee_week: r100(fee * 1.2) },
+    { weeks: pick.b.weeks, fee_week: fee },
+    { weeks: pick.b.weeks * 2, fee_week: r100(fee * 0.85) },
+  ];
+  const offer: BrandOffer = { id: uid(state, 'bo'), brand_id: pick.b.id, idol_id: pick.i.id, weeks: pick.b.weeks, fee_week: fee, expires: state.week + 3, options: lengths, created: state.week };
   state.brand_offers.push(offer);
   report.lines.push({ key: 'rep.brandOffer', vars: { name: pick.i.stage_name, brand: pick.b.name } });
 }
 
-export function acceptBrand(state: GameState, offerId: ID): void {
+export function acceptBrand(state: GameState, offerId: ID, option = 1): void {
   const o = (state.brand_offers ?? []).find((x) => x.id === offerId);
   if (!o) throw new GameError('err.notFound');
   const i = state.idols[o.idol_id];
@@ -58,7 +66,8 @@ export function acceptBrand(state: GameState, offerId: ID): void {
   if (!i || !b || i.agency_id !== state.player_agency_id) throw new GameError('err.invalid');
   if (!canSign(state, i, b)) throw new GameError('err.brandConflict');
   state.brand_offers = state.brand_offers!.filter((x) => x !== o);
-  const deal: BrandDeal = { id: uid(state, 'bd'), brand_id: b.id, idol_id: i.id, start: state.week, end: state.week + o.weeks, fee_week: o.fee_week };
+  const opt = o.options?.[option] ?? { weeks: o.weeks, fee_week: o.fee_week };
+  const deal: BrandDeal = { id: uid(state, 'bd'), brand_id: b.id, idol_id: i.id, start: state.week, end: state.week + opt.weeks, fee_week: opt.fee_week };
   (state.brand_deals ??= []).push(deal);
   (i.brand_history ??= []).push({ brand_id: b.id, start: deal.start, end: deal.end, status: 'active' });
   i.personal_fame += 2000 * b.tier;

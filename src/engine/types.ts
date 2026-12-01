@@ -408,9 +408,12 @@ export interface GameState {
   /** Unit merch terjual di toko agensi, 8 minggu terakhir. */
   shop_sales?: number[];
   /** Rencana kerja berbayar minggu ini (direset tiap minggu) & riwayat. */
+  /** Promosi khusus dari tawaran yang diterima minggu ini (per grup). */
+  promo_extra?: Record<ID, string[]>;
+  promo_offers?: { id: ID; kind: 'promo' | 'gig'; ref: string; target: 'group' | 'solo'; target_id: ID; fee: number; expires: Week; created: Week }[];
   gig_plan?: { group: Record<ID, string[]>; solo: Record<ID, string[]> };
   gig_log?: { week: Week; kind: 'group' | 'solo'; id: ID; gig: string; fee: number; great: boolean }[];
-  brand_offers?: { id: ID; brand_id: string; idol_id: ID; weeks: number; fee_week: number; expires: Week }[];
+  brand_offers?: { id: ID; brand_id: string; idol_id: ID; weeks: number; fee_week: number; expires: Week; options?: { weeks: number; fee_week: number }[]; created?: Week }[];
   brand_deals?: { id: ID; brand_id: string; idol_id: ID; start: Week; end: Week; fee_week: number }[];
   /** Relasi antar idol satu agensi (kunci 'idA|idB'). */
   bonds?: Record<string, { rel: number; dating?: boolean; since?: number; public?: boolean }>;
@@ -419,6 +422,8 @@ export interface GameState {
   achievements: Record<string, Week>;
   unlocked_themes: string[];
   owned_items: Record<string, number>;
+  /** Gacha outfit: total tarikan, hitungan pity Legendary, hasil tarikan terakhir. */
+  gacha?: { pulls: number; pity: number; last: { id: string; rarity: string; dupe: boolean; refund: number }[] };
   ledger: MonthReport[];
   month_income: Record<string, number>;
   month_expense: Record<string, number>;
