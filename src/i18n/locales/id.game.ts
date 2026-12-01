@@ -1032,4 +1032,10 @@ export const idGame: Record<string, string> = {
   "award.best_streaming_song": "Lagu Streaming Terbanyak",
   "rep.awardInvite": "Undangan ke {ceremony} minggu ini — pilih hadir atau tidak.",
   "rep.awardAttend": "Hadir di {ceremony}: karpet merah menambah fans.",
+  "stm.btn": "Stamina penuh",
+  "stm.full": "Stamina sudah penuh",
+  "stm.hint": "Pulihkan stamina {n} idol & trainee ke 100%",
+  "err.staminaFull": "Stamina semua idol sudah penuh.",
+  "log.staminaRefill": "Stamina {n} idol & trainee dipulihkan penuh.",
+  "bld.offscreen": "+{n} trainee tetap latihan (tidak tampil)",
 };

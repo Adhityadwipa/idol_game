@@ -452,3 +452,19 @@ describe('latihan & kondisi', () => {
     expect(stressGain(i, 10)).toBeLessThan(10);
   });
 });
+
+describe('stamina penuh instan', () => {
+  it('memulihkan semua idol & trainee ke 100 dengan biaya < 1 juta', () => {
+    let s = fresh();
+    s = applyAction(s, { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 3)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    const mine = () => Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id);
+    expect(applyAction(s, { type: 'refill_stamina' }).error?.key).toBe('err.staminaFull');
+    for (const i of mine()) i.condition.stamina = 20;
+    const m0 = player(s).money;
+    const r = applyAction(s, { type: 'refill_stamina' });
+    expect(r.error).toBeUndefined();
+    expect(m0 - player(r.state).money).toBeLessThan(1_000_000);
+    for (const i of Object.values(r.state.idols).filter((x) => x.agency_id === s.player_agency_id)) expect(i.condition.stamina).toBe(100);
+  });
+});

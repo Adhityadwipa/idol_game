@@ -10,7 +10,7 @@ import { repayLoan, takeLoan, upgradeFacility } from './finance';
 import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
-import { trainSession } from './training';
+import { refillStamina, trainSession } from './training';
 import { acceptBrand, declineBrand } from './brands';
 import { acceptPromoOffer, declinePromoOffer, setGigs } from './gigs';
 import { planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
@@ -72,6 +72,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('set_gigs'), kind: z.enum(['group', 'solo']), id, gigs: z.array(z.string().max(40)).max(2) }),
   z.object({ type: z.literal('accept_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('respond_award_invite'), attend: z.boolean() }),
+  z.object({ type: z.literal('refill_stamina') }),
   z.object({ type: z.literal('decline_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('accept_brand'), offer_id: id, option: z.number().int().min(0).max(2).optional() }),
   z.object({ type: z.literal('decline_brand'), offer_id: id }),
@@ -227,6 +228,9 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'set_gigs':
         setGigs(state, action.kind, action.id, action.gigs);
+        break;
+      case 'refill_stamina':
+        refillStamina(state);
         break;
       case 'respond_award_invite':
         respondAwardInvite(state, action.attend);

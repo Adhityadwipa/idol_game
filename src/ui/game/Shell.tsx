@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { calendar, type GameState, type GameEvent } from '@/engine';
+import { balance } from '@/engine/core';
 import { groupFans } from '@/engine/idol';
 import { expToNext, hasUnlock, unlocksAt } from '@/engine/levels';
 import { useGame, type Toast } from '@/game/store';
@@ -495,6 +496,38 @@ function MonthGate({ s }: { s: GameState }) {
 }
 
 /** Pop-up tawaran brand muncul setelah rekap & laporan ditutup. */
+/** Tombol khusus: stamina semua idol & trainee langsung penuh dengan biaya kecil. */
+function StaminaButton({ s }: { s: GameState }) {
+  const { t, money } = useGameT();
+  const dispatch = useGame((x) => x.dispatch);
+  const cost = balance.economy.stamina_refill_cost;
+  const list = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active'));
+  if (!list.length) return null;
+  const avgSt = Math.round(list.reduce((n, i) => n + i.condition.stamina, 0) / list.length);
+  const full = list.every((i) => i.condition.stamina >= 100);
+  if (full)
+    return (
+      <span className="absolute top-2 right-2 z-10 flex min-h-9 items-center gap-1 bg-night/85 px-2 text-xs text-mint" data-testid="stamina-refill">
+        <PxIcon name="stamina" /> {t('stm.full')}
+      </span>
+    );
+  return (
+    <button
+      className="px-btn gold absolute top-2 right-2 z-10 flex min-h-11 max-w-[52%] items-center gap-1.5 px-2 shadow-[0_0_10px_#FFC857] disabled:shadow-none"
+      disabled={s.agencies[s.player_agency_id]!.money < cost}
+      onClick={() => dispatch({ type: 'refill_stamina' })}
+      title={t('stm.hint', { n: list.length })}
+      data-testid="stamina-refill"
+    >
+      <PxIcon name="stamina" />
+      <span className="flex flex-col text-left leading-tight">
+        <b className="text-sm">{t('stm.btn')}</b>
+        <span className="text-xs">{money(cost)} · {avgSt}%</span>
+      </span>
+    </button>
+  );
+}
+
 function BrandGate({ s }: { s: GameState }) {
   const report = useGame((x) => x.report);
   const playing = usePlayback((p) => !!p.scenes);
@@ -534,6 +567,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row-reverse">
         <div className="relative min-h-0 flex-1">
           <BuildingView className="absolute inset-0" />
+          {home && <StaminaButton s={s} />}
           <Banners />
           <WeekPlayback />
           {home ? <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 [&>*]:pointer-events-auto">{children}</div> : <Sheet s={s}>{children}</Sheet>}

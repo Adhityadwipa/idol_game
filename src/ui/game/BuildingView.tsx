@@ -5,7 +5,7 @@ import { PixelStage, type StageInfo } from '@/scenes/PixelStage';
 import { useGame } from '@/game/store';
 import { useSettings } from '../settings';
 import { useClock } from './clock';
-import { useSessions } from './sessions';
+import { SESSION_MS, useSessions } from './sessions';
 import { translate } from '@/i18n';
 import type { SessionRoom } from '@/engine/training';
 
@@ -31,12 +31,14 @@ export function BuildingView({ className = '' }: { className?: string }) {
   const reduceMotion = useSettings((s) => s.reduceMotion);
   const sceneRef = useRef<BuildingScene | null>(null);
   const [hint, setHint] = useState(false);
+  const [hidden, setHidden] = useState(0);
   const onLayout = useCallback(
     ({ app, width, height }: StageInfo) => {
       const scene = new BuildingScene(app, width, height, {
         onIdol: (id) => useGame.getState().selectIdol(id),
         onRoom: (r) => useGame.getState().selectRoom(r),
         onSessionDone: (id) => void finishSession(scene, id),
+        onHidden: (n) => setHidden(n),
         reduceMotion,
       });
       sceneRef.current = scene;
@@ -49,11 +51,19 @@ export function BuildingView({ className = '' }: { className?: string }) {
       }
       scene.setProgress(useClock.getState().progress);
       const unsub = useClock.subscribe((c) => scene.setProgress(c.progress));
-      scene.setSessions(useSessions.getState().active);
-      const unsubS = useSessions.subscribe((x) => scene.setSessions(x.active));
+      // sesi idol yang tidak digambar (lebih dari 5 trainee) tetap berjalan 10 dtk di luar layar
+      const timers = new Map<string, number>();
+      const syncSessions = (active: Record<string, string>) => {
+        scene.setSessions(active as Record<string, SessionRoom>);
+        for (const id of Object.keys(active))
+          if (!scene.isShown(id) && !timers.has(id)) timers.set(id, window.setTimeout(() => { timers.delete(id); void finishSession(scene, id); }, SESSION_MS));
+      };
+      syncSessions(useSessions.getState().active);
+      const unsubS = useSessions.subscribe((x) => syncSessions(x.active));
       return () => {
         unsub();
         unsubS();
+        for (const tm of timers.values()) window.clearTimeout(tm);
         scene.destroy();
         sceneRef.current = null;
       };
@@ -66,6 +76,11 @@ export function BuildingView({ className = '' }: { className?: string }) {
   return (
     <div className={className}>
       <PixelStage onLayout={onLayout} fit="fill" className="h-full w-full" />
+      {hidden > 0 && (
+        <div className="pointer-events-none absolute top-2 left-2 z-10 max-w-[45%] bg-night/85 px-2 py-1 text-xs leading-tight text-mint" data-testid="offscreen-trainees">
+          {translate(useSettings.getState().locale, 'bld.offscreen', { n: hidden })}
+        </div>
+      )}
       {hint && (
         <div className="px-pop pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 bg-night/85 px-3 py-1 text-sm text-mist" aria-hidden>
           ⇆ {translate(useSettings.getState().locale, 'bld.pan')}

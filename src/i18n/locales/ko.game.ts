@@ -614,4 +614,10 @@ export const koGame: Record<string, string> = {
   "award.best_streaming_song": "최다 스트리밍",
   "rep.awardInvite": "{ceremony} 초대",
   "rep.awardAttend": "{ceremony} 참석",
+  "stm.btn": "스태미나 회복",
+  "stm.full": "가득 참",
+  "stm.hint": "{n}명 회복",
+  "err.staminaFull": "이미 가득 참",
+  "log.staminaRefill": "{n}명 스태미나 회복",
+  "bld.offscreen": "+{n}명 화면 밖 연습",
 };

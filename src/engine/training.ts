@@ -1,5 +1,5 @@
 // Latihan mingguan & kondisi idol (SPEC §6.2–6.4).
-import { addLog, balance, clamp, rngFor } from './core';
+import { addLog, addMoney, balance, clamp, rngFor } from './core';
 import { hasTrait } from './idol';
 import { GameError } from './recruit';
 import type { Activity, Agency, FacilityId, GameState, Idol, StaffRole, StatKey, WeekReport } from './types';
@@ -204,4 +204,17 @@ export function trainSession(state: GameState, idolId: string, room: SessionRoom
   const res = { idol_id: i.id, room, grade, gains } as NonNullable<GameState['last_session']>;
   state.last_session = res;
   return res;
+}
+
+/** Pemulihan instan: stamina semua idol & trainee agensi langsung penuh, dengan biaya tetap (< ₩1 jt). */
+export function refillStamina(state: GameState): number {
+  const a = state.agencies[state.player_agency_id]!;
+  const cost = balance.economy.stamina_refill_cost;
+  const list = Object.values(state.idols).filter((i) => i.agency_id === a.id && (i.status === 'trainee' || i.status === 'active'));
+  if (!list.some((i) => i.condition.stamina < 100)) throw new GameError('err.staminaFull');
+  if (a.money < cost) throw new GameError('err.money');
+  addMoney(state, a.id, -cost, 'staff');
+  for (const i of list) i.condition.stamina = 100;
+  addLog(state, 'log.staminaRefill', { n: list.length });
+  return list.length;
 }

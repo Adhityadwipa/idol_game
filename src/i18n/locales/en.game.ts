@@ -779,4 +779,10 @@ export const enGame: Record<string, string> = {
   "award.best_streaming_song": "Most Streamed Song",
   "rep.awardInvite": "Invited to {ceremony} this week — attend or decline.",
   "rep.awardAttend": "Attended {ceremony}: the red carpet brought new fans.",
+  "stm.btn": "Full stamina",
+  "stm.full": "Stamina full",
+  "stm.hint": "Restore stamina of {n} idols & trainees to 100%",
+  "err.staminaFull": "Everyone's stamina is already full.",
+  "log.staminaRefill": "Stamina of {n} idols & trainees fully restored.",
+  "bld.offscreen": "+{n} trainees still training (hidden)",
 };

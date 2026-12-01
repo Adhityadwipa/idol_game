@@ -142,7 +142,20 @@ export interface BuildingCallbacks {
   onRoom: (room: RoomId) => void;
   /** Sesi latihan 10 dtk selesai (idol sudah di ruangan selama 10 dtk). */
   onSessionDone?: (id: string) => void;
+  /** Jumlah trainee yang tetap berlatih tapi tidak digambar (batas tampilan). */
+  onHidden?: (n: number) => void;
   reduceMotion: boolean;
+}
+
+/** Maksimal trainee yang digambar di gedung; sisanya tetap berlatih (dihitung engine) tanpa tampil. */
+export const MAX_VISIBLE_TRAINEES = 5;
+
+/** Pilih idol yang ditampilkan: semua idol debut + maks. 5 trainee (yang sedang sesi latihan diutamakan). */
+export function visibleRoster(state: GameState, sessions: Record<string, unknown> = {}): { shown: Idol[]; hidden: Idol[] } {
+  const mine = Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && ['trainee', 'active', 'hiatus', 'military'].includes(i.status));
+  const trainees = mine.filter((i) => i.status === 'trainee').sort((a, b) => Number(!!sessions[b.id]) - Number(!!sessions[a.id]) || a.id.localeCompare(b.id));
+  const shownT = new Set(trainees.slice(0, MAX_VISIBLE_TRAINEES).map((i) => i.id));
+  return { shown: mine.filter((i) => i.status !== 'trainee' || shownT.has(i.id)), hidden: trainees.filter((i) => !shownT.has(i.id)) };
 }
 
 /** Gedung agensi di PixiJS. `update(state)` dipanggil tiap state berubah. */
@@ -168,6 +181,7 @@ export class BuildingScene {
   private bars: { g: Graphics; x: number; y: number; w: number; room: RoomId }[] = [];
   private maxScroll = 0;
   private state: GameState | null = null;
+  private activeSessions: Record<string, RoomId> = {};
   private tick = (t: { deltaTime: number }) => this.step(t.deltaTime);
 
   constructor(
@@ -224,7 +238,14 @@ export class BuildingScene {
   }
 
   /** Mulai/akhiri sesi latihan langsung: idol berjalan ke ruangan lalu berlatih 10 dtk. */
+  /** Apakah idol sedang digambar di gedung (sesi idol yang tidak tampil diselesaikan di luar layar). */
+  isShown(id: string): boolean {
+    return this.agents.has(id);
+  }
+
   setSessions(active: Record<string, RoomId>) {
+    this.activeSessions = active;
+    if (this.state && this.layouts.length) this.syncAgents(this.state);
     for (const ag of this.agents.values()) {
       const room = active[ag.id];
       if (room && (!ag.session || ag.session.room !== room)) {
@@ -644,9 +665,8 @@ export class BuildingScene {
   }
 
   private syncAgents(state: GameState) {
-    const idols = Object.values(state.idols).filter(
-      (i) => i.agency_id === state.player_agency_id && ['trainee', 'active', 'hiatus', 'military'].includes(i.status),
-    );
+    const { shown: idols, hidden } = visibleRoster(state, this.activeSessions);
+    this.cb.onHidden?.(hidden.length);
     const alive = new Set(idols.map((i) => i.id));
     for (const [id, ag] of this.agents)
       if (!alive.has(id)) {
