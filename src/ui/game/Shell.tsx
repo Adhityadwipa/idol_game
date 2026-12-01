@@ -11,6 +11,26 @@ import { IdolPanel, RoomPanel } from './panels';
 import { BuildingView } from './BuildingView';
 import { useClock, WEEK_SECONDS, type Banner, type Speed } from './clock';
 import { getAuthMode } from '@/lib/auth';
+import { useSettings } from '../settings';
+import { usePlayback } from './playback';
+import { WeekPlayback } from './WeekPlayback';
+import { buildWeekScenes } from './weekScenes';
+
+/** Maju satu minggu; lalu putar rekap animasi jadwal (bila diaktifkan). */
+async function advanceWeek(auto: boolean) {
+  const before = useGame.getState().state;
+  if (!before) return;
+  useClock.getState().setProgress(0);
+  const ok = await useGame.getState().dispatch({ type: 'advance_week' });
+  const st = useGame.getState();
+  if (!ok || !st.state) return;
+  const r = st.report;
+  if (useSettings.getState().weekAnim) usePlayback.getState().start(buildWeekScenes(before, st.state, r), before.week);
+  if (auto && r) {
+    st.closeReport();
+    useClock.getState().pushBanner(r);
+  }
+}
 
 export const GAME_NAV: { href: string; key: string; icon: string; unlock?: string }[] = [
   { href: '/game', key: 'nav.building', icon: 'building' },
@@ -95,7 +115,6 @@ function ClockControls() {
 
 function Hud({ s }: { s: GameState }) {
   const { t, money, num, locale } = useGameT();
-  const dispatch = useGame((x) => x.dispatch);
   const busy = useGame((x) => x.busy);
   const progress = useClock((c) => c.progress);
   const a = s.agencies[s.player_agency_id]!;
@@ -124,10 +143,7 @@ function Hud({ s }: { s: GameState }) {
         <button
           className="px-btn"
           disabled={busy || a.bankrupt}
-          onClick={() => {
-            useClock.getState().setProgress(0);
-            void dispatch({ type: 'advance_week' });
-          }}
+          onClick={() => void advanceWeek(false)}
           data-testid="next-week"
           aria-label={t('hud.next')}
           title={t('hud.next')}
@@ -238,12 +254,7 @@ function Ticker() {
         return;
       }
       c.setProgress(0);
-      void g.dispatch({ type: 'advance_week' }).then(() => {
-        const r = useGame.getState().report;
-        if (!r) return;
-        useGame.getState().closeReport();
-        useClock.getState().pushBanner(r);
-      });
+      void advanceWeek(true);
     }, 100);
     return () => window.clearInterval(id);
   }, []);
@@ -323,7 +334,8 @@ function ReportModal() {
   const report = useGame((x) => x.report);
   const close = useGame((x) => x.closeReport);
   const s = useGame((x) => x.state);
-  if (!report || !s) return null;
+  const playing = usePlayback((p) => !!p.scenes);
+  if (!report || !s || playing) return null;
   const c = calendar(report.week);
   const mr = report.month_report;
   return (
@@ -367,8 +379,9 @@ function EventModal({ s }: { s: GameState }) {
   const report = useGame((x) => x.report);
   const dispatch = useGame((x) => x.dispatch);
   const [skipped, setSkipped] = useState<string[]>([]);
+  const playing = usePlayback((p) => !!p.scenes);
   const e = pendingEvents(s).find((x) => !skipped.includes(x.id));
-  if (report || !e) return null;
+  if (report || !e || playing) return null;
   const scandal = ['dating', 'live_blunder', 'old_post', 'plagiarism', 'leak', 'sasaeng', 'bullying'].includes(e.type);
   return (
     <Modal title={scandal ? `⚠ ${t('event.scandal')}` : t('hud.inbox')} onClose={() => setSkipped([...skipped, e.id])}>
@@ -440,6 +453,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
         <div className="relative min-h-0 flex-1">
           <BuildingView className="absolute inset-0" />
           <Banners />
+          <WeekPlayback />
           {home ? <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 [&>*]:pointer-events-auto">{children}</div> : <Sheet s={s}>{children}</Sheet>}
         </div>
         <Dock s={s} />

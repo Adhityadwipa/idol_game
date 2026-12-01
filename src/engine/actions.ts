@@ -13,7 +13,7 @@ import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
 import { planConcert, prepareAwardStage, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
 import { applyGroupOutfit, buyItem, equipHair, equipMakeup, equipOutfit } from './style';
 import {
-  ACTIVITIES, CONCEPTS, FACILITIES, MARKETS, POSITIONS, STAFF_ROLES, type GameState, type WeekReport,
+  ACTIVITIES, CONCEPTS, FACILITIES, MARKETS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
 } from './types';
 
 const id = z.string().min(1).max(40);
@@ -44,7 +44,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start_predebut'), group_id: id, kind: z.enum(['cover', 'reality', 'showcase']) }),
   z.object({ type: z.literal('start_production'), group_id: id, format: z.enum(['digital_single', 'single', 'mini', 'full', 'repackage', 'ost', 'japanese']), title: z.string().max(40) }),
   z.object({ type: z.literal('decide_stage'), production_id: id, decision: z.record(z.string(), z.unknown()) }),
-  z.object({ type: z.literal('set_shows'), group_id: id, shows: z.array(z.enum(['pop_pulse', 'show_stage', 'm_live', 'sunday_stage', 'champion_hour'])).max(5) }),
+  z.object({ type: z.literal('set_shows'), group_id: id, shows: z.array(z.enum(SHOWS)).max(6) }),
   z.object({ type: z.literal('set_promo'), group_id: id, kinds: z.array(z.enum(['variety', 'fansign', 'live', 'content'])).max(4) }),
   z.object({ type: z.literal('official_post'), group_id: id, kind: z.enum(['selca', 'teaser', 'thanks', 'live']) }),
   z.object({ type: z.literal('accept_offer'), offer_id: id }),

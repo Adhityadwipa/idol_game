@@ -195,7 +195,7 @@ export interface Release {
 
 export const CHARTS = ['melodyon', 'cirque', 'hansales', 'global'] as const;
 export type ChartId = (typeof CHARTS)[number];
-export const SHOWS = ['pop_pulse', 'show_stage', 'm_live', 'sunday_stage', 'champion_hour'] as const;
+export const SHOWS = ['show_stage', 'champion_hour', 'm_live', 'pop_pulse', 'sat_beat', 'sunday_stage'] as const;
 export type ShowId = (typeof SHOWS)[number];
 
 export interface ChartEntry {

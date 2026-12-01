@@ -11,7 +11,11 @@ export const SHOW_WEIGHTS: Record<ShowId, { digital: number; physical: number; b
   m_live: { digital: 45, physical: 15, broadcast: 20, sns: 0, vote: 20 },
   sunday_stage: { digital: 55, physical: 5, broadcast: 0, sns: 30, vote: 10 },
   champion_hour: { digital: 40, physical: 20, broadcast: 0, sns: 0, vote: 40 },
+  sat_beat: { digital: 50, physical: 15, broadcast: 15, sns: 10, vote: 10 },
 };
+
+/** Hari tayang tiap music show (1 = Senin … 7 = Minggu): Selasa–Minggu, satu acara per hari. */
+export const SHOW_DAYS: Record<ShowId, number> = { show_stage: 2, champion_hour: 3, m_live: 4, pop_pulse: 5, sat_beat: 6, sunday_stage: 7 };
 
 /** Acara yang boleh dihadiri pemain (level 2: 1 acara, level 3: semua). */
 export function availableShows(state: GameState): ShowId[] {

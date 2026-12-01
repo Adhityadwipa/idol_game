@@ -9,6 +9,7 @@ import { bufferTexture, characterTexture } from '@/sprites/render';
 
 export type Backdrop =
   | 'studio' | 'dance' | 'music_show' | 'concert' | 'award' | 'fansign' | 'variety' | 'survival' | 'airport'
+  | 'drama' | 'photo' | 'radio' | 'theater' | 'tv_desk'
   | `mv:${string}`;
 
 export interface PerfMember {
@@ -272,6 +273,59 @@ function drawBackdrop(g: Graphics, b: Backdrop, w: number, h: number, floorY: nu
       g.rect(w - 64, 26, 20, 18).fill(0xe0475b);
       g.rect(w - 38, 26, 20, 18).fill(0x4fa3ff);
       floor(0x2fa8a0);
+      break;
+    }
+    case b === 'drama': {
+      // set syuting drama: dinding ruang tamu, kamera di tripod, boom mic, lampu
+      g.rect(0, 0, w, h).fill(0x3b2f4a);
+      g.rect(w * 0.15, h * 0.12, w * 0.7, floorY - h * 0.12).fill(0xc9a27e);
+      g.rect(w * 0.3, h * 0.2, w * 0.18, h * 0.22).fill(0x88c8e8).rect(w * 0.3, h * 0.2, w * 0.18, 2).fill(0xffffff);
+      g.rect(w * 0.6, h * 0.25, w * 0.15, floorY - h * 0.25).fill(0x6b4a2f);
+      floor(0x6b4226);
+      g.rect(8, floorY - 40, 22, 14).fill(0x1b1429).rect(28, floorY - 36, 6, 6).fill(0x2b2b3a).rect(18, floorY - 26, 2, 26).fill(0x4b3a6b).rect(10, floorY - 1, 18, 2).fill(0x4b3a6b);
+      g.rect(w - 60, 6, 54, 3).fill(0x4b3a6b).rect(w - 10, 9, 6, 6).fill(0x2b2b3a);
+      g.rect(w - 24, floorY - 46, 14, 10).fill(0xfff6a8).rect(w - 18, floorY - 36, 2, 36).fill(0x4b3a6b);
+      g.rect(36, floorY - 14, 14, 10).fill(0x1b1429).rect(36, floorY - 18, 14, 4).fill(0xf4eeff).rect(38, floorY - 18, 3, 4).fill(0x1b1429).rect(44, floorY - 18, 3, 4).fill(0x1b1429);
+      break;
+    }
+    case b === 'photo': {
+      // studio foto iklan/model: latar putih melengkung, softbox
+      g.rect(0, 0, w, h).fill(0x2e2244);
+      g.rect(w * 0.18, 8, w * 0.64, floorY + 6).fill(0xf4eeff);
+      g.rect(w * 0.18, floorY - 6, w * 0.64, 12).fill(0xe6dcf5);
+      floor(0x4b3a6b);
+      for (const x of [w * 0.08, w * 0.86]) g.rect(x - 10, floorY - 60, 20, 16).fill(0xffffff).rect(x - 1, floorY - 44, 2, 44).fill(0x7a5fa3);
+      g.rect(w * 0.5 - 20, 12, 40, 10).fill(accent).rect(w * 0.5 - 16, 15, 32, 4).fill(0xffffff);
+      break;
+    }
+    case b === 'radio': {
+      // bilik radio: kaca, papan ON AIR merah, mikrofon berlengan, meja mixer
+      g.rect(0, 0, w, h).fill(0x23324a);
+      for (let x = 0; x < w; x += 16) g.rect(x, 0, 8, h * 0.6).fill({ color: 0x1b2638, alpha: 0.6 });
+      g.rect(w * 0.55, 18, w * 0.35, h * 0.35).fill({ color: 0x88c8e8, alpha: 0.3 }).rect(w * 0.55, 18, w * 0.35, 2).fill(0xffffff);
+      g.rect(14, 12, 44, 14).fill(0xe0475b).rect(18, 16, 36, 6).fill(0xffd6dc);
+      floor(0x2b2b3a);
+      g.rect(0, floorY - 18, w, 10).fill(0x4b3a6b);
+      for (let x = 20; x < w - 20; x += 10) g.rect(x, floorY - 16, 4, 3).fill([0x5ed6a0, 0xffc857, 0xe0475b][(x / 10) % 3]!);
+      break;
+    }
+    case b === 'theater': {
+      // panggung musikal: tirai merah, lampu sorot, lantai kayu
+      g.rect(0, 0, w, h).fill(0x2a0e18);
+      for (let x = 0; x < w; x += 12) g.rect(x, 0, 6, floorY).fill(0x8c1c2e);
+      g.rect(0, 0, w, 14).fill(0xb0242f).rect(0, 14, w, 3).fill(0xffc857);
+      g.rect(w * 0.12, 17, w * 0.76, floorY - 17).fill({ color: 0x1b1429, alpha: 0.55 });
+      floor(0x8a5a2b);
+      for (let x = 0; x < w; x += 18) g.rect(x, floorY, 1, h - floorY).fill(0x6b4226);
+      break;
+    }
+    case b === 'tv_desk': {
+      // studio talk show / MC: layar besar & meja pembawa acara
+      g.rect(0, 0, w, h).fill(0x1c2a4a);
+      g.rect(w * 0.2, 12, w * 0.6, h * 0.4).fill(0x2b5fd9).rect(w * 0.2 + 4, 16, w * 0.6 - 8, h * 0.4 - 8).fill(accent);
+      for (let x = 0; x < w; x += 24) g.rect(x, h * 0.55, 12, 4).fill(0x4fa3ff);
+      floor(0x2e2244);
+      g.rect(w * 0.25, floorY - 14, w * 0.5, 14).fill(0xf4eeff).rect(w * 0.25, floorY - 14, w * 0.5, 3).fill(accent);
       break;
     }
     case b === 'survival': {

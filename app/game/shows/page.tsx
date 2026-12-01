@@ -2,7 +2,9 @@
 import { studioCrowd } from '@/engine/fans';
 import Link from 'next/link';
 import { useState } from 'react';
-import { calendar } from '@/engine';
+import { calendar, SHOWS } from '@/engine';
+import { SHOW_DAYS } from '@/engine/musicshow';
+import { AlbumCover } from '@/ui/game/assets';
 import { members } from '@/engine/group';
 import { CEREMONIES } from '@/engine/stage';
 import { outfitSprite } from '@/engine/style';
@@ -37,22 +39,57 @@ export default function ShowsPage() {
         </Card>
       )}
       <Card>
-        <h2 className="mb-2 text-xl font-bold text-gold">{t('shows.thisWeek')}</h2>
-        {!recent.length && <p className="text-lilac">{t('shows.none')}</p>}
-        <div className="grid gap-2 md:grid-cols-2">
-          {recent.map((r) => {
+        <h2 className="mb-2 text-xl font-bold text-gold">{t('ms.weekTitle')} {recent.length ? `· ${t('ms.weekOf', { w: calendar(lastWeek).weekOfMonth })}` : ''}</h2>
+        {!recent.length && <p className="text-lilac">{t('ms.none')}</p>}
+        {/* kalender Senin–Minggu: satu music show per hari */}
+        <div className="grid grid-cols-7 gap-1" aria-hidden={!recent.length}>
+          {[1, 2, 3, 4, 5, 6, 7].map((d) => {
+            const show = SHOWS.find((x) => SHOW_DAYS[x] === d);
+            const r = show ? recent.find((x) => x.show === show) : undefined;
+            const rel = r ? s.releases[r.winner_release] : undefined;
+            const mineWin = rel?.agency_id === s.player_agency_id;
+            return (
+              <div key={d} className={`flex min-h-20 flex-col items-center border-2 p-0.5 text-center ${mineWin ? 'border-gold bg-violet' : show ? 'border-violet bg-night' : 'border-violet/40 bg-night/40'}`}>
+                <span className="text-xs font-bold text-lilac">{t(`day.${d}`).slice(0, 3)}</span>
+                {show ? (
+                  <>
+                    <PxIcon name={mineWin ? 'trophy' : 'tv'} />
+                    <span className="text-[0.7rem] leading-tight">{rel ? s.groups[rel.group_id]?.name : '—'}</span>
+                  </>
+                ) : <span className="mt-2 text-xs text-lilac">—</span>}
+              </div>
+            );
+          })}
+        </div>
+        <div className="mt-2 grid gap-2 md:grid-cols-2">
+          {[...recent].sort((a, b) => SHOW_DAYS[a.show] - SHOW_DAYS[b.show]).map((r) => {
             const rel = s.releases[r.winner_release];
             const g = rel ? s.groups[rel.group_id] : undefined;
+            const top = r.scores[0]?.score ?? 1;
             return (
-              <div key={r.show} className="bg-night/60 p-2">
-                <div className="font-bold">{t(`show.${r.show}`)}</div>
-                <ol className="text-sm">
-                  {r.scores.map((x, k) => {
+              <div key={r.show} className="border-2 border-violet bg-night/60 p-2">
+                <div className="flex items-center gap-2">
+                  {g && rel && <AlbumCover s={s} g={g} title={rel.title} concept={rel.concept} seed={rel.cover_seed} scale={1} />}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm text-lilac">{t(`day.${SHOW_DAYS[r.show]}`)} · {t(`show.${r.show}`)}</div>
+                    <div className="truncate font-bold text-gold">{t('ms.no1')} {g?.name} — “{rel?.title}”</div>
+                    {rel?.agency_id === s.player_agency_id && <Tag tone="gold">{t('ms.mine')}</Tag>}
+                  </div>
+                </div>
+                <ol className="mt-1 flex flex-col gap-0.5 text-sm">
+                  {r.scores.slice(0, 3).map((x, k) => {
                     const rr = s.releases[x.release_id];
-                    return <li key={x.release_id} className={rr?.agency_id === s.player_agency_id ? 'text-pink' : ''}>{k + 1}. {rr ? s.groups[rr.group_id]?.name : '?'} — {rr?.title} · {x.score}</li>;
+                    return (
+                      <li key={x.release_id} className={`flex items-center gap-1 ${rr?.agency_id === s.player_agency_id ? 'text-pink' : ''}`}>
+                        <span className="w-4">{k + 1}</span>
+                        <span className="w-24 truncate">{rr ? s.groups[rr.group_id]?.name : '?'}</span>
+                        <span className="h-2 flex-1 bg-night" aria-hidden><span className={`block h-full ${k === 0 ? 'bg-gold' : 'bg-lilac'}`} style={{ width: `${(x.score / top) * 100}%` }} /></span>
+                        <span className="w-14 text-right tabular-nums">{x.score}</span>
+                      </li>
+                    );
                   })}
                 </ol>
-                {g && <button className="px-btn secondary mt-1" onClick={() => setWatch(r.winner_release)}>{t('shows.watch')}</button>}
+                {g && <button className="px-btn secondary mt-1" onClick={() => setWatch(r.winner_release)}>{t('ms.watch')}</button>}
               </div>
             );
           })}

@@ -10,6 +10,9 @@ interface SettingsState {
   theme: 'dark' | 'light';
   sfx: number; // 0–1
   bgm: boolean;
+  /** Animasi jadwal mingguan (±15 dtk) setelah tiap minggu. */
+  weekAnim: boolean;
+  setWeekAnim: (v: boolean) => void;
   setTheme: (t: 'dark' | 'light') => void;
   setSfx: (v: number) => void;
   setBgmOn: (v: boolean) => void;
@@ -27,6 +30,8 @@ export const useSettings = create<SettingsState>()(
       theme: 'dark',
       sfx: 0.6,
       bgm: false,
+      weekAnim: true,
+      setWeekAnim: (weekAnim) => set({ weekAnim }),
       setTheme: (theme) => set({ theme }),
       setSfx: (sfx) => set({ sfx: Math.min(1, Math.max(0, sfx)) }),
       setBgmOn: (bgm) => set({ bgm }),

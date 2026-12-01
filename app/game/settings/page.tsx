@@ -72,6 +72,7 @@ export default function SettingsPage() {
         <Row label={t('set.theme')}>
           <select className="px-input" value={st.theme} onChange={(e) => st.setTheme(e.target.value as 'dark' | 'light')}><option value="dark">{t('set.dark')}</option><option value="light">{t('set.light')}</option></select>
         </Row>
+        <Row label={t('wk.setting')}><input type="checkbox" className="h-6 w-6" checked={st.weekAnim} onChange={(e) => st.setWeekAnim(e.target.checked)} /></Row>
         <Row label={t('settings.reduceMotion')}><input type="checkbox" className="h-6 w-6" checked={st.reduceMotion} onChange={(e) => st.setReduceMotion(e.target.checked)} /></Row>
       </Card>
       <Card>
