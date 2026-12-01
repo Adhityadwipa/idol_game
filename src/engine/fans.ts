@@ -31,3 +31,9 @@ export function saturation(f: FanBase): number {
 
 export const GENERAL_CAP = 15_000_000;
 
+
+/** Kepadatan penonton studio music show/fansign 0.15–1 dari fans inti & buzz (untuk adegan). */
+export function studioCrowd(g: { fans: { core: number }; buzz: number }): number {
+  const fromFans = Math.log10(Math.max(10, g.fans.core)) / 6; // 1 jt fans inti ≈ penuh
+  return Math.round(Math.max(0.15, Math.min(1, fromFans * 0.75 + (g.buzz / 100) * 0.25)) * 20) / 20;
+}

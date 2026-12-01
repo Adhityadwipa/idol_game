@@ -373,4 +373,6 @@ export const enGame: Record<string, string> = {
   "res.mvChart": "MV views (cumulative)",
   "res.noHistory": "Weekly history appears from the week after release.",
   "res.table": "View as table",
+  "con.viewPlan": "Forecast",
+  "con.viewLast": "Last concert",
 };

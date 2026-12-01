@@ -9,7 +9,8 @@ import { Card, IdolSprite, PageTitle, Portrait, PxIcon, Tag, useGameT, Modal } f
 import type { Idol } from '@/engine';
 import { IdolProfile } from '@/ui/game/panels';
 
-const CHANNELS: RecruitChannel[] = ['open_audition', 'street_casting', 'sns_cover', 'global_audition', 'transfer'];
+// urut dari biaya termurah ke termahal
+const CHANNELS: RecruitChannel[] = (['open_audition', 'street_casting', 'sns_cover', 'global_audition', 'transfer'] as RecruitChannel[]).sort((a, b) => balance.recruit[a].cost - balance.recruit[b].cost);
 const ROLE_ICON = { vocal: 'mic', dance: 'dance-shoe', rap: 'music', visual: 'camera' } as const;
 const RANK_BG: Record<string, string> = { S: 'bg-gold text-[#1b1429]', A: 'bg-pink text-snow', B: 'bg-violet text-snow', C: 'bg-mint text-[#1b1429]', D: 'bg-sky text-[#1b1429]' };
 
@@ -47,7 +48,7 @@ export default function IdolsPage() {
   const [gender, setGender] = useState<'female' | 'male' | ''>('');
   const a = s.agencies[s.player_agency_id]!;
   const roster = Object.values(s.idols).filter((i) => i.agency_id === a.id && i.status !== 'left' && i.status !== 'candidate');
-  const candidates = s.candidates.map((id) => s.idols[id]!).filter(Boolean);
+  const candidates = s.candidates.map((id) => s.idols[id]!).filter(Boolean).sort((a, b) => signingFee(a.stats) - signingFee(b.stats));
   const cap = traineeCapacity(s);
   const trainees = roster.filter((i) => i.status === 'trainee');
   const artists = roster.filter((i) => i.status !== 'trainee');

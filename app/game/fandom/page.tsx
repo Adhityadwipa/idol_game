@@ -1,4 +1,5 @@
 'use client';
+import { studioCrowd } from '@/engine/fans';
 import { useEffect, useRef } from 'react';
 import { MARKETS, type FeedPost } from '@/engine';
 import { members } from '@/engine/group';
@@ -46,7 +47,7 @@ export default function FandomPage() {
     <div className="flex flex-col gap-3">
       <PageTitle icon="sns">{t('nav.fandom')}</PageTitle>
       {fansign && (
-        <PerformanceView options={{ backdrop: 'fansign', anim: 'wave', members: members(s, fansign).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m) })), crowd: 0.7 }} className="aspect-[3/1] max-h-[30dvh] w-full" />
+        <PerformanceView options={{ backdrop: 'fansign', anim: 'wave', members: members(s, fansign).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m) })), crowd: studioCrowd(fansign) }} className="aspect-[3/1] max-h-[30dvh] w-full" />
       )}
       <div className="grid gap-3 lg:grid-cols-[1fr_1.2fr]">
         <div className="flex flex-col gap-3">

@@ -15,7 +15,7 @@ import { PerformanceView } from '@/ui/game/PerformanceView';
 import type { Backdrop } from '@/scenes/performance';
 import type { AnimationId } from '@/sprites/body/anchors';
 
-const FORMATS: ReleaseFormat[] = ['digital_single', 'single', 'mini', 'full', 'repackage', 'japanese'];
+const FORMATS: ReleaseFormat[] = (['digital_single', 'single', 'mini', 'full', 'repackage', 'japanese'] as ReleaseFormat[]).sort((a, b) => costMult(a) - costMult(b));
 
 function perfMembers(s: GameState, g: Group) {
   return members(s, g).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m) }));
@@ -83,7 +83,7 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
   const cost = (d: StageDecision) => money(stageCost(s, p, d));
   switch (p.stage) {
     case 1: {
-      const demos = demoOptions(s, p);
+      const demos = [...demoOptions(s, p)].sort((a, b) => a.price - b.price);
       return (
         <div className="grid gap-2 md:grid-cols-2">
           {demos.map((d) => (
@@ -134,7 +134,7 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
     case 4:
       return (
         <div className="flex flex-wrap items-center gap-2">
-          {[1, 2, 3, 4, 5].map((d) => <button key={d} className={`px-btn ${diff === d ? '' : 'secondary'}`} onClick={() => setDiff(d)}>{'★'.repeat(d)}</button>)}
+          {[1, 2, 3, 4, 5].map((d) => <button key={d} className={`px-btn ${diff === d ? '' : 'secondary'}`} onClick={() => setDiff(d)}>{'★'.repeat(d)}<span className="block text-xs font-normal">{cost({ stage: 4, difficulty: d })}</span></button>)}
           <span className="text-sm text-lilac">{t('prod.choreoHint')}</span>
           <button className="px-btn ml-auto" onClick={() => decide({ stage: 4, difficulty: diff })}>{t('common.save')} · {cost({ stage: 4, difficulty: diff })}</button>
         </div>
@@ -144,7 +144,7 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
       return (
         <div className="grid gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            {[0, 1, 2, 3].map((k) => <button key={k} className={`px-btn ${stylist === k ? '' : 'secondary'}`} onClick={() => setStylist(k)}>{t(`prod.stylist.${k}`)}</button>)}
+            {[0, 1, 2, 3].map((k) => <button key={k} className={`px-btn ${stylist === k ? '' : 'secondary'}`} onClick={() => setStylist(k)}>{t(`prod.stylist.${k}`)}<span className="block text-xs font-normal">{cost({ stage: 5, stylist_tier: k, versions: 1 })}</span></button>)}
           </div>
           {p.format !== 'digital_single' && (
             <label className="flex items-center gap-2">{t('prod.versions')}
@@ -168,7 +168,7 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
     case 6:
       return (
         <div className="flex flex-wrap items-center gap-2">
-          {[1, 2, 3, 4, 5].map((k) => <button key={k} className={`px-btn ${mvTier === k ? '' : 'secondary'}`} onClick={() => setMvTier(k)}>{t('prod.director', { tier: k })}</button>)}
+          {[1, 2, 3, 4, 5].map((k) => <button key={k} className={`px-btn ${mvTier === k ? '' : 'secondary'}`} onClick={() => setMvTier(k)}>{t('prod.director', { tier: k })}<span className="block text-xs font-normal">{cost({ stage: 6, tier: k, location: loc })}</span></button>)}
           <select className="px-input" value={loc} onChange={(e) => setLoc(e.target.value)} aria-label={t('prod.location')}>
             {['studio', 'city', 'nature', 'overseas'].map((l) => <option key={l} value={l}>{t(`prod.loc.${l}`)}</option>)}
           </select>

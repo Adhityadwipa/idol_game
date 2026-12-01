@@ -1,4 +1,5 @@
 'use client';
+import { studioCrowd } from '@/engine/fans';
 import { SHOWS, type Group } from '@/engine';
 import { balance } from '@/engine/core';
 import { PROMO_KINDS, PROMO_UNLOCK } from '@/engine/fandom';
@@ -24,7 +25,7 @@ function GroupPromo({ g }: { g: Group }) {
       <h2 className="mb-2 text-xl font-bold text-gold">{g.name}</h2>
       {promoting && rel && (
         <PerformanceView
-          options={{ backdrop: 'music_show', anim: `dance-${Math.min(5, Math.max(1, Math.ceil(members(s, g).reduce((a, m) => a + m.stats.dance, 0) / members(s, g).length / 20)))}` as 'dance-1', members: members(s, g).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m) })), crowd: 0.6, lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], lines: g.member_ids, closeups: true }}
+          options={{ backdrop: 'music_show', anim: `dance-${Math.min(5, Math.max(1, Math.ceil(members(s, g).reduce((a, m) => a + m.stats.dance, 0) / members(s, g).length / 20)))}` as 'dance-1', members: members(s, g).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m) })), crowd: studioCrowd(g), lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], lines: g.member_ids, closeups: true }}
           className="mb-3 aspect-video max-h-[40dvh] w-full"
         />
       )}
@@ -71,7 +72,7 @@ export default function PromoPage() {
   const s = useGame((x) => x.state)!;
   const dispatch = useGame((x) => x.dispatch);
   const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status !== 'disbanded');
-  const offers = s.offers.filter((o) => s.idols[o.idol_id]);
+  const offers = s.offers.filter((o) => s.idols[o.idol_id]).sort((a, b) => a.fee - b.fee);
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="mic">{t('nav.promo')}</PageTitle>

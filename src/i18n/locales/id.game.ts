@@ -626,4 +626,6 @@ export const idGame: Record<string, string> = {
   "res.mvChart": "Penonton MV (kumulatif)",
   "res.noHistory": "Riwayat mingguan muncul mulai minggu setelah rilis.",
   "res.table": "Lihat sebagai tabel",
+  "con.viewPlan": "Perkiraan",
+  "con.viewLast": "Konser terakhir",
 };

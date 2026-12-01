@@ -21,6 +21,7 @@ export default function ConcertPage() {
   const [venue, setVenue] = useState<VenueId>('hall');
   const [market, setMarket] = useState<Market>('KR');
   const [mi, setMi] = useState(TICKET_MULTS.indexOf(1));
+  const [view, setView] = useState<'plan' | 'last'>('plan');
   const mult = TICKET_MULTS[mi]!;
   const g = s.groups[gid];
   const v = VENUES[venue];
@@ -30,13 +31,19 @@ export default function ConcertPage() {
 
   if (!hasUnlock(s, 'concert')) return <p className="text-lilac">{t('common.locked', { level: 5 })}</p>;
   if (!g || !f) return <p className="text-lilac">{t('collab.needActive')}</p>;
-  const crowd = Math.round(f.fill * 10) / 10;
-  const sceneGroup = g;
+  const lastG = last?.result ? s.groups[last.group_id] : undefined;
+  const showLast = view === 'last' && !!last?.result && !!lastG;
+  // jumlah penonton yang tampil = perkiraan penonton (atau hasil nyata konser terakhir) / kapasitas
+  const att = showLast ? last!.result!.attendance : f.attendance;
+  const cap = showLast ? last!.result!.capacity : f.capacity;
+  const crowd = Math.round((att / cap) * 20) / 20;
+  const sceneGroup = showLast ? lastG! : g;
+  const sceneVenue = showLast ? last!.venue : venue;
   return (
     <div className="flex flex-col gap-3">
       <div className="relative">
         <PerformanceView
-          key={`${g.id}|${crowd}`}
+          key={`${sceneGroup.id}|${crowd}|${view}`}
           options={{
             backdrop: 'concert',
             anim: 'dance-4',
@@ -49,12 +56,19 @@ export default function ConcertPage() {
           className="aspect-[4/3] max-h-[38dvh] w-full"
         />
         <div className="absolute top-2 left-2 flex items-center gap-2 bg-night/85 px-2 py-1">
-          <PxIcon name="concert" /> <span className="font-bold text-gold">{t(`venue.${venue}`)}</span>
+          <PxIcon name="concert" /> <span className="font-bold text-gold">{t(`venue.${sceneVenue}`)}</span>
         </div>
         <div className="absolute right-2 bottom-2 bg-night/85 px-2 py-1 tabular-nums">
-          {t('con.seats')}: {num(f.attendance)} / {num(f.capacity)}
+          {t('con.seats')}: {num(att)} / {num(cap)}{att >= cap ? ' · SOLD OUT' : ''}
         </div>
       </div>
+      {last?.result && (
+        <div className="grid grid-cols-2 gap-1" role="tablist">
+          {(['plan', 'last'] as const).map((v) => (
+            <button key={v} role="tab" aria-selected={view === v} className={`px-btn ${view === v ? 'gold' : 'secondary'}`} onClick={() => setView(v)}>{t(v === 'plan' ? 'con.viewPlan' : 'con.viewLast')}</button>
+          ))}
+        </div>
+      )}
 
       {groups.length > 1 && (
         <div className="flex gap-2 overflow-x-auto" role="radiogroup" aria-label={t('con.group')}>
@@ -67,7 +81,7 @@ export default function ConcertPage() {
       )}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t('con.venue')}>
-        {VENUE_IDS.map((k) => {
+        {[...VENUE_IDS].sort((a, b) => VENUES[a].cost - VENUES[b].cost).map((k) => {
           const vv = VENUES[k];
           const locked = a.level < vv.level || (k === 'asia_tour' && !hasUnlock(s, 'asia_tour')) || (k === 'world_tour' && !hasUnlock(s, 'world_tour'));
           return (

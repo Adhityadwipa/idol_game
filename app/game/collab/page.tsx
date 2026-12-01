@@ -11,7 +11,7 @@ import { useGame } from '@/game/store';
 import { Card, PageTitle, Tag, useGameT } from '@/ui/game/kit';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 
-const TYPES = Object.keys(COLLAB_INFO) as CollabType[];
+const TYPES = (Object.keys(COLLAB_INFO) as CollabType[]).sort((a, b) => COLLAB_INFO[a].cost - COLLAB_INFO[b].cost);
 
 export default function CollabPage() {
   const { t, money, num } = useGameT();

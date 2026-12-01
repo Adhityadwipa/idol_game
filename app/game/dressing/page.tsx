@@ -46,15 +46,16 @@ export default function DressingPage() {
         (!f.rarity || o.rarity === f.rarity) &&
         (!f.owned || (f.owned === 'yes') === owns(s, o.id)) &&
         (!f.color || o.palette.hex.some((h) => colorDistance(h, f.color) < 90)),
-    );
+    ).sort((a, b) => a.price - b.price); // termurah → termahal
   }, [f, s, idol]);
 
-  const hairList = hairCat().filter((h) => f.fit !== 'match' || !idol || hairFits(h.sprite.style, idol.appearance.feminine));
+  const hairList = hairCat().filter((h) => f.fit !== 'match' || !idol || hairFits(h.sprite.style, idol.appearance.feminine)).sort((a, b) => a.price - b.price);
+  const makeupList = [...makeupCat()].sort((a, b) => a.price - b.price);
   if (!idol) return <p className="text-lilac">{t('tut.recruit')}</p>;
   const previewOutfit = preview ? outfits().find((o) => o.id === preview) : undefined;
   const look = previewOutfit?.sprite ?? outfitSprite(idol);
   const anim = side ? 'walk' : 'idle';
-  const pages = Math.max(1, Math.ceil((tab === 'outfit' ? list.length : tab === 'hair' ? hairList.length : makeupCat().length) / PER));
+  const pages = Math.max(1, Math.ceil((tab === 'outfit' ? list.length : tab === 'hair' ? hairList.length : makeupList.length) / PER));
   const cur = Math.min(page, pages);
   const setFilter = (k: keyof typeof f, v: string) => {
     setF({ ...f, [k]: v });
@@ -185,7 +186,7 @@ export default function DressingPage() {
                 );
               })}
             {tab === 'makeup' &&
-              makeupCat().slice((cur - 1) * PER, cur * PER).map((m) => {
+              makeupList.slice((cur - 1) * PER, cur * PER).map((m) => {
                 const own = owns(s, m.id);
                 const on = idol.equipped_makeup_ids?.includes(m.id);
                 const next = on ? (idol.equipped_makeup_ids ?? []).filter((x) => x !== m.id) : [...(idol.equipped_makeup_ids ?? []), m.id];

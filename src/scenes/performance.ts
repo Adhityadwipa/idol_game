@@ -75,30 +75,62 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   drawBackdrop(bg, o.backdrop, w, h, floorY, accent);
   world.addChild(bg);
 
-  // penonton + lightstick
+  // penonton: kursi diisi dari depan sesuai kepadatan (konser = penonton/kapasitas),
+  // datang perlahan, membawa lightstick / banner / HP / tanda hati / handuk slogan.
   const crowd = new Container();
-  if (o.crowd && (o.backdrop === 'concert' || o.backdrop === 'music_show' || o.backdrop === 'fansign' || o.backdrop === 'survival')) {
+  const fans: { c: Container; at: number; base: number; bob: boolean }[] = [];
+  if (o.crowd !== undefined && (o.backdrop === 'concert' || o.backdrop === 'music_show' || o.backdrop === 'fansign' || o.backdrop === 'survival')) {
     const tex = o.lightstick ? bufferTexture(`ls|${o.lightstick.shape}|${o.lightstick.color}`, () => composeLightstick(o.lightstick!.shape, o.lightstick!.color)) : null;
-    const rows = o.backdrop === 'fansign' ? 1 : 4;
-    const density = Math.max(0.05, Math.min(1, o.crowd));
-    for (let r = 0; r < rows; r++)
-      for (let x = 6 + (r % 2) * 6; x < w; x += 12) {
-        if (((x * 7 + r * 13) % 100) / 100 > density) continue;
-        const y = h - 6 - r * 12;
-        const head = new Graphics().circle(0, 0, 4).fill([0x3b2a2a, 0x2b1d16, 0x6b4226, 0xb39ddb][(x + r) % 4]!).rect(-5, 4, 10, 8).fill(0x2e2244);
-        head.x = x;
-        head.y = y;
-        crowd.addChild(head);
-        if (tex && (x + r) % 2 === 0) {
+    const lsColor = o.lightstick ? parseInt(o.lightstick.color.slice(1), 16) : accent;
+    const rows = o.backdrop === 'fansign' ? 1 : o.backdrop === 'concert' ? 6 : 4;
+    const gap = o.backdrop === 'concert' ? 9 : 11;
+    const rowH = o.backdrop === 'concert' ? 9 : 12;
+    const density = Math.max(0, Math.min(1, o.crowd));
+    const seats: { x: number; y: number; r: number; k: number }[] = [];
+    for (let r = 0; r < rows; r++) for (let x = 5 + (r % 2) * Math.floor(gap / 2); x < w - 2; x += gap) seats.push({ x, y: h - 6 - r * rowH, r, k: (x * 37 + r * 101) % 97 });
+    // depan dulu, lalu acak tetap di dalam baris
+    const order = [...seats].sort((a, b) => a.r - b.r || a.k - b.k);
+    const filled = Math.round(order.length * density);
+    const seatG = new Graphics();
+    if (o.backdrop === 'concert') for (const st of seats) seatG.rect(st.x - 3, st.y + 2, 7, 6).fill(0x3a2d55).rect(st.x - 3, st.y + 2, 7, 2).fill(0x6b5a8f);
+    crowd.addChild(seatG);
+    const hairs = [0x3b2a2a, 0x2b1d16, 0x6b4226, 0xb39ddb, 0x1c1c2e, 0xe5e4e2, 0xff6fa8];
+    const shirts = [0x2e2244, 0x4b3a6b, 0xf4eeff, 0x2b5fd9, 0x5ed6a0, lsColor];
+    const back = [...order.slice(0, filled)].sort((a, b) => b.r - a.r); // belakang digambar dulu
+    back.forEach((st) => {
+      const v = (st.x * 13 + st.r * 7) % 100;
+      const c = new Container();
+      const body = new Graphics().rect(-4, 4, 9, 8).fill(shirts[v % shirts.length]!).circle(0, 0, 3.6).fill(0xf2c9a0).rect(-4, -4, 8, 3).fill(hairs[v % hairs.length]!);
+      c.addChild(body);
+      const pick = o.backdrop === 'fansign' ? (v < 35 ? 'phone' : v < 65 ? 'heart' : v < 80 ? 'banner' : 'none') : o.backdrop === 'concert' ? (v < 58 ? 'stick' : v < 68 ? 'banner' : v < 78 ? 'phone' : v < 86 ? 'heart' : v < 92 ? 'towel' : 'none') : v < 38 ? 'stick' : v < 52 ? 'banner' : v < 70 ? 'phone' : v < 78 ? 'heart' : 'none';
+      let bob = false;
+      if (pick === 'stick') {
+        bob = true;
+        if (tex && v % 3 !== 0) {
           const ls = new Sprite(tex);
           ls.anchor.set(0.5, 1);
           ls.scale.set(0.5);
-          ls.x = x + 4;
-          ls.y = y - 2;
-          (ls as Sprite & { base?: number }).base = ls.y;
-          crowd.addChild(ls);
-        }
+          ls.x = 5;
+          ls.y = -2;
+          c.addChild(ls);
+        } else c.addChild(new Graphics().rect(4, -7, 1, 6).fill(0xf4eeff).rect(3, -10, 3, 3).fill(lsColor).rect(2, -11, 5, 5).fill({ color: lsColor, alpha: 0.35 }));
+      } else if (pick === 'banner') {
+        c.addChild(new Graphics().rect(-7, -11, 14, 6).fill(v % 2 ? accent : 0xffc857).rect(-5, -9, 10, 1).fill(0xffffff).rect(-5, -7, 6, 1).fill(0xffffff));
+      } else if (pick === 'phone') {
+        c.addChild(new Graphics().rect(3, -6, 3, 4).fill(0x1b1429).rect(4, -5, 1, 2).fill(0xbfe8ff).rect(2, -8, 5, 8).fill({ color: 0xffffff, alpha: 0.12 }));
+      } else if (pick === 'heart') {
+        c.addChild(new Graphics().circle(-1, -8, 1.6).fill(0xff3e7f).circle(2, -8, 1.6).fill(0xff3e7f).poly([-3, -7.5, 4, -7.5, 0.5, -4]).fill(0xff3e7f));
+        bob = true;
+      } else if (pick === 'towel') {
+        c.addChild(new Graphics().rect(-8, -6, 17, 4).fill(lsColor).rect(-6, -5, 13, 1).fill(0xffffff));
       }
+      c.x = st.x;
+      c.y = st.y;
+      c.alpha = o.reduceMotion ? 1 : 0;
+      crowd.addChild(c);
+      // waktu datang: depan sedikit lebih dulu, menyebar ±5 detik
+      fans.push({ c, at: o.reduceMotion ? 0 : st.r * 25 + ((st.k * 7) % 220), base: st.y, bob });
+    });
   }
 
   // anggota
@@ -151,10 +183,11 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
       world.x = 0;
       world.y = 0;
     }
-    // lightstick bergoyang
-    for (const c of crowd.children) {
-      const b = (c as Sprite & { base?: number }).base;
-      if (b !== undefined) c.y = b + Math.round(Math.sin(t / 10 + c.x) * 1.5);
+    // penonton datang perlahan (naik & muncul), lalu lightstick bergoyang
+    for (const f of fans) {
+      const k = Math.min(1, Math.max(0, (t - f.at) / 20));
+      f.c.alpha = k;
+      f.c.y = f.base + Math.round((1 - k) * 8) + (k >= 1 && f.bob ? Math.round(Math.sin(t / 10 + f.c.x) * 1.5) : 0);
     }
     // efek: confetti, flash, bintang
     if (o.confetti && particles.length < 90 && Math.floor(t) % 3 === 0)

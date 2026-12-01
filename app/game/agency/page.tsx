@@ -47,7 +47,7 @@ export default function AgencyPage() {
       <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('ag.facilities')}</h2>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {FACILITIES.map((f) => {
+          {[...FACILITIES].sort((x, y) => facilityCost(a.facilities[x]) - facilityCost(a.facilities[y])).map((f) => {
             const l = a.facilities[f];
             return (
               <div key={f} className="flex flex-col gap-1 bg-night/60 p-2">
@@ -62,7 +62,7 @@ export default function AgencyPage() {
       <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('ag.staff')}</h2>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {STAFF_ROLES.map((r) => {
+          {[...STAFF_ROLES].sort((x, y) => staffSalary(x, Math.min(5, a.staff[x] + 1)) - staffSalary(y, Math.min(5, a.staff[y] + 1))).map((r) => {
             const l = a.staff[r];
             return (
               <div key={r} className="flex flex-col gap-1 bg-night/60 p-2">

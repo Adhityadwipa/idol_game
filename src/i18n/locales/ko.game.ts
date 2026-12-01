@@ -203,4 +203,6 @@ export const koGame: Record<string, string> = {
   "res.mvChart": "뮤비 조회수 누적",
   "res.noHistory": "발매 다음 주부터 기록됩니다.",
   "res.table": "표로 보기",
+  "con.viewPlan": "예상",
+  "con.viewLast": "지난 공연",
 };
