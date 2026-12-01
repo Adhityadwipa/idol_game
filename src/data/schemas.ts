@@ -112,3 +112,18 @@ export const BrandSchema = z.object({
 });
 export type Brand = z.infer<typeof BrandSchema>;
 export type BrandCategory = z.infer<typeof BrandCategorySchema>;
+
+export const GigSchema = z.object({
+  id: z.string(),
+  mode: z.enum(['group', 'solo', 'both']),
+  icon: z.string(),
+  backdrop: z.string(),
+  anim: z.string(),
+  stat: z.string(),
+  base_fee: z.number(),
+  min_pop: z.number(),
+  stamina: z.number(),
+  level: z.number().int(),
+  fans: z.number(),
+});
+export type Gig = z.infer<typeof GigSchema>;

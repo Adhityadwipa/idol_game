@@ -353,3 +353,20 @@ describe('outfit girl/boy group', () => {
     expect(applyAction(s, { type: 'equip_outfit', idol_id: i.id, outfit_id: uni.id }).error).toBeUndefined();
   });
 });
+
+describe('kerja berbayar', () => {
+  it('job solo menghasilkan uang lalu rencana direset; job khusus grup ditolak untuk solo', async () => {
+    let s = fresh();
+    s = applyAction(s, { type: 'recruit', channel: 'open_audition' }).state;
+    s = applyAction(s, { type: 'sign_candidate', idol_id: s.candidates[0]! }).state;
+    const i = Object.values(s.idols).find((x) => x.agency_id === s.player_agency_id)!;
+    expect(applyAction(s, { type: 'set_gigs', kind: 'solo', id: i.id, gigs: ['school_festival'] }).error?.key).toBe('err.gigMode');
+    s = applyAction(s, { type: 'set_gigs', kind: 'solo', id: i.id, gigs: ['live_stream'] }).state;
+    const m0 = s.agencies[s.player_agency_id]!.money;
+    const r = applyAction(s, { type: 'advance_week' });
+    expect(r.report?.lines.some((l) => l.key.startsWith('rep.gig'))).toBe(true);
+    expect(r.state.gig_log?.[0]?.fee).toBeGreaterThan(0);
+    expect(Object.keys(r.state.gig_plan?.solo ?? {})).toHaveLength(0);
+    void m0;
+  });
+});

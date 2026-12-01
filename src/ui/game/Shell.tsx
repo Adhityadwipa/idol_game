@@ -63,6 +63,7 @@ export const GAME_NAV: { href: string; key: string; icon: string; unlock?: strin
   { href: '/game/awards', key: 'nav.awards', icon: 'trophy' },
   { href: '/game/results', key: 'nav.results', icon: 'chart' },
   { href: '/game/brands', key: 'nav.brands', icon: 'crown' },
+  { href: '/game/gigs', key: 'nav.gigs', icon: 'money' },
   { href: '/game/agency', key: 'nav.agency', icon: 'money' },
   { href: '/game/inbox', key: 'nav.inbox', icon: 'alert' },
   { href: '/game/achievements', key: 'nav.achievements', icon: 'crown' },
@@ -352,6 +353,7 @@ export function ReportLine({ k, vars }: { k: string; vars: Record<string, string
     );
   }
   const v: Record<string, string | number> = { ...vars };
+  if (typeof v.gig === 'string') v.gig = t(`gig.${v.gig}`);
   for (const key of ['show', 'kind', 'venue', 'category', 'ceremony', 'market', 'type', 'channel']) if (typeof v[key] === 'string') v[key] = t(`${key === 'kind' ? 'offer' : key === 'category' ? 'award' : key === 'type' ? 'collab' : key}.${v[key]}`);
   if (typeof v.id === 'string') v.id = t(`ach.${v.id}`);
   if (typeof v.unlocks === 'string') v.unlocks = (v.unlocks as string).split(', ').filter(Boolean).map((f) => t(`feature.${f}`)).join(', ');

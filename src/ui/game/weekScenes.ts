@@ -4,6 +4,7 @@ import { studioCrowd } from '@/engine/fans';
 import { members } from '@/engine/group';
 import { SHOW_DAYS } from '@/engine/musicshow';
 import { brandById } from '@/engine/brands';
+import { gigById } from '@/engine/gigs';
 import { outfitSprite } from '@/engine/style';
 import type { AnimationId } from '@/sprites/body/anchors';
 import type { LightstickShape } from '@/sprites/assets';
@@ -101,6 +102,18 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
     const b = brandById(d.brand_id);
     if (i && b) out.push({ id: `brand-${d.id}`, backdrop: 'photo', anim: 'wave', members: [pm(i)], title: 'wk.brand', vars: { name: i.stage_name, brand: b.name }, icon: 'crown', day: 4, accent: b.logo.bg });
   }
+
+  // 2c. kerja berbayar (grup & solo) yang dijadwalkan minggu ini
+  for (const kind of ['group', 'solo'] as const)
+    for (const [id, list] of Object.entries(before.gig_plan?.[kind] ?? {}))
+      for (const gid of list) {
+        const gig = gigById(gid);
+        if (!gig) continue;
+        const ms = kind === 'group' ? (after.groups[id] ? members(after, after.groups[id]!).slice(0, 6) : []) : after.idols[id] ? [after.idols[id]!] : [];
+        if (!ms.length) continue;
+        const name = kind === 'group' ? after.groups[id]!.name : after.idols[id]!.stage_name;
+        out.push({ id: `gig-${kind}-${id}-${gid}`, backdrop: gig.backdrop as Backdrop, anim: gig.anim as AnimationId, members: ms.map((m) => pm(m)), title: `gig.${gid}`, vars: { name }, icon: gig.icon, day: 1 + ((gid.length + id.length) % 7), crowd: ['festival', 'fansign', 'fanmeeting', 'street'].includes(gig.backdrop) ? 0.7 : undefined });
+      }
 
   // 3. rilis baru minggu ini (set MV)
   for (const r of Object.values(after.releases).filter((x) => x.agency_id === me && x.release_week === before.week)) {

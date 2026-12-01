@@ -19,6 +19,7 @@ import { applyTraining, updateConditions } from './training';
 import { runShop, socialTime } from './shop';
 import { weeklyBonds } from './romance';
 import { rollBrandOffers, runBrands } from './brands';
+import { runGigs } from './gigs';
 import type { GameState, WeekReport } from './types';
 
 export function advanceWeek(state: GameState): WeekReport {
@@ -31,6 +32,7 @@ export function advanceWeek(state: GameState): WeekReport {
   progressOffers(state, report);
   applyGroupPromo(state, report);
   runShop(state, report);
+  runGigs(state, report);
   runBrands(state, report);
   rollBrandOffers(state, report);
   socialTime(state);
