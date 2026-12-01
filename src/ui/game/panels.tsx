@@ -14,6 +14,67 @@ import { shopUnits, MERCH_PRICE } from '@/engine/shop';
 import { useSessions } from './sessions';
 import { bondLabel, bondsOf } from '@/engine/romance';
 import { brandById } from '@/engine/brands';
+import { positionFit, UNIQUE_POSITIONS } from '@/engine/group';
+import { rankOf } from '@/engine/idol';
+import { POSITIONS, type Position } from '@/engine';
+
+const POS_ICON: Record<Position, string> = {
+  leader: 'crown', main_vocal: 'mic', lead_vocal: 'mic', sub_vocal: 'music', main_dancer: 'dance-shoe', lead_dancer: 'dance-shoe',
+  main_rapper: 'music', lead_rapper: 'music', sub_rapper: 'music', visual: 'camera', center: 'star', face: 'heart', maknae: 'user',
+};
+
+/** Atur posisi idol di grupnya: chip berikon dengan rank kecocokan; posisi unik otomatis pindah dari anggota lain. */
+export function PositionEditor({ s, idol }: { s: GameState; idol: Idol }) {
+  const { t } = useGameT();
+  const dispatch = useGame((x) => x.dispatch);
+  const g = idol.group_ids.map((id) => s.groups[id]).find((x) => x && x.agency_id === s.player_agency_id && x.status !== 'disbanded');
+  if (!g) return null;
+  const mine = g.positions[idol.id] ?? [];
+  const holderOf = (p: Position) => g.member_ids.find((id) => id !== idol.id && (g.positions[id] ?? []).includes(p));
+  const toggle = (p: Position) => {
+    const next: Record<string, Position[]> = Object.fromEntries(g.member_ids.map((id) => [id, [...(g.positions[id] ?? [])]]));
+    if (mine.includes(p)) next[idol.id] = next[idol.id]!.filter((x) => x !== p);
+    else {
+      if (UNIQUE_POSITIONS.includes(p)) for (const id of g.member_ids) next[id] = next[id]!.filter((x) => x !== p);
+      next[idol.id] = [...next[idol.id]!, p];
+    }
+    void dispatch({ type: 'set_positions', group_id: g.id, positions: next });
+  };
+  return (
+    <div>
+      <h3 className="mb-1 flex items-center gap-1 font-bold text-gold"><PxIcon name="star" /> {t('posed.title', { group: g.name })}</h3>
+      <div className="mb-1 flex flex-wrap gap-1">
+        {mine.length ? mine.map((p) => <Tag key={p} tone="mint">{t(`pos.${p}`)}</Tag>) : <span className="text-sm text-lilac">{t('posed.none')}</span>}
+      </div>
+      <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+        {POSITIONS.map((p) => {
+          const on = mine.includes(p);
+          const fit = positionFit(s, g, idol, p);
+          const holder = holderOf(p);
+          const unique = UNIQUE_POSITIONS.includes(p);
+          return (
+            <button
+              key={p}
+              className={`flex items-center gap-1.5 border-2 p-1.5 text-left transition-transform active:scale-95 ${on ? 'border-gold bg-violet' : 'border-violet bg-night hover:border-lilac'}`}
+              aria-pressed={on}
+              onClick={() => toggle(p)}
+              data-testid={`pos-${p}`}
+              title={holder && unique && !on ? t('posed.takeFrom', { name: s.idols[holder]?.stage_name ?? '' }) : undefined}
+            >
+              <PxIcon name={POS_ICON[p]} scale={2} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm leading-tight font-bold">{on ? '✓ ' : ''}{t(`pos.${p}`)}</span>
+                <span className="block truncate text-xs text-lilac">{holder && unique ? `↔ ${s.idols[holder]?.stage_name}` : unique ? t('posed.unique') : t('posed.multi')}</span>
+              </span>
+              <RankBadge rank={rankOf(fit)} small title={t('posed.fit')} />
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-1 text-xs text-lilac">{t('posed.hint')}</p>
+    </div>
+  );
+}
 import { calendar } from '@/engine';
 import { BrandLogo } from './assets';
 
@@ -209,7 +270,7 @@ export function IdolProfile({ s, idol }: { s: GameState; idol: Idol }) {
       </div>
       <div className="text-sm text-lilac">
         {t('hud.fans')}: {num(idol.personal_fame)} · Talent ×{idol.talent}
-        {idol.contract && ` · ${t('nav.agency')}: ${Math.round(idol.contract.agency_share * 100)}% · debt ${money(idol.contract.debt)}`}
+        {idol.contract && ` · ${t('nav.agency')}: ${Math.round(idol.contract.agency_share * 100)}% · ${t('profile.debt')} ${money(idol.contract.debt)}`}
         {g && ` · ${num(groupFans(g))}`}
       </div>
     </div>
@@ -225,6 +286,11 @@ export function IdolPanel({ s, id }: { s: GameState; id: string }) {
   return (
     <Modal title={idol.stage_name} onClose={close} wide>
       <IdolProfile s={s} idol={idol} />
+      {mine && idol.group_ids.length > 0 && (
+        <div className="mt-3">
+          <PositionEditor s={s} idol={idol} />
+        </div>
+      )}
       {mine && idol.status !== 'candidate' && (
         <div className="mt-3">
           <BondList s={s} idol={idol} />

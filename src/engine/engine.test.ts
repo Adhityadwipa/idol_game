@@ -321,3 +321,20 @@ describe('brand ambassador', () => {
     expect(brandById(h[0]!.brand_id)?.category).toBe('jewelry');
   });
 });
+
+describe('posisi member', () => {
+  it('posisi unik hanya satu orang; posisi tepat menaikkan performa', async () => {
+    const { positionHarmony } = await import('./group');
+    const r = runBot(fresh(7), 40);
+    const s = r.state;
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id && x.member_ids.length >= 2)!;
+    const [a, b] = g.member_ids;
+    const dup = { ...g.positions, [a!]: ['main_vocal'], [b!]: ['main_vocal'] } as typeof g.positions;
+    expect(applyAction(s, { type: 'set_positions', group_id: g.id, positions: dup }).error?.key).toBe('err.positionTaken');
+    // vokal terbaik jadi main vocal → harmoni tidak lebih buruk dari vokal terlemah
+    const ms = g.member_ids.map((id) => s.idols[id]!).sort((x, y) => y.stats.vocal - x.stats.vocal);
+    const best = applyAction(s, { type: 'set_positions', group_id: g.id, positions: Object.fromEntries(g.member_ids.map((id) => [id, id === ms[0]!.id ? ['main_vocal'] : []])) }).state;
+    const worst = applyAction(s, { type: 'set_positions', group_id: g.id, positions: Object.fromEntries(g.member_ids.map((id) => [id, id === ms[ms.length - 1]!.id ? ['main_vocal'] : []])) }).state;
+    expect(positionHarmony(best, best.groups[g.id]!).avg).toBeGreaterThanOrEqual(positionHarmony(worst, worst.groups[g.id]!).avg);
+  });
+});

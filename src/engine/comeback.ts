@@ -1,7 +1,7 @@
 // Produksi comeback (SPEC §8): wizard 8 tahap, skor 0–100, panel "Kenapa?".
 import { outfits } from '@/data/catalog';
 import { addLog, addMoney, avg, balance, clamp, player, rngFor, uid } from './core';
-import { chemistry, defaultLines, lineGap, members } from './group';
+import { chemistry, defaultLines, lineGap, members, positionHarmony } from './group';
 import { trendMatch } from './market';
 import { addFans } from './fans';
 import { GameError } from './recruit';
@@ -336,7 +336,10 @@ export function computeScore(state: GameState, g: Group, s: ScoreInput, competit
   const danceAvg = avg(ms.map((m) => (m.stats.dance + m.stats.stage) / 2));
   const diffMult = 0.85 + 0.06 * s.difficulty;
   const tooHard = Math.max(0, s.difficulty * 15 - avg(ms.map((m) => m.stats.dance)));
-  const perform = clamp(danceAvg * diffMult + chem - tooHard * 0.35, 0, 100);
+  // posisi yang cocok (main vocal = vokal terbaik, dst.) menambah performa; salah orang mengurangi
+  const harmony = positionHarmony(state, g);
+  const perform = clamp(danceAvg * diffMult + chem - tooHard * 0.35 + Math.max(-6, harmony.avg * 0.25) + (harmony.avg > -2 ? 2 : 0), 0, 100);
+  if (harmony.worst) notes.push({ key: 'why.positionMismatch', vars: { name: state.idols[harmony.worst.idol]?.stage_name ?? '?', pos: harmony.worst.pos, best: state.idols[harmony.worst.best]?.stage_name ?? '?' } });
   if (tooHard > 5) notes.push({ key: 'why.choreoHard', vars: { d: s.difficulty } });
   const gap = lineGap(lines);
   if (gap > 20) notes.push({ key: 'why.lineGap', vars: { gap: Math.round(gap) } });

@@ -85,3 +85,56 @@ export function lineGap(lines: Record<ID, number>): number {
   const v = Object.values(lines);
   return v.length > 1 ? Math.max(...v) - Math.min(...v) : 0;
 }
+
+/** Posisi yang hanya boleh dipegang satu anggota per grup. */
+export const UNIQUE_POSITIONS: Position[] = ['leader', 'main_vocal', 'main_dancer', 'main_rapper', 'center', 'face', 'maknae'];
+
+/** Kecocokan idol untuk sebuah posisi (0–100) dari stat yang relevan. */
+export function positionFit(state: GameState, g: Group, i: Idol, p: Position): number {
+  const s = i.stats;
+  switch (p) {
+    case 'main_vocal':
+    case 'lead_vocal':
+    case 'sub_vocal':
+      return s.vocal;
+    case 'main_dancer':
+    case 'lead_dancer':
+      return (s.dance * 3 + s.stage) / 4;
+    case 'main_rapper':
+    case 'lead_rapper':
+    case 'sub_rapper':
+      return s.rap;
+    case 'visual':
+      return s.visual;
+    case 'center':
+      return (s.charisma + s.visual + s.stage) / 3;
+    case 'face':
+      return (s.visual + s.variety + s.charisma) / 3;
+    case 'leader':
+      return Math.min(100, s.charisma * 0.7 + (i.traits.includes('natural_leader') ? 30 : 0) + Math.min(10, i.age - 15));
+    case 'maknae': {
+      const ages = members(state, g).map((m) => m.age);
+      return i.age <= Math.min(...ages) ? 100 : 20;
+    }
+  }
+}
+
+/** Rata-rata kecocokan posisi utama (−: posisi salah orang). Dipakai skor comeback. */
+export function positionHarmony(state: GameState, g: Group): { avg: number; worst?: { idol: ID; pos: Position; fit: number; best: ID } } {
+  const ms = members(state, g);
+  const key: Position[] = ['main_vocal', 'main_dancer', 'main_rapper', 'center', 'leader'];
+  let sum = 0;
+  let n = 0;
+  let worst: { idol: ID; pos: Position; fit: number; best: ID } | undefined;
+  for (const p of key) {
+    const holder = ms.find((m) => (g.positions[m.id] ?? []).includes(p));
+    if (!holder) continue;
+    const fit = positionFit(state, g, holder, p);
+    const best = [...ms].sort((a, b) => positionFit(state, g, b, p) - positionFit(state, g, a, p))[0]!;
+    const rel = fit - positionFit(state, g, best, p); // 0 = pilihan terbaik
+    sum += rel;
+    n++;
+    if (rel < -12 && (!worst || rel < worst.fit)) worst = { idol: holder.id, pos: p, fit: rel, best: best.id };
+  }
+  return { avg: n ? sum / n : 0, worst };
+}

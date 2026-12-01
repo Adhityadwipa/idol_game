@@ -1,7 +1,7 @@
 // Staf, kontrak & wajib militer, umur, pembentukan grup, relasi asrama (SPEC §6.5, §7, §14).
 import { addLog, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans, emptyFans } from './fans';
-import { autoPositions, changeRelation, members } from './group';
+import { autoPositions, changeRelation, members, UNIQUE_POSITIONS } from './group';
 import { hasTrait } from './idol';
 import { achieve, hasUnlock } from './levels';
 import { post } from './fandom';
@@ -99,8 +99,10 @@ export function createGroup(state: GameState, input: GroupInput): Group {
 export function setPositions(state: GameState, groupId: ID, positions: Record<ID, Position[]>): void {
   const g = state.groups[groupId];
   if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
+  const next: Record<ID, Position[]> = Object.fromEntries(g.member_ids.map((id) => [id, [...new Set(positions[id] ?? g.positions[id] ?? [])]]));
+  for (const p of UNIQUE_POSITIONS) if (Object.values(next).filter((l) => l.includes(p)).length > 1) throw new GameError('err.positionTaken', { pos: p });
   for (const id of g.member_ids) {
-    g.positions[id] = positions[id] ?? g.positions[id] ?? [];
+    g.positions[id] = next[id]!;
     state.idols[id]!.positions = g.positions[id]!;
   }
   // anggota ambisius yang tidak jadi center iri

@@ -41,7 +41,7 @@ export function WhyPanel({ r }: { r: Release }) {
       <div className="grid grid-cols-[7rem_1fr_6rem] gap-2 text-sm text-ruby"><span>{t('score.competition')}</span><span /><span className="text-right">−{sc.competition.toFixed(1)}</span></div>
       <div className="text-xl font-bold text-gold">{t('score.total')}: {sc.total.toFixed(1)} · {sc.grade}</div>
       <ul className="flex flex-col gap-1 text-sm">
-        {sc.notes.map((n, i) => <li key={i} className="flex items-start gap-1.5 border-l-4 border-violet bg-night/50 px-2 py-0.5"><PxIcon name="info" /> {t(n.key, n.vars)}</li>)}
+        {sc.notes.map((n, i) => <li key={i} className="flex items-start gap-1.5 border-l-4 border-violet bg-night/50 px-2 py-0.5"><PxIcon name="info" /> {t(n.key, typeof n.vars?.pos === 'string' ? { ...n.vars, pos: t(`pos.${n.vars.pos}`) } : n.vars)}</li>)}
       </ul>
     </div>
   );
