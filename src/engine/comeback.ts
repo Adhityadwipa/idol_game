@@ -470,6 +470,8 @@ export function createRelease(state: GameState, g: Group, r: ReleaseInput): Rele
     streams_total: 0,
     physical_total: firstWeek,
     first_week_sales: firstWeek,
+    // pre-order: sebagian besar penjualan minggu pertama sudah dipesan sebelum rilis; digital = pre-save
+    preorders: physical ? Math.round(firstWeek * rng.range(0.62, 0.8)) : Math.round((g.fans.core * 0.5 + g.fans.casual * 0.05) * (0.6 + r.score.total / 250)),
     weekly_streams: [],
     weekly_sales: [firstWeek],
     peak: {},

@@ -285,3 +285,18 @@ describe('relasi & romansa', () => {
     expect(bond(s, a!.id, b!.id).public).toBe(true);
   });
 });
+
+describe('promosi mingguan & hasil rilis', () => {
+  it('jadwal promosi direset setiap minggu; rilis punya pre-order & masukan', async () => {
+    const { releaseFeedback } = await import('./feedback');
+    const r = runBot(fresh(7), 40);
+    const s = r.state;
+    expect(Object.keys(s.group_promo)).toHaveLength(0);
+    expect(Object.keys(s.show_attendance)).toHaveLength(0);
+    const rel = Object.values(s.releases).find((x) => x.agency_id === s.player_agency_id);
+    expect(rel?.preorders).toBeGreaterThan(0);
+    const fb = releaseFeedback(s, rel!);
+    expect(fb.tips.length).toBeGreaterThan(0);
+    expect(['hit', 'good', 'ok', 'flop']).toContain(fb.verdict);
+  });
+});

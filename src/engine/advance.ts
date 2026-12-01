@@ -90,6 +90,12 @@ export function advanceWeek(state: GameState): WeekReport {
   expireCandidates(state);
   report.money_delta = player(state).money - moneyBefore;
   state.week += 1;
+  // jadwal promosi & music show berlaku satu minggu saja: diatur ulang tiap minggu
+  const hadPromo = Object.entries(state.group_promo).some(([gid, k]) => state.groups[gid]?.agency_id === state.player_agency_id && k.length) ||
+    Object.entries(state.show_attendance).some(([gid, k]) => state.groups[gid]?.agency_id === state.player_agency_id && k.length);
+  state.group_promo = {};
+  state.show_attendance = {};
+  if (hadPromo) report.lines.push({ key: 'rep.promoReset', vars: {} });
   // pilihan acara musik hanya berlaku untuk grup yang masih promosi
   for (const gid of Object.keys(state.show_attendance)) {
     const g = state.groups[gid];

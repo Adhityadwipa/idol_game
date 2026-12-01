@@ -29,9 +29,14 @@ async function advanceWeek(auto: boolean) {
   if (!ok || !st.state) return;
   const r = st.report;
   if (useSettings.getState().weekAnim) usePlayback.getState().start(buildWeekScenes(before, st.state, r), before.week);
-  // laporan bulan pertama: 4 minggu setelah rilis
-  const done = Object.values(st.state.releases).find((x) => x.agency_id === st.state!.player_agency_id && st.state!.week - x.release_week === 4);
-  if (done) useMonthReport.getState().open(done.id);
+  // pop-up hasil rilis: pre-order saat rilis, hasil minggu pertama, hasil akhir setelah sebulan promosi
+  for (const x of Object.values(st.state.releases)) {
+    if (x.agency_id !== st.state.player_agency_id) continue;
+    const age = st.state.week - x.release_week;
+    if (age === 1 && x.release_week === before.week) useMonthReport.getState().push({ id: x.id, stage: 'preorder' });
+    else if (age === 2) useMonthReport.getState().push({ id: x.id, stage: 'week1' });
+    else if (age === 4) useMonthReport.getState().push({ id: x.id, stage: 'final' });
+  }
   if (auto && r) {
     st.closeReport();
     useClock.getState().pushBanner(r);

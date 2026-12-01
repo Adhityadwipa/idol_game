@@ -179,6 +179,8 @@ export interface Release {
   streams_total: number;
   physical_total: number;
   first_week_sales: number;
+  /** Pre-order album fisik (atau pre-save untuk digital) sebelum rilis. */
+  preorders?: number;
   weekly_streams: number[];
   weekly_sales: number[];
   /** Riwayat mingguan untuk dashboard hasil rilis (hanya rilis pemain). 0 = di luar chart. */
