@@ -251,7 +251,7 @@ function Dock({ s }: { s: GameState }) {
             data-testid={`dock-${sec.id}`}
           >
             <span className="px-dock-icon"><PxIcon name={locked ? 'lock' : sec.icon} scale={2} /></span>
-            <span className="max-w-full text-base leading-none font-bold tracking-[-0.07em] lg:tracking-normal">{t(`dock.${sec.id}`)}</span>
+            <span className="block max-w-full truncate text-base leading-none font-bold tracking-[-0.07em] max-[380px]:text-sm max-[340px]:text-xs lg:tracking-normal">{t(`dock.${sec.id}`)}</span>
           </Link>
         );
       })}

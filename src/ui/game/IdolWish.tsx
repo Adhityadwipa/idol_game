@@ -6,7 +6,7 @@ import { wishDef, type IdolWish } from '@/engine/wishes';
 import { idolLevel, skillRank } from '@/engine/idol';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
-import { IdolSprite, PxIcon, useGameT } from './kit';
+import { IdolSprite, Overlay, PxIcon, useGameT } from './kit';
 import { RankBadge } from './rank';
 
 /** Kartu satu keinginan: idol + gelembung bicara + efek + biaya + Terima/Tolak. */
@@ -79,16 +79,16 @@ export function IdolWishModal({ s, onDone }: { s: GameState; onDone: () => void 
   const list = (s.idol_wishes ?? []).filter((w) => w.created === s.week - 1 && !done.includes(w.id));
   if (showResult) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-night/80 p-3" role="dialog" aria-modal aria-label={t('wish.title')}>
-        <div className="px-panel w-full max-w-sm p-4"><WishResult s={s} onOk={() => { setShowResult(false); if (!list.length) onDone(); }} /></div>
-      </div>
+      <Overlay label={t('wish.title')}>
+        <div className="px-panel max-h-[90dvh] w-full max-w-sm overflow-y-auto p-4"><WishResult s={s} onOk={() => { setShowResult(false); if (!list.length) onDone(); }} /></div>
+      </Overlay>
     );
   }
   const w = list[0];
   if (!w) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-night/80 p-2 sm:items-center" role="dialog" aria-modal aria-label={t('wish.title')} data-testid="wish-modal">
-      <div className="px-panel flex w-full max-w-md flex-col gap-2 p-3" style={{ animation: 'px-pop .35s both' }}>
+    <Overlay label={t('wish.title')} testid="wish-modal">
+      <div className="px-panel flex max-h-[90dvh] w-full max-w-md flex-col gap-2 overflow-y-auto p-3" style={{ animation: 'px-pop .35s both' }}>
         <div className="flex items-center gap-2">
           <PxIcon name="heart" scale={2} />
           <h2 className="flex-1 text-xl font-bold text-gold">{t('wish.title')}</h2>
@@ -97,6 +97,6 @@ export function IdolWishModal({ s, onDone }: { s: GameState; onDone: () => void 
         <WishCard s={s} w={w} onAnswer={() => { setDone([...done, w.id]); setShowResult(true); }} />
         <button className="px-btn secondary self-start" onClick={onDone} data-testid="wish-later">{t('wish.later')}</button>
       </div>
-    </div>
+    </Overlay>
   );
 }

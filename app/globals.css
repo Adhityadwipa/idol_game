@@ -372,3 +372,28 @@ button.px-panel:hover,
 .px-rays { animation: px-rays 14s linear infinite; }
 .px-shine { animation: px-shine 1.6s ease-in-out infinite; }
 :root[data-reduce-motion='true'] .px-rays, :root[data-reduce-motion='true'] .px-shine { animation: none; }
+
+/* ---- Pengaman tata letak: tidak ada konten yang keluar dari kotaknya ---- */
+.grid > * {
+  min-width: 0;
+}
+p, li, dd, dt, td, label {
+  overflow-wrap: break-word;
+}
+.px-btn {
+  white-space: normal;
+  max-width: 100%;
+}
+select.px-input,
+input.px-input,
+textarea.px-input {
+  max-width: 100%;
+  min-width: 0;
+}
+canvas.pixelated {
+  max-width: 100%;
+  height: auto !important;
+}
+.flex-col > * {
+  max-width: 100%;
+}

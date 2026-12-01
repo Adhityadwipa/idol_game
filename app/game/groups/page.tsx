@@ -96,7 +96,7 @@ function CreateGroup() {
         </div>
         <div>
           <div className="mb-1">{t('grp.lightstick')}</div>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             {LS.map((k) => (
               <button key={k} className={`border-4 ${ls === k ? 'border-pink' : 'border-night'}`} onClick={() => setLs(k)} aria-label={t(`ls.${k}`)} aria-pressed={ls === k}>
                 <Lightstick shape={k} color={colors[colors.length - 1]!} scale={1} />
@@ -105,7 +105,7 @@ function CreateGroup() {
           </div>
         </div>
       </div>
-      <div className="mt-3 flex items-center gap-3">
+      <div className="mt-3 flex flex-wrap items-center gap-3">
         <Logo name={name || 'LOGO'} color={colors[0]!} style={logo} scale={3} />
         <Lightstick shape={ls} color={colors[colors.length - 1]!} scale={3} />
         <button

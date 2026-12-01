@@ -1,6 +1,7 @@
 'use client';
 // Komponen UI pixel kecil yang dipakai semua halaman game.
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { iconColors, iconTemplate } from '@/sprites/icons';
 import { templateBuffer } from '@/sprites/render';
 import { composePortrait } from '@/sprites/portrait';
@@ -92,8 +93,8 @@ export function Modal({ title, children, onClose, wide, actions }: { title: stri
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-night/70 p-2 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className={`px-panel flex max-h-[88dvh] w-full flex-col ${wide ? 'max-w-3xl' : 'max-w-lg'}`} onClick={(e) => e.stopPropagation()}>
+    <Overlay label={title} onClick={onClose}>
+      <div className={`px-panel flex max-h-[90dvh] w-full min-w-0 flex-col ${wide ? 'max-w-3xl' : 'max-w-lg'}`} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-2 border-b-2 border-violet p-3">
           <h2 className="flex-1 text-xl font-bold text-gold">{title}</h2>
           {onClose && (
@@ -105,8 +106,21 @@ export function Modal({ title, children, onClose, wide, actions }: { title: stri
         <div className="flex-1 overflow-y-auto p-3">{children}</div>
         {actions && <div className="flex flex-wrap justify-end gap-2 border-t-2 border-violet p-3">{actions}</div>}
       </div>
+    </Overlay>
+  );
+}
+
+/**
+ * Lapisan pop-up: dirender ke <body> lewat portal agar selalu tepat di tengah layar
+ * (tidak ikut panel yang sedang di-scroll / ditransformasi), konten panjang di-scroll di dalam kotak.
+ */
+export function Overlay({ children, label, onClick, z = 'z-50', dim = 'bg-night/75', testid }: { children: React.ReactNode; label: string; onClick?: () => void; z?: string; dim?: string; testid?: string }) {
+  const node = (
+    <div className={`fixed inset-0 ${z} flex items-center justify-center overflow-hidden ${dim} p-2 sm:p-4`} role="dialog" aria-modal="true" aria-label={label} onClick={onClick} data-testid={testid}>
+      {children}
     </div>
   );
+  return typeof document === 'undefined' ? node : createPortal(node, document.body);
 }
 
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {

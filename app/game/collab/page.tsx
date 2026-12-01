@@ -285,7 +285,7 @@ function PickType({ s, current, solo, overseas, onPick, onClose }: { s: GameStat
   const all = COLLAB_TYPES();
   return (
     <Modal title={t('collab.type')} onClose={onClose} wide actions={<button className="px-btn secondary" onClick={onClose}>{t('common.back')}</button>}>
-      <div className="mb-2 grid grid-cols-4 gap-1" role="tablist">
+      <div className="mb-2 grid grid-cols-2 gap-1 sm:grid-cols-4" role="tablist">
         {CATS.map((k) => <button key={k} role="tab" aria-selected={cat === k} className={`px-btn px-1 text-sm ${cat === k ? '' : 'secondary'}`} onClick={() => setCat(k)} data-testid={`type-cat-${k}`}>{t(`collab.cat.${k}`)} <span className="text-xs">({all.filter((d) => catOf(d) === k).length})</span></button>)}
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" data-testid="pick-type">

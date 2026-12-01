@@ -71,7 +71,7 @@ export function MilestoneModal({ s }: { s: GameState }) {
   const ms = (c ? collabSides(c).flatMap((sd) => (sd.idol_id && s.idols[sd.idol_id] ? [s.idols[sd.idol_id]!] : s.groups[sd.group_id] ? members(s, s.groups[sd.group_id]!).slice(0, 4) : [])) : members(s, g)).slice(0, 8);
   return (
     <div className="fixed inset-0 z-[75] flex items-center justify-center bg-[#0b0712]/90 p-3" role="dialog" aria-modal aria-label={t(`ms.${m.kind}`)} data-testid="milestone">
-      <div className="relative flex w-full max-w-md flex-col items-center gap-3 overflow-hidden border-4 p-4 text-center" style={{ background: st.bg, borderColor: st.border, animation: 'px-pop .45s both' }}>
+      <div className="relative flex max-h-full w-full max-w-md flex-col items-center gap-3 overflow-x-hidden overflow-y-auto border-4 p-4 text-center" style={{ background: st.bg, borderColor: st.border, animation: 'px-pop .45s both' }}>
         {/* sinar berputar */}
         <div className="px-rays pointer-events-none absolute top-1/2 left-1/2 h-[200%] w-[200%] -translate-x-1/2 -translate-y-1/2 opacity-30" aria-hidden
           style={{ background: `repeating-conic-gradient(${st.ray} 0 10deg, transparent 10deg 20deg)` }} />
