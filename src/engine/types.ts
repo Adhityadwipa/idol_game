@@ -231,7 +231,7 @@ export interface Production {
   theme?: string;
   line_distribution?: Record<ID, number>;
   choreo_difficulty?: number;
-  styling?: { stylist_tier: number; versions: number; outfit_id?: string };
+  styling?: { stylist_tier: number; versions: number; outfit_id?: string; outfits?: Record<ID, string> };
   mv?: { tier: number; location: string };
   prerelease?: { teaser: boolean; medley: boolean; challenge: boolean };
   spent: number;

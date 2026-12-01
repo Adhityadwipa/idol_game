@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { hair as hairCat, makeup as makeupCat, outfits, pills } from '@/data/catalog';
-import { pillsLeft, PILLS_PER_WEEK } from '@/engine/training';
-import type { StatKey } from '@/engine';
+import type { Idol, StatKey } from '@/engine';
+import { skillRank } from '@/engine/idol';
 import { ConceptSchema, type Outfit } from '@/data/schemas';
 import { balance } from '@/engine/core';
 import { GACHA_RARITIES, gachaPool, outfitLine, outfitSprite, owns, type GachaBanner } from '@/engine/style';
@@ -221,34 +221,83 @@ function Capsule({ color, tier }: { color: string; tier: number }) {
   );
 }
 
-/** Toko pil: pilih idol/trainee lalu minum pil untuk menambah skill seketika (maks 2 per minggu per idol). */
+const PILL_STATS: StatKey[] = ['vocal', 'dance', 'rap', 'stage', 'charisma', 'variety', 'acting', 'songwriting', 'producing', 'lang_ja', 'lang_en', 'lang_zh'];
+
+/** Bar skill idol; saat pil diminum, bagian yang bertambah tumbuh beranimasi + label "+N". */
+function SkillBars({ idol, before, gains }: { idol: Idol; before?: Partial<Record<StatKey, number>>; gains?: Partial<Record<StatKey, number>> }) {
+  const { t } = useGameT();
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    const a = window.setTimeout(() => setGo(true), 80);
+    return () => window.clearTimeout(a);
+  }, []);
+  return (
+    <ul className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2" data-testid="pill-bars">
+      {PILL_STATS.map((k) => {
+        const now = idol.stats[k];
+        const pot = idol.potential[k];
+        const g = gains?.[k] ?? 0;
+        const from = before?.[k] ?? now;
+        const shown = g > 0 ? (go ? now : from) : now;
+        return (
+          <li key={k} className={`grid grid-cols-[6rem_1fr_6.5rem] items-center gap-2 text-sm ${g > 0 ? 'text-mint' : ''}`}>
+            <span className="truncate">{t(`stat.${k}`)}</span>
+            <span className="relative h-3 bg-night" aria-hidden>
+              <span className="absolute inset-y-0 left-0 bg-violet" style={{ width: `${Math.min(100, from)}%` }} />
+              <span className="absolute inset-y-0 left-0 bg-mint" style={{ width: `${Math.min(100, shown)}%`, opacity: g > 0 ? 1 : 0, transition: 'width 1.2s cubic-bezier(.2,.8,.2,1)', boxShadow: g > 0 ? '0 0 8px #5ED6A0' : undefined }} />
+              <span className="absolute inset-y-0 left-0 bg-violet" style={{ width: `${Math.min(100, g > 0 ? from : now)}%` }} />
+              <span className="absolute -top-0.5 h-4 w-0.5 bg-gold" style={{ left: `${Math.min(100, pot)}%` }} title={t('pill.potential')} />
+            </span>
+            <span className="text-right tabular-nums">
+              {g > 0 && <b className="mr-1 inline-block text-xs text-mint" style={{ animation: 'px-rise 1.4s both' }}>+{g}</b>}
+              {Math.round(shown)}/{Math.round(pot)}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Toko pil: pilih idol/trainee lalu minum pil untuk menambah skill seketika (tanpa batas). */
 function PillShop() {
   const { t, money } = useGameT();
   const s = useGame((x) => x.state)!;
   const dispatch = useGame((x) => x.dispatch);
   const roster = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active'));
   const [idolId, setIdolId] = useState(roster[0]?.id ?? '');
+  const [anim, setAnim] = useState<{ n: number; before: Partial<Record<StatKey, number>>; gains: Partial<Record<StatKey, number>> } | null>(null);
   const idol = s.idols[idolId];
   const cash = s.agencies[s.player_agency_id]!.money;
   if (!idol) return <p className="text-lilac">{t('tut.recruit')}</p>;
-  const left = pillsLeft(s, idol);
-  const last = s.last_pill?.idol_id === idol.id ? s.last_pill : undefined;
+  const take = async (pillId: string) => {
+    const before = { ...idol.stats };
+    const ok = await dispatch({ type: 'use_pill', idol_id: idol.id, pill_id: pillId });
+    const last = useGame.getState().state?.last_pill;
+    if (ok && last?.idol_id === idol.id) setAnim((a) => ({ n: (a?.n ?? 0) + 1, before, gains: last.gains }));
+  };
   return (
     <div className="flex flex-col gap-2">
-      <p className="text-sm text-lilac">{t('pill.info', { n: PILLS_PER_WEEK })}</p>
+      <p className="text-sm text-lilac">{t('pill.info2')}</p>
       <div className="flex gap-2 overflow-x-auto pb-1" role="radiogroup">
         {roster.map((i) => (
-          <button key={i.id} role="radio" aria-checked={i.id === idolId} className={`flex shrink-0 items-center gap-1 border-4 p-1 ${i.id === idolId ? 'border-pink' : 'border-night'}`} onClick={() => setIdolId(i.id)}>
+          <button key={i.id} role="radio" aria-checked={i.id === idolId} className={`flex shrink-0 items-center gap-1 border-4 p-1 ${i.id === idolId ? 'border-pink' : 'border-night'}`} onClick={() => { setIdolId(i.id); setAnim(null); }}>
             <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />
-            <span className="flex flex-col text-left text-sm leading-tight">{i.stage_name}<span className="text-xs text-lilac">💊 {pillsLeft(s, i)}/{PILLS_PER_WEEK}</span></span>
+            <span className="flex flex-col text-left text-sm leading-tight">{i.stage_name}<span className="text-xs text-lilac">{t('svi.skill')} {skillRank(i)}</span></span>
           </button>
         ))}
       </div>
-      {last && (
-        <div className="px-pop border-l-4 border-mint bg-night/70 px-2 py-1 text-sm text-mint" data-testid="pill-result">
-          {t('pill.done', { name: idol.stage_name })} {Object.entries(last.gains).map(([k, v]) => `+${v} ${t(`stat.${k}`)}`).join(' · ')}
+      <Card>
+        <div className="mb-2 flex items-center gap-2">
+          <Portrait app={idol.appearance} outfit={outfitSprite(idol)} scale={2} />
+          <div className="flex-1">
+            <b className="block text-lg">{idol.stage_name}</b>
+            <span className="text-sm text-lilac">{t('pill.progress')}</span>
+          </div>
+          {anim && <span key={anim.n} className="bg-mint px-2 py-1 text-sm font-bold text-[#1b1429]" style={{ animation: 'px-pop .4s both' }} data-testid="pill-result">{Object.entries(anim.gains).map(([k, v]) => `+${v} ${t(`stat.${k}`)}`).join(' · ') || t('pill.maxed')}</span>}
         </div>
-      )}
+        <SkillBars key={`${idol.id}|${anim?.n ?? 0}`} idol={idol} before={anim?.before} gains={anim?.gains} />
+      </Card>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {[...pills()].sort((a, b) => a.price - b.price).map((p) => {
           const maxed = (Object.keys(p.stats) as StatKey[]).every((k) => idol.stats[k] >= idol.potential[k]);
@@ -260,7 +309,7 @@ function PillShop() {
                 {Object.entries(p.stats).map(([k, v]) => <span key={k} className="bg-mint px-1 font-bold text-[#1b1429]">+{v} {t(`stat.${k}`)}</span>)}
               </div>
               <span className="text-xs text-lilac">{'★'.repeat(p.tier)}</span>
-              <button className="px-btn secondary w-full" data-testid={`pill-${p.id}`} disabled={left <= 0 || maxed || cash < p.price} onClick={() => dispatch({ type: 'use_pill', idol_id: idol.id, pill_id: p.id })}>
+              <button className="px-btn secondary w-full" data-testid={`pill-${p.id}`} disabled={maxed || cash < p.price} onClick={() => void take(p.id)}>
                 {maxed ? t('pill.maxed') : `${t('pill.use')} · ${money(p.price)}`}
               </button>
             </div>

@@ -220,19 +220,12 @@ export function refillStamina(state: GameState): number {
   return list.length;
 }
 
-export const PILLS_PER_WEEK = 2;
-export function pillsLeft(state: GameState, i: Idol): number {
-  const u = i.pills_used;
-  return PILLS_PER_WEEK - (u && u.week === state.week ? u.n : 0);
-}
-
-/** Beli & langsung minum pil: poin skill naik seketika (tidak melewati potensi). */
+/** Beli & langsung minum pil: poin skill naik seketika (tidak melewati potensi). Tanpa batas & tanpa efek samping. */
 export function takePill(state: GameState, idolId: string, pillId: string): Partial<Record<StatKey, number>> {
   const p = pills().find((x) => x.id === pillId);
   const i = state.idols[idolId];
   const a = state.agencies[state.player_agency_id]!;
   if (!p || !i || i.agency_id !== a.id || (i.status !== 'trainee' && i.status !== 'active')) throw new GameError('err.invalid');
-  if (pillsLeft(state, i) <= 0) throw new GameError('err.pillLimit', { n: PILLS_PER_WEEK });
   const keys = Object.keys(p.stats) as StatKey[];
   if (keys.every((k) => i.stats[k] >= i.potential[k])) throw new GameError('err.pillMaxed');
   if (a.money < p.price) throw new GameError('err.money');
@@ -244,7 +237,6 @@ export function takePill(state: GameState, idolId: string, pillId: string): Part
     const d = Math.round((i.stats[k] - before) * 10) / 10;
     if (d > 0) gains[k] = d;
   }
-  i.pills_used = { week: state.week, n: (i.pills_used?.week === state.week ? i.pills_used.n : 0) + 1 };
   state.last_pill = { idol_id: i.id, pill_id: p.id, gains };
   addLog(state, 'log.pill', { name: i.stage_name });
   return gains;

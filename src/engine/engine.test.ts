@@ -502,14 +502,15 @@ describe('pil, gaya, sponsor, survival', () => {
     s = applyAction(s, { type: 'sign_candidate', idol_id: s.candidates[0]! }).state;
     return { s, i: Object.values(s.idols).find((x) => x.agency_id === s.player_agency_id)! };
   };
-  it('pil menambah skill seketika, maks 2 per minggu', () => {
+  it('pil menambah skill seketika, tanpa batas penggunaan', () => {
     let { s, i } = signed();
     s.idols[i.id]!.potential.vocal = 100;
     const v0 = s.idols[i.id]!.stats.vocal;
     s = applyAction(s, { type: 'use_pill', idol_id: i.id, pill_id: 'pill_vocal_s' }).state;
     expect(s.idols[i.id]!.stats.vocal).toBeCloseTo(Math.min(100, v0 + 3), 5);
     s = applyAction(s, { type: 'use_pill', idol_id: i.id, pill_id: 'pill_dance_s' }).state;
-    expect(applyAction(s, { type: 'use_pill', idol_id: i.id, pill_id: 'pill_rap_s' }).error?.key).toBe('err.pillLimit');
+    s.idols[i.id]!.potential.rap = 100;
+    for (let k = 0; k < 3; k++) expect(applyAction(s, { type: 'use_pill', idol_id: i.id, pill_id: 'pill_rap_s' }).error).toBeUndefined();
   });
   it('slot gaya hanya menerima outfit yang dimiliki & cocok', () => {
     const { s, i } = signed();
@@ -572,5 +573,24 @@ describe('produksi: blokir minggu & featuring', () => {
     expect(r.error).toBeUndefined();
     st = r.state;
     expect(st.productions[p.id]!.feat?.idol_id).toBe(f.idol_id);
+  });
+});
+
+describe('styling per anggota & kebutuhan skill lagu', () => {
+  it('outfit per anggota divalidasi lini dan dipakai skor gaya', async () => {
+    const { stylingScore, songNeeds } = await import('./comeback');
+    const s = fresh();
+    const g = Object.values(s.groups).find((x) => x.status === 'active' && x.member_ids.length > 1)!;
+    g.agency_id = s.player_agency_id;
+    for (const m of g.member_ids) s.idols[m]!.agency_id = s.player_agency_id;
+    const m0 = s.idols[g.member_ids[0]!]!;
+    const best = outfits().filter((o) => outfitFits(o, m0) && o.concept === 'Fresh').sort((a, b) => b.bonus.concept_points - a.bonus.concept_points)[0]!;
+    s.owned_items[best.id] = 1;
+    const base = stylingScore(s, g, 'Fresh', 0);
+    const styled = stylingScore(s, g, 'Fresh', 0, undefined, { [m0.id]: best.id });
+    expect(styled).toBeGreaterThan(base);
+    const needs = songNeeds({ id: 'p', group_id: g.id, format: 'single', stage: 3, weeks_in_stage: 0, started_week: 1, title: 'x', spent: 0, demo: { genre: 'Hip-hop', quality: 70, hook: 60, composer: 'c', cheap: false }, choreo_difficulty: 4 });
+    expect(needs.find((n) => n.stat === 'dance')?.need).toBe(60);
+    expect(needs.some((n) => n.stat === 'rap')).toBe(true);
   });
 });

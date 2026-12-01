@@ -1,12 +1,12 @@
 'use client';
 import { conceptStyle, inkOn } from '@/ui/game/conceptStyle';
-import { outfitLine } from '@/engine/style';
+import { outfitFits, outfitLine } from '@/engine/style';
 import { groupType } from '@/engine/group';
 import { TrendCard } from '@/ui/game/TrendCard';
 import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, RELEASE_FOCUS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat } from '@/engine';
-import { availableThemes, costMult, demoOptions, featOptions, formatAllowed, gapOk, randomTitle, stageCost, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
+import { availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
 const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
@@ -20,6 +20,8 @@ import { AlbumCover, Photocard } from '@/ui/game/assets';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 import type { Backdrop } from '@/scenes/performance';
 import type { AnimationId } from '@/sprites/body/anchors';
+import { composeCharacter } from '@/sprites/character';
+import { SpriteCanvas } from '@/ui/SpriteCanvas';
 
 const FORMATS: ReleaseFormat[] = (['digital_single', 'single', 'mini', 'full', 'repackage', 'japanese'] as ReleaseFormat[]).sort((a, b) => costMult(a) - costMult(b));
 
@@ -83,6 +85,7 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
   const [stylist, setStylist] = useState(1);
   const [versions, setVersions] = useState(2);
   const [outfitId, setOutfitId] = useState<string>('');
+  const [memberFits, setMemberFits] = useState<Record<string, string>>(() => Object.fromEntries(g.member_ids.map((id) => [id, s.idols[id]?.style_slots?.stage ?? s.idols[id]?.equipped_outfit_id ?? '']).filter(([, o]) => o)));
   const [mvTier, setMvTier] = useState(2);
   const [loc, setLoc] = useState('studio');
   const [pre, setPre] = useState({ teaser: true, medley: false, challenge: false });
@@ -199,17 +202,48 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
               <input className="px-input w-20" type="number" min={1} max={4} value={versions} onChange={(e) => setVersions(Math.max(1, Math.min(4, Number(e.target.value))))} />
             </label>
           )}
-          <label className="flex flex-col gap-1">{t('prod.stageOutfit')}
-            <select className="px-input" value={outfitId} onChange={(e) => setOutfitId(e.target.value)}>
-              <option value="">{t('prod.ownOutfits')}</option>
-              {stage.map((o) => <option key={o.id} value={o.id}>{o.name} (+{o.bonus.concept_points})</option>)}
-            </select>
-          </label>
+          {/* styling per anggota: pilih outfit tiap member, lihat pratinjau & nilai gaya */}
+          <div className="flex flex-col gap-2" data-testid="member-styling">
+            <div className="flex flex-wrap items-center gap-2">
+              <b className="flex-1 text-gold">{t('sty5.title')}</b>
+              <span className="text-sm">{t('sty5.avg')}: <b className="text-mint">{Math.round(members(s, g).reduce((n, m) => n + memberStyleScore(m, p.concept ?? g.identity_concept, memberFits[m.id] || undefined), 0) / Math.max(1, g.member_ids.length))}</b></span>
+              <button className="px-btn secondary" data-testid="style-auto" onClick={() => setMemberFits(Object.fromEntries(members(s, g).map((m) => {
+                const best = outfits().filter((o) => owns(s, o.id) && outfitFits(o, m)).sort((a, b) => memberStyleScore(m, p.concept ?? g.identity_concept, b.id) - memberStyleScore(m, p.concept ?? g.identity_concept, a.id))[0];
+                return [m.id, best?.id ?? ''];
+              }).filter(([, o]) => o)))}>✨ {t('sty5.auto')}</button>
+            </div>
+            <label className="flex flex-col gap-1 text-sm">{t('sty5.uniform')}
+              <select className="px-input" value={outfitId} onChange={(e) => { setOutfitId(e.target.value); const o = outfits().find((x) => x.id === e.target.value); if (o) setMemberFits(Object.fromEntries(members(s, g).map((m) => [m.id, outfitFits(o, m) ? o.id : memberFits[m.id] ?? '']).filter(([, v]) => v))); }}>
+                <option value="">{t('sty5.perMember')}</option>
+                {stage.map((o) => <option key={o.id} value={o.id}>{o.name} (+{o.bonus.concept_points})</option>)}
+              </select>
+            </label>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+              {members(s, g).map((m) => {
+                const mine = outfits().filter((o) => owns(s, o.id) && outfitFits(o, m)).sort((a, b) => memberStyleScore(m, p.concept ?? g.identity_concept, b.id) - memberStyleScore(m, p.concept ?? g.identity_concept, a.id));
+                const cur = memberFits[m.id] || '';
+                const look = cur ? outfits().find((o) => o.id === cur)?.sprite ?? null : null;
+                const sc = Math.round(memberStyleScore(m, p.concept ?? g.identity_concept, cur || undefined));
+                return (
+                  <div key={m.id} className="flex flex-col items-center gap-1 bg-night/60 p-2 text-center">
+                    <SpriteCanvas cacheKey={`st5|${m.id}|${cur}|${JSON.stringify(m.appearance)}`} frames={() => [0, 1].map((f) => composeCharacter(m.appearance, look, 'idle', f))} fps={2} scale={3} />
+                    <b className="text-sm">{m.stage_name}</b>
+                    <span className={`px-1 text-xs font-bold text-[#1b1429] ${sc >= 70 ? 'bg-mint' : sc >= 45 ? 'bg-gold' : 'bg-ruby'}`}>{t('sty5.score', { n: sc })}</span>
+                    <select className="px-input w-full text-sm" value={cur} aria-label={m.stage_name} data-testid="member-outfit" onChange={(e) => setMemberFits({ ...memberFits, [m.id]: e.target.value })}>
+                      <option value="">{t('sty5.none')}</option>
+                      {mine.map((o) => <option key={o.id} value={o.id}>{o.concept === (p.concept ?? '') ? '★ ' : ''}{o.name} · {Math.round(memberStyleScore(m, p.concept ?? g.identity_concept, o.id))}</option>)}
+                    </select>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="text-xs text-lilac">{t('sty5.hint', { concept: p.concept ?? g.identity_concept })}</p>
+          </div>
           <div className="flex flex-wrap items-end gap-3">
             <AlbumCover s={s} g={g} title={p.title} concept={p.concept ?? g.identity_concept} seed={p.started_week * 7 + 1} />
             {g.member_ids.slice(0, 3).map((id, k) => <Photocard key={id} s={s} idolId={id} color={g.official_colors[k % g.official_colors.length]!} seed={k + p.started_week} scale={2} />)}
           </div>
-          <button className="px-btn" onClick={() => decide({ stage: 5, stylist_tier: stylist, versions, outfit_id: outfitId || undefined })}>{t('common.save')} · {cost({ stage: 5, stylist_tier: stylist, versions })}</button>
+          <button className="px-btn" onClick={() => decide({ stage: 5, stylist_tier: stylist, versions, outfit_id: outfitId || undefined, outfits: Object.fromEntries(Object.entries(memberFits).filter(([, v]) => v)) })}>{t('common.save')} · {cost({ stage: 5, stylist_tier: stylist, versions })}</button>
         </div>
       );
     }
@@ -263,6 +297,7 @@ function ActiveProduction({ s, p }: { s: GameState; p: Production }) {
         ))}
       </ol>
       {p.stage < 8 && <StageScene s={s} g={g} p={p} />}
+      {p.stage < 8 && <SongNeedsCard s={s} g={g} p={p} />}
       <div className="mt-3">
         {p.stage < 8 && (decided ? (
           <p className="text-mint">{t('prod.waiting', { weeks: Math.max(1, STAGE_WEEKS[p.stage]! - p.weeks_in_stage) })}</p>
@@ -367,6 +402,51 @@ export default function ProductionPage() {
           </div>
         </Card>
       )}
+    </div>
+  );
+}
+
+/** Skill yang dibutuhkan lagu ini vs skill tiap anggota (✓ cukup / ✗ kurang) agar pemain bisa menyesuaikan. */
+function SongNeedsCard({ s, g, p }: { s: GameState; g: Group; p: Production }) {
+  const { t } = useGameT();
+  const ms = members(s, g);
+  const needs = songNeeds(p);
+  const [open, setOpen] = useState(true);
+  return (
+    <div className="mt-3 border-4 border-night bg-night/50 p-2" data-testid="song-needs">
+      <button className="flex w-full items-center gap-2 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <PxIcon name="star" /> <b className="flex-1 text-gold">{t('need.title')}</b>
+        <span className="text-xs text-lilac">{p.demo ? `${p.demo.genre} · ${t('prod.choreo')} ${'★'.repeat(p.choreo_difficulty ?? 2)}` : t('need.pickDemo')}</span>
+        <span>{open ? '▾' : '▸'}</span>
+      </button>
+      {open && (
+        <ul className="mt-2 flex flex-col gap-1.5">
+          {needs.map((n) => {
+            const avgV = ms.reduce((a, m) => a + m.stats[n.stat], 0) / Math.max(1, ms.length);
+            const ok = avgV >= n.need;
+            return (
+              <li key={n.stat} className="flex flex-col gap-0.5">
+                <div className="flex items-center gap-2 text-sm">
+                  <b className="w-24 shrink-0">{t(`stat.${n.stat}`)}</b>
+                  <span className="relative h-3 flex-1 bg-night" aria-hidden>
+                    <span className={`absolute inset-y-0 left-0 ${ok ? 'bg-mint' : 'bg-ruby'}`} style={{ width: `${Math.min(100, avgV)}%` }} />
+                    <span className="absolute -top-1 h-5 w-1 bg-gold" style={{ left: `${n.need}%` }} />
+                  </span>
+                  <span className={`w-24 text-right text-xs ${ok ? 'text-mint' : 'text-ruby'}`}>{t('need.val', { avg: Math.round(avgV), need: n.need })}</span>
+                </div>
+                <div className="flex flex-wrap gap-1 pl-24 text-xs">
+                  {ms.map((m) => {
+                    const v = Math.round(m.stats[n.stat]);
+                    const good = v >= n.need;
+                    return <span key={m.id} className={`px-1 ${good ? 'bg-mint/30 text-mint' : 'bg-ruby/30 text-ruby'}`}>{m.stage_name} {v}{good ? '✓' : '✗'}</span>;
+                  })}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {open && <p className="mt-1 text-xs text-lilac">{t('need.hint')}</p>}
     </div>
   );
 }

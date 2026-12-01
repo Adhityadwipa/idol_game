@@ -1,6 +1,6 @@
 // Produksi comeback (SPEC §8): wizard 8 tahap, skor 0–100, panel "Kenapa?".
 import { outfits } from '@/data/catalog';
-import { outfitFits } from './style';
+import { outfitFits, owns } from './style';
 import { addLog, addMoney, avg, balance, clamp, player, rngFor, uid } from './core';
 import { chemistry, defaultLines, lineGap, members, positionHarmony } from './group';
 import { trendMatch } from './market';
@@ -9,7 +9,7 @@ import { GameError } from './recruit';
 import { hasUnlock } from './levels';
 import {
   CONCEPTS, GENRES, type ComebackScore, type Concept, type GameState, type Genre, type Group, type ID, type Idol, type Production,
-  type Release, type ReleaseFocus, type ReleaseFormat,
+  type Release, type ReleaseFocus, type ReleaseFormat, type StatKey,
 } from './types';
 
 // ---------- Tema & kecocokan konsep (−2..+2) ----------
@@ -190,7 +190,7 @@ export type StageDecision =
   | { stage: 2; concept: Concept; theme: string }
   | { stage: 3; lines: Record<ID, number>; feat?: ID | null }
   | { stage: 4; difficulty: number }
-  | { stage: 5; stylist_tier: number; versions: number; outfit_id?: string }
+  | { stage: 5; stylist_tier: number; versions: number; outfit_id?: string; outfits?: Record<ID, string> }
   | { stage: 6; tier: number; location: string }
   | { stage: 7; teaser: boolean; medley: boolean; challenge: boolean };
 
@@ -205,6 +205,33 @@ export function stageDecided(p: Production): boolean {
     case 7: return !!p.prerelease;
     default: return true;
   }
+}
+
+export interface SongNeed { stat: StatKey; need: number; reason: string }
+const GENRE_NEED: Partial<Record<Genre, { stat: StatKey; add: number }[]>> = {
+  'Hip-hop': [{ stat: 'rap', add: 15 }], 'Jersey club': [{ stat: 'rap', add: 5 }, { stat: 'dance', add: 5 }], Afrobeat: [{ stat: 'dance', add: 5 }],
+  Ballad: [{ stat: 'vocal', add: 15 }], 'R&B': [{ stat: 'vocal', add: 10 }], Acoustic: [{ stat: 'vocal', add: 10 }], Trot: [{ stat: 'vocal', add: 10 }],
+  EDM: [{ stat: 'dance', add: 8 }], House: [{ stat: 'dance', add: 5 }], Moombahton: [{ stat: 'dance', add: 8 }], 'Rock/Band': [{ stat: 'stage', add: 10 }], Funk: [{ stat: 'stage', add: 5 }],
+};
+
+/** Skill yang dibutuhkan lagu ini (dari kualitas demo, genre, tingkat koreo, konsep) — panduan untuk pemain. */
+export function songNeeds(p: Production): SongNeed[] {
+  const q = p.demo?.quality ?? 55;
+  const diff = p.choreo_difficulty ?? 2;
+  const base: SongNeed[] = [
+    { stat: 'vocal', need: Math.round(30 + q * 0.3), reason: 'need.vocal' },
+    { stat: 'dance', need: diff * 15, reason: 'need.dance' },
+    { stat: 'stage', need: 40 + diff * 3, reason: 'need.stage' },
+    { stat: 'visual', need: 45, reason: 'need.visual' },
+    { stat: 'charisma', need: 45, reason: 'need.charisma' },
+    { stat: 'fashion', need: 35, reason: 'need.fashion' },
+  ];
+  for (const x of (p.demo ? GENRE_NEED[p.demo.genre] : undefined) ?? []) {
+    const n = base.find((b) => b.stat === x.stat);
+    if (n) n.need += x.add;
+    else base.push({ stat: x.stat, need: 35 + x.add, reason: `need.${x.stat}` });
+  }
+  return base.map((b) => ({ ...b, need: Math.min(95, b.need) }));
 }
 
 export interface FeatOption { idol_id: ID; pop: number; fee: number; bonus: number }
@@ -308,8 +335,14 @@ export function decideStage(state: GameState, productionId: ID, d: StageDecision
       break;
     case 5:
       if (d.stylist_tier < 0 || d.stylist_tier > 3 || d.versions < 1 || d.versions > 4) throw new GameError('err.invalid');
+      // styling per anggota: outfit harus dimiliki & sesuai lini anggota
+      for (const [mid, oid] of Object.entries(d.outfits ?? {})) {
+        const m = state.idols[mid];
+        const o = outfits().find((x) => x.id === oid);
+        if (!m || !g.member_ids.includes(mid) || !o || !owns(state, oid) || !outfitFits(o, m)) throw new GameError('err.outfitLine');
+      }
       pay(state, p, stageCost(state, p, d));
-      p.styling = { stylist_tier: d.stylist_tier, versions: p.format === 'digital_single' ? 1 : d.versions, outfit_id: d.outfit_id };
+      p.styling = { stylist_tier: d.stylist_tier, versions: p.format === 'digital_single' ? 1 : d.versions, outfit_id: d.outfit_id, ...(d.outfits && Object.keys(d.outfits).length ? { outfits: d.outfits } : {}) };
       break;
     case 6:
       if (d.tier < 1 || d.tier > 5) throw new GameError('err.invalid');
@@ -362,10 +395,20 @@ function voiceScore(i: Idol, g: Group): number {
   return rapper ? i.stats.vocal * 0.4 + i.stats.rap * 0.6 : i.stats.vocal * 0.75 + i.stats.rap * 0.25;
 }
 
-export function stylingScore(state: GameState, g: Group, concept: Concept, stylistTier: number, outfitId?: string): number {
+/** Nilai gaya satu anggota (0–100) untuk konsep tertentu dengan outfit tertentu. */
+export function memberStyleScore(m: Idol, concept: Concept, outfitId?: string): number {
+  const o = outfitId ? outfits().find((x) => x.id === outfitId) : undefined;
+  if (!o) return 25 + m.stats.fashion * 0.3;
+  const match = o.concept === concept ? o.bonus.concept_points : o.bonus.concept_points * 0.35;
+  const usage = o.usage === 'Stage' || o.usage === 'Music Video' ? 4 : 0;
+  return clamp(((match + o.bonus.look_points + usage) / 55) * 100, 0, 100) * 0.8 + m.stats.fashion * 0.2;
+}
+
+export function stylingScore(state: GameState, g: Group, concept: Concept, stylistTier: number, outfitId?: string, perMember?: Record<ID, string>): number {
   const cat = outfits();
   const ms = members(state, g);
   const vals = ms.map((m) => {
+    if (perMember?.[m.id]) return memberStyleScore(m, concept, perMember[m.id]);
     // outfit panggung grup hanya berlaku untuk anggota yang sesuai lininya (girl/boy/unisex)
     const stageO = outfitId ? cat.find((x) => x.id === outfitId) : undefined;
     const o = stageO && outfitFits(stageO, m) ? stageO : cat.find((x) => x.id === m.equipped_outfit_id);
@@ -459,7 +502,7 @@ function releaseProduction(state: GameState, p: Production): Release {
     theme: p.theme!,
     lines: p.line_distribution ?? defaultLines(state, g),
     difficulty: p.choreo_difficulty ?? 2,
-    styling: stylingScore(state, g, p.concept!, p.styling?.stylist_tier ?? 0, p.styling?.outfit_id),
+    styling: stylingScore(state, g, p.concept!, p.styling?.stylist_tier ?? 0, p.styling?.outfit_id, p.styling?.outfits),
     mvTier: p.mv?.tier ?? 1,
     prerelease: p.prerelease ?? { teaser: false, medley: false, challenge: false },
   };
@@ -483,6 +526,11 @@ function releaseProduction(state: GameState, p: Production): Release {
     focus: p.focus,
   });
   if (p.feat) rel.feat = { idol_id: p.feat.idol_id, pop: p.feat.pop };
+  // outfit hasil styling menjadi outfit panggung anggota selama promosi
+  for (const [mid, oid] of Object.entries(p.styling?.outfits ?? {})) {
+    const m = state.idols[mid];
+    if (m) m.style_slots = { ...m.style_slots, stage: oid };
+  }
   if (p.demo?.cheap) {
     const rng = rngFor(state, state.week, `plag|${rel.id}`);
     if (trendMatch(state, input.concept, input.demo.genre) > 0.3 && rng.chance(0.25)) rel.plagiarism = true;
