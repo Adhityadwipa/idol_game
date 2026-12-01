@@ -384,6 +384,7 @@ export function ReportLine({ k, vars }: { k: string; vars: Record<string, string
   if (typeof v.gig === 'string') v.gig = v.gig.startsWith('promo:') ? t(`promo.${v.gig.slice(6)}`).replace(/ \(.*\)$/, '') : t(`gig.${v.gig}`);
   for (const key of ['show', 'kind', 'venue', 'category', 'ceremony', 'market', 'type', 'channel']) if (typeof v[key] === 'string') v[key] = t(`${key === 'kind' ? 'offer' : key === 'category' ? 'award' : key === 'type' ? 'collab' : key}.${v[key]}`);
   if (typeof v.id === 'string') v.id = t(`ach.${v.id}`);
+  if (typeof v.ev === 'string') v.ev = t(`cev.${v.ev}`);
   if (typeof v.unlocks === 'string') v.unlocks = (v.unlocks as string).split(', ').filter(Boolean).map((f) => t(`feature.${f}`)).join(', ');
   for (const key of ['fee', 'rev', 'amount', 'pay']) if (typeof v[key] === 'number') v[key] = money(v[key] as number).replace('₩', '');
   return (

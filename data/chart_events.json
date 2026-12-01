@@ -1,0 +1,17 @@
+[
+  { "id": "viral_challenge", "sign": 1, "mult": [2.5, 5], "weeks": [3, 6], "weight": 5, "revive": true, "icon": "sns" },
+  { "id": "drama_ost", "sign": 1, "mult": [2, 4], "weeks": [3, 5], "weight": 3, "revive": true, "icon": "film" },
+  { "id": "fancam_viral", "sign": 1, "mult": [2, 3.5], "weeks": [2, 4], "weight": 4, "revive": true, "icon": "camera" },
+  { "id": "celebrity_cover", "sign": 1, "mult": [1.8, 3], "weeks": [2, 4], "weight": 3, "revive": true, "icon": "mic" },
+  { "id": "meme_trend", "sign": 1, "mult": [2, 4.5], "weeks": [2, 4], "weight": 3, "revive": true, "icon": "heart" },
+  { "id": "variety_bgm", "sign": 1, "mult": [1.6, 2.6], "weeks": [2, 3], "weight": 3, "revive": true, "icon": "tv" },
+  { "id": "military_playlist", "sign": 1, "mult": [1.8, 3], "weeks": [3, 6], "weight": 2, "revive": true, "icon": "music" },
+  { "id": "overseas_tiktok", "sign": 1, "mult": [2, 3.8], "weeks": [2, 5], "weight": 3, "revive": true, "icon": "plane" },
+  { "id": "award_moment", "sign": 1, "mult": [1.5, 2.2], "weeks": [1, 3], "weight": 2, "revive": false, "icon": "trophy" },
+  { "id": "scandal", "sign": -1, "mult": [0.3, 0.6], "weeks": [2, 4], "weight": 3, "revive": false, "icon": "alert" },
+  { "id": "plagiarism_rumor", "sign": -1, "mult": [0.35, 0.65], "weeks": [2, 3], "weight": 2, "revive": false, "icon": "news" },
+  { "id": "live_fail", "sign": -1, "mult": [0.55, 0.8], "weeks": [1, 2], "weight": 3, "revive": false, "icon": "mic" },
+  { "id": "rival_wave", "sign": -1, "mult": [0.5, 0.75], "weeks": [1, 3], "weight": 4, "revive": false, "icon": "chart" },
+  { "id": "boycott", "sign": -1, "mult": [0.25, 0.5], "weeks": [2, 4], "weight": 1, "revive": false, "icon": "cross" },
+  { "id": "chart_manip_probe", "sign": -1, "mult": [0.4, 0.7], "weeks": [1, 3], "weight": 1, "revive": false, "icon": "lock" }
+]

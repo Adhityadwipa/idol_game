@@ -8,9 +8,10 @@ import spriteIndexRaw from '@data/sprite_templates_index.json';
 import brandsRaw from '@data/brands.json';
 import gigsRaw from '@data/gigs.json';
 import pillsRaw from '@data/pills.json';
+import chartEventsRaw from '@data/chart_events.json';
 import {
-  BrandSchema, GigSchema, HairSchema, MakeupSchema, NpcNamesSchema, OutfitSchema, PillSchema, SpriteIndexSchema,
-  type Brand, type Gig, type Pill, type Hair, type Makeup, type NpcNames, type Outfit, type SpriteIndex,
+  BrandSchema, ChartEventSchema, GigSchema, HairSchema, MakeupSchema, NpcNamesSchema, OutfitSchema, PillSchema, SpriteIndexSchema,
+  type Brand, type ChartEventDef, type Gig, type Pill, type Hair, type Makeup, type NpcNames, type Outfit, type SpriteIndex,
 } from './schemas';
 
 function lazy<T>(fn: () => T): () => T {
@@ -26,3 +27,4 @@ export const spriteIndex = lazy((): SpriteIndex => SpriteIndexSchema.parse(sprit
 export const brands = lazy((): Brand[] => z.array(BrandSchema).parse(brandsRaw));
 export const gigs = lazy((): Gig[] => z.array(GigSchema).parse(gigsRaw));
 export const pills = lazy((): Pill[] => z.array(PillSchema).parse(pillsRaw));
+export const chartEventDefs = lazy((): ChartEventDef[] => z.array(ChartEventSchema).parse(chartEventsRaw));

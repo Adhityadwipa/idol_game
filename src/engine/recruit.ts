@@ -54,7 +54,7 @@ export function recruit(state: GameState, channel: RecruitChannel, city = 'Seoul
 }
 
 export function traineeCapacity(state: GameState): number {
-  return [10, 20, 35, 50, 80, 120][player(state).facilities.building] ?? 10;
+  return [10, 20, 35, 50, 80, 120, 150, 180, 220, 260, 300][player(state).facilities.building] ?? 10;
 }
 
 export function signCandidate(state: GameState, idolId: ID): void {

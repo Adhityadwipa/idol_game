@@ -80,7 +80,7 @@ export function facilityCost(level: number): number {
 export function upgradeFacility(state: GameState, f: FacilityId): void {
   const a = player(state);
   const lvl = a.facilities[f];
-  if (lvl >= 5) throw new GameError('err.maxLevel');
+  if (lvl >= balance.facility_max_level) throw new GameError('err.maxLevel');
   const cost = facilityCost(lvl);
   if (a.money < cost) throw new GameError('err.money');
   addMoney(state, a.id, -cost, 'facility');

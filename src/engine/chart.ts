@@ -1,11 +1,66 @@
 // Chart fiktif (SPEC §9.1): streaming domestik, global, fisik mingguan, penjualan minggu pertama.
-import { addMoney, balance, clamp, rngFor } from './core';
+import { chartEventDefs } from '@/data/catalog';
+import { addMoney, balance, clamp, rngFor, uid } from './core';
 import { payDebt } from './comeback';
 import { trendMatch } from './market';
 import { GENERAL_CAP, saturation } from './fans';
 import { MARKETS, type ChartEntry, type ChartId, type GameState, type Release, type WeekReport } from './types';
 
 const ACTIVE_WEEKS = 24;
+
+/** Pengali streaming dari kejadian chart yang sedang aktif untuk lagu ini (1 = tanpa kejadian). */
+export function chartEventMult(state: GameState, releaseId: string): number {
+  return (state.chart_events ?? []).filter((e) => e.release_id === releaseId).reduce((m, e) => m * e.mult, 1);
+}
+
+/**
+ * Kejadian chart mingguan: lagu (baru maupun lama) bisa tiba-tiba melonjak/masuk chart lagi karena
+ * challenge viral, OST drama, fancam, cover selebritas, meme, dll. — atau jatuh karena skandal, rumor
+ * plagiat, penampilan live gagal, gelombang rilisan rival, boikot. Deterministik dari seed.
+ */
+export function rollChartEvents(state: GameState, report: WeekReport): void {
+  const rng = rngFor(state, state.week, 'chart-events');
+  // kejadian lama meluruh: pengali kembali menuju 1
+  state.chart_events = (state.chart_events ?? [])
+    .map((e) => ({ ...e, weeks_left: e.weeks_left - 1, mult: 1 + (e.mult - 1) * 0.7 }))
+    .filter((e) => e.weeks_left > 0);
+  const defs = chartEventDefs();
+  const busy = new Set(state.chart_events.map((e) => e.release_id));
+  const releases = Object.values(state.releases).filter((r) => state.week - r.release_week >= 1 && state.week - r.release_week <= 150 && !busy.has(r.id) && state.groups[r.group_id]);
+  const charting = new Set((state.charts.melodyon?.entries ?? []).map((e) => e.release_id));
+  const pickDef = (sign: 1 | -1, old: boolean) => {
+    const pool = defs.filter((d) => d.sign === sign && (!old || d.revive));
+    let r = rng.range(0, pool.reduce((s, d) => s + d.weight, 0));
+    return pool.find((d) => (r -= d.weight) <= 0) ?? pool[0];
+  };
+  const fire = (relId: string, sign: 1 | -1) => {
+    const r = state.releases[relId]!;
+    const old = state.week - r.release_week > ACTIVE_WEEKS;
+    const def = pickDef(sign, old);
+    if (!def) return;
+    const mult = Math.round(rng.range(def.mult[0], def.mult[1]) * 100) / 100;
+    const weeks = rng.int(def.weeks[0], def.weeks[1]);
+    state.chart_events!.push({ id: uid(state, 'ce'), release_id: relId, kind: def.id, mult, weeks_left: weeks, start: state.week, sign });
+    const g = state.groups[r.group_id]!;
+    if (sign > 0) g.buzz = clamp(g.buzz + 8, 0, 100);
+    if (r.agency_id === state.player_agency_id)
+      report.lines.push({ key: sign > 0 ? (old ? 'rep.chartRevive' : 'rep.chartSurge') : 'rep.chartDrop', vars: { title: r.title, group: g.name, ev: def.id } });
+  };
+  // lagu pemain: ±1 kejadian per minggu (naik lebih sering daripada jatuh)
+  const mine = releases.filter((r) => r.agency_id === state.player_agency_id);
+  if (mine.length && rng.chance(0.22)) {
+    const r = rng.pick(mine);
+    const canDrop = charting.has(r.id);
+    fire(r.id, canDrop && rng.chance(0.35) ? -1 : 1);
+  }
+  // dunia NPC: 1–2 kejadian per minggu
+  const npc = releases.filter((r) => r.agency_id !== state.player_agency_id);
+  for (let k = 0; k < (rng.chance(0.5) ? 2 : 1) && npc.length; k++) {
+    const r = rng.pick(npc);
+    if (state.chart_events.some((e) => e.release_id === r.id)) continue;
+    fire(r.id, charting.has(r.id) && rng.chance(0.4) ? -1 : 1);
+  }
+}
 
 function marketFactor(state: GameState, r: Release): { domestic: number; global: number } {
   const g = state.groups[r.group_id]!;
@@ -19,12 +74,17 @@ export function weeklyStreams(state: GameState, r: Release): { domestic: number;
   const g = state.groups[r.group_id];
   if (!g) return { domestic: 0, global: 0 };
   const age = state.week - r.release_week;
-  if (age < 0 || age > ACTIVE_WEEKS) return { domestic: 0, global: 0 };
+  const ev = chartEventMult(state, r.id);
+  // lagu lama yang viral lagi (역주행): dihitung ulang dengan peluruhan seperti lagu minggu ke-6
+  const revived = age > ACTIVE_WEEKS && ev > 1;
+  if (age < 0 || (age > ACTIVE_WEEKS && !revived)) return { domestic: 0, global: 0 };
   const fans = g.fans.casual + g.fans.core;
   const publicPool = g.fans.general + balance.chart.general_public * 0.02;
   const daily = (fans * 0.6 + (publicPool * g.buzz) / 100) * (r.score.total / 100);
   let dec = 0;
-  for (let d = 0; d < 7; d++) dec += r.decay ** (age * 7 + d);
+  const effAge = revived ? 6 : age;
+  for (let d = 0; d < 7; d++) dec += r.decay ** (effAge * 7 + d);
+  dec *= ev;
   const mf = marketFactor(state, r);
   const rng = rngFor(state, state.week, `stream|${r.id}`);
   const noise = rng.range(0.92, 1.08);
@@ -55,7 +115,7 @@ export function updateCharts(state: GameState, report: WeekReport): void {
   const first: { release_id: string; value: number }[] = [];
   for (const r of Object.values(state.releases)) {
     const age = state.week - r.release_week;
-    if (age < 0 || age > ACTIVE_WEEKS) continue;
+    if (age < 0 || (age > ACTIVE_WEEKS && chartEventMult(state, r.id) <= 1)) continue;
     const s = weeklyStreams(state, r);
     r.weekly_streams.push(s.domestic + s.global);
     r.streams_total += s.domestic + s.global;

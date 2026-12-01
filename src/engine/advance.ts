@@ -1,6 +1,6 @@
 // advanceWeek: urutan resolusi tiap minggu (SPEC §4.2).
 import { weeklyAgency } from './agency';
-import { updateCharts, isAllKill } from './chart';
+import { isAllKill, rollChartEvents, updateCharts } from './chart';
 import { advanceProductions } from './comeback';
 import { progressCollabs } from './collab';
 import { calendar, player } from './core';
@@ -64,6 +64,12 @@ export function advanceWeek(state: GameState): WeekReport {
   simulateNpcs(state, report);
 
   // 5. chart
+  rollChartEvents(state, report);
+  for (const e of (state.chart_events ?? []).filter((x) => x.start === state.week)) {
+    const r = state.releases[e.release_id];
+    const g = r ? state.groups[r.group_id] : undefined;
+    if (r && g) post(state, { kind: 'news', key: e.sign > 0 ? 'feed.news.chartSurge' : 'feed.news.chartDrop', vars: { title: r.title, group: g.name, ev: e.kind }, group_id: g.id, likes: Math.round(2000 + g.buzz * 300) });
+  }
   updateCharts(state, report);
 
   // 6. music show

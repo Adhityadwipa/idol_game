@@ -9,7 +9,8 @@ import { outfitSprite } from '@/engine/style';
 import { activityTarget, type RoomId } from '@/scenes/building';
 import { useGame } from '@/game/store';
 import { Bar, IdolSprite, Modal, Portrait, PxIcon, Tag, useGameT } from './kit';
-import { SESSION_ROOMS, SESSION_STAMINA, SESSION_STATS, sessionRoomOpen, sessionsLeft, type SessionRoom } from '@/engine/training';
+import { roomBonusPct, SESSION_ROOMS, SESSION_STAMINA, SESSION_STATS, sessionRoomOpen, sessionsLeft, type SessionRoom } from '@/engine/training';
+import { balance } from '@/engine/core';
 import { shopUnits, MERCH_PRICE } from '@/engine/shop';
 import { useSessions } from './sessions';
 import { bondLabel, bondsOf } from '@/engine/romance';
@@ -334,7 +335,7 @@ export function RoomPanel({ s, room }: { s: GameState; room: string }) {
       title={t('bld.room', { room: t(`fac.${room}`), level: lvl })}
       onClose={close}
       actions={
-        lvl < 5 ? (
+        lvl < balance.facility_max_level ? (
           <button className="px-btn" disabled={a.money < cost} onClick={() => dispatch({ type: 'upgrade_facility', facility: fac })}>
             {t('bld.upgrade', { cost: money(cost).replace('₩', '') })}
           </button>
@@ -344,6 +345,16 @@ export function RoomPanel({ s, room }: { s: GameState; room: string }) {
       }
     >
       <p className="mb-2">{room === 'shop' ? t('shop.d') : room === 'lobby' ? t('lobby.d') : room === 'office' ? t('ceo.d') : t(`fac.${fac}.d`)}</p>
+      <div className="mb-2 flex items-center gap-1" aria-hidden>
+        {Array.from({ length: balance.facility_max_level }, (_, k) => <span key={k} className={`h-3 flex-1 ${k < lvl ? 'bg-gold' : 'bg-night'}`} />)}
+        <b className="ml-1 text-sm text-gold">Lv {lvl}/{balance.facility_max_level}</b>
+      </div>
+      {roomBonusPct(a, fac, balance.facility_max_level) > 0 && (
+        <p className="mb-2 text-sm text-mint" data-testid="room-bonus">
+          {fac === 'building' ? t('bld.buildingBonus', { n: roomBonusPct(a, fac) }) : t('bld.trainBonus', { n: roomBonusPct(a, fac) })}
+          {lvl < balance.facility_max_level ? ` · ${t('bld.nextBonus', { n: roomBonusPct(a, fac, lvl + 1) })}` : ''}
+        </p>
+      )}
       {room === 'shop' && (
         <div className="mb-2 grid grid-cols-2 gap-2 text-sm">
           <div className="border-2 border-violet p-2">{t('shop.lastWeek')}<div className="text-lg font-bold text-gold">{(sales[sales.length - 1] ?? 0).toLocaleString()} pcs</div></div>

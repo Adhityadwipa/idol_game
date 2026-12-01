@@ -137,3 +137,15 @@ export const PillSchema = z.object({
   color: z.string(),
 });
 export type Pill = z.infer<typeof PillSchema>;
+
+/** Kejadian chart: lagu tiba-tiba naik/masuk chart (atau jatuh) karena sebuah peristiwa. */
+export const ChartEventSchema = z.object({
+  id: z.string(),
+  sign: z.union([z.literal(1), z.literal(-1)]),
+  mult: z.tuple([z.number(), z.number()]),
+  weeks: z.tuple([z.number().int(), z.number().int()]),
+  weight: z.number(),
+  revive: z.boolean(),
+  icon: z.string(),
+});
+export type ChartEventDef = z.infer<typeof ChartEventSchema>;

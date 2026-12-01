@@ -423,6 +423,8 @@ export interface GameState {
   concerts: Concert[];
   awards: AwardResult[];
   award_stage: Record<ID, boolean>; // special stage disiapkan
+  /** Kejadian chart aktif (viral, OST, skandal, ...) yang mengubah streaming lagu. */
+  chart_events?: { id: ID; release_id: ID; kind: string; mult: number; weeks_left: number; start: number; sign: 1 | -1 }[];
   /** Undangan musim survival (pendaftaran trainee). */
   survival_invite?: { year: number; gender: 'female' | 'male'; status: 'pending' | 'accepted' | 'declined' } | null;
   /** Selebritas fiktif non-idol & brand reputasi bulanan. */

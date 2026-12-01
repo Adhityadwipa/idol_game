@@ -40,7 +40,8 @@
     "counseling_stress": -15,
     "visual_max_bonus": 5,
     "trainer_bonus": 0.1,
-    "facility_bonus": 0.08
+    "facility_bonus": 0.12,
+    "building_bonus": 0.05
   },
   "condition": {
     "stress_mult": 0.55,
@@ -94,7 +95,8 @@
     "chart": { "sales": 0.85, "streams": 1.35, "mv": 0.95 }
   },
   "concert": { "ticket_min": 10000, "ticket_max": 500000, "ticket_step": 5000, "idol_share_default": 0.2, "idol_share_max": 0.6, "venue_cut": 0.4 },
-  "facility_cost": [30000000, 80000000, 200000000, 500000000, 1200000000],
+  "facility_cost": [30000000, 80000000, 200000000, 500000000, 1200000000, 2000000000, 3200000000, 5000000000, 7500000000, 11000000000],
+  "facility_max_level": 10,
   "facility_upkeep": 600000,
   "staff_salary": {
     "manager": [1500000, 5000000],

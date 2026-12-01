@@ -3,6 +3,9 @@
 exports[`simulasi 52 minggu > snapshot deterministik: seed tetap → hasil identik 1`] = `
 {
   "achievements": [
+    "achiever",
+    "chart_reverse",
+    "chart_top10",
     "debut",
     "fans_100k",
     "scandal_survived",
@@ -10,15 +13,15 @@ exports[`simulasi 52 minggu > snapshot deterministik: seed tetap → hasil ident
   ],
   "groups": [
     {
-      "casual": 114600,
-      "core": 25036,
+      "casual": 145714,
+      "core": 27566,
       "name": "BOTSTAR",
       "status": "active",
       "trophies": 0,
     },
   ],
   "level": 6,
-  "money": 532270720,
+  "money": 559666948,
   "npcReleases": 142,
   "releases": [
     {
@@ -29,27 +32,27 @@ exports[`simulasi 52 minggu > snapshot deterministik: seed tetap → hasil ident
     },
     {
       "grade": "C",
-      "peak": 15,
+      "peak": 7,
       "title": "Bot 12",
-      "total": 46.2,
+      "total": 43.7,
     },
     {
       "grade": "D",
-      "peak": 11,
+      "peak": 10,
       "title": "Bot 23",
-      "total": 33.2,
-    },
-    {
-      "grade": "D",
-      "peak": 15,
-      "title": "Bot 34",
-      "total": 39.8,
+      "total": 34.2,
     },
     {
       "grade": "C",
-      "peak": 12,
+      "peak": 16,
+      "title": "Bot 34",
+      "total": 40.4,
+    },
+    {
+      "grade": "C",
+      "peak": 9,
       "title": "Bot 45",
-      "total": 42.8,
+      "total": 43.2,
     },
   ],
   "week": 53,

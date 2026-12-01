@@ -17,13 +17,28 @@ export function conditionMult(i: Idol): number {
   return base * (i.condition.stamina < balance.condition.low_stamina ? balance.condition.low_stamina_perf : 1);
 }
 
+/** Pengali latihan dari level ruangan latihan stat itu (+12%/level) dan level gedung (+5%/level untuk semua). */
+export function trainingFacilityMult(agency: Agency, stat: StatKey): number {
+  const t = balance.training;
+  const room = ROOM[stat] ? agency.facilities[ROOM[stat]!] : 0;
+  return (1 + t.facility_bonus * room) * (1 + t.building_bonus * agency.facilities.building);
+}
+
+/** Bonus latihan ruangan (persen) untuk ditampilkan di UI; `level` opsional untuk pratinjau level berikutnya. */
+export function roomBonusPct(agency: Agency, room: FacilityId, level?: number): number {
+  const t = balance.training;
+  const l = level ?? agency.facilities[room];
+  if (room === 'building') return Math.round(t.building_bonus * l * 100);
+  if (!Object.values(ROOM).includes(room)) return 0;
+  return Math.round(((1 + t.facility_bonus * l) * (1 + t.building_bonus * agency.facilities.building) - 1) * 100);
+}
+
 /** gain = base × talent × trainer × facility × (1 − stat/potential)^1.5 × condition (SPEC §6.2). */
 export function trainingGain(i: Idol, stat: StatKey, agency: Agency): number {
   const t = balance.training;
   const trainer = TRAINER[stat] ? agency.staff[TRAINER[stat]!] : 0;
-  const room = ROOM[stat] ? agency.facilities[ROOM[stat]!] : 0;
   const headroom = Math.max(0, 1 - i.stats[stat] / Math.max(1, i.potential[stat]));
-  let g = t.base_gain * i.talent * (1 + t.trainer_bonus * trainer) * (1 + t.facility_bonus * room) * headroom ** 1.5 * conditionMult(i);
+  let g = t.base_gain * i.talent * (1 + t.trainer_bonus * trainer) * trainingFacilityMult(agency, stat) * headroom ** 1.5 * conditionMult(i);
   if (hasTrait(i, 'perfectionist')) g *= 1.15;
   if (hasTrait(i, 'ambitious')) g *= 1.1;
   if (hasTrait(i, 'lyricist') && stat === 'songwriting') g *= 1.3;

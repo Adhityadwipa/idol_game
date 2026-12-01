@@ -55,7 +55,7 @@ describe('rumus latihan (SPEC §6.2)', () => {
     const a = player(s);
     a.staff.trainer_vocal = 2;
     a.facilities.vocal = 1;
-    const expected = 3.6 * 1 * 1.2 * 1.08 * (1 - 20 / 80) ** 1.5 * 1;
+    const expected = 3.6 * 1 * 1.2 * 1.12 * (1 + 0.05 * a.facilities.building) * (1 - 20 / 80) ** 1.5 * 1;
     expect(trainingGain(i, 'vocal', a)).toBeCloseTo(expected, 6);
   });
   it('condition_mult: 1.0 / 0.7 / 0.4 menurut stres', () => {
@@ -592,5 +592,57 @@ describe('styling per anggota & kebutuhan skill lagu', () => {
     const needs = songNeeds({ id: 'p', group_id: g.id, format: 'single', stage: 3, weeks_in_stage: 0, started_week: 1, title: 'x', spent: 0, demo: { genre: 'Hip-hop', quality: 70, hook: 60, composer: 'c', cheap: false }, choreo_difficulty: 4 });
     expect(needs.find((n) => n.stat === 'dance')?.need).toBe(60);
     expect(needs.some((n) => n.stat === 'rap')).toBe(true);
+  });
+});
+
+describe('kejadian chart & level ruangan', () => {
+  it('kejadian positif melipatgandakan streaming lagu (termasuk lagu lama keluar chart)', async () => {
+    const { weeklyStreams } = await import('./chart');
+    const s = fresh();
+    for (let k = 0; k < 6; k++) applyAction(s, { type: 'advance_week' });
+    let st = s;
+    for (let k = 0; k < 6; k++) st = applyAction(st, { type: 'advance_week' }).state;
+    const r = Object.values(st.releases).find((x) => st.week - x.release_week >= 1)!;
+    const base = weeklyStreams(st, r);
+    st.chart_events = [{ id: 'e', release_id: r.id, kind: 'viral_challenge', mult: 3, weeks_left: 3, start: st.week, sign: 1 }];
+    const boosted = weeklyStreams(st, r);
+    expect(boosted.domestic).toBeGreaterThan(base.domestic * 2);
+    // lagu lama (lebih dari 24 minggu) hanya muncul lagi bila ada kejadian positif
+    const old = { ...r, id: 'old', release_week: st.week - 40 };
+    st.releases.old = old;
+    expect(weeklyStreams(st, old).domestic).toBe(0);
+    st.chart_events.push({ id: 'e2', release_id: 'old', kind: 'drama_ost', mult: 3, weeks_left: 3, start: st.week, sign: 1 });
+    expect(weeklyStreams(st, old).domestic).toBeGreaterThan(0);
+  });
+  it('kejadian chart muncul dalam simulasi panjang (deterministik)', () => {
+    let s = fresh();
+    let seen = 0;
+    for (let k = 0; k < 20; k++) {
+      s = applyAction(s, { type: 'advance_week' }).state;
+      seen += (s.chart_events ?? []).filter((e) => e.start === s.week - 1).length;
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+  it('level ruangan & gedung menaikkan poin latihan; maksimal level 10', async () => {
+    const { trainingGain } = await import('./training');
+    const s = fresh();
+    const a = player(s);
+    const i = generateIdol(s, makeRng(3), { quality: 0.5 });
+    i.stats.vocal = 20;
+    i.potential.vocal = 90;
+    a.facilities.vocal = 0;
+    a.facilities.building = 0;
+    const g0 = trainingGain(i, 'vocal', a);
+    a.facilities.vocal = 5;
+    const g5 = trainingGain(i, 'vocal', a);
+    a.facilities.building = 4;
+    const g5b = trainingGain(i, 'vocal', a);
+    expect(g5).toBeGreaterThan(g0);
+    expect(g5b).toBeGreaterThan(g5);
+    a.facilities.vocal = 10;
+    a.money = 1e12;
+    expect(applyAction(s, { type: 'upgrade_facility', facility: 'vocal' }).error?.key).toBe('err.maxLevel');
+    a.facilities.vocal = 7;
+    expect(applyAction(s, { type: 'upgrade_facility', facility: 'vocal' }).state.agencies[s.player_agency_id]!.facilities.vocal).toBe(8);
   });
 });

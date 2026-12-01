@@ -10,16 +10,20 @@ import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Card, PageTitle, PxIcon, Tag, useGameT, Portrait } from '@/ui/game/kit';
 import { PerformanceView } from '@/ui/game/PerformanceView';
+import { balance } from '@/engine/core';
+import { roomBonusPct } from '@/engine/training';
+
+const MAX_LV = balance.facility_max_level;
 
 const FAC_ICON: Record<string, string> = { dance: 'dance-shoe', vocal: 'mic', rap: 'music', studio: 'album', dorm: 'home', gym: 'stamina', cafeteria: 'star', counseling: 'mood', content: 'camera', building: 'building' };
 const STAFF_ICON: Record<string, string> = { manager: 'calendar', trainer_vocal: 'mic', trainer_dance: 'dance-shoe', trainer_rap: 'music', producer: 'album', choreographer: 'star', stylist: 'outfit', ar: 'chart', pr: 'news', legal: 'contract', counselor: 'mood', marketing: 'sns' };
 
-/** Level 0–5 sebagai blok berwarna. */
-function Levels({ l }: { l: number }) {
+/** Level sebagai blok berwarna (fasilitas sampai Lv 10, staf sampai Lv 5). */
+function Levels({ l, max = 5 }: { l: number; max?: number }) {
   return (
-    <div className="flex gap-0.5" role="meter" aria-valuenow={l} aria-valuemin={0} aria-valuemax={5} aria-label={`Lv ${l}`}>
-      {[1, 2, 3, 4, 5].map((k) => <span key={k} className={`h-2.5 flex-1 ${k <= l ? 'bg-gold' : 'bg-night'}`} />)}
-      <span className="ml-1 text-xs font-bold text-gold">Lv {l}</span>
+    <div className="flex gap-0.5" role="meter" aria-valuenow={l} aria-valuemin={0} aria-valuemax={max} aria-label={`Lv ${l}`}>
+      {Array.from({ length: max }, (_, k) => k + 1).map((k) => <span key={k} className={`h-2.5 flex-1 ${k <= l ? 'bg-gold' : 'bg-night'}`} />)}
+      <span className="ml-1 text-xs font-bold text-gold">Lv {l}/{max}</span>
     </div>
   );
 }
@@ -68,9 +72,10 @@ export default function AgencyPage() {
                   <PxIcon name={FAC_ICON[f] ?? 'building'} scale={2} />
                   <b className="min-w-0 flex-1 truncate">{t(`fac.${f}`)}</b>
                 </div>
-                <Levels l={l} />
+                <Levels l={l} max={MAX_LV} />
                 <span className="truncate text-xs text-lilac">{t(`fac.${f}.d`)}</span>
-                {l < 5 && <button className="px-btn secondary" disabled={a.money < facilityCost(l)} onClick={() => dispatch({ type: 'upgrade_facility', facility: f })}>{t('bld.upgrade', { cost: money(facilityCost(l)).replace('₩', '') })}</button>}
+                {roomBonusPct(a, f, MAX_LV) > 0 && <span className="text-xs text-mint" data-testid="fac-bonus">{f === 'building' ? t('bld.buildingBonus', { n: roomBonusPct(a, f) }) : t('bld.trainBonus', { n: roomBonusPct(a, f) })}{l < MAX_LV ? ` → +${roomBonusPct(a, f, l + 1)}%` : ''}</span>}
+                {l < MAX_LV && <button className="px-btn secondary" disabled={a.money < facilityCost(l)} onClick={() => dispatch({ type: 'upgrade_facility', facility: f })}>{t('bld.upgrade', { cost: money(facilityCost(l)).replace('₩', '') })}</button>}
               </div>
             );
           })}

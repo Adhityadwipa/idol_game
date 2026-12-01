@@ -26,6 +26,7 @@ function Post({ p }: { p: FeedPost }) {
   const vars: Record<string, string | number> = { ...p.vars };
   if (typeof vars.show === 'string') vars.show = t(`show.${vars.show}`);
   if (typeof vars.ceremony === 'string') vars.ceremony = t(`ceremony.${vars.ceremony}`);
+  if (typeof vars.ev === 'string') vars.ev = t(`cev.${vars.ev}`);
   return (
     <li className={`flex gap-2 p-2 ${p.kind === 'official' ? 'bg-violet' : p.kind === 'news' ? 'bg-plum' : 'bg-night/60'}`}>
       {p.kind === 'official' && idol ? <Portrait app={idol.appearance} outfit={outfitSprite(idol)} scale={1} /> : <FanAvatar seed={p.seed} />}

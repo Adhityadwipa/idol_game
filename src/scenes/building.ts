@@ -616,7 +616,7 @@ export class BuildingScene {
         P(w - 26, fy - 12, 2, 12, 0x8a8aa0);
         break;
     }
-    // dekor per level (0–5)
+    // dekor per level (0–10)
     if (lvl >= 1) P(w - 12, y + 6, 6, 8, 0xff6fa8);
     if (lvl >= 2) P(4, y + 4, 10, 12, 0x5ed6a0);
     if (lvl >= 3) P(0, y, w, 2, 0x4fa3ff, 0.8);
@@ -628,14 +628,27 @@ export class BuildingScene {
       P(w / 2 - 10, y + 2, 20, 3, 0xffc857);
       for (let k = 0; k < 5; k++) P(w / 2 - 9 + k * 4, y + 5, 2, 3, 0xfff3b0);
     }
+    // level tinggi (6–10): karpet, panel kaca, lampu sorot emas, trofi & bintang
+    if (lvl >= 6) P(w * 0.3, fy, w * 0.4, 2, 0xb3203f);
+    if (lvl >= 7) for (let k = 0; k < 3; k++) P(w * 0.2 + k * w * 0.25, y + 8, 10, 14, 0x9ad5f0, 0.35);
+    if (lvl >= 8) {
+      P(0, y + H - 10, w, 2, 0xffc857);
+      P(2, y + 2, 2, H - 12, 0xd4af37);
+      P(w - 4, y + 2, 2, H - 12, 0xd4af37);
+    }
+    if (lvl >= 9) {
+      P(w - 22, fy - 9, 6, 7, 0xffc857);
+      P(w - 21, fy - 2, 4, 2, 0xd4af37);
+    }
+    if (lvl >= 10) for (let k = 0; k < 6; k++) P(((k * 37) % (w - 10)) + 5, y + 4 + ((k * 13) % 10), 2, 2, 0xffffff, 0.9);
     c.addChild(g);
     // ikon ruangan + level
     const ic = new Sprite(renderTemplate(iconTemplate(d.icon), iconColors(d.icon)));
     ic.x = x + 3;
     ic.y = y + 3;
     c.addChild(ic);
-    for (let k = 0; k < 5; k++) {
-      const dot = new Graphics().rect(x + 20 + k * 4, y + 5, 3, 3).fill(k < lvl ? 0xffc857 : 0x1b1429);
+    for (let k = 0; k < 10; k++) {
+      const dot = new Graphics().rect(x + 20 + k * 3, y + 5, 2, 3).fill(k < lvl ? (k >= 5 ? 0xff6fa8 : 0xffc857) : 0x1b1429);
       c.addChild(dot);
     }
     c.eventMode = 'static';
