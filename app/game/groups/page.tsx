@@ -4,16 +4,15 @@ import { CONCEPTS, POSITIONS, type Concept, type Group, type Position } from '@/
 import { chemistry, members, relation, groupType } from '@/engine/group';
 import { groupFans } from '@/engine/idol';
 import { hasUnlock, unlockLevel } from '@/engine/levels';
+import { FOCUS_MAX, focusGroupIds } from '@/engine/focus';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Card, IdolSprite, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { Lightstick, Logo } from '@/ui/game/assets';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
+import { GROUP_COLORS } from '@/ui/game/palette';
 
-const COLORS = [
-  '#FF6FA8', '#FF3E7F', '#FFB3D1', '#E0475B', '#B0122B', '#FF8C42', '#FFC857', '#FFE680', '#C6FF3D', '#5ED6A0', '#2FA8A0', '#1C8C8C',
-  '#9BE7FF', '#4FA3FF', '#2B5FD9', '#1F2A44', '#B39DDB', '#8A2BE2', '#7A5FA3', '#5B2A5E', '#F4EEFF', '#C0C0C8', '#3A3D42', '#D4AF37',
-];
+const COLORS = GROUP_COLORS;
 const LS = LIGHTSTICK_SHAPES;
 
 function CreateGroup() {
@@ -111,7 +110,7 @@ function CreateGroup() {
   );
 }
 
-function GroupCard({ g }: { g: Group }) {
+function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
   const { t, num } = useGameT();
   const s = useGame((x) => x.state)!;
   const dispatch = useGame((x) => x.dispatch);
@@ -119,8 +118,25 @@ function GroupCard({ g }: { g: Group }) {
   const [edit, setEdit] = useState(false);
   const [pos, setPos] = useState<Record<string, Position[]>>(g.positions);
   const chem = chemistry(s, g);
+  const isFocus = !focus || focus.includes(g.id);
   return (
-    <Card>
+    <Card className={isFocus ? '' : 'opacity-70'}>
+      {focus && (
+        <div className="mb-2 flex flex-wrap items-center gap-2" data-testid="focus-row">
+          {isFocus ? (
+            <Tag tone="gold">★ {t('focus.on')}</Tag>
+          ) : (
+            <>
+              <Tag>{t('focus.off')}</Tag>
+              {focus.map((fid) => (
+                <button key={fid} className="px-btn secondary" data-testid="focus-swap" onClick={() => dispatch({ type: 'set_focus_groups', group_ids: [...focus.filter((x) => x !== fid), g.id] })}>
+                  ★ {t('focus.swap', { name: s.groups[fid]?.name ?? '' })}
+                </button>
+              ))}
+            </>
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={2} />
         <Lightstick shape={g.lightstick} color={g.official_colors[g.official_colors.length - 1]!} scale={2} />
@@ -196,10 +212,16 @@ export default function GroupsPage() {
   const { t } = useGameT();
   const s = useGame((x) => x.state)!;
   const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status !== 'disbanded');
+  const focus = groups.length > FOCUS_MAX ? focusGroupIds(s) : null;
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="fans">{t('nav.groups')}</PageTitle>
-      {groups.map((g) => <GroupCard key={g.id} g={g} />)}
+      {focus && (
+        <div className="flex items-start gap-2 border-4 border-gold bg-night/70 p-2 text-sm" data-testid="focus-info">
+          <PxIcon name="star" /> <span>{t('focus.info', { max: FOCUS_MAX })}</span>
+        </div>
+      )}
+      {[...groups].sort((a, b) => Number(!!focus && !focus.includes(a.id)) - Number(!!focus && !focus.includes(b.id))).map((g) => <GroupCard key={g.id} g={g} focus={focus} />)}
       <CreateGroup />
     </div>
   );

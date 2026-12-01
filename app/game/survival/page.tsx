@@ -34,7 +34,7 @@ export default function SurvivalPage() {
   const unlocked = hasUnlock(s, 'survival');
   const alive = (sv?.contestants ?? []).filter((c) => c.eliminated_round === null).sort((a, b) => a.rank - b.rank);
   const out = (sv?.contestants ?? []).filter((c) => c.eliminated_round !== null).sort((a, b) => (b.out_episode ?? 0) - (a.out_episode ?? 0) || a.rank - b.rank);
-  const fs = finalSize(sv?.gender ?? gender);
+  const fs = sv?.final_size ?? finalSize(sv?.gender ?? gender);
   const top = alive.slice(0, fs);
   const rows = fs === 12 ? [1, 2, 3, 6] : [1, 2, 3, 5];
   const pyramid = rows.map((n, r) => top.slice(rows.slice(0, r).reduce((a, b) => a + b, 0), rows.slice(0, r + 1).reduce((a, b) => a + b, 0)).slice(0, n));

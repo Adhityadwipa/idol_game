@@ -728,3 +728,82 @@ describe('judul lagu & album', () => {
     expect(fresh2.filter((x) => taken.has(x.toLowerCase())).length).toBeLessThan(3);
   });
 });
+
+describe('grup proyek survival & grup fokus', () => {
+  const withProject = () => {
+    let s = applyAction(fresh(7), { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 2)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    const mine = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id).map((i) => i.id);
+    const npc = Object.values(s.idols).filter((i) => i.status === 'trainee' && i.agency_id && i.agency_id !== s.player_agency_id).slice(0, 4).map((i) => i.id);
+    s.survival = { year: 1, registered: mine, contestants: [], round: 4, strategy: 'balanced', gender: 'female' };
+    return { s, mine, npc };
+  };
+  it('jumlah line-up debut bervariasi antar tahun', async () => {
+    const { lineupSize } = await import('./stage');
+    const s = fresh();
+    const sizes = new Set(Array.from({ length: 12 }, (_, y) => lineupSize(s, y + 1, 'female')));
+    expect(sizes.size).toBeGreaterThan(2);
+    for (const n of sizes) expect(n).toBeGreaterThanOrEqual(5);
+  });
+  it('kelola grup proyek: identitas pemain, anggota dipinjam, lalu kembali & bisa dikontrak sebagai trainee', async () => {
+    const { formProjectGroup, expireProjectGroups } = await import('./stage');
+    const { s, mine, npc } = withProject();
+    formProjectGroup(s, [...mine, ...npc], { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] });
+    expect(s.survival_deal?.status).toBe('pending');
+    const gid = s.survival_deal!.group_id;
+    const r = applyAction(s, { type: 'survival_manage', group_id: gid, years: 3, name: 'ZQTESTPROJ', fandom_name: 'Novas', colors: ['#FF6FA8'], concept: 'Fresh', logo_style: 2, lightstick: 'star' });
+    expect(r.error).toBeUndefined();
+    const t = r.state;
+    const g = t.groups[gid]!;
+    expect(g.agency_id).toBe(t.player_agency_id);
+    expect(g.name).toBe('ZQTESTPROJ');
+    expect(g.contract_end_week).toBe(s.week + 3 * 48);
+    const origin = s.idols[npc[0]!]!.agency_id;
+    expect(t.idols[npc[0]!]!.agency_id).toBe(t.player_agency_id);
+    expect(t.idols[npc[0]!]!.loan_from).toBe(origin);
+    t.week = g.contract_end_week!;
+    expireProjectGroups(t);
+    expect(t.groups[gid]!.status).toBe('disbanded');
+    for (const id of mine) expect(t.idols[id]!.status).toBe('trainee');
+    expect(t.idols[npc[0]!]!.agency_id).toBe(origin);
+    expect(t.project_end_offer?.idol_ids).toEqual(npc);
+    player(t).money = 1e9;
+    const u = applyAction(t, { type: 'sign_project_member', idol_id: npc[0]! }).state;
+    expect(u.idols[npc[0]!]!.agency_id).toBe(u.player_agency_id);
+    expect(u.idols[npc[0]!]!.status).toBe('trainee');
+    expect(u.project_end_offer?.idol_ids).not.toContain(npc[0]);
+  });
+  it('tidak mengelola: hanya lama kontrak; trainee kembali setelahnya, tanpa tawaran kontrak', async () => {
+    const { formProjectGroup, expireProjectGroups } = await import('./stage');
+    const { s, mine, npc } = withProject();
+    formProjectGroup(s, [...mine, ...npc], { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] });
+    const gid = s.survival_deal!.group_id;
+    const t = applyAction(s, { type: 'survival_external', group_id: gid, years: 1 }).state;
+    expect(t.groups[gid]!.agency_id).not.toBe(t.player_agency_id);
+    expect(t.groups[gid]!.contract_end_week).toBe(s.week + 48);
+    t.week += 48;
+    expireProjectGroups(t);
+    for (const id of mine) expect(t.idols[id]!.status).toBe('trainee');
+    expect(t.project_end_offer ?? null).toBeNull();
+  });
+  it('maks 2 grup fokus: grup lain diam & tidak bisa promosi', async () => {
+    const { focusGroupIds, isFrozenIdol } = await import('./focus');
+    let s = applyAction(fresh(9), { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 3)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    player(s).level = 5;
+    const ids = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id).map((i) => i.id);
+    ids.forEach((id, k) => createGroup(s, { name: `G${k}`, member_ids: [id], fandom_name: 'F', colors: ['#FF6FA8'], concept: 'Fresh', logo_style: 0, lightstick: 'star' }));
+    const gs = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id);
+    for (const g of gs) g.status = 'active';
+    for (const id of ids) s.idols[id]!.status = 'active';
+    const focus = focusGroupIds(s);
+    expect(focus.length).toBe(2);
+    const idle = gs.find((g) => !focus.includes(g.id))!;
+    expect(isFrozenIdol(s, s.idols[idle.member_ids[0]!]!)).toBe(true);
+    expect(applyAction(s, { type: 'set_promo', group_id: idle.id, kinds: [] }).error?.key).toBe('err.notFocus');
+    expect(applyAction(s, { type: 'set_focus_groups', group_ids: [focus[0]!, focus[1]!, idle.id] }).error).toBeTruthy();
+    const t = applyAction(s, { type: 'set_focus_groups', group_ids: [focus[0]!, idle.id] }).state;
+    expect(focusGroupIds(t)).toEqual([focus[0], idle.id]);
+    expect(applyAction(t, { type: 'set_promo', group_id: idle.id, kinds: [] }).error).toBeUndefined();
+  });
+});

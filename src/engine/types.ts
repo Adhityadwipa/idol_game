@@ -90,6 +90,8 @@ export interface Idol {
   public_reputation: number;
   positions: Position[];
   contract: Contract | null;
+  /** Dipinjam dari agensi lain selama grup proyek survival dikelola pemain. */
+  loan_from?: ID;
   appearance: Appearance;
   equipped_outfit_id?: string;
   equipped_hair_id?: string;
@@ -390,6 +392,8 @@ export interface SurvivalShow {
   episode?: number; // 0–12
   /** Tingkat dukungan promosi pemain 0–3 (biaya per episode). */
   support?: number;
+  /** Jumlah line-up debut musim ini. */
+  final_size?: number;
   /** Ringkasan episode terakhir. */
   last?: { episode: number; mission: SurvivalMission; mvp?: ID; cut?: number };
 }
@@ -438,6 +442,12 @@ export interface GameState {
   chart_events?: { id: ID; release_id: ID; kind: string; mult: number; weeks_left: number; start: number; sign: 1 | -1 }[];
   /** Undangan musim survival (pendaftaran trainee). */
   survival_invite?: { year: number; gender: 'female' | 'male'; status: 'pending' | 'accepted' | 'declined' } | null;
+  /** Keputusan grup proyek survival yang berisi trainee pemain: kelola sendiri atau tidak (+ lama kontrak). */
+  /** Grup pemain yang dipilih aktif (maks 2); grup lain diam. */
+  focus_groups?: ID[];
+  survival_deal?: { group_id: ID; year: number; status: 'pending' | 'managed' | 'external'; years?: number } | null;
+  /** Kontrak grup proyek berakhir: anggota dari agensi lain yang bisa ditawari kontrak trainee. */
+  project_end_offer?: { group_id: ID; group_name: string; idol_ids: ID[] } | null;
   /** Selebritas fiktif non-idol & brand reputasi bulanan. */
   celebs?: import('./reputation').Celeb[];
   brand_rep?: import('./reputation').BrandRep | null;

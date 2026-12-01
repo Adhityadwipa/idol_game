@@ -13,10 +13,11 @@ import { repayLoan, takeLoan, upgradeFacility } from './finance';
 import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
+import { assertFocusGroup, assertActiveIdol, setFocusGroups } from './focus';
 import { refillStamina, trainSession, takePill } from './training';
 import { acceptBrand, declineBrand } from './brands';
 import { acceptPromoOffer, declinePromoOffer, setGigs } from './gigs';
-import { declineSurvivalInvite, planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
+import { closeProjectOffer, declineSurvivalInvite, externalProjectGroup, manageProjectGroup, signProjectMember, planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
 import { applyGroupOutfit, buyItem, gachaPull, equipHair, equipMakeup, equipOutfit, setStyleSlot } from './style';
 import {
   ACTIVITIES, CONCEPTS, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, STYLE_SLOTS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
@@ -73,6 +74,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('award_stage'), group_id: id }),
   z.object({ type: z.literal('register_survival'), idol_ids: z.array(id).max(5) }),
   z.object({ type: z.literal('train_session'), idol_id: id, room: z.enum(['vocal', 'dance', 'rap', 'studio', 'gym', 'content']) }),
+  z.object({ type: z.literal('set_focus_groups'), group_ids: z.array(id).min(1).max(2) }),
   z.object({ type: z.literal('set_gigs'), kind: z.enum(['group', 'solo']), id, gigs: z.array(z.string().max(40)).max(2) }),
   z.object({ type: z.literal('accept_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('respond_award_invite'), attend: z.boolean() }),
@@ -83,6 +85,10 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('use_pill'), idol_id: id, pill_id: id }),
   z.object({ type: z.literal('set_style_slot'), idol_id: id, slot: z.enum(STYLE_SLOTS), outfit_id: id.nullable() }),
   z.object({ type: z.literal('decline_survival_invite') }),
+  z.object({ type: z.literal('survival_manage'), group_id: id, years: z.number().int(), name: z.string().min(1).max(24), fandom_name: z.string().max(24), colors: z.array(hex).min(1).max(2), concept: z.enum(CONCEPTS), logo_style: z.number().int().min(0).max(LOGO_STYLES - 1), lightstick }),
+  z.object({ type: z.literal('survival_external'), group_id: id, years: z.number().int() }),
+  z.object({ type: z.literal('sign_project_member'), idol_id: id }),
+  z.object({ type: z.literal('close_project_offer') }),
   z.object({ type: z.literal('decline_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('accept_brand'), offer_id: id, option: z.number().int().min(0).max(2).optional() }),
   z.object({ type: z.literal('decline_brand'), offer_id: id }),
@@ -159,12 +165,14 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         startPredebut(state, action.group_id, action.kind);
         break;
       case 'start_production':
+        assertFocusGroup(state, action.group_id);
         startProduction(state, action.group_id, action.format, action.title, action.focus);
         break;
       case 'decide_stage':
         decideStage(state, action.production_id, action.decision as unknown as StageDecision);
         break;
       case 'set_shows': {
+        assertFocusGroup(state, action.group_id);
         const g = state.groups[action.group_id];
         if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
         const allowed = availableShows(state);
@@ -172,6 +180,7 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       }
       case 'set_promo': {
+        assertFocusGroup(state, action.group_id);
         const g = state.groups[action.group_id];
         if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
         // 5 promosi utama + promosi khusus yang tawarannya sudah diterima minggu ini
@@ -223,12 +232,14 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         repayLoan(state, action.loan_id);
         break;
       case 'propose_collab':
+        assertFocusGroup(state, action.my_group);
         proposeCollab(state, action.collab_type, action.my_group, action.their_group, action.profit_split);
         break;
       case 'answer_counter':
         answerCounter(state, action.collab_id, action.accept);
         break;
       case 'plan_concert':
+        assertFocusGroup(state, action.group_id);
         planConcert(state, action.group_id, action.venue, action.market, action.ticket_mult === undefined ? 1 : Math.round(action.ticket_mult * 10) / 10, { price: action.ticket_price, share: action.idol_share });
         break;
       case 'award_stage':
@@ -240,8 +251,24 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
       case 'train_session':
         trainSession(state, action.idol_id, action.room);
         break;
+      case 'set_focus_groups':
+        setFocusGroups(state, action.group_ids);
+        break;
       case 'set_gigs':
+        if (action.kind === 'group') assertFocusGroup(state, action.id);
         setGigs(state, action.kind, action.id, action.gigs);
+        break;
+      case 'survival_manage':
+        manageProjectGroup(state, action);
+        break;
+      case 'survival_external':
+        externalProjectGroup(state, action.group_id, action.years);
+        break;
+      case 'sign_project_member':
+        signProjectMember(state, action.idol_id);
+        break;
+      case 'close_project_offer':
+        closeProjectOffer(state);
         break;
       case 'decline_survival_invite':
         declineSurvivalInvite(state);

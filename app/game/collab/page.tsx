@@ -1,4 +1,5 @@
 'use client';
+import { isFocusGroup } from '@/engine/focus';
 import { useState } from 'react';
 import type { CollabType } from '@/engine';
 import { acceptScore, COLLAB_INFO } from '@/engine/collab';
@@ -17,7 +18,7 @@ export default function CollabPage() {
   const { t, money, num } = useGameT();
   const s = useGame((x) => x.state)!;
   const dispatch = useGame((x) => x.dispatch);
-  const mine = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status === 'active');
+  const mine = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status === 'active' && isFocusGroup(s, g.id));
   const others = Object.values(s.groups).filter((g) => g.agency_id !== s.player_agency_id && g.status === 'active').sort((a, b) => groupFans(b) - groupFans(a));
   const [my, setMy] = useState(mine[0]?.id ?? '');
   const [their, setTheir] = useState(others[0]?.id ?? '');

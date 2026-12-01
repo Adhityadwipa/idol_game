@@ -1,4 +1,5 @@
 'use client';
+import { isFocusGroup } from '@/engine/focus';
 import Link from 'next/link';
 import { demoGrade } from '@/engine/demos';
 import { conceptStyle, inkOn } from '@/ui/game/conceptStyle';
@@ -316,7 +317,7 @@ function ActiveProduction({ s, p }: { s: GameState; p: Production }) {
 function StartProduction({ s }: { s: GameState }) {
   const { t, money } = useGameT();
   const dispatch = useGame((x) => x.dispatch);
-  const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && (g.status === 'active' || g.status === 'predebut') && !Object.values(s.productions).some((p) => p.group_id === g.id && p.stage < 8));
+  const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && (g.status === 'active' || g.status === 'predebut') && isFocusGroup(s, g.id) && !Object.values(s.productions).some((p) => p.group_id === g.id && p.stage < 8));
   const [gid, setGid] = useState(groups[0]?.id ?? '');
   const g = s.groups[gid];
   const [format, setFormat] = useState<ReleaseFormat>('digital_single');

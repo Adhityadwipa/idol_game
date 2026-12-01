@@ -28,3 +28,5 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - 2026-12-01: Outfit tambahan dibuat dari kombinasi template sprite yang sudah ada + palet baru (generator deterministik), bukan template baru, agar konsisten dengan renderer.
 - 2026-12-01: Tidak hadir di upacara award menurunkan skor nominasi pemain ×0,8 (artis yang hadir lebih diutamakan) agar pilihan undangan bermakna.
 - 2026-12-01: Gaya karakter diubah ke chibi (kepala 14×12, mata 3×4, ahoge) atas permintaan pemilik; tetap prosedural di frame 24×32 agar semua outfit, animasi, dan adegan tetap kompatibel. Offset aksesori kepala dipetakan proporsional (×13/11) ke kepala baru.
+- 2026-12-01: "Grup fokus" maks 2 (permintaan pemilik agar layar tidak penuh): idol debut yang semua grupnya bukan fokus dibekukan (tak latihan, tak tampil, aksi grup ditolak `err.notFocus`), tapi rilisannya tetap di chart. Bila belum dipilih, 2 grup pertama otomatis fokus. Anggota grup proyek yang dikelola penyelenggara juga "diam" (sedang bertugas di luar).
+- 2026-12-01: Anggota grup proyek dari agensi lain dipinjamkan (`loan_from`) selama kontrak lalu dikembalikan; kontrak lanjutan sebagai trainee dengan biaya tetap ₩30 jt.

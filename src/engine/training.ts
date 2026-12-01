@@ -1,5 +1,6 @@
 // Latihan mingguan & kondisi idol (SPEC §6.2–6.4).
 import { addLog, addMoney, balance, clamp, rngFor } from './core';
+import { assertActiveIdol, isFrozenIdol } from './focus';
 import { pills } from '@/data/catalog';
 import { hasTrait } from './idol';
 import { GameError } from './recruit';
@@ -67,7 +68,7 @@ export function applyTraining(state: GameState, report: WeekReport): void {
   const t = balance.training;
   for (const i of Object.values(state.idols)) {
     if (i.agency_id !== a.id || (i.status !== 'trainee' && i.status !== 'active')) continue;
-    if (i.condition.injury_weeks > 0 || i.hiatus_weeks > 0) continue;
+    if (i.condition.injury_weeks > 0 || i.hiatus_weeks > 0 || isFrozenIdol(state, i)) continue;
     const act = i.activity;
     const stat = TRAINABLE_ACTS[act];
     if (stat) {
@@ -193,6 +194,7 @@ export function trainSession(state: GameState, idolId: string, room: SessionRoom
   const a = state.agencies[state.player_agency_id]!;
   if (!i || i.agency_id !== a.id || (i.status !== 'trainee' && i.status !== 'active')) throw new GameError('err.invalid');
   if (!SESSION_ROOMS.includes(room) || !sessionRoomOpen(state, room)) throw new GameError('err.invalid');
+  assertActiveIdol(state, i);
   if (i.condition.injury_weeks > 0) throw new GameError('err.injured');
   if (i.condition.stamina < SESSION_STAMINA + 2) throw new GameError('err.tired');
   const left = sessionsLeft(state, i);
@@ -242,6 +244,7 @@ export function takePill(state: GameState, idolId: string, pillId: string): Part
   const a = state.agencies[state.player_agency_id]!;
   if (!p || !i || i.agency_id !== a.id || (i.status !== 'trainee' && i.status !== 'active')) throw new GameError('err.invalid');
   const keys = Object.keys(p.stats) as StatKey[];
+  assertActiveIdol(state, i);
   if (keys.every((k) => i.stats[k] >= i.potential[k])) throw new GameError('err.pillMaxed');
   if (a.money < p.price) throw new GameError('err.money');
   addMoney(state, a.id, -p.price, 'staff');

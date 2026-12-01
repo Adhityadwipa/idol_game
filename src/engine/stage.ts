@@ -6,10 +6,10 @@ import { generateIdol, groupFans, hasTrait, isAvailable, skillScore } from './id
 import { achieve, gainExp, hasUnlock } from './levels';
 import { emptyFans } from './fans';
 import { stressGain } from './training';
+import { FOCUS_MAX, focusGroupIds } from './focus';
 import { GameError } from './recruit';
 import { rewardOutfit } from './style';
 import { post } from './fandom';
-import { npcNames } from '@/data/catalog';
 import { MARKETS, type Idol, type Offer, type SurvivalContestant, type SurvivalMission, type SurvivalShow, type AwardResult, type Concert, type GameState, type Group, type ID, type Market, type VenueId, type WeekReport } from './types';
 
 // ---------- Konser ----------
@@ -347,6 +347,11 @@ export const SURVIVAL_CUTS: Record<number, number> = { 4: 35, 8: 20 };
 export const SURVIVAL_SUPPORT_COST = [0, 20_000_000, 60_000_000, 150_000_000];
 const SUPPORT_BOOST = [1, 1.08, 1.18, 1.3];
 export const finalSize = (g: 'female' | 'male') => (g === 'female' ? 12 : 11);
+/** Jumlah line-up debut musim ini (beragam 5–12, deterministik per tahun & gender). */
+export function lineupSize(state: GameState, year: number, gender: 'female' | 'male'): number {
+  const r = rngFor(state, year * 48, `lineup|${gender}`);
+  return r.pick([5, 6, 7, 7, 8, 9, 9, 10, 11, 12]);
+}
 
 /** Saat pendaftaran survival dibuka (minggu 13): undangan ke agensi bila punya trainee yang sesuai gender musim ini. */
 export function rollSurvivalInvite(state: GameState, report: WeekReport): void {
@@ -398,7 +403,7 @@ function startSurvival(state: GameState, report: WeekReport, year: number): void
   const rng = rngFor(state, state.week, 'survival|start');
   const gender = survivalGender(year);
   const prev = state.survival && state.survival.year === year ? state.survival : null;
-  const show: SurvivalShow = { year, registered: prev?.registered ?? [], contestants: [], round: 1, strategy: prev?.strategy ?? 'balanced', gender, episode: 0, support: prev?.support ?? 0 };
+  const show: SurvivalShow = { year, registered: prev?.registered ?? [], contestants: [], round: 1, strategy: prev?.strategy ?? 'balanced', gender, episode: 0, support: prev?.support ?? 0, final_size: lineupSize(state, year, gender) };
   const ids = show.registered.filter((id) => state.idols[id]?.status === 'trainee');
   const npcTrainees = Object.values(state.idols).filter((i) => i.status === 'trainee' && i.gender === gender && i.agency_id && i.agency_id !== state.player_agency_id);
   rng.shuffle(npcTrainees);
@@ -477,7 +482,7 @@ export function runSurvival(state: GameState, report: WeekReport): void {
   if (mvp && mission !== 'variety') mvp.votes = Math.round((mvp.votes ?? 0) * 1.08 + hype * 0.2);
   alive.sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
   alive.forEach((c, k) => (c.rank = k + 1));
-  const keep = ep === SURVIVAL_EPISODES ? finalSize(gender) : SURVIVAL_CUTS[ep];
+  const keep = ep === SURVIVAL_EPISODES ? (s.final_size ?? finalSize(gender)) : SURVIVAL_CUTS[ep];
   if (keep !== undefined) {
     for (const c of alive.slice(keep)) {
       c.eliminated_round = s.round;
@@ -490,17 +495,29 @@ export function runSurvival(state: GameState, report: WeekReport): void {
   if (ep === SURVIVAL_EPISODES) formProjectGroup(state, alive.slice(0, keep!).map((c) => c.idol_id), report);
 }
 
-function projectName(state: GameState, year: number): string {
+const PN_HEAD = ['AE', 'LU', 'ZE', 'VY', 'KAI', 'NO', 'IRA', 'SOL', 'XE', 'MI', 'RHY', 'ELL', 'OR', 'TE', 'QUIN', 'YU', 'DA', 'SE', 'HYU', 'ORI'];
+const PN_TAIL = ['RA', 'ON', 'IS', 'IX', 'NA', 'VE', 'LIA', 'RIS', 'NOVA', 'TH', 'KA', 'ZEN', 'LUX', 'VIA', 'RIN', 'MO', 'SIA', 'TEN', 'RO', 'XY'];
+const PN_WORD = ['ORBIT', 'PRISM', 'HALO', 'ECHO', 'COMET', 'VERSE', 'BLOOM', 'PULSE', 'CROWN', 'NOVA', 'AURA', 'LYRIC', 'DRIFT', 'GLOW', 'SPARK', 'TIDE', 'ZERO', 'APEX', 'MUSE', 'ARC'];
+/** Nama grup proyek kreatif (gabungan suku kata, kata + angka line-up, simbol), unik. */
+function projectName(state: GameState, year: number, size: number): string {
   const used = new Set(Object.values(state.groups).map((g) => g.name));
-  const pool = npcNames().group_names;
-  for (let k = 0; k < pool.length; k++) {
-    const n = pool[(year * 7 + k) % pool.length]!;
+  const r = rngFor(state, year * 48 + 12, 'project-name');
+  const make = () => {
+    const syl = r.pick(PN_HEAD) + r.pick(PN_TAIL);
+    const word = r.pick(PN_WORD);
+    return r.pick([
+      syl, `${syl}${size}`, `${word}${size}`, `${word}:${r.pick(PN_TAIL)}`, `${syl}-${size}`, `${r.pick(PN_HEAD)}:${word}`,
+      `X${size}${r.pick(PN_TAIL)}`, `${word} ${r.pick(['NINE', 'SEVEN', 'ZERO', 'ONE', 'X'])}`, `${syl}.`, `${size}${word}`,
+    ]).slice(0, 12);
+  };
+  for (let k = 0; k < 20; k++) {
+    const n = make();
     if (!used.has(n)) return n;
   }
   return `NEXT:${year}`;
 }
 
-function formProjectGroup(state: GameState, ids: ID[], report: WeekReport): void {
+export function formProjectGroup(state: GameState, ids: ID[], report: WeekReport): void {
   const { year } = calendar(state.week);
   let host = Object.values(state.agencies).find((a) => a.name === 'Next Debut Project');
   if (!host) {
@@ -520,7 +537,7 @@ function formProjectGroup(state: GameState, ids: ID[], report: WeekReport): void
   fans.general = 3_000_000;
   for (const m of MARKETS) fans.by_country[m] = m === 'KR' ? 500_000 : 50_000;
   const g: Group = {
-    id: gid, agency_id: host.id, name: projectName(state, year), type: 'project', member_ids: ids, fandom_name: 'Nexters', official_colors: ['#FFC857'],
+    id: gid, agency_id: host.id, name: projectName(state, year, ids.length), type: 'project', member_ids: ids, fandom_name: 'Nexters', official_colors: ['#FFC857'],
     identity_concept: 'Fresh', logo_style: 0, lightstick: 'star', debut_week: state.week + 2, status: 'predebut', fans, buzz: 70, trophies: 0,
     release_ids: [], positions: {}, relations: {}, last_release_week: null, rival_ids: [], contract_end_week: state.week + 96, project_shares: shares,
     year_points: 0, rookie_year: year,
@@ -534,19 +551,99 @@ function formProjectGroup(state: GameState, ids: ID[], report: WeekReport): void
   if (mine) {
     achieve(state, 'survival_debut', report, 120);
     rewardOutfit(state, 'season', report);
+    // trainee kita masuk line-up → pemain memilih: kelola grup ini atau tidak (+ lama kontrak)
+    state.survival_deal = { group_id: gid, year, status: 'pending' };
   }
   post(state, { kind: 'news', key: 'feed.news.projectGroup', vars: { group: g.name }, group_id: gid, likes: 120000 });
 }
 
-/** Project group bubar setelah 1 tahun; anggota kembali ke agensi asal. */
+export const PROJECT_YEARS = [1, 2, 3, 5] as const;
+export const PROJECT_SIGN_FEE = 30_000_000;
+
+/** Kelola sendiri grup proyek: identitas grup buatan pemain + lama kontrak; anggota agensi lain dipinjamkan. */
+export function manageProjectGroup(state: GameState, input: { group_id: ID; years: number; name: string; fandom_name: string; colors: string[]; concept: Group['identity_concept']; logo_style: number; lightstick: Group['lightstick'] }): void {
+  const d = state.survival_deal;
+  const g = state.groups[input.group_id];
+  if (!d || d.status !== 'pending' || d.group_id !== input.group_id || !g) throw new GameError('err.notFound');
+  if (!(PROJECT_YEARS as readonly number[]).includes(input.years)) throw new GameError('err.invalid');
+  const name = input.name.trim().slice(0, 24);
+  if (!name) throw new GameError('err.name');
+  if (Object.values(state.groups).some((x) => x.id !== g.id && x.name.toLowerCase() === name.toLowerCase() && x.status !== 'disbanded')) throw new GameError('err.nameTaken');
+  g.agency_id = state.player_agency_id;
+  g.name = name;
+  g.fandom_name = input.fandom_name.trim().slice(0, 24) || `${name}ies`;
+  g.official_colors = input.colors.slice(0, 2);
+  g.identity_concept = input.concept;
+  g.logo_style = input.logo_style;
+  g.lightstick = input.lightstick;
+  g.contract_end_week = state.week + input.years * 48;
+  for (const id of g.member_ids) {
+    const i = state.idols[id];
+    if (i && i.agency_id && i.agency_id !== state.player_agency_id) {
+      i.loan_from = i.agency_id;
+      i.agency_id = state.player_agency_id;
+    }
+  }
+  d.status = 'managed';
+  d.years = input.years;
+  // grup proyek yang baru dikelola langsung jadi grup fokus (menggantikan fokus terlama)
+  const prev = focusGroupIds(state).filter((x) => x !== g.id);
+  state.focus_groups = [...prev.slice(-(FOCUS_MAX - 1)), g.id];
+  addLog(state, 'log.projectManaged', { group: g.name, years: input.years });
+}
+
+/** Tidak mengelola: grup tetap dikelola penyelenggara, pemain hanya memilih lama kontrak. */
+export function externalProjectGroup(state: GameState, groupId: ID, years: number): void {
+  const d = state.survival_deal;
+  const g = state.groups[groupId];
+  if (!d || d.status !== 'pending' || d.group_id !== groupId || !g) throw new GameError('err.notFound');
+  if (!(PROJECT_YEARS as readonly number[]).includes(years)) throw new GameError('err.invalid');
+  g.contract_end_week = state.week + years * 48;
+  d.status = 'external';
+  d.years = years;
+}
+
+/** Setelah kontrak grup proyek habis: tawarkan kontrak trainee ke anggota dari agensi lain. */
+export function signProjectMember(state: GameState, idolId: ID): void {
+  const o = state.project_end_offer;
+  const i = state.idols[idolId];
+  if (!o || !o.idol_ids.includes(idolId) || !i) throw new GameError('err.notFound');
+  const a = player(state);
+  if (a.money < PROJECT_SIGN_FEE) throw new GameError('err.money');
+  addMoney(state, a.id, -PROJECT_SIGN_FEE, 'recruit');
+  i.agency_id = a.id;
+  delete i.loan_from;
+  i.status = 'trainee';
+  i.contract = { type: 'trainee', start_week: state.week, length_weeks: 7 * 48, agency_share: balance.contract.agency_share, debt: 0, salary: 0 };
+  o.idol_ids = o.idol_ids.filter((x) => x !== idolId);
+  if (!o.idol_ids.length) state.project_end_offer = null;
+  addLog(state, 'log.projectSigned', { name: i.stage_name });
+}
+
+export function closeProjectOffer(state: GameState): void {
+  state.project_end_offer = null;
+}
+
+/** Kontrak grup proyek habis: grup bubar; trainee kita kembali berstatus trainee, anggota pinjaman kembali ke agensinya. */
 export function expireProjectGroups(state: GameState): void {
   for (const g of Object.values(state.groups))
     if (g.type === 'project' && g.status !== 'disbanded' && g.contract_end_week !== null && state.week >= g.contract_end_week) {
       g.status = 'disbanded';
+      const managed = g.agency_id === state.player_agency_id;
+      const offer: ID[] = [];
       for (const id of g.member_ids) {
         const i = state.idols[id];
-        if (i) i.group_ids = i.group_ids.filter((x) => x !== g.id);
+        if (!i) continue;
+        i.group_ids = i.group_ids.filter((x) => x !== g.id);
+        if (i.loan_from) {
+          i.agency_id = i.loan_from;
+          delete i.loan_from;
+          if (managed) offer.push(i.id);
+        }
+        // anggota milik pemain yang tak punya grup lain kembali menjadi trainee
+        if (i.agency_id === state.player_agency_id && !i.group_ids.some((x) => state.groups[x]?.status !== 'disbanded')) i.status = 'trainee';
       }
+      if (managed && offer.length) state.project_end_offer = { group_id: g.id, group_name: g.name, idol_ids: offer };
       addLog(state, 'log.projectEnd', { group: g.name });
     }
   void gainExp;

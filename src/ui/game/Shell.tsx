@@ -26,6 +26,7 @@ import { AwardInviteModal, AwardShowOverlay, useAwardShow } from './AwardShow';
 import { useWeeklyShow, WeeklyShowOverlay } from './WeeklyShow';
 import { BrandRepModal, useBrandRepArticle } from './BrandRepArticle';
 import { SurvivalInviteModal } from './SurvivalInvite';
+import { ProjectEndModal, SurvivalDealModal } from './SurvivalDeal';
 import { JobOfferModal } from './JobOfferModal';
 import { detectMilestones, MilestoneModal, useMilestones } from './Milestones';
 import { buildWeekScenes } from './weekScenes';
@@ -572,6 +573,8 @@ function BrandGate({ s }: { s: GameState }) {
   if (report || month || pendingEvents(s).length) return null;
   if (s.award_invite?.week === s.week && s.award_invite.status === 'pending') return <AwardInviteModal s={s} />;
   if (s.survival_invite?.status === 'pending') return <SurvivalInviteModal s={s} />;
+  if (s.survival_deal?.status === 'pending' && s.groups[s.survival_deal.group_id]) return <SurvivalDealModal key={s.survival_deal.group_id} s={s} />;
+  if (s.project_end_offer?.idol_ids.length) return <ProjectEndModal s={s} />;
   if (article) return <BrandRepModal s={s} />;
   if (s.offers.some((o) => o.active_until === undefined && o.created === s.week)) return <JobOfferModal s={s} />;
   if ((s.promo_offers ?? []).some((o) => o.created === s.week) && !promoSeen[s.week]) return <PromoOfferModal s={s} onDone={() => setPromoSeen({ ...promoSeen, [s.week]: true })} />;

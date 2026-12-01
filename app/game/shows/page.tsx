@@ -1,4 +1,5 @@
 'use client';
+import { isFocusGroup } from '@/engine/focus';
 import { studioCrowd } from '@/engine/fans';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -22,7 +23,7 @@ export default function ShowsPage() {
   const mine = s.show_results.filter((r) => s.releases[r.winner_release]?.agency_id === s.player_agency_id).reverse();
   const { weekOfYear, year } = calendar(s.week);
   const awards = s.awards.filter((a) => a.year === year || a.year === year - 1).slice(-30).reverse();
-  const myGroups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status === 'active');
+  const myGroups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status === 'active' && isFocusGroup(s, g.id));
   const winner = watch ? s.releases[watch] : undefined;
   const wg = winner ? s.groups[winner.group_id] : undefined;
   return (

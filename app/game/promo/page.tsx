@@ -1,4 +1,5 @@
 'use client';
+import { isFocusGroup } from '@/engine/focus';
 import { studioCrowd } from '@/engine/fans';
 import { SHOWS, type Group } from '@/engine';
 import { balance } from '@/engine/core';
@@ -83,7 +84,7 @@ export default function PromoPage() {
   const { t, money } = useGameT();
   const s = useGame((x) => x.state)!;
   const dispatch = useGame((x) => x.dispatch);
-  const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status !== 'disbanded');
+  const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status !== 'disbanded' && isFocusGroup(s, g.id));
   const offers = s.offers.filter((o) => s.idols[o.idol_id]).sort((a, b) => a.fee - b.fee);
   return (
     <div className="flex flex-col gap-3">

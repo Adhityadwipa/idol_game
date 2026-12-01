@@ -1,4 +1,5 @@
 'use client';
+import { isFocusGroup } from '@/engine/focus';
 import { useState } from 'react';
 import type { Market, VenueId } from '@/engine';
 import { members } from '@/engine/group';
@@ -20,7 +21,7 @@ export default function ConcertPage() {
   const s = useGame((x) => x.state)!;
   const dispatch = useGame((x) => x.dispatch);
   const a = s.agencies[s.player_agency_id]!;
-  const groups = Object.values(s.groups).filter((g) => g.agency_id === a.id && g.status === 'active');
+  const groups = Object.values(s.groups).filter((g) => g.agency_id === a.id && g.status === 'active' && isFocusGroup(s, g.id));
   const [gid, setGid] = useState(groups[0]?.id ?? '');
   const [venue, setVenue] = useState<VenueId>('hall');
   const [market, setMarket] = useState<Market>('KR');

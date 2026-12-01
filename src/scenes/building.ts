@@ -1,6 +1,7 @@
 // Adegan utama: gedung agensi potongan samping (VISUAL_SPEC §4, §4.1).
 import { AnimatedSprite, Container, Graphics, Rectangle, Sprite, type Application, type Texture } from 'pixi.js';
 import type { Activity, FacilityId, GameState, Idol } from '@/engine';
+import { isFrozenIdol } from '@/engine/focus';
 import { bond } from '@/engine/romance';
 import { outfitSprite } from '@/engine/style';
 import { ANIMATIONS, type AnimationId } from '@/sprites/body/anchors';
@@ -154,7 +155,8 @@ const PRACTICE_ROOMS = new Set<string>(['vocal', 'dance', 'rap', 'studio', 'gym'
 
 /** Pilih idol yang ditampilkan: semua idol debut + maks. 5 trainee (yang sedang sesi latihan diutamakan). */
 export function visibleRoster(state: GameState, sessions: Record<string, unknown> = {}): { shown: Idol[]; hidden: Idol[] } {
-  const mine = Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && ['trainee', 'active', 'hiatus', 'military'].includes(i.status));
+  // hanya anggota grup fokus (maks 2) + trainee yang tampil; grup lain diam
+  const mine = Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && ['trainee', 'active', 'hiatus', 'military'].includes(i.status) && !isFrozenIdol(state, i));
   const trainees = mine.filter((i) => i.status === 'trainee').sort((a, b) => Number(!!sessions[b.id]) - Number(!!sessions[a.id]) || a.id.localeCompare(b.id));
   const shownT = new Set(trainees.slice(0, MAX_VISIBLE_TRAINEES).map((i) => i.id));
   return { shown: mine.filter((i) => i.status !== 'trainee' || shownT.has(i.id)), hidden: trainees.filter((i) => !shownT.has(i.id)) };
