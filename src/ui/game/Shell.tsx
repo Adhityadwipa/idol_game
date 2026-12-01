@@ -54,7 +54,8 @@ async function advanceWeek(auto: boolean) {
   const inv = before.award_invite;
   if (inv && inv.week === before.week && inv.status !== 'declined') {
     const year = calendar(before.week).year;
-    if (st.state.awards.some((a) => a.ceremony === inv.ceremony && a.year === year)) useAwardShow.getState().push({ ceremony: inv.ceremony, year });
+    if (st.state.awards.some((a) => a.ceremony === inv.ceremony && a.year === year))
+      useAwardShow.getState().push({ ceremony: inv.ceremony, year, groups: inv.group_ids, idols: inv.idol_ids, stage: Object.keys(before.award_stage ?? {}).filter((g) => before.award_stage[g] && before.groups[g]?.agency_id === before.player_agency_id) });
   }
   if (auto && r) {
     st.closeReport();

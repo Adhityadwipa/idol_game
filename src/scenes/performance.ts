@@ -10,6 +10,7 @@ import { bufferTexture, characterTexture } from '@/sprites/render';
 export type Backdrop =
   | 'studio' | 'dance' | 'music_show' | 'concert' | 'award' | 'fansign' | 'variety' | 'survival' | 'airport'
   | 'drama' | 'photo' | 'radio' | 'theater' | 'tv_desk' | 'street' | 'festival' | 'fanmeeting' | 'sns'
+  | 'red_carpet' | 'award_hall'
   | `mv:${string}`;
 
 export interface PerfMember {
@@ -32,6 +33,8 @@ export interface PerfOptions {
   confetti?: boolean;
   reduceMotion?: boolean;
   speed?: number;
+  /** Anggota berjalan masuk dari kiri ke posisinya (karpet merah). */
+  walkIn?: boolean;
 }
 
 const MV_SETS: Record<string, [number, number, number]> = {
@@ -146,7 +149,7 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
     s.animationSpeed = (ANIMATIONS[a].fps / 60) * (o.speed ?? 1);
     s.scale.set(o.members.length > 9 ? 1 : 2);
     const p = pos[i]!;
-    s.x = p.x;
+    s.x = o.walkIn && !o.reduceMotion ? -30 - i * 26 : p.x;
     s.y = p.y;
     if (!o.reduceMotion) s.gotoAndPlay((i * 2) % tex.length);
     perf.addChild(s);
@@ -164,6 +167,16 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
     const dt = tk.deltaTime * speed;
     t += dt;
     if (o.reduceMotion) return;
+    // karpet merah: berjalan masuk satu per satu, lalu berhenti & berpose
+    if (o.walkIn) for (const sp of sprites) if (sp.s.x < sp.home.x) sp.s.x = Math.min(sp.home.x, sp.s.x + 0.9 * dt);
+    // kilatan kamera wartawan di sisi karpet merah / aula
+    if (o.backdrop === 'red_carpet' || o.backdrop === 'award_hall') {
+      fx.clear();
+      if (Math.random() < (o.backdrop === 'red_carpet' ? 0.35 : 0.08)) {
+        const fx0 = Math.random() < 0.5 ? Math.random() * w * 0.18 : w - Math.random() * w * 0.18;
+        fx.circle(fx0, floorY - 10 - Math.random() * 30, 3 + Math.random() * 4).fill({ color: 0xffffff, alpha: 0.9 });
+      }
+    }
     // line aktif: maju satu langkah + sorot
     const lineIdx = o.lines?.length ? Math.floor(t / 150) % o.lines.length : -1;
     const active = lineIdx >= 0 ? o.lines![lineIdx] : undefined;
@@ -193,7 +206,7 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
     // efek: confetti, flash, bintang
     if (o.confetti && particles.length < 90 && Math.floor(t) % 3 === 0)
       particles.push({ x: Math.random() * w, y: -4, vx: (Math.random() - 0.5) * 0.6, vy: 0.6 + Math.random() * 0.8, c: [0xff6fa8, 0xffc857, 0x5ed6a0, 0x4fa3ff, 0xffffff][Math.floor(Math.random() * 5)]! });
-    fx.clear();
+    if (o.backdrop !== 'red_carpet' && o.backdrop !== 'award_hall') fx.clear();
     for (const p of particles) {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -256,6 +269,35 @@ function drawBackdrop(g: Graphics, b: Backdrop, w: number, h: number, floorY: nu
       g.rect(w / 2 - 60, 10, 120, floorY - 20).fill({ color: 0xd4af37, alpha: 0.25 });
       g.rect(0, floorY, w, h - floorY).fill(0xb3203f); // karpet merah
       for (let x = 0; x < w; x += 20) g.rect(x, floorY, 10, 2).fill(0xd4af37);
+      break;
+    }
+    case b === 'red_carpet': {
+      // dinding step-and-repeat berlogo, karpet merah memanjang, tali pembatas & wartawan
+      g.rect(0, 0, w, h).fill(0x141022);
+      g.rect(w * 0.12, 8, w * 0.76, floorY - 14).fill(0xf4eeff);
+      for (let y = 14; y < floorY - 14; y += 16)
+        for (let x = w * 0.14 + ((y / 16) % 2) * 14; x < w * 0.86 - 10; x += 28) g.rect(x, y, 12, 6).fill(accent).rect(x + 2, y + 2, 8, 2).fill(0xffffff);
+      g.rect(0, floorY - 4, w, h - floorY + 4).fill(0x2a1a26);
+      g.rect(0, floorY - 2, w, 14).fill(0xb3203f).rect(0, floorY - 2, w, 2).fill(0xe0475b);
+      for (let x = 6; x < w; x += 34) g.rect(x, floorY + 12, 2, 14).fill(0xd4af37).circle(x + 1, floorY + 12, 2).fill(0xd4af37);
+      g.rect(0, floorY + 16, w, 2).fill(0x8c1c2e);
+      // wartawan & kamera di kedua sisi
+      for (const sx of [4, w - 40]) for (let k = 0; k < 3; k++) {
+        const x = sx + k * 12, y = floorY - 22 - (k % 2) * 4;
+        g.circle(x + 4, y, 3).fill(0x2b1d16).rect(x, y + 3, 9, 12).fill(0x2e2244).rect(x + (sx < w / 2 ? 6 : -4), y + 2, 7, 5).fill(0x1b1429).rect(x + (sx < w / 2 ? 11 : -3), y + 3, 2, 3).fill(0x88c8e8);
+      }
+      break;
+    }
+    case b === 'award_hall': {
+      // aula upacara: layar besar bertrofi, podium MC, meja-meja artis dengan lampu
+      g.rect(0, 0, w, h).fill(0x120c1e);
+      for (let k = 0; k < 40; k++) g.circle((k * 37) % w, (k * 19) % (h * 0.4), 1).fill({ color: 0xffc857, alpha: 0.6 });
+      g.rect(w * 0.25, 10, w * 0.5, h * 0.42).fill(0x1b1429).rect(w * 0.25 + 3, 13, w * 0.5 - 6, h * 0.42 - 6).fill(accent);
+      g.rect(w / 2 - 6, h * 0.15, 12, 14).fill(0xffc857).rect(w / 2 - 10, h * 0.15, 20, 4).fill(0xffc857).rect(w / 2 - 2, h * 0.15 + 14, 4, 6).fill(0xd4af37).rect(w / 2 - 6, h * 0.15 + 20, 12, 3).fill(0xd4af37);
+      g.rect(w * 0.1, floorY - 30, w * 0.8, 6).fill(0x2e2244).rect(w * 0.1, floorY - 30, w * 0.8, 2).fill(0xd4af37);
+      g.rect(w * 0.82, floorY - 46, 16, 22).fill(0x4b3a6b).rect(w * 0.82, floorY - 46, 16, 3).fill(0xd4af37).rect(w * 0.82 + 7, floorY - 56, 2, 10).fill(0x8a8aa0);
+      floor(0x2a1a2e);
+      for (let x = 14; x < w; x += 46) g.rect(x, floorY + 6, 30, 6).fill(0xf4eeff).rect(x + 4, floorY + 2, 4, 4).fill(0xffc857).rect(x + 20, floorY + 3, 3, 3).fill(0xff6fa8);
       break;
     }
     case b === 'fansign': {

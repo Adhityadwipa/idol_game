@@ -10,9 +10,11 @@ import { useSettings } from '../settings';
 import { AlbumCover, Logo } from './assets';
 import { Modal, Portrait, PxIcon, useGameT } from './kit';
 import { PerformanceView } from './PerformanceView';
+import { AwardCeremony } from './AwardCeremony';
 
 /** Antrean upacara award yang perlu diputar (setelah minggu upacara selesai). */
-export const useAwardShow = create<{ queue: { ceremony: string; year: number }[]; push: (q: { ceremony: string; year: number }) => void; next: () => void }>((set) => ({
+export interface AwardShowItem { ceremony: string; year: number; groups: string[]; idols: string[]; stage: string[] }
+export const useAwardShow = create<{ queue: AwardShowItem[]; push: (q: AwardShowItem) => void; next: () => void }>((set) => ({
   queue: [],
   push: (q) => set((x) => ({ queue: x.queue.some((y) => y.ceremony === q.ceremony && y.year === q.year) ? x.queue : [...x.queue, q] })),
   next: () => set((x) => ({ queue: x.queue.slice(1) })),
@@ -83,31 +85,26 @@ function NomineeLabel({ s, e }: { s: GameState; e: NonNullable<AwardResult['top'
   );
 }
 
-/** Scene upacara: per kategori 3 nominasi dengan bar progres yang terisi, lalu juara diumumkan di panggung. */
+/** Upacara award lengkap untuk acara yang dihadiri (lihat AwardCeremony). */
 export function AwardShowOverlay({ s }: { s: GameState }) {
   const q = useAwardShow((x) => x.queue[0]);
-  const next = useAwardShow((x) => x.next);
-  const [step, setStep] = useState(0);
-  const cats = q ? showCategories(s, q.ceremony, q.year) : [];
-  const cat = cats[step];
-  useEffect(() => {
-    if (q && !cats.length) next();
-  }, [q, cats.length, next]);
-  if (!q || !cat) return null;
-  const done = () => { setStep(0); next(); };
-  return <CategoryView key={`${q.ceremony}|${q.year}|${step}`} s={s} q={q} cat={cat} step={step} total={cats.length} onNext={() => (step + 1 < cats.length ? setStep(step + 1) : done())} onSkip={done} />;
+  if (!q) return null;
+  return <AwardCeremony key={`${q.ceremony}|${q.year}`} s={s} q={q} />;
 }
 
-export function CategoryView({ s, q, cat, step, total, onNext, onSkip, heading, title, extra }: { s: GameState; q: { ceremony: string; year: number }; cat: AwardResult; step: number; total: number; onNext: () => void; onSkip: () => void; heading?: string; title?: string; extra?: ReactNode }) {
+export function CategoryView({ s, q, cat, step, total, onNext, onSkip, heading, title, extra, mc }: { s: GameState; q: { ceremony: string; year: number }; cat: AwardResult; step: number; total: number; onNext: () => void; onSkip: () => void; heading?: string; title?: string; extra?: ReactNode; mc?: string }) {
   const { t, num } = useGameT();
   const reduce = useSettings((x) => x.reduceMotion);
-  const [phase, setPhase] = useState<'bars' | 'winner'>('bars');
+  // dengan MC: pembacaan nominasi (kartu muncul satu per satu) → "dan pemenangnya…" (bar terisi) → juara
+  const [phase, setPhase] = useState<'intro' | 'bars' | 'winner'>(mc ? 'intro' : 'bars');
   const [fill, setFill] = useState(false);
   useEffect(() => {
-    const a = setTimeout(() => setFill(true), reduce ? 0 : 150);
-    const b = setTimeout(() => setPhase('winner'), reduce ? 300 : 3200);
-    return () => { clearTimeout(a); clearTimeout(b); };
-  }, [reduce]);
+    const lead = mc && !reduce ? 2600 : 0;
+    const z = mc ? setTimeout(() => setPhase('bars'), lead) : undefined;
+    const a = setTimeout(() => setFill(true), reduce ? 0 : lead + 150);
+    const b = setTimeout(() => setPhase('winner'), reduce ? 300 : lead + 3400);
+    return () => { clearTimeout(a); clearTimeout(b); if (z) clearTimeout(z); };
+  }, [reduce, mc]);
   const top = cat.top!;
   const max = Math.max(...top.map((e) => e.score), 1);
   const winner = top[0]!;
@@ -127,6 +124,12 @@ export function CategoryView({ s, q, cat, step, total, onNext, onSkip, heading, 
         </div>
         <div className={`border-4 px-2 py-1 text-center text-xl font-bold ${big ? 'border-gold bg-gold text-[#1b1429]' : 'border-pink bg-pink/30 text-snow'}`}>{big ? '★ ' : ''}{title ?? t(`award.${cat.category}`)}</div>
         {extra}
+        {mc && phase !== 'winner' && (
+          <div className="flex items-start gap-2 border-l-4 border-gold bg-night/80 px-2 py-1" data-testid="mc-line">
+            <PxIcon name="mic" />
+            <p className="text-sm"><b className="text-gold">{mc}:</b> {phase === 'intro' ? t('cer.readNominees', { cat: title ?? t(`award.${cat.category}`) }) : <span className="animate-pulse">{t('cer.andWinner')}</span>}</p>
+          </div>
+        )}
 
         {phase === 'winner' && (
           <div className="relative" style={{ animation: 'px-pop .4s both' }}>
@@ -145,7 +148,7 @@ export function CategoryView({ s, q, cat, step, total, onNext, onSkip, heading, 
             const win = phase === 'winner' && k === 0;
             const pct = (e.score / max) * 100;
             return (
-              <li key={k} className={`flex flex-col gap-1 border-4 p-1.5 ${win ? 'border-gold bg-gold/20 shadow-[0_0_14px_#FFC857]' : ours ? 'border-pink bg-pink/15' : 'border-night bg-night/70'}`}>
+              <li key={k} className={`flex flex-col gap-1 border-4 p-1.5 ${win ? 'border-gold bg-gold/20 shadow-[0_0_14px_#FFC857]' : ours ? 'border-pink bg-pink/15' : 'border-night bg-night/70'}`} style={mc ? { animation: 'px-pop .4s both', animationDelay: `${k * 700}ms` } : undefined}>
                 <div className="flex items-center gap-2">
                   <span className="w-6 text-center font-bold text-lilac">{phase === 'winner' ? k + 1 : '?'}</span>
                   <div className="min-w-0 flex-1"><NomineeLabel s={s} e={e} /></div>
