@@ -1,4 +1,5 @@
 'use client';
+import { TrendCard } from '@/ui/game/TrendCard';
 import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFormat } from '@/engine';
@@ -264,6 +265,7 @@ export default function ProductionPage() {
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="album">{t('nav.production')}</PageTitle>
+      <TrendCard s={s} />
       {prods.map((p) => <ActiveProduction key={p.id} s={s} p={p} />)}
       <StartProduction s={s} />
       {releases.length > 0 && (

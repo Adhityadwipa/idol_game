@@ -17,6 +17,7 @@ import { expireProjectGroups, runAwards, runConcerts, runSurvival } from './stag
 import { rewardOutfit } from './style';
 import { applyTraining, updateConditions } from './training';
 import { runShop, socialTime } from './shop';
+import { weeklyBonds } from './romance';
 import type { GameState, WeekReport } from './types';
 
 export function advanceWeek(state: GameState): WeekReport {
@@ -30,6 +31,7 @@ export function advanceWeek(state: GameState): WeekReport {
   applyGroupPromo(state, report);
   runShop(state, report);
   socialTime(state);
+  weeklyBonds(state, report);
   for (const r of advanceProductions(state)) {
     report.lines.push({ key: 'rep.release', vars: { title: r.title, grade: r.score.grade, score: r.score.total } });
     // reputasi agensi tumbuh dari rilis yang bagus (memperbaiki kualitas audisi & tawaran)

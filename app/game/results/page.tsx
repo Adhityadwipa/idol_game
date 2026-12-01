@@ -1,4 +1,5 @@
 'use client';
+import { useMonthReport } from '@/ui/game/MonthReport';
 import { useState } from 'react';
 import { useGame } from '@/game/store';
 import { AlbumCover } from '@/ui/game/assets';
@@ -32,6 +33,7 @@ export default function ResultsPage() {
           <div>
             <h2 className="text-xl font-bold text-pink">“{r.title}” <span className="text-base text-lilac">· {s.groups[r.group_id]?.name} · {t(`format.${r.format}`)}</span></h2>
           </div>
+          {s.week - r.release_week >= 4 && <button className="px-btn gold self-start" onClick={() => useMonthReport.getState().open(r.id)}>{t('month.open')}</button>}
           <ReleaseResults s={s} r={r} />
         </>
       )}

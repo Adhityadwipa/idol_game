@@ -403,6 +403,8 @@ export interface GameState {
   survival: SurvivalShow | null;
   /** Unit merch terjual di toko agensi, 8 minggu terakhir. */
   shop_sales?: number[];
+  /** Relasi antar idol satu agensi (kunci 'idA|idB'). */
+  bonds?: Record<string, { rel: number; dating?: boolean; since?: number; public?: boolean }>;
   /** Hasil sesi latihan langsung terakhir (untuk popup poin di layar). */
   last_session?: { idol_id: ID; room: string; grade: 'good' | 'great' | 'perfect'; gains: Partial<Record<StatKey, number>> };
   achievements: Record<string, Week>;

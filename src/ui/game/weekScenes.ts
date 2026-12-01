@@ -117,26 +117,18 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
     }
   }
 
-  // 6. latihan di agensi (sisa idol): vokal, dance, lainnya
-  const free = idols.filter((i) => !busyIds.has(i.id) && i.condition.injury_weeks <= 0);
-  const by = (pred: (i: Idol) => boolean) => free.filter(pred).slice(0, 6);
-  const vocal = by((i) => i.activity === 'vocal' || i.activity === 'songwriting' || i.activity === 'producing');
-  const dance = by((i) => i.activity === 'dance' || i.activity === 'stage' || i.activity === 'gym');
-  const rap = by((i) => i.activity === 'rap');
-  const rest = by((i) => i.activity === 'rest' || i.activity === 'counseling');
-  const other = by((i) => !['vocal', 'songwriting', 'producing', 'dance', 'stage', 'gym', 'rap', 'rest', 'counseling'].includes(i.activity));
-  if (vocal.length) out.push({ id: 'tr-vocal', backdrop: 'studio', anim: 'sing', members: vocal.map((i) => pm(i)), title: 'wk.vocal', icon: 'mic', day: 2 });
-  if (dance.length) out.push({ id: 'tr-dance', backdrop: 'dance', anim: 'dance-2', members: dance.map((i) => pm(i)), title: 'wk.dance', icon: 'dance-shoe', day: 3 });
-  if (rap.length) out.push({ id: 'tr-rap', backdrop: 'studio', anim: 'rap', members: rap.map((i) => pm(i)), title: 'wk.rap', icon: 'music', day: 4 });
-  if (other.length) out.push({ id: 'tr-other', backdrop: 'tv_desk', anim: 'wave', members: other.map((i) => pm(i)), title: 'wk.other', icon: 'star', day: 4 });
-  if (rest.length && out.length < 5) out.push({ id: 'tr-rest', backdrop: 'studio', anim: 'sit', members: rest.map((i) => pm(i)), title: 'wk.rest', icon: 'home', day: 7 });
+  // latihan & istirahat tidak masuk rekap: sudah dianimasikan di ruang latihan gedung (dengan bar)
+  void idols;
+  void busyIds;
 
   // urut hari, batasi 6 adegan (prioritas: kegiatan nyata dulu, latihan terakhir)
   const scenes = out.slice(0, 7).sort((a, b) => a.day - b.day);
 
   // 7. rangkuman pemenang music show minggu ini (selalu di akhir bila ada)
   const res = after.show_results.filter((r) => r.week === before.week).sort((a, b) => SHOW_DAYS[a.show] - SHOW_DAYS[b.show]);
-  if (res.length) {
+  // rangkuman #1 hanya bila grup pemain memang dijadwalkan tampil di music show minggu ini
+  const attended = Object.entries(before.show_attendance).some(([gid, shows]) => before.groups[gid]?.agency_id === me && shows.length > 0 && res.some((r) => shows.includes(r.show)));
+  if (res.length && attended) {
     const results = res.map((r) => {
       const rel = after.releases[r.winner_release];
       const g = rel ? after.groups[rel.group_id] : undefined;

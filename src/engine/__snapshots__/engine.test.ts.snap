@@ -9,22 +9,22 @@ exports[`simulasi 52 minggu > snapshot deterministik: seed tetap → hasil ident
   ],
   "groups": [
     {
-      "casual": 75396,
-      "core": 14243,
+      "casual": 75298,
+      "core": 14214,
       "name": "BOTSTAR",
       "status": "active",
       "trophies": 0,
     },
   ],
   "level": 4,
-  "money": 91553648,
+  "money": 91281494,
   "npcReleases": 142,
   "releases": [
     {
       "grade": "D",
       "peak": 14,
       "title": "Bot 2",
-      "total": 35.1,
+      "total": 35,
     },
     {
       "grade": "D",

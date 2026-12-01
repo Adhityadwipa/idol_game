@@ -10,6 +10,38 @@ import { Bar, IdolSprite, Modal, Portrait, PxIcon, Tag, useGameT } from './kit';
 import { SESSION_ROOMS, SESSION_STAMINA, SESSION_STATS, sessionRoomOpen, sessionsLeft, type SessionRoom } from '@/engine/training';
 import { shopUnits, MERCH_PRICE } from '@/engine/shop';
 import { useSessions } from './sessions';
+import { bondLabel, bondsOf } from '@/engine/romance';
+
+const BOND_COLOR: Record<string, string> = { enemy: '#E0475B', awkward: '#FF8C42', acquaint: '#B39DDB', friend: '#4FA3FF', best: '#5ED6A0', close: '#FFC857', dating: '#FF3E7F' };
+
+/** Relasi idol ini dengan semua rekan agensi (−100 musuh … +100 sangat dekat). */
+export function BondList({ s, idol }: { s: GameState; idol: Idol }) {
+  const { t } = useGameT();
+  const list = bondsOf(s, idol.id);
+  if (!list.length) return null;
+  return (
+    <div>
+      <h3 className="mb-1 flex items-center gap-1 font-bold text-gold"><PxIcon name="heart" /> {t('bond.title')}</h3>
+      <ul className="flex flex-col gap-1">
+        {list.slice(0, 12).map(({ other, bond }) => {
+          const lb = bondLabel(bond);
+          const pct = (bond.rel + 100) / 2;
+          return (
+            <li key={other.id} className="grid grid-cols-[auto_6rem_1fr_auto] items-center gap-2 text-sm">
+              <Portrait app={other.appearance} outfit={outfitSprite(other)} scale={1} />
+              <span className="truncate font-bold">{other.stage_name}</span>
+              <span className="relative h-2.5 bg-night" role="meter" aria-valuenow={Math.round(bond.rel)} aria-valuemin={-100} aria-valuemax={100} aria-label={other.stage_name}>
+                <span className="absolute inset-y-0 left-1/2 w-px bg-lilac" aria-hidden />
+                <span className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: BOND_COLOR[lb] }} />
+              </span>
+              <span className="w-28 text-right" style={{ color: BOND_COLOR[lb] }}>{lb === 'dating' ? '♥ ' : ''}{t(`bond.${lb}`)} {Math.round(bond.rel)}{bond.public ? ` · ${t('bond.public')}` : ''}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 const ROOM_ICON: Record<SessionRoom, string> = { vocal: 'mic', dance: 'dance-shoe', rap: 'music', studio: 'album', gym: 'stamina', content: 'camera' };
 
@@ -133,6 +165,11 @@ export function IdolPanel({ s, id }: { s: GameState; id: string }) {
   return (
     <Modal title={idol.stage_name} onClose={close} wide>
       <IdolProfile s={s} idol={idol} />
+      {mine && idol.status !== 'candidate' && (
+        <div className="mt-3">
+          <BondList s={s} idol={idol} />
+        </div>
+      )}
       {mine && idol.status !== 'candidate' && (
         <div className="mt-3">
           <SessionPicker s={s} idol={idol} onStart={close} />

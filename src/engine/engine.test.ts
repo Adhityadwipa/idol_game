@@ -267,3 +267,21 @@ describe('sesi latihan langsung', () => {
     expect(applyAction(s, { type: 'train_session', idol_id: id, room: 'gym' }).error).toBeTruthy();
   });
 });
+
+describe('relasi & romansa', () => {
+  it('izinkan pacaran → rumor → akui membuat hubungan publik', async () => {
+    const { bond, bondKey } = await import('./romance');
+    let s = fresh();
+    s = applyAction(s, { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 2)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    const [a, b] = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id);
+    const pair = bondKey(a!.id, b!.id);
+    s.bonds = { [pair]: { rel: 90 } };
+    s.events.push({ id: 'e-x', week: s.week, deadline: s.week + 1, type: 'crush', key: 'event.crush', vars: { a: a!.stage_name, b: b!.stage_name, pair }, choices: [{ id: 'allow', key: 'x' }, { id: 'ignore', key: 'x' }, { id: 'forbid', key: 'x' }] });
+    s = applyAction(s, { type: 'respond_event', event_id: 'e-x', choice: 'allow' }).state;
+    expect(bond(s, a!.id, b!.id).dating).toBe(true);
+    s.events.push({ id: 'e-y', week: s.week, deadline: s.week + 1, type: 'dating_rumor', key: 'event.datingRumor', vars: { a: '', b: '', pair }, choices: [{ id: 'admit', key: 'x' }, { id: 'silent', key: 'x' }, { id: 'breakup', key: 'x' }] });
+    s = applyAction(s, { type: 'respond_event', event_id: 'e-y', choice: 'admit' }).state;
+    expect(bond(s, a!.id, b!.id).public).toBe(true);
+  });
+});

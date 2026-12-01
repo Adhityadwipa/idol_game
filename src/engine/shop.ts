@@ -1,6 +1,5 @@
 // Toko merchandise di lantai 1 agensi & waktu sosial di lobi (mingguan).
 import { addMoney, clamp, player } from './core';
-import { changeRelation } from './group';
 import { hasUnlock } from './levels';
 import type { GameState, WeekReport } from './types';
 
@@ -24,7 +23,7 @@ export function runShop(state: GameState, report: WeekReport): void {
   if (units >= 200) report.lines.push({ key: 'rep.shop', vars: { n: units, rev: revenue } });
 }
 
-/** Waktu sosial di lobi: stres turun sedikit, mood naik, relasi antar anggota menguat. */
+/** Waktu sosial di lobi: stres turun sedikit, mood naik (relasi dihitung di romance.ts). */
 export function socialTime(state: GameState): void {
   const a = player(state);
   const bonus = 1 + a.facilities.building * 0.2;
@@ -34,6 +33,4 @@ export function socialTime(state: GameState): void {
     i.condition.stress = clamp(i.condition.stress - 1 * bonus, 0, 100);
     i.condition.mood = clamp(i.condition.mood + 1, 0, 100);
   }
-  for (const g of Object.values(state.groups).filter((x) => x.agency_id === a.id && x.status !== 'disbanded'))
-    for (let x = 0; x < g.member_ids.length; x++) for (let y = x + 1; y < g.member_ids.length; y++) changeRelation(g, g.member_ids[x]!, g.member_ids[y]!, 0.4);
 }

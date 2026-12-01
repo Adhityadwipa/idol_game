@@ -15,8 +15,9 @@ test('alur game: dirikan agensi → rekrut → minggu berikutnya → laporan', a
   await expect(page.getByTestId('idol-card')).toHaveCount(1);
   await page.getByTestId('sheet-close').click();
   await page.getByTestId('next-week').click();
-  // rekap animasi jadwal mingguan muncul dulu; lewati
-  await page.getByTestId('week-skip').click();
+  // rekap animasi hanya muncul bila ada acara terjadwal; lewati bila ada
+  const skip = page.getByTestId('week-skip');
+  if (await skip.isVisible({ timeout: 1500 }).catch(() => false)) await skip.click();
   await expect(page.getByRole('dialog', { name: /Laporan minggu/ })).toBeVisible();
   for (const path of ['/game/schedule', '/game/charts', '/game/industry', '/game/agency', '/game/settings', '/game/achievements']) {
     await page.goto(path);

@@ -6,6 +6,7 @@ import { groupFans, hasTrait } from './idol';
 import { achieve } from './levels';
 import { crisisChoices, pushScandal } from './fandom';
 import { rewardOutfit } from './style';
+import { resolveRomance } from './romance';
 import { GameError } from './recruit';
 import type { GameEvent, GameState, Group, ID, WeekReport } from './types';
 
@@ -155,6 +156,7 @@ export function respondEvent(state: GameState, eventId: ID, choice: string, repo
   const rng = rngFor(state, state.week, `resp|${e.id}`);
   const SCANDALS = ['dating', 'live_blunder', 'old_post', 'plagiarism', 'leak', 'sasaeng', 'bullying'];
   if (SCANDALS.includes(e.type)) resolveScandal(state, e, choice, late, report);
+  else if (resolveRomance(state, e, choice)) void 0;
   else
     switch (e.type) {
       case 'fancam':

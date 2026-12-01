@@ -17,7 +17,7 @@ interface ChartProps {
 }
 
 /** Grafik mini satu seri (tanpa legenda: judul menamai seri), tooltip saat hover/sentuh. */
-function MiniChart({ title, icon, values, kind, color, fmt, rank, weekLabel }: ChartProps) {
+export function MiniChart({ title, icon, values, kind, color, fmt, rank, weekLabel }: ChartProps) {
   const [hover, setHover] = useState<number | null>(null);
   const W = 300;
   const H = 110;

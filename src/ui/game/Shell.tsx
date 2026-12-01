@@ -6,14 +6,17 @@ import { calendar, type GameState, type GameEvent } from '@/engine';
 import { groupFans } from '@/engine/idol';
 import { expToNext, hasUnlock, unlocksAt } from '@/engine/levels';
 import { useGame, type Toast } from '@/game/store';
-import { Bar, Modal, PxIcon, useGameT } from './kit';
+import { Bar, Modal, Portrait, PxIcon, useGameT } from './kit';
+import { outfitSprite } from '@/engine/style';
 import { IdolPanel, RoomPanel } from './panels';
 import { BuildingView } from './BuildingView';
 import { useClock, WEEK_SECONDS, type Banner, type Speed } from './clock';
 import { getAuthMode } from '@/lib/auth';
+import { topTrends } from '@/engine/market';
 import { useSettings } from '../settings';
 import { usePlayback } from './playback';
 import { WeekPlayback } from './WeekPlayback';
+import { MonthReportModal, useMonthReport } from './MonthReport';
 import { buildWeekScenes } from './weekScenes';
 
 /** Maju satu minggu; lalu putar rekap animasi jadwal (bila diaktifkan). */
@@ -26,6 +29,9 @@ async function advanceWeek(auto: boolean) {
   if (!ok || !st.state) return;
   const r = st.report;
   if (useSettings.getState().weekAnim) usePlayback.getState().start(buildWeekScenes(before, st.state, r), before.week);
+  // laporan bulan pertama: 4 minggu setelah rilis
+  const done = Object.values(st.state.releases).find((x) => x.agency_id === st.state!.player_agency_id && st.state!.week - x.release_week === 4);
+  if (done) useMonthReport.getState().open(done.id);
   if (auto && r) {
     st.closeReport();
     useClock.getState().pushBanner(r);
@@ -151,7 +157,12 @@ function Hud({ s }: { s: GameState }) {
           {busy ? '…' : '⏭'}
         </button>
       </div>
-      {local && <span className="self-start bg-gold px-2 text-sm text-[#1b1429]" role="status">{t('mode.local')}</span>}
+      <div className="flex items-center gap-1">
+        {local && <span className="bg-gold px-2 text-sm text-[#1b1429]" role="status">{t('mode.local')}</span>}
+        <Link href="/game/industry" className="flex min-w-0 items-center gap-1 bg-night/90 px-2 text-sm" data-testid="trend-chip" title={t('trend.title')}>
+          <span aria-hidden>🔥</span> <span className="truncate">{t('trend.chip', { c: topTrends(s).concepts[0] ?? '-', g: topTrends(s).genres[0] ?? '-' })}</span>
+        </Link>
+      </div>
     </div>
   );
 }
@@ -385,6 +396,18 @@ function EventModal({ s }: { s: GameState }) {
   const scandal = ['dating', 'live_blunder', 'old_post', 'plagiarism', 'leak', 'sasaeng', 'bullying'].includes(e.type);
   return (
     <Modal title={scandal ? `⚠ ${t('event.scandal')}` : t('hud.inbox')} onClose={() => setSkipped([...skipped, e.id])}>
+      {typeof e.vars.pair === 'string' && (() => {
+        const [x, y] = (e.vars.pair as string).split('|');
+        const a = s.idols[x!];
+        const b = s.idols[y!];
+        return a && b ? (
+          <div className="mb-2 flex items-center justify-center gap-3">
+            <Portrait app={a.appearance} outfit={outfitSprite(a)} scale={3} />
+            <PxIcon name="heart" scale={3} />
+            <Portrait app={b.appearance} outfit={outfitSprite(b)} scale={3} />
+          </div>
+        ) : null;
+      })()}
       <p className="mb-2 text-lg">{t(e.key, e.vars)}</p>
       <p className="mb-3 text-sm text-lilac">{t('event.deadline')}</p>
       <div className="flex flex-wrap gap-2">
@@ -426,6 +449,14 @@ function OfflineModal() {
   );
 }
 
+/** Laporan bulan pertama muncul setelah rekap animasi & laporan mingguan ditutup. */
+function MonthGate({ s }: { s: GameState }) {
+  const report = useGame((x) => x.report);
+  const playing = usePlayback((p) => !!p.scenes);
+  if (report || playing) return null;
+  return <MonthReportModal s={s} />;
+}
+
 function Bankrupt() {
   const { t } = useGameT();
   const router = useRouter();
@@ -462,6 +493,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
       <OfflineModal />
       <ReportModal />
       <EventModal s={s} />
+      <MonthGate s={s} />
       <UnlockModal key={s.seed} s={s} />
       {selectedIdol && <IdolPanel s={s} id={selectedIdol} />}
       {selectedRoom && <RoomPanel s={s} room={selectedRoom} />}

@@ -1,7 +1,7 @@
 // Adegan utama: gedung agensi potongan samping (VISUAL_SPEC §4, §4.1).
 import { AnimatedSprite, Container, Graphics, Rectangle, Sprite, type Application, type Texture } from 'pixi.js';
 import type { Activity, FacilityId, GameState, Idol } from '@/engine';
-import { relation } from '@/engine/group';
+import { bond } from '@/engine/romance';
 import { outfitSprite } from '@/engine/style';
 import { ANIMATIONS, type AnimationId } from '@/sprites/body/anchors';
 import { EMOTES, type EmoteId } from '@/sprites/emotes';
@@ -710,14 +710,14 @@ export class BuildingScene {
               if (ag.target.room === 'lobby' || ag.target.room === 'cafeteria' || ag.target.room === 'shop') {
                 const mate = [...this.agents.values()].find((o) => o !== ag && o.phase === 'break' && o.mode === 'act' && o.floor === ag.floor && Math.abs(o.x - ag.x) < 36);
                 if (mate) {
-                  const g = i.group_ids[0] ? state.groups[i.group_ids[0]] : undefined;
-                  const rel = g && g.member_ids.includes(mate.id) ? relation(g, ag.id, mate.id) : 10;
+                  const bd = bond(state, ag.id, mate.id);
+                  const rel = bd.dating ? 100 : bd.rel;
                   ag.mode = 'chat';
                   mate.mode = 'chat';
                   ag.sprite.scale.x = mate.x < ag.x ? -1 : 1;
                   mate.sprite.scale.x = -ag.sprite.scale.x;
                   this.setAnim(ag, i, 'idle');
-                  this.showEmote(ag, rel > 30 ? 'heart' : rel < -40 ? 'lightning' : ag.id < mate.id ? 'music' : 'star');
+                  this.showEmote(ag, rel >= 60 ? 'heart' : rel < -40 ? 'lightning' : rel < 0 ? 'sweat' : ag.id < mate.id ? 'music' : 'star');
                   const mi = state.idols[mate.id];
                   if (mi) this.setAnim(mate, mi, 'wave');
                 }

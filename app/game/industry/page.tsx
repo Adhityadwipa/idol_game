@@ -1,4 +1,5 @@
 'use client';
+import { TrendCard } from '@/ui/game/TrendCard';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { calendar } from '@/engine';
@@ -22,6 +23,7 @@ function Industry() {
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="news">{t('nav.industry')}</PageTitle>
+      <TrendCard s={s} />
       <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('ind.calendar')}</h2>
         {cal.length ? (

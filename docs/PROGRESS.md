@@ -184,3 +184,10 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] Rutinitas idol: kerja di ruang aktivitas → istirahat pindah sendiri sesuai kebutuhan (lelah → asrama, stres → ruang CEO/konseling, lapar → kantin, kadang ke toko, biasanya lobi) → ngobrol dengan idol/trainee lain (emote sesuai relasi). Engine: waktu sosial mingguan (stres −, mood +, relasi anggota +).
 - [x] Sesi latihan langsung 10 detik: pilih ruangan dari panel idol atau panel ruangan; idol berjalan ke sana, bar 10 dtk, lalu popup GOOD/GREAT/PERFECT + poin tiap skill (utama + tambahan). Maks 3 sesi/idol/minggu, −10 stamina, dibatasi potensi; divalidasi engine (`train_session`).
 - [x] Rank skill F–SSS per skill dengan warna berbeda (abu, cokelat, hijau, teal, biru, ungu, emas, merah muda, pelangi), rank maksimal perkiraan dari rentang potensi; bingkai potret & kartu idol berwarna sesuai rank.
+
+### Paket fitur 4
+- [x] Rekap animasi mingguan hanya berisi acara yang dijadwalkan (promosi, pekerjaan, music show yang dihadiri, konser, survival, rilis). Latihan & istirahat tidak lagi jadi scene: dianimasikan di ruang latihan gedung beserta bar kemajuan.
+- [x] Info tren: chip 🔥 di HUD (konsep & genre teratas) + kartu "Tren minggu ini" per pasar (5 besar konsep & genre, persentase) di Produksi & Industri.
+- [x] Relasi antar idol/trainee satu agensi (−100..100: musuh, canggung, kenalan, teman, sahabat, dekat sekali, pacaran) yang berubah lewat sosialisasi mingguan (kecocokan sifat, satu grup, satu ruang latihan); tampil di profil; emote ngobrol di lobi mengikuti relasi.
+- [x] Romansa: relasi ≥ 70 (usia ≥ 18) bisa memicu rasa suka → izinkan (pacaran rahasia) / biarkan / larang; pasangan pacaran bisa terkena rumor → akui / tidak berkomentar / minta putus, masing-masing dengan dampak ke fans & kondisi idol.
+- [x] Laporan bulan pertama: 4 minggu setelah rilis muncul pop-up grafik per minggu (peringkat chart, total album terjual atau total streaming untuk digital single, views MV) + tabel; bisa dibuka lagi dari Hasil rilis.
