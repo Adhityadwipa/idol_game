@@ -24,44 +24,44 @@ export const ACCESSORIES: Record<string, AccessoryDef> = {
     layer: 'head',
     paint: (g, c) => {
       const [ox, oy] = H(c);
-      g.rect(ox, oy - 1, ox + 12, oy, 'p');
-      g.rect(ox + 2, oy - 2, ox + 11, oy - 2, 'p');
-      g.set(ox + 6, oy - 3, 'q');
+      g.rect(ox, oy - 1, ox + 14, oy, 'p');
+      g.rect(ox + 2, oy - 2, ox + 13, oy - 2, 'p');
+      g.set(ox + 7, oy - 3, 'q');
     },
   },
   'bucket-hat': {
     layer: 'head',
     paint: (g, c) => {
       const [ox, oy] = H(c);
-      g.rect(ox + 1, oy - 2, ox + 10, oy + 1, 'p');
-      g.rect(ox - 1, oy + 2, ox + 12, oy + 2, 'q');
+      g.rect(ox + 1, oy - 2, ox + 12, oy + 1, 'p');
+      g.rect(ox - 1, oy + 2, ox + 14, oy + 2, 'q');
     },
   },
   cap: {
     layer: 'head',
     paint: (g, c) => {
       const [ox, oy] = H(c);
-      g.rect(ox, oy - 2, ox + 11, oy + 1, 'p');
-      g.rect(ox + 1, oy - 3, ox + 10, oy - 3, 'p');
-      g.rect(ox + 5, oy + 2, ox + 14, oy + 2, 'q');
-      g.set(ox + 5, oy - 1, 's');
+      g.rect(ox, oy - 2, ox + 13, oy + 1, 'p');
+      g.rect(ox + 1, oy - 3, ox + 12, oy - 3, 'p');
+      g.rect(ox + 6, oy + 2, ox + 16, oy + 2, 'q');
+      g.set(ox + 6, oy - 1, 's');
     },
   },
   tiara: {
     layer: 'head',
     paint: (g, c) => {
       const [ox, oy] = H(c);
-      g.rect(ox + 2, oy - 1, ox + 9, oy - 1, 'a');
-      for (const x of [ox + 3, ox + 6, ox + 8]) g.set(x, oy - 2, 'a');
-      g.set(ox + 5, oy - 2, 'w');
-      g.set(ox + 5, oy - 3, 'a');
+      g.rect(ox + 2, oy - 1, ox + 11, oy - 1, 'a');
+      for (const x of [ox + 4, ox + 7, ox + 9]) g.set(x, oy - 2, 'a');
+      g.set(ox + 6, oy - 2, 'w');
+      g.set(ox + 6, oy - 3, 'a');
     },
   },
   'hair-ribbon': {
     layer: 'head',
     paint: (g, c) => {
       const [ox, oy] = H(c);
-      const x = ox + 9;
+      const x = ox + 11;
       g.set(x, oy - 1, 'p');
       g.set(x + 2, oy - 1, 'p');
       g.rect(x, oy, x + 2, oy, 'p');
@@ -74,29 +74,29 @@ export const ACCESSORIES: Record<string, AccessoryDef> = {
     layer: 'head',
     paint: (g, c) => {
       const [ox, oy] = H(c);
-      g.rect(ox + 1, oy + 2, ox + 3, oy + 2, 'a');
-      g.rect(ox + 2, oy + 3, ox + 4, oy + 3, 's');
+      g.rect(ox + 1, oy + 2, ox + 4, oy + 2, 'a');
+      g.rect(ox + 2, oy + 3, ox + 5, oy + 3, 's');
     },
   },
   headphones: {
     layer: 'head',
     paint: (g, c) => {
       const [ox, oy] = H(c);
-      g.rect(ox, oy - 2, ox + 11, oy - 2, 'd');
-      g.rect(ox - 2, oy + 4, ox - 1, oy + 7, 'p');
-      g.rect(ox + 12, oy + 4, ox + 13, oy + 7, 'p');
+      g.rect(ox, oy - 2, ox + 13, oy - 2, 'd');
+      g.rect(ox - 2, oy + 4, ox - 1, oy + 8, 'p');
+      g.rect(ox + 14, oy + 4, ox + 15, oy + 8, 'p');
       g.set(ox - 1, oy - 1, 'd');
-      g.set(ox + 12, oy - 1, 'd');
+      g.set(ox + 14, oy - 1, 'd');
     },
   },
   bandana: {
     layer: 'head',
     paint: (g, c) => {
       const [ox, oy] = H(c);
-      g.rect(ox - 1, oy + 2, ox + 12, oy + 3, 'p');
-      for (let x = ox; x <= ox + 11; x += 3) g.set(x, oy + 2, 'w');
-      g.set(ox + 13, oy + 3, 'p');
-      g.set(ox + 13, oy + 4, 'q');
+      g.rect(ox - 1, oy + 2, ox + 14, oy + 3, 'p');
+      for (let x = ox; x <= ox + 13; x += 3) g.set(x, oy + 2, 'w');
+      g.set(ox + 15, oy + 3, 'p');
+      g.set(ox + 15, oy + 4, 'q');
     },
   },
   sunglasses: {
@@ -104,11 +104,11 @@ export const ACCESSORIES: Record<string, AccessoryDef> = {
     paint: (g, c) => {
       const [ox, oy] = H(c);
       const s = c.pose.facing === 'side' ? 1 : 0;
-      g.rect(ox + 1 + s, oy + 5, ox + 4 + s, oy + 7, 'd');
-      g.rect(ox + 7 + s, oy + 5, ox + 10 + s, oy + 7, 'd');
-      g.rect(ox + 5 + s, oy + 5, ox + 6 + s, oy + 5, 'd');
+      g.rect(ox + 1 + s, oy + 5, ox + 5 + s, oy + 8, 'd');
+      g.rect(ox + 8 + s, oy + 5, ox + 12 + s, oy + 8, 'd');
+      g.rect(ox + 6 + s, oy + 5, ox + 7 + s, oy + 5, 'd');
       g.set(ox + 2 + s, oy + 5, 'w');
-      g.set(ox + 8 + s, oy + 5, 'w');
+      g.set(ox + 9 + s, oy + 5, 'w');
     },
   },
   'mask-chain': {
@@ -116,8 +116,8 @@ export const ACCESSORIES: Record<string, AccessoryDef> = {
     paint: (g, c) => {
       const [ox, oy] = H(c);
       for (let i = 0; i < 4; i++) {
-        g.set(ox - 1 + Math.floor(i / 2), oy + 6 + i * 2, 'a');
-        g.set(ox + 12 - Math.floor(i / 2), oy + 6 + i * 2, 'a');
+        g.set(ox - 1 + Math.floor(i / 2), oy + 7 + i * 2, 'a');
+        g.set(ox + 14 - Math.floor(i / 2), oy + 7 + i * 2, 'a');
       }
     },
   },
@@ -126,18 +126,18 @@ export const ACCESSORIES: Record<string, AccessoryDef> = {
     paint: (g, c) => {
       const [ox, oy] = H(c);
       g.set(ox - 1, oy + 4, 'a');
-      g.set(ox + 12, oy + 4, 'a');
-      g.set(ox + 12, oy + 6, 'a');
+      g.set(ox + 14, oy + 4, 'a');
+      g.set(ox + 14, oy + 7, 'a');
     },
   },
   'statement-earrings': {
     layer: 'ear',
     paint: (g, c) => {
       const [ox, oy] = H(c);
-      for (const x of [ox - 1, ox + 12]) {
-        g.set(x, oy + 7, 'a');
-        g.set(x, oy + 8, 'p');
-        g.set(x, oy + 9, 'a');
+      for (const x of [ox - 1, ox + 14]) {
+        g.set(x, oy + 8, 'a');
+        g.set(x, oy + 9, 'p');
+        g.set(x, oy + 10, 'a');
       }
     },
   },

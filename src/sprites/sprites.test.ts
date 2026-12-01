@@ -81,7 +81,7 @@ describe('tabel anchor', () => {
     for (const h of [0, 1, 2] as const) {
       const [p] = posesFor('idle', h);
       expect(p!.anchors.footL[1]).toBe(29);
-      expect(p!.anchors.head[1]).toBe(15 - h);
+      expect(p!.anchors.head[1]).toBe(16 - h);
     }
   });
 });

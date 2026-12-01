@@ -322,7 +322,7 @@ export function composeCharacter(
     accOn('head', b);
     if (trim === 'angel') {
       const [ox, oy] = headOrigin(pose.anchors.head);
-      for (let x = ox + 3; x <= ox + 8; x++) b.set(x, oy - 3, hexToRgba('#FFE680'), Tag.Other);
+      for (let x = ox + 4; x <= ox + 9; x++) b.set(x, oy - 3, hexToRgba('#FFE680'), Tag.Other);
     }
   });
   if (ovAcc) main.draw(ovAcc, 0, 0);
@@ -334,9 +334,9 @@ export function composeCharacter(
 function drawBandage(main: PixelBuffer, pose: Pose): void {
   const [ox, oy] = headOrigin(pose.anchors.head);
   const white = hexToRgba('#F7F4EE');
-  for (let x = ox + 6; x <= ox + 10; x++) main.set(x, oy + 2, white, Tag.Other);
-  main.set(ox + 8, oy + 3, white, Tag.Other);
-  main.set(ox + 8, oy + 2, hexToRgba('#E0475B'), Tag.Other);
+  for (let x = ox + 7; x <= ox + 12; x++) main.set(x, oy + 2, white, Tag.Other);
+  main.set(ox + 10, oy + 3, white, Tag.Other);
+  main.set(ox + 10, oy + 2, hexToRgba("#E0475B"), Tag.Other);
   const [hx, hy] = pose.anchors.handR;
   main.rect(hx, hy - 1, hx + 1, hy - 1, white, Tag.Other);
 }

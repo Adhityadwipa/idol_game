@@ -1,5 +1,5 @@
 // 30 gaya rambut prosedural: lapisan depan (poni, sisi) + belakang (massa, kuncir, cepol).
-// Grid 24×32 dengan anchor (12,15) = anchor kepala; kotak kepala x6..17, y4..14.
+// Grid 24×32 dengan anchor (12,15) = anchor kepala; kotak kepala chibi x5..18, y3..14.
 import { CharGrid, type SpriteTemplate } from './template';
 
 type Bangs = 'full' | 'side' | 'curtain' | 'middle' | 'sidepart' | 'none' | 'spiky' | 'comma' | 'wispy';
@@ -17,7 +17,9 @@ interface HairDef {
 }
 
 const CX = 11.5;
-const TOP = 4;
+const TOP = 3;
+/** Gaya dengan cepol/kepang di atas kepala tidak memakai helai ahoge. */
+const NO_AHOGE = new Set(['afro-puff', 'messy-bun', 'half-up-half-down', 'space-buns', 'braided-crown', 'buzz-cut', 'slicked-back', 'bubble-ponytail']);
 
 function circle(g: CharGrid, cx: number, cy: number, r: number, ch = 'r') {
   for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++)
@@ -83,84 +85,98 @@ export const HAIR_STYLES: Record<string, HairDef> = {
 export const HAIR_STYLE_IDS = Object.keys(HAIR_STYLES);
 
 function bangsBottom(b: Bangs, x: number): number {
-  // y bawah poni pada kolom x (x 6..17); -1 = tanpa poni di kolom itu
-  const t = (x - 6) / 11; // 0 kiri → 1 kanan
+  // y bawah poni pada kolom x (x 5..18); -1 = tanpa poni di kolom itu
+  const t = (x - 5) / 13; // 0 kiri → 1 kanan
+  // tepi poni sedikit acak-acakan (khas gaya chibi)
+  const jag = x % 3 === 1 ? 1 : 0;
   switch (b) {
     case 'full':
-      return 8;
+      return 7 + jag;
     case 'side':
-      return Math.round(9 - t * 3.5);
+      return Math.round(8 - t * 3.5) + jag;
     case 'curtain': {
       const d = Math.abs(x - CX);
-      return d < 1 ? 5 : Math.round(5 + d * 0.75);
+      return d < 1 ? 4 : Math.round(4 + d * 0.75);
     }
     case 'middle':
-      return Math.abs(x - CX) < 1 ? 4 : 6;
+      return Math.abs(x - CX) < 1 ? 3 : 5 + jag;
     case 'sidepart':
-      return x < 9 ? 6 : x === 9 ? 5 : Math.round(6 + (x - 9) / 3);
+      return x < 9 ? 5 : x === 9 ? 4 : Math.round(5 + (x - 9) / 3);
     case 'spiky':
-      return x % 2 ? 8 : 7;
+      return x % 2 ? 7 : 6;
     case 'comma':
-      return x === 10 || x === 11 ? 9 : Math.round(7 + t);
+      return x === 10 || x === 11 ? 8 : Math.round(6 + t) + jag;
     case 'wispy':
-      return x % 3 === 0 ? 8 : 7;
+      return x % 3 === 0 ? 7 : 6;
     case 'none':
-      return 5;
+      return 4;
   }
 }
 
 function buildFront(d: HairDef): CharGrid {
   const g = new CharGrid(24, 32);
   const v = d.volume;
-  const rx = 6.6 + v;
-  // tudung kepala (cap)
+  const rx = 7.7 + v;
+  const ry = 7.6 + v;
+  // tudung kepala (cap) — lebih bervolume dari kepala chibi
   for (let y = TOP - 1 - Math.max(0, v); y <= 8; y++)
-    for (let x = 4; x <= 19; x++) {
-      const inside = (x - CX) ** 2 / (rx * rx) + (y - 10) ** 2 / ((6.8 + v) * (6.8 + v)) <= 1;
-      if (inside && y <= bangsBottom(d.bangs, Math.min(17, Math.max(6, x)))) g.set(x, y, 'r');
+    for (let x = 3; x <= 20; x++) {
+      const inside = (x - CX) ** 2 / (rx * rx) + (y - 9.5) ** 2 / (ry * ry) <= 1;
+      if (inside && y <= bangsBottom(d.bangs, Math.min(18, Math.max(5, x)))) g.set(x, y, 'r');
     }
-  if (d.bangs === 'spiky') for (let x = 7; x <= 16; x += 3) g.set(x, TOP - 2, 'r');
-  // rambut samping depan (membingkai wajah)
+  if (d.bangs === 'spiky') for (let x = 6; x <= 17; x += 3) g.set(x, TOP - 2, 'r');
+  // rambut samping depan (membingkai wajah), ujung bawah berjumbai
   if (d.side > 0) {
     const w = d.side >= 15 ? 2 : 1;
-    for (let y = 6; y <= d.side; y++) {
+    for (let y = 5; y <= d.side; y++) {
       const wave = d.texture === 'wavy' && y % 4 >= 2 ? 1 : 0;
       for (let i = 0; i < w; i++) {
-        g.set(5 - i - wave + (v > 0 ? -1 : 0), y, 'r');
-        g.set(18 + i + wave + (v > 0 ? 1 : 0), y, 'r');
+        g.set(4 - i - wave + (v > 0 ? -1 : 0), y, 'r');
+        g.set(19 + i + wave + (v > 0 ? 1 : 0), y, 'r');
       }
       if (d.side <= 14 || y < 12) {
-        g.set(6, y, 'r');
-        g.set(17, y, 'r');
+        g.set(5, y, 'r');
+        g.set(18, y, 'r');
       }
     }
+    g.set(4 - (w - 1) - (v > 0 ? 1 : 0), d.side + 1, 'r');
+    g.set(19 + (w - 1) + (v > 0 ? 1 : 0), d.side + 1, 'r');
     if (d.texture === 'spiky') {
-      g.set(4, d.side + 1, 'r');
-      g.set(19, d.side + 1, 'r');
+      g.set(3, d.side + 1, 'r');
+      g.set(20, d.side + 1, 'r');
     }
   }
-  if (d.shaved) for (let y = 7; y <= 10; y++) {
-    g.set(5, y, 'R');
-    g.set(18, y, 'R');
+  if (d.shaved) for (let y = 6; y <= 9; y++) {
+    g.set(4, y, 'R');
+    g.set(19, y, 'R');
   }
   return g;
+}
+
+/** Helai ahoge melengkung di puncak kepala. */
+function ahoge(g: CharGrid): void {
+  const y = TOP - 1;
+  g.set(12, y, 'r');
+  g.set(13, y - 1, 'r');
+  g.set(14, y - 1, 'r');
 }
 
 function buildBack(d: HairDef): CharGrid {
   const g = new CharGrid(24, 32);
   if (d.back > 0) {
     const bw = d.backWidth ?? 0;
-    for (let y = 6; y <= d.back; y++) {
+    for (let y = 5; y <= d.back; y++) {
       const taper = y > d.back - 2 ? 1 : 0;
       const wave = d.texture === 'wavy' && y % 4 >= 2 ? 1 : 0;
-      const x0 = 4 - bw + taper - wave;
-      const x1 = 19 + bw - taper + wave;
+      const x0 = 3 - bw + taper - wave;
+      const x1 = 20 + bw - taper + wave;
       for (let x = x0; x <= x1; x++) g.set(x, y, 'r');
     }
-    if (d.texture === 'spiky') for (let x = 5; x <= 18; x += 2) g.set(x, d.back + 1, 'r');
-    if (d.texture === 'curly') for (let x = 4; x <= 19; x += 3) g.set(x, d.back + 1, 'r');
+    // ujung bawah berjumbai
+    for (let x = 4; x <= 19; x += 3) g.set(x, d.back + 1, 'r');
+    if (d.texture === 'spiky') for (let x = 4; x <= 19; x += 2) g.set(x, d.back + 1, 'r');
   }
-  if (d.volume > 0 && d.back > 0) circle(g, CX, 8, 8.2, 'r');
+  if (d.volume > 0 && d.back > 0) circle(g, CX, 7.5, 9, 'r');
   return g;
 }
 
@@ -170,13 +186,15 @@ function shade(g: CharGrid, d: HairDef): void {
   for (let y = 0; y < g.h; y++)
     for (let x = 0; x < g.w; x++) {
       if (!filled(x, y) || g.get(x, y) !== 'r') continue;
-      if (!filled(x + 1, y) || !filled(x, y + 1) || x >= 15) g.set(x, y, 'R');
+      if (!filled(x + 1, y) || !filled(x, y + 1) || x >= 16) g.set(x, y, 'R');
+      // helai-helai gelap memberi kesan rambut bertekstur
+      else if (y >= 7 && (x + (y >> 2)) % 4 === 0) g.set(x, y, 'R');
       if (d.texture === 'braids' && y > 12 && y % 2 === 0) g.set(x, y, 'R');
       if (d.texture === 'curly' && (x + y * 2) % 5 === 0) g.set(x, y, 'h');
     }
-  // kilau di kiri atas
-  for (let x = 8; x <= 11; x++) if (g.get(x, TOP) === 'r') g.set(x, TOP, 'h');
-  if (g.get(7, TOP + 1) === 'r') g.set(7, TOP + 1, 'h');
+  // kilau melengkung di kiri atas
+  for (let x = 7; x <= 10; x++) if (g.get(x, TOP + 1) === 'r') g.set(x, TOP + 1, 'h');
+  for (const [x, y] of [[6, TOP + 2], [11, TOP], [6, TOP + 3]] as const) if (g.get(x, y) === 'r') g.set(x, y, 'h');
   if (d.texture === 'wavy') for (let y = 12; y < g.h; y += 4) for (const x of [5, 18]) if (g.get(x, y) !== '.') g.set(x, y, 'h');
 }
 
@@ -190,6 +208,7 @@ export function hairTemplates(style: string): { front: SpriteTemplate; back: Spr
   const front = buildFront(d);
   const back = buildBack(d);
   for (const ex of d.extras ?? []) ex(front, back);
+  if (!NO_AHOGE.has(style)) ahoge(front);
   shade(front, d);
   shade(back, d);
   front.outline();

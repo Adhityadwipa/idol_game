@@ -13,27 +13,27 @@ export const EYE_COLORS = [
   { id: 'dark-green', hex: '#2E5240' },
 ] as const;
 
-/** Mata kiri 3×3: n = garis/bulu mata, e = iris, w = kilau. Mata kanan dicerminkan. */
+/** Mata kiri 3×4 gaya chibi: n = garis atas/bulu mata, e = iris gelap, w = kilau. Mata kanan dicerminkan. */
 export const EYE_SHAPES: Record<string, string[]> = {
-  round: ['.nn', 'nwe', 'nee'],
-  big: ['nnn', 'nwe', 'eee'],
-  almond: ['...', 'nnn', 'nwe'],
-  upturned: ['..n', 'nnw', 'nee'],
-  droopy: ['n..', 'nnn', 'ewe'],
-  monolid: ['...', 'nnn', '.ne'],
-  dot: ['...', '.n.', '.e.'],
-  sparkle: ['.n.', 'nwn', 'nen'],
+  round: ['nnn', 'nwe', 'eee', '.e.'],
+  big: ['nnn', 'nwe', 'ewe', 'eee'],
+  almond: ['...', 'nnn', 'nwe', '.ee'],
+  upturned: ['..n', 'nnw', 'nee', '.e.'],
+  droopy: ['n..', 'nnn', 'ewe', '.ee'],
+  monolid: ['...', 'nnn', 'nwe', '...'],
+  dot: ['...', '.n.', '.w.', '.e.'],
+  sparkle: ['.n.', 'nwn', 'nen', '.e.'],
 };
 export const EYE_SHAPE_IDS = Object.keys(EYE_SHAPES);
 
 const EXPR_EYES: Partial<Record<Eyes, string[]>> = {
-  closed: ['...', '...', 'nnn'],
-  happy: ['...', '.n.', 'n.n'],
-  focus: ['...', 'nnn', 'nee'],
+  closed: ['...', '...', 'nnn', '...'],
+  happy: ['...', '.n.', 'n.n', '...'],
+  focus: ['...', 'nnn', 'nee', '.e.'],
 };
 
-/** Kotak isi kepala 12×11 (tanpa outline). Kiri-atas relatif ke anchor kepala. */
-export const HEAD = { w: 12, h: 11, dx: -6, dy: -11 } as const;
+/** Kotak isi kepala 14×12 bergaya chibi (tanpa outline). Kiri-atas relatif ke anchor kepala. */
+export const HEAD = { w: 14, h: 12, dx: -7, dy: -12 } as const;
 
 export interface FaceSpec {
   skin: string;
@@ -59,39 +59,44 @@ export function drawHead(buf: PixelBuffer, anchor: [number, number], skin: strin
   const [ox, oy] = headOrigin(anchor);
   const K = hexToRgba(skin);
   const Ks = darken(K, 0.16);
+  const Kl = lighten(K, 0.08);
   for (let y = 0; y < HEAD.h; y++) {
-    // rahang maskulin lebih persegi
-    const inset = y === 0 ? 2 : y === HEAD.h - 1 ? (masculine ? 1 : 2) : y === 1 ? 1 : y === HEAD.h - 2 ? (masculine ? 0 : 1) : 0;
+    // kepala bulat chibi; rahang maskulin sedikit lebih persegi, feminin lebih runcing lembut
+    const inset = y === 0 ? 3 : y === 1 ? 1 : y === HEAD.h - 1 ? (masculine ? 2 : 3) : y === HEAD.h - 2 ? (masculine ? 1 : 1) : y === HEAD.h - 3 && !masculine ? 0 : 0;
     for (let x = inset; x < HEAD.w - inset; x++) {
+      // bayangan lembut di sisi kanan & dagu, sorot tipis di pipi kiri atas
       const shade = x >= HEAD.w - 1 - inset || y === HEAD.h - 1;
-      buf.set(ox + x, oy + y, shade ? Ks : K, Tag.Skin);
+      const lit = x <= inset + 1 && y >= 3 && y <= 6;
+      buf.set(ox + x, oy + y, shade ? Ks : lit ? Kl : K, Tag.Skin);
     }
   }
   // telinga
   if (!side) {
-    buf.set(ox - 1, oy + 5, K, Tag.Skin);
-    buf.set(ox - 1, oy + 6, Ks, Tag.Skin);
+    buf.set(ox - 1, oy + 6, K, Tag.Skin);
+    buf.set(ox - 1, oy + 7, Ks, Tag.Skin);
   }
-  buf.set(ox + HEAD.w, oy + 5, K, Tag.Skin);
-  buf.set(ox + HEAD.w, oy + 6, Ks, Tag.Skin);
+  buf.set(ox + HEAD.w, oy + 6, K, Tag.Skin);
+  buf.set(ox + HEAD.w, oy + 7, Ks, Tag.Skin);
 }
 
 /** Koordinat fitur wajah dalam kotak kepala. */
 export function faceLayout(side: boolean) {
   const shift = side ? 1 : 0;
   return {
-    eyeL: [2 + shift, 5] as [number, number],
-    eyeR: [7 + shift, 5] as [number, number],
-    mouth: [5 + shift, 9] as [number, number],
-    cheekL: [1 + shift, 8] as [number, number],
-    cheekR: [9 + shift, 8] as [number, number],
+    eyeL: [3 + shift, 5] as [number, number],
+    eyeR: [8 + shift, 5] as [number, number],
+    mouth: [6 + shift, 10] as [number, number],
+    cheekL: [2 + shift, 9] as [number, number],
+    cheekR: [11 + shift, 9] as [number, number],
     browY: 4,
   };
 }
 
-function stampEye(buf: PixelBuffer, x: number, y: number, rows: string[], mirror: boolean, eye: RGBA): void {
+function stampEye(buf: PixelBuffer, x: number, y: number, rows: string[], mirror: boolean, eye: RGBA, lash = false): void {
   const dark = hexToRgba('#2B1E2F');
   const white = hexToRgba('#FFFFFF');
+  // bulu mata (feminin): satu piksel di sudut luar atas
+  if (lash && rows[0]?.includes('n')) buf.set(mirror ? x + 3 : x - 1, y, dark, Tag.Other);
   rows.forEach((row, ry) => {
     for (let rx = 0; rx < 3; rx++) {
       const ch = row[mirror ? 2 - rx : rx];
@@ -101,6 +106,13 @@ function stampEye(buf: PixelBuffer, x: number, y: number, rows: string[], mirror
   });
 }
 
+function mixBlush(skin: RGBA, amt: number): RGBA {
+  const pink = hexToRgba('#FF8FA8');
+  const ch = (c: RGBA, sh: number) => (c >>> sh) & 255;
+  const m = (sh: number) => Math.round(ch(skin, sh) * (1 - amt) + ch(pink, sh) * amt);
+  return ((m(24) << 24) | (m(16) << 16) | (m(8) << 8) | 255) >>> 0;
+}
+
 export function drawFace(buf: PixelBuffer, anchor: [number, number], f: FaceSpec): void {
   const [ox, oy] = headOrigin(anchor);
   const L = faceLayout(f.side);
@@ -108,19 +120,29 @@ export function drawFace(buf: PixelBuffer, anchor: [number, number], f: FaceSpec
   const base = EYE_SHAPES[f.eyeShape] ?? EYE_SHAPES.round!;
   const exprL = f.eyes === 'open' || f.eyes === 'sad' || f.eyes === 'wink' ? base : (EXPR_EYES[f.eyes] ?? base);
   const exprR = f.eyes === 'wink' ? EXPR_EYES.happy! : exprL;
-  stampEye(buf, ox + L.eyeL[0], oy + L.eyeL[1], exprL, false, eye);
+  const lash = !f.masculine;
+  stampEye(buf, ox + L.eyeL[0], oy + L.eyeL[1], exprL, false, eye, lash);
   // Pose samping (3/4): mata jauh lebih sempit.
-  stampEye(buf, ox + L.eyeR[0], oy + L.eyeR[1], exprR, true, eye);
+  stampEye(buf, ox + L.eyeR[0], oy + L.eyeR[1], exprR, true, eye, lash && !f.side);
+  // rona pipi lembut khas chibi (lebih jelas pada karakter perempuan)
+  const blush = mixBlush(hexToRgba(f.skin), f.masculine ? 0.12 : 0.3);
+  buf.set(ox + L.cheekL[0], oy + L.cheekL[1], blush, Tag.Skin);
+  if (!f.side) buf.set(ox + L.cheekR[0], oy + L.cheekR[1], blush, Tag.Skin);
+  if (!f.masculine) {
+    buf.set(ox + L.cheekL[0] + 1, oy + L.cheekL[1], blush, Tag.Skin);
+    if (!f.side) buf.set(ox + L.cheekR[0] - 1, oy + L.cheekR[1], blush, Tag.Skin);
+  }
 
   // mulut
   const [mx, my] = [ox + L.mouth[0], oy + L.mouth[1]];
-  const m = f.masculine ? darken(hexToRgba(f.skin), 0.32) : hexToRgba('#B0485B');
+  const m = f.masculine ? darken(hexToRgba(f.skin), 0.5) : hexToRgba('#B0485B');
   const dark = f.masculine ? darken(hexToRgba(f.skin), 0.6) : hexToRgba('#5A2333');
   const white = hexToRgba('#FFFFFF');
   switch (f.mouth) {
     case 'smile':
+      // pria: senyum kecil 1 px; wanita: bibir 2 px merah muda
       buf.set(mx, my, m, Tag.Other);
-      buf.set(mx + 1, my, m, Tag.Other);
+      if (!f.masculine) buf.set(mx + 1, my, m, Tag.Other);
       break;
     case 'open':
       buf.set(mx, my - 1, dark, Tag.Other);

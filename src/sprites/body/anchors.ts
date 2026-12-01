@@ -100,7 +100,7 @@ export interface FrameSpec {
 }
 
 const GROUND_Y = 29; // baris pergelangan kaki
-const BASE = { hipY: 23, shoulderY: 17, torsoTop: 16, neckY: 15 };
+const BASE = { hipY: 24, shoulderY: 18, torsoTop: 17, neckY: 16 }; // kepala chibi 14×12, kaki pendek
 
 export function buildPose(spec: FrameSpec, height: 0 | 1 | 2): Pose {
   const bob = spec.bob ?? 0;
