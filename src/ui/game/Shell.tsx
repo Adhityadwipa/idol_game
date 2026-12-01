@@ -24,6 +24,7 @@ import { MonthReportModal, useMonthReport } from './MonthReport';
 import { BrandOfferModal } from './BrandOfferCard';
 import { PromoOfferModal } from './PromoOffers';
 import { CollabOfferModal } from './CollabOffer';
+import { IdolWishModal } from './IdolWish';
 import { AwardInviteModal, AwardShowOverlay, useAwardShow } from './AwardShow';
 import { useWeeklyShow, WeeklyShowOverlay } from './WeeklyShow';
 import { BrandRepModal, useBrandRepArticle } from './BrandRepArticle';
@@ -395,6 +396,7 @@ export function ReportLine({ k, vars }: { k: string; vars: Record<string, string
   for (const key of ['show', 'kind', 'venue', 'category', 'ceremony', 'market', 'type', 'channel']) if (typeof v[key] === 'string') v[key] = t(`${key === 'kind' ? 'offer' : key === 'category' ? 'award' : key === 'type' ? 'collab' : key}.${v[key]}`);
   if (typeof v.id === 'string') v.id = t(`ach.${v.id}`);
   if (typeof v.ev === 'string') v.ev = t(`cev.${v.ev}`);
+  if (k === 'rep.idolWish' && typeof v.wish === 'string') v.wish = t(`wish.${v.wish}`);
   if (typeof v.unlocks === 'string') v.unlocks = (v.unlocks as string).split(', ').filter(Boolean).map((f) => t(`feature.${f}`)).join(', ');
   for (const key of ['fee', 'rev', 'amount', 'pay']) if (typeof v[key] === 'number') v[key] = money(v[key] as number).replace('₩', '');
   return (
@@ -600,6 +602,7 @@ function BrandGate({ s }: { s: GameState }) {
   const milestone = useMilestones((x) => x.queue.length > 0);
   const [promoSeen, setPromoSeen] = useState<Record<number, boolean>>({});
   const [collabSeen, setCollabSeen] = useState<Record<number, boolean>>({});
+  const [wishSeen, setWishSeen] = useState<Record<number, boolean>>({});
   const article = useBrandRepArticle((x) => x.week !== null);
   if (playing) return null;
   if (show) return <AwardShowOverlay s={s} />;
@@ -612,6 +615,7 @@ function BrandGate({ s }: { s: GameState }) {
   if (s.project_end_offer?.idol_ids.length) return <ProjectEndModal s={s} />;
   if (article) return <BrandRepModal s={s} />;
   if (s.offers.some((o) => o.active_until === undefined && o.created === s.week)) return <JobOfferModal s={s} />;
+  if ((s.idol_wishes ?? []).some((w) => w.created === s.week - 1) && !wishSeen[s.week]) return <IdolWishModal s={s} onDone={() => setWishSeen({ ...wishSeen, [s.week]: true })} />;
   if ((s.collab_offers ?? []).some((o) => o.expires === s.week + 2) && !collabSeen[s.week]) return <CollabOfferModal s={s} onDone={() => setCollabSeen({ ...collabSeen, [s.week]: true })} />;
   if ((s.promo_offers ?? []).some((o) => o.created === s.week) && !promoSeen[s.week]) return <PromoOfferModal s={s} onDone={() => setPromoSeen({ ...promoSeen, [s.week]: true })} />;
   return <BrandOfferModal s={s} />;

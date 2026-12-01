@@ -111,6 +111,8 @@ export interface Idol {
   /** Outfit per situasi: harian (gedung), latihan, panggung (promosi & pertunjukan). */
   style_slots?: Partial<Record<StyleSlot, string | null>>;
   /** Riwayat brand ambassador. */
+  /** Keinginan yang pernah disampaikan (hindari berulang). */
+  wish_history?: string[];
   brand_history?: { brand_id: string; start: Week; end: Week; status: 'active' | 'done' | 'terminated' }[];
 }
 
@@ -492,6 +494,8 @@ export interface GameState {
   /** Tawaran kolaborasi dari agensi NPC / artis luar negeri. */
   collab_offers?: CollabOffer[];
   tours?: Tour[];
+  idol_wishes?: import('./wishes').IdolWish[];
+  last_wish?: { idol_id: ID; wish: string; gains: Partial<Record<StatKey, number>>; accepted: boolean } | null;
   survival_deal?: { group_id: ID; year: number; status: 'pending' | 'managed' | 'external'; years?: number } | null;
   /** Kontrak grup proyek berakhir: anggota dari agensi lain yang bisa ditawari kontrak trainee. */
   project_end_offer?: { group_id: ID; group_name: string; idol_ids: ID[] } | null;

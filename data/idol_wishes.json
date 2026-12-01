@@ -1,0 +1,590 @@
+[
+{
+"id": "acting",
+"icon": "film",
+"cost": 15000000,
+"stats": {
+"acting": 5,
+"charisma": 1
+},
+"mood": 10,
+"stress": 2,
+"stamina": -10,
+"fame": 3000,
+"buzz": 3,
+"decline_mood": -8,
+"weight": 1.0,
+"prefer": "acting",
+"status": "any",
+"special": null
+},
+{
+"id": "produce_music",
+"icon": "music",
+"cost": 20000000,
+"stats": {
+"producing": 5,
+"songwriting": 3
+},
+"mood": 10,
+"stress": 3,
+"stamina": -8,
+"fame": 1000,
+"buzz": 2,
+"decline_mood": -10,
+"weight": 1.0,
+"prefer": "producing",
+"status": "any",
+"special": "demo"
+},
+{
+"id": "write_lyrics",
+"icon": "news",
+"cost": 5000000,
+"stats": {
+"songwriting": 5
+},
+"mood": 8,
+"stress": 1,
+"stamina": -5,
+"fame": 500,
+"buzz": 1,
+"decline_mood": -6,
+"weight": 1.0,
+"prefer": "songwriting",
+"status": "any",
+"special": null
+},
+{
+"id": "solo_cover",
+"icon": "mic",
+"cost": 8000000,
+"stats": {
+"vocal": 3,
+"stage": 1
+},
+"mood": 8,
+"stress": 1,
+"stamina": -6,
+"fame": 4000,
+"buzz": 4,
+"decline_mood": -6,
+"weight": 1.0,
+"prefer": "vocal",
+"status": "any",
+"special": null
+},
+{
+"id": "choreograph",
+"icon": "fans",
+"cost": 10000000,
+"stats": {
+"dance": 4,
+"stage": 2
+},
+"mood": 9,
+"stress": 2,
+"stamina": -12,
+"fame": 2000,
+"buzz": 3,
+"decline_mood": -7,
+"weight": 1.0,
+"prefer": "dance",
+"status": "any",
+"special": null
+},
+{
+"id": "rap_mixtape",
+"icon": "mic",
+"cost": 12000000,
+"stats": {
+"rap": 5,
+"songwriting": 2
+},
+"mood": 9,
+"stress": 2,
+"stamina": -8,
+"fame": 3000,
+"buzz": 3,
+"decline_mood": -8,
+"weight": 0.9,
+"prefer": "rap",
+"status": "any",
+"special": "demo"
+},
+{
+"id": "mc_show",
+"icon": "tv",
+"cost": 10000000,
+"stats": {
+"mc": 5,
+"variety": 2
+},
+"mood": 9,
+"stress": 2,
+"stamina": -8,
+"fame": 4000,
+"buzz": 3,
+"decline_mood": -6,
+"weight": 0.9,
+"prefer": "mc",
+"status": "active",
+"special": null
+},
+{
+"id": "variety_guest",
+"icon": "tv",
+"cost": 6000000,
+"stats": {
+"variety": 5
+},
+"mood": 10,
+"stress": 1,
+"stamina": -8,
+"fame": 5000,
+"buzz": 5,
+"decline_mood": -6,
+"weight": 1.0,
+"prefer": "variety",
+"status": "active",
+"special": null
+},
+{
+"id": "learn_japanese",
+"icon": "news",
+"cost": 12000000,
+"stats": {
+"lang_ja": 6
+},
+"mood": 6,
+"stress": 2,
+"stamina": -4,
+"fame": 0,
+"buzz": 0,
+"decline_mood": -4,
+"weight": 0.8,
+"prefer": "lang_ja",
+"status": "any",
+"special": null
+},
+{
+"id": "learn_english",
+"icon": "news",
+"cost": 12000000,
+"stats": {
+"lang_en": 6
+},
+"mood": 6,
+"stress": 2,
+"stamina": -4,
+"fame": 0,
+"buzz": 0,
+"decline_mood": -4,
+"weight": 0.8,
+"prefer": "lang_en",
+"status": "any",
+"special": null
+},
+{
+"id": "learn_chinese",
+"icon": "news",
+"cost": 12000000,
+"stats": {
+"lang_zh": 6
+},
+"mood": 6,
+"stress": 2,
+"stamina": -4,
+"fame": 0,
+"buzz": 0,
+"decline_mood": -4,
+"weight": 0.6,
+"prefer": "lang_zh",
+"status": "any",
+"special": null
+},
+{
+"id": "fashion_week",
+"icon": "outfit",
+"cost": 30000000,
+"stats": {
+"fashion": 5,
+"visual": 1
+},
+"mood": 10,
+"stress": 2,
+"stamina": -10,
+"fame": 6000,
+"buzz": 5,
+"decline_mood": -8,
+"weight": 0.7,
+"prefer": "fashion",
+"status": "active",
+"special": null
+},
+{
+"id": "model_shoot",
+"icon": "camera",
+"cost": 15000000,
+"stats": {
+"fashion": 3,
+"visual": 1,
+"charisma": 1
+},
+"mood": 9,
+"stress": 1,
+"stamina": -8,
+"fame": 4000,
+"buzz": 4,
+"decline_mood": -6,
+"weight": 0.9,
+"prefer": "fashion",
+"status": "any",
+"special": null
+},
+{
+"id": "vlog_channel",
+"icon": "camera",
+"cost": 5000000,
+"stats": {
+"variety": 3
+},
+"mood": 10,
+"stress": 1,
+"stamina": -4,
+"fame": 8000,
+"buzz": 4,
+"decline_mood": -5,
+"weight": 1.0,
+"prefer": "variety",
+"status": "any",
+"special": null
+},
+{
+"id": "live_stream",
+"icon": "sns",
+"cost": 2000000,
+"stats": {
+"variety": 2
+},
+"mood": 8,
+"stress": 0,
+"stamina": -3,
+"fame": 3000,
+"buzz": 3,
+"decline_mood": -5,
+"weight": 1.2,
+"prefer": "variety",
+"status": "any",
+"special": null
+},
+{
+"id": "vacation",
+"icon": "plane",
+"cost": 20000000,
+"stats": {},
+"mood": 20,
+"stress": -25,
+"stamina": 30,
+"fame": 0,
+"buzz": 0,
+"decline_mood": -10,
+"weight": 1.0,
+"prefer": null,
+"status": "any",
+"special": null
+},
+{
+"id": "family_visit",
+"icon": "heart",
+"cost": 5000000,
+"stats": {},
+"mood": 15,
+"stress": -15,
+"stamina": 15,
+"fame": 0,
+"buzz": 0,
+"decline_mood": -12,
+"weight": 1.0,
+"prefer": null,
+"status": "any",
+"special": null
+},
+{
+"id": "musical",
+"icon": "concert",
+"cost": 25000000,
+"stats": {
+"acting": 3,
+"vocal": 3,
+"stage": 2
+},
+"mood": 10,
+"stress": 3,
+"stamina": -14,
+"fame": 3000,
+"buzz": 3,
+"decline_mood": -8,
+"weight": 0.6,
+"prefer": "acting",
+"status": "active",
+"special": null
+},
+{
+"id": "radio_dj",
+"icon": "mic",
+"cost": 8000000,
+"stats": {
+"mc": 3,
+"variety": 2
+},
+"mood": 8,
+"stress": 1,
+"stamina": -6,
+"fame": 3000,
+"buzz": 2,
+"decline_mood": -6,
+"weight": 0.7,
+"prefer": "mc",
+"status": "active",
+"special": null
+},
+{
+"id": "compose_ballad",
+"icon": "music",
+"cost": 15000000,
+"stats": {
+"songwriting": 4,
+"producing": 2
+},
+"mood": 9,
+"stress": 2,
+"stamina": -6,
+"fame": 1000,
+"buzz": 2,
+"decline_mood": -8,
+"weight": 0.8,
+"prefer": "songwriting",
+"status": "any",
+"special": "demo"
+},
+{
+"id": "dance_cover",
+"icon": "fans",
+"cost": 4000000,
+"stats": {
+"dance": 3
+},
+"mood": 8,
+"stress": 1,
+"stamina": -8,
+"fame": 5000,
+"buzz": 5,
+"decline_mood": -5,
+"weight": 1.1,
+"prefer": "dance",
+"status": "any",
+"special": null
+},
+{
+"id": "busking",
+"icon": "music",
+"cost": 3000000,
+"stats": {
+"vocal": 2,
+"stage": 2
+},
+"mood": 9,
+"stress": 0,
+"stamina": -6,
+"fame": 3000,
+"buzz": 3,
+"decline_mood": -5,
+"weight": 1.0,
+"prefer": "vocal",
+"status": "any",
+"special": null
+},
+{
+"id": "cooking_show",
+"icon": "heart",
+"cost": 6000000,
+"stats": {
+"variety": 3
+},
+"mood": 10,
+"stress": 0,
+"stamina": -4,
+"fame": 3000,
+"buzz": 3,
+"decline_mood": -5,
+"weight": 0.6,
+"prefer": "variety",
+"status": "active",
+"special": null
+},
+{
+"id": "sports_variety",
+"icon": "trophy",
+"cost": 8000000,
+"stats": {
+"variety": 2,
+"stage": 1
+},
+"mood": 10,
+"stress": 1,
+"stamina": -14,
+"fame": 4000,
+"buzz": 4,
+"decline_mood": -5,
+"weight": 0.7,
+"prefer": "variety",
+"status": "active",
+"special": null
+},
+{
+"id": "charity",
+"icon": "heart",
+"cost": 10000000,
+"stats": {},
+"mood": 12,
+"stress": -5,
+"stamina": -4,
+"fame": 5000,
+"buzz": 4,
+"decline_mood": -6,
+"weight": 0.8,
+"prefer": null,
+"status": "any",
+"special": null
+},
+{
+"id": "photo_book",
+"icon": "camera",
+"cost": 25000000,
+"stats": {
+"visual": 1,
+"fashion": 2
+},
+"mood": 10,
+"stress": 1,
+"stamina": -6,
+"fame": 7000,
+"buzz": 4,
+"decline_mood": -7,
+"weight": 0.6,
+"prefer": "fashion",
+"status": "active",
+"special": null
+},
+{
+"id": "instrument",
+"icon": "music",
+"cost": 10000000,
+"stats": {
+"producing": 2,
+"songwriting": 2,
+"stage": 1
+},
+"mood": 8,
+"stress": 1,
+"stamina": -4,
+"fame": 0,
+"buzz": 0,
+"decline_mood": -5,
+"weight": 0.8,
+"prefer": "producing",
+"status": "any",
+"special": null
+},
+{
+"id": "web_drama",
+"icon": "film",
+"cost": 20000000,
+"stats": {
+"acting": 4,
+"visual": 1
+},
+"mood": 10,
+"stress": 2,
+"stamina": -10,
+"fame": 5000,
+"buzz": 4,
+"decline_mood": -8,
+"weight": 0.7,
+"prefer": "acting",
+"status": "active",
+"special": null
+},
+{
+"id": "producer_mentor",
+"icon": "music",
+"cost": 30000000,
+"stats": {
+"producing": 6
+},
+"mood": 8,
+"stress": 2,
+"stamina": -6,
+"fame": 500,
+"buzz": 1,
+"decline_mood": -8,
+"weight": 0.5,
+"prefer": "producing",
+"status": "any",
+"special": "demo"
+},
+{
+"id": "fan_letter",
+"icon": "heart",
+"cost": 0,
+"stats": {},
+"mood": 12,
+"stress": -6,
+"stamina": 0,
+"fame": 2000,
+"buzz": 2,
+"decline_mood": -6,
+"weight": 1.0,
+"prefer": null,
+"status": "active",
+"special": null
+},
+{
+"id": "gym_challenge",
+"icon": "stamina",
+"cost": 5000000,
+"stats": {
+"stage": 2
+},
+"mood": 8,
+"stress": -6,
+"stamina": -6,
+"fame": 1000,
+"buzz": 2,
+"decline_mood": -4,
+"weight": 0.8,
+"prefer": "stage",
+"status": "any",
+"special": null
+},
+{
+"id": "dj_set",
+"icon": "music",
+"cost": 12000000,
+"stats": {
+"producing": 3,
+"stage": 1
+},
+"mood": 9,
+"stress": 1,
+"stamina": -8,
+"fame": 3000,
+"buzz": 3,
+"decline_mood": -6,
+"weight": 0.5,
+"prefer": "producing",
+"status": "any",
+"special": null
+}
+]

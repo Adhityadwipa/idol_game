@@ -13,6 +13,7 @@ import { repayLoan, takeLoan, upgradeFacility } from './finance';
 import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
+import { acceptWish, declineWish } from './wishes';
 import { assertFocusGroup, assertActiveIdol, setFocusGroups } from './focus';
 import { refillStamina, trainSession, takePill } from './training';
 import { acceptBrand, declineBrand } from './brands';
@@ -79,6 +80,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('train_session'), idol_id: id, room: z.enum(['vocal', 'dance', 'rap', 'studio', 'gym', 'content']) }),
   z.object({ type: z.literal('set_focus_groups'), group_ids: z.array(id).min(1).max(2) }),
   z.object({ type: z.literal('plan_tour'), kind: z.enum(['world', 'agency']), group_ids: z.array(id).min(1).max(12), stops: z.array(z.object({ market: z.enum(MARKETS), venue: z.enum(VENUE_LIST) })).min(1).max(5), ticket_mult: z.number().min(0.5).max(2), idol_share: z.number().min(0).max(0.6) }),
+  z.object({ type: z.literal('accept_wish'), wish_id: id }),
+  z.object({ type: z.literal('decline_wish'), wish_id: id }),
   z.object({ type: z.literal('set_gigs'), kind: z.enum(['group', 'solo']), id, gigs: z.array(z.string().max(40)).max(2) }),
   z.object({ type: z.literal('accept_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('respond_award_invite'), attend: z.boolean() }),
@@ -263,6 +266,12 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'plan_tour':
         planTour(state, action);
+        break;
+      case 'accept_wish':
+        acceptWish(state, action.wish_id);
+        break;
+      case 'decline_wish':
+        declineWish(state, action.wish_id);
         break;
       case 'set_focus_groups':
         setFocusGroups(state, action.group_ids);

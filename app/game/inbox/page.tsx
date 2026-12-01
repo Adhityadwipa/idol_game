@@ -1,4 +1,5 @@
 'use client';
+import { WishCard } from '@/ui/game/IdolWish';
 import { calendar } from '@/engine';
 import { useGame } from '@/game/store';
 import { Card, PageTitle, PxIcon, Tag, useGameT } from '@/ui/game/kit';
@@ -14,6 +15,12 @@ export default function InboxPage() {
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="alert">{t('nav.inbox')}</PageTitle>
+      {!!s.idol_wishes?.length && (
+        <Card>
+          <h2 className="mb-2 text-xl font-bold text-gold">{t('wish.title')} ({s.idol_wishes.length})</h2>
+          <div className="grid gap-2 md:grid-cols-2" data-testid="inbox-wishes">{s.idol_wishes.map((w) => <WishCard key={w.id} s={s} w={w} />)}</div>
+        </Card>
+      )}
       <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('inbox.pending')} ({pending.length})</h2>
         {!pending.length && <p className="flex items-center gap-2 text-lilac"><PxIcon name="check" /> {t('inbox.clear')}</p>}

@@ -927,3 +927,37 @@ describe('tur dunia & tur agensi', () => {
     expect(c.group_ids?.length).toBe(2);
   });
 });
+
+describe('keinginan idol', () => {
+  it('lebih dari 30 jenis; muncul tiap beberapa minggu; terima menaikkan skill & menghasilkan demo', async () => {
+    const { rollIdolWishes } = await import('./wishes');
+    const { idolWishDefs } = await import('@/data/catalog');
+    expect(idolWishDefs().length).toBeGreaterThan(30);
+    let s = applyAction(fresh(31), { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 3)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    player(s).money = 1e9;
+    const rep = { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] };
+    for (let w = 0; w < 30 && !s.idol_wishes?.length; w++) { s.week += 1; rollIdolWishes(s, rep); }
+    const w = s.idol_wishes![0]!;
+    w.wish = 'produce_music';
+    const i0 = structuredClone(s.idols[w.idol_id]!);
+    s.idols[w.idol_id]!.potential.producing = 100;
+    const lib0 = (s.demo_library ?? []).length;
+    const t = applyAction(s, { type: 'accept_wish', wish_id: w.id }).state;
+    expect(t.idols[w.idol_id]!.stats.producing).toBeGreaterThan(i0.stats.producing);
+    expect((t.demo_library ?? []).length).toBe(lib0 + 1);
+    expect(t.demo_library!.at(-1)!.composer).toBe(i0.stage_name);
+    expect(t.idol_wishes?.some((x) => x.id === w.id)).toBe(false);
+  });
+  it('tolak menurunkan mood', async () => {
+    const { rollIdolWishes } = await import('./wishes');
+    let s = applyAction(fresh(32), { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 3)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    const rep = { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] };
+    for (let w = 0; w < 30 && !s.idol_wishes?.length; w++) { s.week += 1; rollIdolWishes(s, rep); }
+    const w = s.idol_wishes![0]!;
+    s.idols[w.idol_id]!.condition.mood = 70;
+    const t = applyAction(s, { type: 'decline_wish', wish_id: w.id }).state;
+    expect(t.idols[w.idol_id]!.condition.mood).toBeLessThan(70);
+  });
+});

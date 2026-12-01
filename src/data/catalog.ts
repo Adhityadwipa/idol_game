@@ -13,7 +13,8 @@ import merchRaw from '@data/merch.json';
 import titlesRaw from '@data/titles.json';
 import collabsRaw from '@data/collabs.json';
 import overseasRaw from '@data/overseas_artists.json';
-import { CollabDefSchema, OverseasArtistSchema, type CollabDef, type OverseasArtist } from './schemas';
+import wishesRaw from '@data/idol_wishes.json';
+import { CollabDefSchema, IdolWishSchema, OverseasArtistSchema, type CollabDef, type IdolWishDef, type OverseasArtist } from './schemas';
 import {
   BrandSchema, ChartEventSchema, MerchSchema, TitleWordsSchema, GigSchema, HairSchema, MakeupSchema, NpcNamesSchema, OutfitSchema, PillSchema, SpriteIndexSchema,
   type Brand, type ChartEventDef, type MerchItem, type TitleWords, type Gig, type Pill, type Hair, type Makeup, type NpcNames, type Outfit, type SpriteIndex,
@@ -37,3 +38,4 @@ export const merchItems = lazy((): MerchItem[] => z.array(MerchSchema).parse(mer
 export const titleWords = lazy((): TitleWords => TitleWordsSchema.parse(titlesRaw));
 export const collabDefs = lazy((): CollabDef[] => z.array(CollabDefSchema).parse(collabsRaw));
 export const overseasArtists = lazy((): OverseasArtist[] => z.array(OverseasArtistSchema).parse(overseasRaw));
+export const idolWishDefs = lazy((): IdolWishDef[] => z.array(IdolWishSchema).parse(wishesRaw));

@@ -174,3 +174,11 @@ export const OverseasArtistSchema = z.object({
   gender: z.enum(['female', 'male']), genre: z.string(), fans: z.number(),
 });
 export type OverseasArtist = z.infer<typeof OverseasArtistSchema>;
+
+/** Keinginan idol (data/idol_wishes.json): pop-up "aku ingin…" — terima atau tolak. */
+export const IdolWishSchema = z.object({
+  id: z.string(), icon: z.string(), cost: z.number(), stats: z.record(z.string(), z.number()), mood: z.number(), stress: z.number(), stamina: z.number(),
+  fame: z.number(), buzz: z.number(), decline_mood: z.number(), weight: z.number(), prefer: z.string().nullable(), status: z.enum(['any', 'active', 'trainee']),
+  special: z.enum(['demo']).nullable(),
+});
+export type IdolWishDef = z.infer<typeof IdolWishSchema>;
