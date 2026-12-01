@@ -1229,4 +1229,10 @@ export const koGame: Record<string, string> = {
   "wish.sad": "{name}은(는) 조금 실망했어요…",
   "rep.idolWish": "{name}의 바람: {wish}",
   "log.wishYes": "{name}의 바람을 들어줌",
+  "credit.for": "대상",
+  "credit.from": "제안",
+  "credit.ours": "우리 소속사",
+  "credit.solo": "솔로",
+  "credit.trainee": "연습생",
+  "credit.members": "{n}인",
 };

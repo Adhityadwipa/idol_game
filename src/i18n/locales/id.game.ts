@@ -1639,4 +1639,10 @@ export const idGame: Record<string, string> = {
   "wish.sad": "{name} sedikit kecewa…",
   "rep.idolWish": "{name} punya keinginan: {wish}",
   "log.wishYes": "Keinginan {name} dikabulkan",
+  "credit.for": "Untuk",
+  "credit.from": "Dari",
+  "credit.ours": "Agensi kita",
+  "credit.solo": "Solo",
+  "credit.trainee": "Trainee",
+  "credit.members": "{n} anggota",
 };

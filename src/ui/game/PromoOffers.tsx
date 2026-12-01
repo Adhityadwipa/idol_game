@@ -1,4 +1,5 @@
 'use client';
+import { Credit } from './Credit';
 import type { GameState } from '@/engine';
 import { gigById } from '@/engine/gigs';
 import { outfitSprite } from '@/engine/style';
@@ -32,9 +33,8 @@ export function PromoOffers({ s, groupId, onlyNew }: { s: GameState; groupId?: s
                   <Tag tone="violet">{o.expires - s.week > 0 ? t('brand.expires', { n: o.expires - s.week }) : t('po.lastWeek')}</Tag>
                 </div>
               </div>
-              {g && <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} />}
-              {i && <span className="flex flex-col items-center text-xs"><Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />{i.stage_name}</span>}
             </div>
+            {(g || i) && <Credit s={s} groupId={g?.id} idolId={i?.id} label={t('credit.for')} compact />}
             {!gig && <p className="text-xs text-lilac">{t(`promo.${o.ref}.d`)}</p>}
             <div className="flex gap-2">
               <button className="px-btn flex-1" onClick={() => dispatch({ type: 'accept_promo_offer', offer_id: o.id })} data-testid="po-accept"><PxIcon name="check" /> {t('choice.accept')}</button>

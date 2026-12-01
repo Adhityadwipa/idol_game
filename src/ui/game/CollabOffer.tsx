@@ -1,4 +1,5 @@
 'use client';
+import { Credit } from './Credit';
 import type { CollabOffer, GameState } from '@/engine';
 import { collabCost, collabInfo, defaultProd, sideName } from '@/engine/collab';
 import { useGame } from '@/game/store';
@@ -21,14 +22,19 @@ export function CollabOfferCard({ s, o }: { s: GameState; o: CollabOffer }) {
   if (!theirs) return null;
   const info = collabInfo(o.type);
   const cost = collabCost(o.type, o.profit_split * 0.6, info.song ? defaultProd(theirs) : undefined);
-  const them = sideName(s, { group_id: o.their_group, idol_id: o.their_idol });
-  const us = sideName(s, { group_id: o.my_group, idol_id: o.my_idol });
+  const withGroup = (gid: string, iid?: string) => (iid && s.idols[iid] ? `${s.idols[iid]!.stage_name} (${s.groups[gid]?.name ?? ''})` : sideName(s, { group_id: gid }));
+  const them = withGroup(o.their_group, o.their_idol);
+  const us = withGroup(o.my_group, o.my_idol);
   return (
     <div className="flex flex-col gap-2 border-4 border-sky bg-[linear-gradient(#1F3560,#1b1429)] p-2" data-testid="collab-offer">
       <div className="flex items-center justify-center gap-3">
         <Face s={s} gid={o.my_group} iid={o.my_idol} />
         <b className="text-2xl text-gold">×</b>
         <Face s={s} gid={o.their_group} iid={o.their_idol} />
+      </div>
+      <div className="grid gap-1 sm:grid-cols-2">
+        <Credit s={s} idolId={o.their_idol} groupId={o.their_group} label={t('credit.from')} compact />
+        <Credit s={s} idolId={o.my_idol} groupId={o.my_group} label={t('credit.for')} compact />
       </div>
       <p className="text-center"><PxIcon name={info.icon} /> {t('coff.body', { them, us, type: t(`collab.${o.type}`) })}</p>
       <p className="text-center text-sm text-lilac">{t(`collab.d.${o.type}`)}</p>

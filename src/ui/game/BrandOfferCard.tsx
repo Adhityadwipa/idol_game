@@ -1,4 +1,5 @@
 'use client';
+import { Credit } from './Credit';
 import { useState } from 'react';
 import type { GameState } from '@/engine';
 import { brandById } from '@/engine/brands';
@@ -26,8 +27,8 @@ export function BrandOfferCard({ s, o, onDone }: { s: GameState; o: Offer; onDon
           <div className="font-bold">{b.name}</div>
           <div className="flex flex-wrap gap-1 text-xs"><Tag>{t(`brandcat.${b.category}`)}</Tag><Tag tone={b.tier === 3 ? 'gold' : b.tier === 2 ? 'sky' : 'violet'}>{t(`brandtier.${b.tier}`)}</Tag></div>
         </div>
-        <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={2} />
       </div>
+      <Credit s={s} idolId={i.id} label={t('credit.for')} />
       <p className="text-sm">{t('brand.wants', { name: i.stage_name })} · <span className="text-lilac">{t('brand.expires', { n: Math.max(0, o.expires - s.week) })}</span></p>
       <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label={t('brand.length')}>
         {opts.map((op, k) => (

@@ -1,4 +1,5 @@
 'use client';
+import { Credit } from '@/ui/game/Credit';
 import { releaseArtist, releasePerformers } from '@/engine/collab';
 import { isFocusGroup } from '@/engine/focus';
 import { studioCrowd } from '@/engine/fans';
@@ -100,10 +101,10 @@ export default function PromoPage() {
             const i = s.idols[o.idol_id]!;
             return (
               <div key={o.id} className="flex items-center gap-2 bg-night/60 p-2">
-                <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />
-                <div className="flex-1">
-                  <b>{i.stage_name}</b> · {t(`offer.${o.kind}`)}
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <b>{t(`offer.${o.kind}`)}</b>
                   <div className="text-sm text-lilac">{money(o.fee)} · {t('common.weeks', { n: o.weeks })}</div>
+                  <Credit s={s} idolId={i.id} compact />
                 </div>
                 {o.active_until !== undefined ? (
                   <Tag tone="mint">{t('promo.running', { week: o.active_until })}</Tag>

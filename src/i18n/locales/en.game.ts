@@ -1386,4 +1386,10 @@ export const enGame: Record<string, string> = {
   "wish.sad": "{name} is a little disappointed…",
   "rep.idolWish": "{name} has a wish: {wish}",
   "log.wishYes": "{name}'s wish granted",
+  "credit.for": "For",
+  "credit.from": "From",
+  "credit.ours": "Our agency",
+  "credit.solo": "Solo",
+  "credit.trainee": "Trainee",
+  "credit.members": "{n} members",
 };

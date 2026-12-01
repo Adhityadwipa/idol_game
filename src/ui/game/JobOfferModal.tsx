@@ -1,4 +1,5 @@
 'use client';
+import { Credit } from './Credit';
 import { useState } from 'react';
 import type { GameState, Offer } from '@/engine';
 import { outfitSprite } from '@/engine/style';
@@ -36,8 +37,8 @@ export function JobOfferModal({ s }: { s: GameState }) {
                     <Tag tone="pink">+{o.fame} fame</Tag>
                   </span>
                 </div>
-                <span className="flex flex-col items-center text-xs"><Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />{i.stage_name}</span>
               </div>
+              <Credit s={s} idolId={i.id} label={t('credit.for')} />
               <p className="text-xs text-lilac">{t(`job.d.${o.kind}`)}</p>
               <div className="flex gap-2">
                 <button className="px-btn flex-1" onClick={() => dispatch({ type: 'accept_offer', offer_id: o.id })} data-testid="job-accept"><PxIcon name="check" /> {t('choice.accept')}</button>
