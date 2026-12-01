@@ -5,6 +5,7 @@ import { members } from './group';
 import { groupFans, hasTrait, isAvailable } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { topTrends } from './market';
+import { stressGain } from './training';
 import { GameError } from './recruit';
 import type { FeedPost, GameState, Group, ID, Offer, WeekReport } from './types';
 
@@ -82,8 +83,10 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
     const ms = members(state, g).filter(isAvailable);
     if (!ms.length) continue;
     const rng = rngFor(state, state.week, `promo|${gid}`);
+    let boost = 0;
     for (const k of kinds) {
       if (!MAIN_PROMOS.includes(k) && !(state.promo_extra?.[gid] ?? []).includes(k)) continue;
+      boost += MAIN_PROMOS.includes(k) ? balance.levels.promo_exp : balance.levels.promo_extra_exp;
       switch (k) {
         case 'variety': {
           const v = avg(ms.map((m) => m.stats.variety * (hasTrait(m, 'cheerful') ? 1.1 : 1) * (hasTrait(m, 'introvert') ? 0.85 : 1)));
@@ -209,6 +212,12 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
           break;
         }
       }
+    }
+    // boost level agensi dari promosi (+ sedikit mood member: tampil di depan fans menyenangkan)
+    if (boost > 0) {
+      gainExp(state, boost, report);
+      for (const m of ms) m.condition.mood = clamp(m.condition.mood + 2, 0, 100);
+      report.lines.push({ key: 'rep.promoExp', vars: { group: g.name, exp: boost } });
     }
   }
 }
@@ -350,7 +359,7 @@ export function progressOffers(state: GameState, report: WeekReport): void {
       continue;
     }
     i.condition.stamina -= 6;
-    i.condition.stress += 2;
+    i.condition.stress += stressGain(i, 2);
     if (state.week >= o.active_until) {
       addMoney(state, state.player_agency_id, o.fee, 'individual');
       i.personal_fame += o.fame;

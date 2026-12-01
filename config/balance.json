@@ -31,17 +31,19 @@
     "candidate_expiry_weeks": 4
   },
   "training": {
-    "base_gain": 2.0,
+    "base_gain": 3.6,
     "stamina_cost": 10,
-    "stress_gain": 4,
+    "stress_gain": 2,
     "rest_stamina": 35,
-    "rest_stress": -20,
+    "rest_stress": -25,
     "counseling_stress": -15,
     "visual_max_bonus": 5,
     "trainer_bonus": 0.1,
     "facility_bonus": 0.08
   },
   "condition": {
+    "stress_mult": 0.55,
+    "mood_target": 75,
     "low_stamina": 20,
     "low_stamina_perf": 0.7,
     "injury_stamina": 5,
@@ -73,12 +75,18 @@
   "fans": { "general_to_casual": 0.02, "casual_to_core": 0.01, "core_churn_idle": 0.005, "core_churn_scandal": 0.05 },
   "show": { "stamina": 8, "encore_viral": 0.05, "encore_blunder": 0.03 },
   "venues": {
-    "hall": { "seats": 1000, "cost": 10000000, "ticket": 99000, "shows": 1, "level": 5, "markets": ["KR"] },
-    "arena": { "seats": 12000, "cost": 180000000, "ticket": 121000, "shows": 2, "level": 6, "markets": ["KR", "JP", "SEA"] },
-    "stadium": { "seats": 50000, "cost": 1500000000, "ticket": 154000, "shows": 2, "level": 8, "markets": ["KR", "JP"] },
-    "asia_tour": { "seats": 15000, "cost": 900000000, "ticket": 130000, "shows": 8, "level": 8, "markets": ["JP", "SEA", "CN"] },
-    "world_tour": { "seats": 18000, "cost": 2500000000, "ticket": 150000, "shows": 16, "level": 12, "markets": ["US", "EU", "SEA", "JP"] }
+    "cafe_live": { "seats": 150, "cost": 1500000, "ticket": 45000, "shows": 1, "level": 1, "markets": ["KR"], "releases": 1 },
+    "club": { "seats": 400, "cost": 4000000, "ticket": 60000, "shows": 1, "level": 1, "markets": ["KR", "JP"], "releases": 1 },
+    "hall": { "seats": 1000, "cost": 10000000, "ticket": 99000, "shows": 1, "level": 1, "markets": ["KR"], "releases": 1 },
+    "theater": { "seats": 3000, "cost": 35000000, "ticket": 110000, "shows": 2, "level": 1, "markets": ["KR", "JP", "SEA"], "releases": 1 },
+    "gymnasium": { "seats": 6000, "cost": 80000000, "ticket": 115000, "shows": 2, "level": 1, "markets": ["KR", "JP", "SEA", "CN"], "releases": 1 },
+    "arena": { "seats": 12000, "cost": 180000000, "ticket": 121000, "shows": 2, "level": 1, "markets": ["KR", "JP", "SEA"], "releases": 1 },
+    "dome": { "seats": 35000, "cost": 900000000, "ticket": 140000, "shows": 2, "level": 1, "markets": ["KR", "JP"], "releases": 2 },
+    "stadium": { "seats": 50000, "cost": 1500000000, "ticket": 154000, "shows": 2, "level": 1, "markets": ["KR", "JP", "US"], "releases": 2 },
+    "asia_tour": { "seats": 15000, "cost": 900000000, "ticket": 130000, "shows": 8, "level": 1, "markets": ["JP", "SEA", "CN"], "releases": 2 },
+    "world_tour": { "seats": 18000, "cost": 2500000000, "ticket": 150000, "shows": 16, "level": 1, "markets": ["US", "EU", "SEA", "JP"], "releases": 3 }
   },
+  "concert": { "ticket_min": 10000, "ticket_max": 500000, "ticket_step": 5000, "idol_share_default": 0.2, "idol_share_max": 0.6, "venue_cut": 0.4 },
   "facility_cost": [30000000, 80000000, 200000000, 500000000, 1200000000],
   "facility_upkeep": 600000,
   "staff_salary": {
@@ -96,7 +104,7 @@
     "marketing": [5000000, 12500000]
   },
   "levels": {
-    "exp": [0, 100, 300, 700, 1300, 2200, 3500, 5200, 7500, 10500, 14500, 19500, 26000, 34000, 44000],
+    "exp": [0,  60,  160,  350,  650,  1100,  1700,  2500,  3600,  5000,  6800,  9000,  12000,  15500,  20000], "promo_exp": 15, "promo_extra_exp": 25, "gig_exp": 12,
     "unlocks": {
       "1": ["recruit", "training", "evaluation", "finance"],
       "2": ["debut", "digital_single", "music_show_1"],

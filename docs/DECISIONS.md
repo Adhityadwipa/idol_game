@@ -26,3 +26,4 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - 2026-12-01: Waktu default manual (maju per minggu lewat tombol) atas permintaan pemilik; mode otomatis disimpan sebagai opsi.
 - 2026-12-01: Gacha memakai uang dalam game (tanpa uang asli), peluang ditampilkan jelas + pity agar adil; RNG deterministik dari seed + jumlah tarikan.
 - 2026-12-01: Outfit tambahan dibuat dari kombinasi template sprite yang sudah ada + palet baru (generator deterministik), bukan template baru, agar konsisten dengan renderer.
+- 2026-12-01: Tidak hadir di upacara award menurunkan skor nominasi pemain ×0,8 (artis yang hadir lebih diutamakan) agar pilihan undangan bermakna.

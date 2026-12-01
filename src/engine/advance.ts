@@ -13,7 +13,7 @@ import { shiftTrends } from './market';
 import { runMusicShows } from './musicshow';
 import { simulateNpcs } from './npc';
 import { expireCandidates } from './recruit';
-import { expireProjectGroups, runAwards, runConcerts, runSurvival } from './stage';
+import { expireProjectGroups, rollAwardInvite, runAwards, runConcerts, runSurvival } from './stage';
 import { rewardOutfit } from './style';
 import { applyTraining, updateConditions } from './training';
 import { runShop, socialTime } from './shop';
@@ -103,6 +103,7 @@ export function advanceWeek(state: GameState): WeekReport {
   state.promo_extra = {};
   state.show_attendance = {};
   if (hadPromo) report.lines.push({ key: 'rep.promoReset', vars: {} });
+  rollAwardInvite(state, report);
   // pilihan acara musik hanya berlaku untuk grup yang masih promosi
   for (const gid of Object.keys(state.show_attendance)) {
     const g = state.groups[gid];

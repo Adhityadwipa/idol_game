@@ -320,9 +320,12 @@ export interface Concert {
   week: Week;
   shows: number;
   ticket_price: number;
-  result?: { attendance: number; capacity: number; revenue: number; merch: number; fans_gain: number; perf: number };
+  /** Bagian pendapatan tiket untuk idol (0–0,6); sisanya untuk agensi. */
+  idol_share?: number;
+  result?: { attendance: number; capacity: number; revenue: number; merch: number; fans_gain: number; perf: number; idol_pay?: number };
 }
-export type VenueId = 'hall' | 'arena' | 'stadium' | 'asia_tour' | 'world_tour';
+export const VENUE_LIST = ['cafe_live', 'club', 'hall', 'theater', 'gymnasium', 'arena', 'dome', 'stadium', 'asia_tour', 'world_tour'] as const;
+export type VenueId = (typeof VENUE_LIST)[number];
 
 export interface AwardResult {
   year: number;
@@ -333,6 +336,8 @@ export interface AwardResult {
   /** Pemenang perorangan (award film/variety/fans). */
   winner_idol?: ID;
   nominees: ID[];
+  /** 3 besar nominasi beserta skor (untuk scene upacara). */
+  top?: { group: ID; idol?: ID; release?: ID; score: number }[];
 }
 
 export interface SurvivalContestant {
@@ -404,6 +409,8 @@ export interface GameState {
   concerts: Concert[];
   awards: AwardResult[];
   award_stage: Record<ID, boolean>; // special stage disiapkan
+  /** Undangan upacara award minggu ini: hadir atau tidak. */
+  award_invite?: { ceremony: string; week: number; group_ids: ID[]; idol_ids: ID[]; status: 'pending' | 'accepted' | 'declined' } | null;
   survival: SurvivalShow | null;
   /** Unit merch terjual di toko agensi, 8 minggu terakhir. */
   shop_sales?: number[];

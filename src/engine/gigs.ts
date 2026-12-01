@@ -1,12 +1,14 @@
 // Kerja berbayar mingguan: job promosi yang dipilih pemain untuk grup atau idol solo.
 import { gigs } from '@/data/catalog';
 import type { Gig } from '@/data/schemas';
-import { addMoney, clamp, rngFor, uid } from './core';
+import { addMoney, balance, clamp, rngFor, uid } from './core';
+import { gainExp } from './levels';
 import { OFFER_PROMOS, type PromoKind } from './fandom';
 import { addFans } from './fans';
 import { members } from './group';
 import { groupFans, isAvailable } from './idol';
 import { GameError } from './recruit';
+import { stressGain } from './training';
 import type { GameState, ID, Idol, StatKey, WeekReport } from './types';
 
 export const MAX_GROUP_GIGS = 2;
@@ -93,7 +95,7 @@ export function runGigs(state: GameState, report: WeekReport): void {
         addMoney(state, state.player_agency_id, fee, kind === 'group' ? 'variety' : 'individual');
         for (const p of ps) {
           p.condition.stamina = clamp(p.condition.stamina - gig.stamina, 0, 100);
-          p.condition.stress = clamp(p.condition.stress + gig.stamina * 0.25, 0, 100);
+          p.condition.stress = clamp(p.condition.stress + stressGain(p, gig.stamina * 0.25), 0, 100);
           p.personal_fame += Math.round(gig.fans * (kind === 'solo' ? 1 : 0.4));
           const k = gig.stat as StatKey;
           p.stats[k] = Math.min(p.potential[k], p.stats[k] + 0.15);
@@ -103,6 +105,7 @@ export function runGigs(state: GameState, report: WeekReport): void {
         const name = kind === 'group' ? state.groups[id]!.name : state.idols[id]!.stage_name;
         report.lines.push({ key: great ? 'rep.gigGreat' : 'rep.gig', vars: { name, gig: gid, fee } });
         log.push({ week: state.week, kind, id, gig: gid, fee, great });
+        gainExp(state, balance.levels.gig_exp + (great ? 6 : 0), report);
       }
     }
   state.gig_log = [...log, ...(state.gig_log ?? [])].slice(0, 30);

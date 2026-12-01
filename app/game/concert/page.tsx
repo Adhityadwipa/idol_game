@@ -2,15 +2,19 @@
 import { useState } from 'react';
 import type { Market, VenueId } from '@/engine';
 import { members } from '@/engine/group';
-import { hasUnlock } from '@/engine/levels';
-import { concertForecast, TICKET_MULTS, VENUE_IDS, VENUES } from '@/engine/stage';
+import { balance } from '@/engine/core';
+import { concertAllowed, concertForecast, VENUE_IDS, VENUES } from '@/engine/stage';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Logo } from '@/ui/game/assets';
 import { Card, PxIcon, useGameT } from '@/ui/game/kit';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 
-/** Layar konser: adegan venue malam, kursi, sewa tempat, harga tiket +/− dengan perkiraan transparan. */
+const CON = balance.concert;
+/** Ukuran ikon kursi per venue (visual kapasitas). */
+const seatBlocks = (seats: number) => Math.max(1, Math.min(10, Math.round(Math.log10(seats) * 2.6 - 4.5)));
+
+/** Layar konser: adegan venue, kursi, sewa tempat, harga tiket bebas, bagi hasil idol/agensi, perkiraan transparan. */
 export default function ConcertPage() {
   const { t, money, num } = useGameT();
   const s = useGame((x) => x.state)!;
@@ -20,16 +24,18 @@ export default function ConcertPage() {
   const [gid, setGid] = useState(groups[0]?.id ?? '');
   const [venue, setVenue] = useState<VenueId>('hall');
   const [market, setMarket] = useState<Market>('KR');
-  const [mi, setMi] = useState(TICKET_MULTS.indexOf(1));
+  const [price, setPrice] = useState(VENUES.hall.ticket);
+  const [share, setShare] = useState(CON.idol_share_default);
   const [view, setView] = useState<'plan' | 'last'>('plan');
-  const mult = TICKET_MULTS[mi]!;
   const g = s.groups[gid];
   const v = VENUES[venue];
-  const f = g ? concertForecast(s, g.id, venue, market, mult) : null;
+  const mult = price / v.ticket;
+  const f = g ? concertForecast(s, g.id, venue, market, 1, { price, share }) : null;
+  const why = g ? concertAllowed(s, g.id, venue) : 'err.invalid';
+  const step = (d: number) => setPrice((p) => Math.min(CON.ticket_max, Math.max(CON.ticket_min, p + d * CON.ticket_step)));
   const last = [...s.concerts].reverse().find((c) => c.result && s.groups[c.group_id]?.agency_id === a.id);
   const pending = s.concerts.filter((c) => !c.result && s.groups[c.group_id]?.agency_id === a.id);
 
-  if (!hasUnlock(s, 'concert')) return <p className="text-lilac">{t('common.locked', { level: 5 })}</p>;
   if (!g || !f) return <p className="text-lilac">{t('collab.needActive')}</p>;
   const lastG = last?.result ? s.groups[last.group_id] : undefined;
   const showLast = view === 'last' && !!last?.result && !!lastG;
@@ -80,25 +86,31 @@ export default function ConcertPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t('con.venue')}>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="radiogroup" aria-label={t('con.venue')}>
         {[...VENUE_IDS].sort((a, b) => VENUES[a].cost - VENUES[b].cost).map((k) => {
           const vv = VENUES[k];
-          const locked = a.level < vv.level || (k === 'asia_tour' && !hasUnlock(s, 'asia_tour')) || (k === 'world_tour' && !hasUnlock(s, 'world_tour'));
+          const need = concertAllowed(s, g.id, k);
+          const fx = concertForecast(s, g.id, k, vv.markets[0] as Market, 1, { price: vv.ticket, share });
           return (
             <button
               key={k}
               role="radio"
               aria-checked={venue === k}
-              disabled={locked}
-              className={`border-2 p-2 text-left ${venue === k ? 'border-gold bg-violet' : 'border-violet bg-night'} ${locked ? 'opacity-50' : ''}`}
+              data-testid={`venue-${k}`}
+              className={`flex flex-col gap-1 border-4 p-2 text-left ${venue === k ? 'border-gold bg-violet' : 'border-night bg-night/70'} ${need ? 'opacity-60' : ''}`}
               onClick={() => {
                 setVenue(k);
                 setMarket(vv.markets[0] as Market);
+                setPrice(vv.ticket);
               }}
             >
-              <div className="flex items-center gap-1 font-bold">{locked && <PxIcon name="lock" />} {t(`venue.${k}`)}</div>
-              <div className="text-sm text-lilac">{num(vv.seats * vv.shows)} {t('con.seats')} · Lv {vv.level}</div>
+              <div className="flex items-center gap-1 font-bold">{need ? <PxIcon name="lock" /> : <PxIcon name={k.includes('tour') ? 'plane' : 'concert'} />} {t(`venue.${k}`)}</div>
+              <div className="flex flex-wrap gap-0.5" aria-hidden>
+                {Array.from({ length: seatBlocks(vv.seats * vv.shows) }, (_, n) => <span key={n} className="h-2.5 w-2.5" style={{ background: fx && n < Math.round(fx.fill * seatBlocks(vv.seats * vv.shows)) ? '#5ED6A0' : '#4A3B6B' }} />)}
+              </div>
+              <div className="text-sm text-lilac">{num(vv.seats * vv.shows)} {t('con.seats')}{vv.shows > 1 ? ` · ${vv.shows}×` : ''}</div>
               <div className="text-sm">{t('con.rental')}: {money(vv.cost)}</div>
+              {need && <div className="text-xs text-ruby">{t('con.needSongs', { n: vv.releases })}</div>}
             </button>
           );
         })}
@@ -116,19 +128,36 @@ export default function ConcertPage() {
         <div className="flex items-center gap-2">
           <PxIcon name="ticket" scale={2} />
           <span className="flex-1 font-bold">{t('con.ticket')}</span>
-          <button className="px-btn secondary min-w-11" aria-label="−" disabled={mi === 0} onClick={() => setMi(mi - 1)} data-testid="ticket-minus">−</button>
+          <button className="px-btn secondary min-w-11" aria-label="−" disabled={price <= CON.ticket_min} onClick={() => step(-1)} data-testid="ticket-minus">−</button>
           <span className="min-w-28 text-center text-xl text-gold tabular-nums" data-testid="ticket-price">{money(f.price)}</span>
-          <button className="px-btn secondary min-w-11" aria-label="+" disabled={mi === TICKET_MULTS.length - 1} onClick={() => setMi(mi + 1)} data-testid="ticket-plus">+</button>
+          <button className="px-btn secondary min-w-11" aria-label="+" disabled={price >= CON.ticket_max} onClick={() => step(1)} data-testid="ticket-plus">+</button>
         </div>
-        <p className="mt-1 text-sm text-lilac">{mult < 1 ? t('con.cheapHint') : mult > 1 ? t('con.dearHint') : ' '}</p>
+        <input type="range" className="mt-2 h-11 w-full accent-[#FFC857]" aria-label={t('con.ticket')} min={CON.ticket_min} max={CON.ticket_max} step={CON.ticket_step} value={price} onChange={(e) => setPrice(Number(e.target.value))} />
+        <p className="text-sm text-lilac">{t('con.standard', { p: money(v.ticket) })} · {mult < 0.95 ? t('con.cheapHint') : mult > 1.05 ? t('con.dearHint') : t('con.fairHint')}</p>
         <div className="mt-2 h-3 bg-night" aria-hidden><div className={`h-full ${f.fill >= 1 ? 'bg-mint' : f.fill > 0.6 ? 'bg-gold' : 'bg-ruby'}`} style={{ width: `${f.fill * 100}%` }} /></div>
+
+        <div className="mt-3 flex items-center gap-2">
+          <PxIcon name="money" scale={2} />
+          <span className="flex-1 font-bold">{t('con.split')}</span>
+          <b className="text-pink" data-testid="idol-share">{t('con.idolPct', { n: Math.round(share * 100) })}</b>
+          <b className="text-gold">{t('con.agencyPct', { n: Math.round((1 - share) * 100) })}</b>
+        </div>
+        <input type="range" className="h-11 w-full accent-[#FF6FA8]" aria-label={t('con.split')} min={0} max={CON.idol_share_max} step={0.05} value={share} onChange={(e) => setShare(Number(e.target.value))} data-testid="share-range" />
+        <div className="flex h-5 w-full overflow-hidden border-2 border-night" aria-hidden>
+          <span className="bg-pink" style={{ width: `${share * 100}%` }} />
+          <span className="flex-1 bg-gold" />
+        </div>
+        <p className={`mt-1 text-sm ${share >= 0.3 ? 'text-mint' : share < 0.1 ? 'text-ruby' : 'text-lilac'}`}>{t(share >= 0.3 ? 'con.shareHappy' : share >= 0.15 ? 'con.shareOk' : share < 0.1 ? 'con.shareSad' : 'con.shareLow')}</p>
+
         <dl className="mt-2 grid grid-cols-2 gap-x-3 text-sm">
           <dt>{t('con.forecast')}</dt><dd className="text-right tabular-nums">{num(f.attendance)} ({Math.round(f.fill * 100)}%)</dd>
           <dt>{t('con.revenue')}</dt><dd className="text-right tabular-nums">{money(f.revenue)}</dd>
+          <dt>{t('con.idolPay')}</dt><dd className="text-right tabular-nums text-pink">{money(f.idolPay)} <span className="text-lilac">({money(f.perMember)}/{t('con.member')})</span></dd>
+          <dt>{t('con.merch')}</dt><dd className="text-right tabular-nums">{money(f.merch)}</dd>
           <dt>{t('con.rental')}</dt><dd className="text-right tabular-nums text-ruby">−{money(f.rental)}</dd>
           <dt className="font-bold">{t('con.profit')}</dt><dd className={`text-right font-bold tabular-nums ${f.profit >= 0 ? 'text-mint' : 'text-ruby'}`}>{money(f.profit)}</dd>
         </dl>
-        <button className="px-btn mt-3 w-full" disabled={a.money < v.cost} onClick={() => dispatch({ type: 'plan_concert', group_id: g.id, venue, market, ticket_mult: mult })} data-testid="concert-start">
+        <button className="px-btn mt-3 w-full" disabled={a.money < v.cost || !!why} onClick={() => dispatch({ type: 'plan_concert', group_id: g.id, venue, market, ticket_price: price, idol_share: share })} data-testid="concert-start">
           {t('con.start')} · {money(v.cost)}
         </button>
       </Card>
@@ -142,7 +171,7 @@ export default function ConcertPage() {
       {last?.result && (
         <Card>
           <h2 className="font-bold text-gold">{t('con.last')}</h2>
-          <p className="text-sm">{s.groups[last.group_id]?.name} · {t(`venue.${last.venue}`)} · {num(last.result.attendance)}/{num(last.result.capacity)} · {money(last.result.revenue + last.result.merch)} · +{num(last.result.fans_gain)} fans{last.result.attendance >= last.result.capacity ? ' · SOLD OUT' : ''}</p>
+          <p className="text-sm">{s.groups[last.group_id]?.name} · {t(`venue.${last.venue}`)} · {num(last.result.attendance)}/{num(last.result.capacity)} · {money(last.result.revenue - (last.result.idol_pay ?? 0) + last.result.merch)} · {t('con.idolPay')}: {money(last.result.idol_pay ?? 0)} · +{num(last.result.fans_gain)} fans{last.result.attendance >= last.result.capacity ? ' · SOLD OUT' : ''}</p>
         </Card>
       )}
     </div>

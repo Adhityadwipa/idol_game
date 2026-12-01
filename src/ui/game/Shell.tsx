@@ -19,6 +19,7 @@ import { usePlayback } from './playback';
 import { WeekPlayback } from './WeekPlayback';
 import { MonthReportModal, useMonthReport } from './MonthReport';
 import { BrandOfferModal } from './BrandOfferCard';
+import { AwardInviteModal, AwardShowOverlay, useAwardShow } from './AwardShow';
 import { buildWeekScenes } from './weekScenes';
 
 /** Maju satu minggu; lalu putar rekap animasi jadwal (bila diaktifkan). */
@@ -38,6 +39,12 @@ async function advanceWeek(auto: boolean) {
     if (age === 1 && x.release_week === before.week) useMonthReport.getState().push({ id: x.id, stage: 'preorder' });
     else if (age === 2) useMonthReport.getState().push({ id: x.id, stage: 'week1' });
     else if (age === 4) useMonthReport.getState().push({ id: x.id, stage: 'final' });
+  }
+  // upacara award yang dihadiri → scene penghargaan
+  const inv = before.award_invite;
+  if (inv && inv.week === before.week && inv.status !== 'declined') {
+    const year = calendar(before.week).year;
+    if (st.state.awards.some((a) => a.ceremony === inv.ceremony && a.year === year)) useAwardShow.getState().push({ ceremony: inv.ceremony, year });
   }
   if (auto && r) {
     st.closeReport();
@@ -60,7 +67,7 @@ export const GAME_NAV: { href: string; key: string; icon: string; unlock?: strin
   { href: '/game/collab', key: 'nav.collab', icon: 'collab', unlock: 'collab_challenge' },
   { href: '/game/shop', key: 'nav.shop', icon: 'gift' },
   { href: '/game/dressing', key: 'nav.dressing', icon: 'outfit' },
-  { href: '/game/concert', key: 'nav.concert', icon: 'concert', unlock: 'concert' },
+  { href: '/game/concert', key: 'nav.concert', icon: 'concert' },
   { href: '/game/survival', key: 'nav.survival', icon: 'pyramid' },
   { href: '/game/awards', key: 'nav.awards', icon: 'trophy' },
   { href: '/game/results', key: 'nav.results', icon: 'chart' },
@@ -361,7 +368,7 @@ export function ReportLine({ k, vars }: { k: string; vars: Record<string, string
   for (const key of ['show', 'kind', 'venue', 'category', 'ceremony', 'market', 'type', 'channel']) if (typeof v[key] === 'string') v[key] = t(`${key === 'kind' ? 'offer' : key === 'category' ? 'award' : key === 'type' ? 'collab' : key}.${v[key]}`);
   if (typeof v.id === 'string') v.id = t(`ach.${v.id}`);
   if (typeof v.unlocks === 'string') v.unlocks = (v.unlocks as string).split(', ').filter(Boolean).map((f) => t(`feature.${f}`)).join(', ');
-  for (const key of ['fee', 'rev', 'amount']) if (typeof v[key] === 'number') v[key] = money(v[key] as number).replace('₩', '');
+  for (const key of ['fee', 'rev', 'amount', 'pay']) if (typeof v[key] === 'number') v[key] = money(v[key] as number).replace('₩', '');
   return (
     <li className="flex items-start gap-1.5">
       <span className="mt-0.5 shrink-0"><PxIcon name={iconForKey(k)} /></span>
@@ -492,7 +499,11 @@ function BrandGate({ s }: { s: GameState }) {
   const report = useGame((x) => x.report);
   const playing = usePlayback((p) => !!p.scenes);
   const month = useMonthReport((x) => x.queue.length > 0);
-  if (report || playing || month || pendingEvents(s).length) return null;
+  const show = useAwardShow((x) => x.queue.length > 0);
+  if (playing) return null;
+  if (show) return <AwardShowOverlay s={s} />;
+  if (report || month || pendingEvents(s).length) return null;
+  if (s.award_invite?.week === s.week && s.award_invite.status === 'pending') return <AwardInviteModal s={s} />;
   return <BrandOfferModal s={s} />;
 }
 

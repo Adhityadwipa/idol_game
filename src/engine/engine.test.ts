@@ -41,7 +41,7 @@ describe('dunia awal (SPEC §11.1)', () => {
 });
 
 describe('rumus latihan (SPEC §6.2)', () => {
-  it('gain = 2.0 × talent × trainer × facility × (1 − stat/pot)^1.5 × condition', () => {
+  it('gain = 3.6 × talent × trainer × facility × (1 − stat/pot)^1.5 × condition', () => {
     const s = fresh();
     const i = generateIdol(s, makeRng(1), { quality: 0.5 });
     i.talent = 1;
@@ -53,7 +53,7 @@ describe('rumus latihan (SPEC §6.2)', () => {
     const a = player(s);
     a.staff.trainer_vocal = 2;
     a.facilities.vocal = 1;
-    const expected = 2.0 * 1 * 1.2 * 1.08 * (1 - 20 / 80) ** 1.5 * 1;
+    const expected = 3.6 * 1 * 1.2 * 1.08 * (1 - 20 / 80) ** 1.5 * 1;
     expect(trainingGain(i, 'vocal', a)).toBeCloseTo(expected, 6);
   });
   it('condition_mult: 1.0 / 0.7 / 0.4 menurut stres', () => {
@@ -400,5 +400,55 @@ describe('gacha outfit', () => {
     expect(r.state.gacha?.pity).toBe(0);
     s.agencies[s.player_agency_id]!.money = 100;
     expect(applyAction(s, { type: 'gacha_pull', count: 1, banner: 'boy' }).error?.key).toBe('err.money');
+  });
+});
+
+describe('konser: venue, harga bebas, bagi hasil', () => {
+  const mineGroup = (s: GameState) => {
+    const g = Object.values(s.groups).find((x) => x.status === 'active')!;
+    if (!g.release_ids.length) g.release_ids = ['r-test'];
+    g.agency_id = s.player_agency_id;
+    for (const m of g.member_ids) s.idols[m]!.agency_id = s.player_agency_id;
+    return g;
+  };
+  it('kafe live bisa langsung di level 1; harga & bagi hasil divalidasi', () => {
+    const s = fresh();
+    const g = mineGroup(s);
+    expect(player(s).level).toBe(1);
+    expect(applyAction(s, { type: 'plan_concert', group_id: g.id, venue: 'cafe_live', market: 'KR', ticket_price: 5000 }).error).toBeTruthy();
+    expect(applyAction(s, { type: 'plan_concert', group_id: g.id, venue: 'cafe_live', market: 'KR', ticket_price: 50_000, idol_share: 0.9 }).error).toBeTruthy();
+    const r = applyAction(s, { type: 'plan_concert', group_id: g.id, venue: 'cafe_live', market: 'KR', ticket_price: 50_000, idol_share: 0.3 });
+    expect(r.error).toBeUndefined();
+    const c = r.state.concerts.at(-1)!;
+    expect(c.ticket_price).toBe(50_000);
+    expect(c.idol_share).toBe(0.3);
+  });
+  it('bagian idol lebih besar → agensi dapat lebih sedikit, idol lebih senang', async () => {
+    const { concertForecast } = await import('./stage');
+    const s = fresh();
+    const g = mineGroup(s);
+    const lo = concertForecast(s, g.id, 'hall', 'KR', 1, { price: 90_000, share: 0.05 })!;
+    const hi = concertForecast(s, g.id, 'hall', 'KR', 1, { price: 90_000, share: 0.5 })!;
+    expect(hi.idolPay).toBeGreaterThan(lo.idolPay);
+    expect(hi.agency).toBeLessThan(lo.agency);
+    expect(hi.attendance).toBe(lo.attendance);
+  });
+});
+
+describe('undangan award', () => {
+  it('tidak bisa merespons tanpa undangan; respons tersimpan', () => {
+    const s = fresh();
+    expect(applyAction(s, { type: 'respond_award_invite', attend: true }).error?.key).toBe('err.notFound');
+    s.award_invite = { ceremony: 'golden_wave', week: s.week, group_ids: [], idol_ids: [], status: 'pending' };
+    expect(applyAction(s, { type: 'respond_award_invite', attend: false }).state.award_invite?.status).toBe('declined');
+  });
+});
+
+describe('latihan & kondisi', () => {
+  it('stres dari latihan dikalikan stress_mult (sulit naik)', async () => {
+    const { stressGain } = await import('./training');
+    const s = fresh();
+    const i = Object.values(s.idols).find((x) => !x.traits.includes('cheerful'))!;
+    expect(stressGain(i, 10)).toBeLessThan(10);
   });
 });

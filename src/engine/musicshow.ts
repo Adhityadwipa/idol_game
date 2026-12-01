@@ -3,6 +3,7 @@ import { addLog, avg, balance, clamp, rngFor } from './core';
 import { members } from './group';
 import { hasUnlock, achieve, gainExp } from './levels';
 import { isAvailable } from './idol';
+import { stressGain } from './training';
 import { SHOWS, type GameState, type ID, type ShowId, type WeekReport } from './types';
 
 export const SHOW_WEIGHTS: Record<ShowId, { digital: number; physical: number; broadcast: number; sns: number; vote: number }> = {
@@ -112,7 +113,7 @@ export function runMusicShows(state: GameState, report: WeekReport): void {
     if (!g || !shows.length) continue;
     for (const m of members(state, g).filter(isAvailable)) {
       m.condition.stamina -= balance.show.stamina * shows.length;
-      m.condition.stress += 2 * shows.length;
+      m.condition.stress += stressGain(m, 2 * shows.length);
       m.stats.stage = Math.min(m.potential.stage, m.stats.stage + 0.3 * shows.length);
       m.stats.charisma = Math.min(m.potential.charisma, m.stats.charisma + 0.15 * shows.length);
     }

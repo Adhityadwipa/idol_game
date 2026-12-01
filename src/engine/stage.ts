@@ -5,6 +5,7 @@ import { autoPositions, groupType, members } from './group';
 import { generateIdol, groupFans, hasTrait, isAvailable, skillScore } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { emptyFans } from './fans';
+import { stressGain } from './training';
 import { GameError } from './recruit';
 import { rewardOutfit } from './style';
 import { post } from './fandom';
@@ -12,47 +13,71 @@ import { npcNames } from '@/data/catalog';
 import { MARKETS, type Idol, type Offer, type SurvivalContestant, type SurvivalMission, type SurvivalShow, type AwardResult, type Concert, type GameState, type Group, type ID, type Market, type VenueId, type WeekReport } from './types';
 
 // ---------- Konser ----------
-type VenueCfg = { seats: number; cost: number; ticket: number; shows: number; level: number; markets: string[] };
+type VenueCfg = { seats: number; cost: number; ticket: number; shows: number; level: number; markets: string[]; releases: number };
 export const VENUES = balance.venues as Record<VenueId, VenueCfg>;
 export const VENUE_IDS = Object.keys(VENUES) as VenueId[];
+const CON = balance.concert;
 
-/** Pengali harga tiket yang boleh dipilih pemain (0.6×–1.6× harga standar). */
+/** Pengali harga tiket lama (dipertahankan untuk kompatibilitas aksi lama). */
 export const TICKET_MULTS = [0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6] as const;
 
 function concertDemand(state: GameState, g: Group, venue: VenueId, market: Market, ticketMult: number): number {
   const v = VENUES[venue];
   const marketFans = venue.includes('tour') ? v.markets.reduce((s, m) => s + (g.fans.by_country[m as Market] ?? 0), 0) : g.fans.by_country[market] ?? 0;
-  const base = marketFans * 0.35 + g.fans.casual * 0.03 * (market === 'KR' ? 1 : 0.3) + g.fans.core * 0.1;
+  const base = marketFans * 0.35 + g.fans.casual * 0.03 * (market === 'KR' ? 1 : 0.3) + g.fans.core * 0.1 + 60;
   // fans inti tidak terlalu peka harga; penonton kasual sangat peka
-  return base * Math.pow(1 / ticketMult, 1.4);
+  return base * Math.pow(1 / Math.max(0.1, ticketMult), 1.4);
 }
 
-/** Perkiraan transparan untuk layar konser (tanpa acak). */
-export function concertForecast(state: GameState, groupId: ID, venue: VenueId, market: Market, ticketMult = 1) {
+/** Bagi hasil tiket: pendapatan bersih (setelah potongan venue) dibagi idol & agensi. */
+function split(attendance: number, price: number, share: number) {
+  const gross = attendance * price * (1 - CON.venue_cut);
+  return { gross, idol: gross * share, agency: gross * (1 - share) };
+}
+
+/** Perkiraan transparan untuk layar konser (tanpa acak). `price` boleh harga tiket langsung. */
+export function concertForecast(state: GameState, groupId: ID, venue: VenueId, market: Market, ticketMult = 1, opts: { price?: number; share?: number } = {}) {
   const g = state.groups[groupId];
   const v = VENUES[venue];
   if (!g) return null;
+  const price = Math.round(opts.price ?? v.ticket * ticketMult);
+  const share = opts.share ?? CON.idol_share_default;
   const capacity = v.seats * v.shows;
-  const attendance = Math.round(Math.min(capacity, concertDemand(state, g, venue, market, ticketMult)));
-  const price = Math.round(v.ticket * ticketMult);
-  const revenue = Math.round(attendance * price * 0.6);
-  return { capacity, attendance, price, revenue, rental: v.cost, profit: revenue - v.cost, fill: attendance / capacity };
+  const attendance = Math.round(Math.min(capacity, concertDemand(state, g, venue, market, price / v.ticket)));
+  const sp = split(attendance, price, share);
+  const merch = attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3);
+  const revenue = Math.round(sp.gross);
+  const idolPay = Math.round(sp.idol);
+  const agency = Math.round(sp.agency + merch);
+  return { capacity, attendance, price, revenue, merch: Math.round(merch), idolPay, agency, rental: v.cost, profit: agency - v.cost, fill: attendance / capacity, perMember: Math.round(idolPay / Math.max(1, g.member_ids.length)) };
 }
 
-export function planConcert(state: GameState, groupId: ID, venue: VenueId, market: Market, ticketMult = 1): Concert {
-  if (!(TICKET_MULTS as readonly number[]).includes(ticketMult)) throw new GameError('err.invalid');
+export function concertAllowed(state: GameState, groupId: ID, venue: VenueId): string | null {
+  const g = state.groups[groupId];
+  const v = VENUES[venue];
+  if (!g || !v) return 'err.invalid';
+  if (g.release_ids.length < (v.releases ?? 1)) return 'err.needSongs';
+  return null;
+}
+
+export function planConcert(state: GameState, groupId: ID, venue: VenueId, market: Market, ticketMult = 1, opts: { price?: number; share?: number } = {}): Concert {
+  if (opts.price === undefined && !(TICKET_MULTS as readonly number[]).includes(ticketMult)) throw new GameError('err.invalid');
   const v = VENUES[venue];
   const g = state.groups[groupId];
-  if (!g || g.agency_id !== state.player_agency_id || g.status !== 'active') throw new GameError('err.invalid');
-  if (!hasUnlock(state, venue === 'asia_tour' ? 'asia_tour' : venue === 'world_tour' ? 'world_tour' : 'concert') || player(state).level < v.level)
-    throw new GameError('err.locked', { feature: venue });
+  if (!v || !g || g.agency_id !== state.player_agency_id || g.status !== 'active') throw new GameError('err.invalid');
   if (!v.markets.includes(market)) throw new GameError('err.invalid');
-  if (g.release_ids.length < (venue === 'hall' ? 1 : 3)) throw new GameError('err.needSongs');
+  const why = concertAllowed(state, groupId, venue);
+  if (why) throw new GameError(why, { n: v.releases });
   if (state.concerts.some((c) => c.group_id === groupId && !c.result)) throw new GameError('err.busy');
+  const price = Math.round(opts.price ?? v.ticket * ticketMult);
+  if (price < CON.ticket_min || price > CON.ticket_max) throw new GameError('err.invalid');
+  const share = opts.share ?? CON.idol_share_default;
+  if (share < 0 || share > CON.idol_share_max) throw new GameError('err.invalid');
   const a = player(state);
   if (a.money < v.cost) throw new GameError('err.money');
   addMoney(state, a.id, -v.cost, 'concert');
-  const c: Concert = { id: uid(state, 'k'), group_id: groupId, venue, market, week: state.week + (venue.includes('tour') ? 4 : 3), shows: v.shows, ticket_price: Math.round(v.ticket * ticketMult) };
+  const big = v.seats * v.shows >= 10000;
+  const c: Concert = { id: uid(state, 'k'), group_id: groupId, venue, market, week: state.week + (venue.includes('tour') ? 4 : big ? 3 : 1), shows: v.shows, ticket_price: price, idol_share: share };
   state.concerts.push(c);
   addLog(state, 'log.concertPlanned', { group: g.name, venue, market });
   return c;
@@ -64,6 +89,7 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     const g = state.groups[c.group_id];
     if (!g) continue;
     const v = VENUES[c.venue];
+    if (!v) continue;
     const rng = rngFor(state, state.week, `concert|${c.id}`);
     const ms = members(state, g).filter(isAvailable);
     const perf = clamp(avg(ms.map((m) => (m.stats.vocal + m.stats.dance + m.stats.stage) / 3 + (hasTrait(m, 'stage_star') ? 10 : 0))) * (avg(ms.map((m) => m.condition.stamina)) < 30 ? 0.8 : 1), 0, 100);
@@ -71,10 +97,21 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     const demand = concertDemand(state, g, c.venue, c.market, mult);
     const capacity = v.seats * c.shows;
     const attendance = Math.round(Math.min(capacity, demand * rng.range(0.85, 1.1)));
-    const revenue = attendance * c.ticket_price * 0.6;
+    const share = c.idol_share ?? CON.idol_share_default;
+    const sp = split(attendance, c.ticket_price, share);
+    const revenue = sp.gross;
+    const idolPay = Math.round(sp.idol);
     const merch = attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3);
     const fansGain = Math.round(attendance * (perf / 100) * 0.4);
-    addMoney(state, g.agency_id, revenue + merch, 'concert');
+    addMoney(state, g.agency_id, sp.agency + merch, 'concert');
+    // bagi hasil yang adil membuat idol senang; terlalu kecil membuat mereka kecewa
+    for (const m of ms) {
+      if (share >= 0.3) { m.condition.mood += 10; m.condition.stress -= 6; }
+      else if (share >= 0.15) m.condition.mood += 5;
+      else if (share < 0.1) { m.condition.mood -= 8; m.condition.stress += stressGain(m, 6); }
+      m.condition.mood = clamp(m.condition.mood, 0, 100);
+      m.condition.stress = clamp(m.condition.stress, 0, 100);
+    }
     addFans(g.fans, 'core', fansGain * 0.5, c.market);
     addFans(g.fans, 'casual', fansGain * 0.5, c.market);
     // tiket mahal membuat fans kurang puas, tiket murah menambah loyalitas
@@ -85,7 +122,7 @@ export function runConcerts(state: GameState, report: WeekReport): void {
       m.stats.stage = Math.min(m.potential.stage, m.stats.stage + 1);
       m.stats.charisma = Math.min(m.potential.charisma, m.stats.charisma + 0.8);
     }
-    c.result = { attendance, capacity, revenue: Math.round(revenue), merch: Math.round(merch), fans_gain: fansGain, perf: Math.round(perf) };
+    c.result = { attendance, capacity, revenue: Math.round(revenue), merch: Math.round(merch), fans_gain: fansGain, perf: Math.round(perf), idol_pay: idolPay };
     const sold = attendance >= capacity;
     if (sold) state.counters.sold_out++;
     gainExp(state, 60 + (sold ? 40 : 0) + (c.venue.includes('tour') ? 80 : 0), report);
@@ -97,7 +134,7 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     }
     if (c.venue === 'stadium') achieve(state, 'stadium', report, 120);
     if (c.venue === 'world_tour') achieve(state, 'world_tour', report, 200);
-    report.lines.push({ key: 'rep.concert', vars: { group: g.name, venue: c.venue, att: attendance, cap: capacity, rev: Math.round(revenue + merch) } });
+    report.lines.push({ key: 'rep.concert', vars: { group: g.name, venue: c.venue, att: attendance, cap: capacity, rev: Math.round(sp.agency + merch), pay: idolPay } });
     addLog(state, 'log.concert', { group: g.name, venue: c.venue, att: attendance });
   }
 }
@@ -129,11 +166,36 @@ export function prepareAwardStage(state: GameState, groupId: ID): void {
   for (const m of members(state, g)) m.condition.stamina -= 10;
 }
 
+/** Kirim undangan ke upacara award minggu ini bila agensi punya grup/idol yang layak dinominasikan. */
+export function rollAwardInvite(state: GameState, report: WeekReport): void {
+  const { weekOfYear } = calendar(state.week);
+  const cer = CEREMONIES.find((c) => c.week === weekOfYear);
+  if (!cer) return;
+  const me = state.player_agency_id;
+  const group_ids = Object.values(state.groups).filter((g) => g.agency_id === me && g.status === 'active' && g.release_ids.length).map((g) => g.id);
+  const idol_ids = cer.kind === 'film' || cer.kind === 'variety' || cer.kind === 'fan'
+    ? Object.values(state.idols).filter((i) => i.agency_id === me && i.status === 'active' && (cer.kind === 'fan' || Object.keys(i.year_works ?? {}).length)).map((i) => i.id)
+    : [];
+  if (!group_ids.length && !idol_ids.length) return;
+  state.award_invite = { ceremony: cer.id, week: state.week, group_ids, idol_ids, status: 'pending' };
+  report.lines.push({ key: 'rep.awardInvite', vars: { ceremony: cer.id } });
+}
+
+export function respondAwardInvite(state: GameState, attend: boolean): void {
+  const inv = state.award_invite;
+  if (!inv || inv.week !== state.week) throw new GameError('err.notFound');
+  inv.status = attend ? 'accepted' : 'declined';
+}
+
 export function runAwards(state: GameState, report: WeekReport): void {
   const { weekOfYear, year } = calendar(state.week);
   const cer = CEREMONIES.find((c) => c.week === weekOfYear);
   if (!cer) return;
   const rng = rngFor(state, state.week, `award|${cer.id}`);
+  const inv = state.award_invite?.week === state.week ? state.award_invite : null;
+  // tidak hadir: peluang menang turun (artis yang hadir lebih diutamakan)
+  const absent = inv?.status === 'declined' ? 0.8 : 1;
+  const presence = (agencyId: ID | null | undefined) => (agencyId === state.player_agency_id ? absent : 1);
   const groups = Object.values(state.groups).filter((g) => g.status === 'active' && g.release_ids.length);
   const yearReleases = Object.values(state.releases).filter((r) => calendar(Math.max(1, r.release_week)).year === year && r.release_week >= 1);
   const playerBig = hasUnlock(state, 'big_awards');
@@ -142,14 +204,14 @@ export function runAwards(state: GameState, report: WeekReport): void {
   const results: AwardResult[] = [];
   const pickGroup = (cat: string, score: (g: Group) => number, filter: (g: Group) => boolean = () => true) => {
     const daesang = DAESANG.includes(cat);
-    const cands = groups.filter((g) => filter(g) && eligible(g.agency_id, daesang)).map((g) => ({ g, s: score(g) * bonus(g) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+    const cands = groups.filter((g) => filter(g) && eligible(g.agency_id, daesang)).map((g) => ({ g, s: score(g) * bonus(g) * presence(g.agency_id) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
     if (!cands.length) return;
-    results.push({ year, ceremony: cer.id, category: cat, winner_group: cands[0]!.g.id, nominees: cands.slice(0, 5).map((c) => c.g.id) });
+    results.push({ year, ceremony: cer.id, category: cat, winner_group: cands[0]!.g.id, nominees: cands.slice(0, 5).map((c) => c.g.id), top: cands.slice(0, 3).map((c) => ({ group: c.g.id, score: c.s })) });
   };
   const pickRelease = (cat: string, score: (r: (typeof yearReleases)[number]) => number, filter: (r: (typeof yearReleases)[number]) => boolean = () => true) => {
     const daesang = DAESANG.includes(cat);
-    const best = yearReleases.filter((r) => filter(r) && state.groups[r.group_id] && eligible(state.groups[r.group_id]!.agency_id, daesang)).map((r) => ({ r, s: score(r) * rng.range(0.95, 1.05) })).sort((a, b) => b.s - a.s);
-    if (best[0] && best[0].s > 0) results.push({ year, ceremony: cer.id, category: cat, winner_group: best[0].r.group_id, winner_release: best[0].r.id, nominees: best.slice(0, 5).map((x) => x.r.group_id) });
+    const best = yearReleases.filter((r) => filter(r) && state.groups[r.group_id] && eligible(state.groups[r.group_id]!.agency_id, daesang)).map((r) => ({ r, s: score(r) * rng.range(0.95, 1.05) * presence(r.agency_id) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+    if (best[0]) results.push({ year, ceremony: cer.id, category: cat, winner_group: best[0].r.group_id, winner_release: best[0].r.id, nominees: best.slice(0, 5).map((x) => x.r.group_id), top: best.slice(0, 3).map((x) => ({ group: x.r.group_id, release: x.r.id, score: x.s })) });
   };
   // kandidat perorangan: idol aktif; idol NPC dianggap punya karya bila statnya menonjol
   const idols = Object.values(state.idols).filter((i) => i.status === 'active' && i.agency_id);
@@ -161,10 +223,10 @@ export function runAwards(state: GameState, report: WeekReport): void {
   };
   const pickIdol = (cat: string, score: (i: Idol) => number, filter: (i: Idol) => boolean = () => true) => {
     const daesang = DAESANG.includes(cat);
-    const cands = idols.filter((i) => filter(i) && eligible(i.agency_id, daesang)).map((i) => ({ i, s: score(i) * rng.range(0.92, 1.08) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+    const cands = idols.filter((i) => filter(i) && eligible(i.agency_id, daesang)).map((i) => ({ i, s: score(i) * rng.range(0.92, 1.08) * presence(i.agency_id) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
     if (!cands.length) return;
     const w = cands[0]!.i;
-    results.push({ year, ceremony: cer.id, category: cat, winner_group: w.group_ids[0] ?? '', winner_idol: w.id, nominees: cands.slice(0, 5).map((c) => c.i.group_ids[0] ?? '') });
+    results.push({ year, ceremony: cer.id, category: cat, winner_group: w.group_ids[0] ?? '', winner_idol: w.id, nominees: cands.slice(0, 5).map((c) => c.i.group_ids[0] ?? ''), top: cands.slice(0, 3).map((c) => ({ group: c.i.group_ids[0] ?? '', idol: c.i.id, score: c.s })) });
   };
   const rookie = (g: Group) => g.rookie_year === year;
   const type = (g: Group) => groupType(state, g);
@@ -178,6 +240,8 @@ export function runAwards(state: GameState, report: WeekReport): void {
       pickGroup('best_dance', (g) => avg(members(state, g).map((m) => m.stats.dance)) * 10 + g.year_points / 50);
       pickGroup('best_vocal', (g) => avg(members(state, g).map((m) => m.stats.vocal)) * 10 + g.year_points / 50);
       pickRelease('best_mv', (r) => r.mv_views);
+      pickRelease('best_selling_album', (r) => r.physical_total, (r) => r.format !== 'digital_single');
+      pickRelease('best_streaming_song', (r) => r.streams_total);
       pickGroup('popularity', (g) => g.fans.core);
       pickGroup('best_global', (g) => MARKETS.filter((m) => m !== 'KR').reduce((sum, m) => sum + (g.fans.by_country[m] ?? 0), 0));
       pickGroup('artist_of_year', (g) => g.year_points + g.trophies * 5);
@@ -216,6 +280,23 @@ export function runAwards(state: GameState, report: WeekReport): void {
       break;
   }
   state.awards.push(...results);
+  if (inv?.status !== 'declined' && inv) {
+    // hadir di upacara: tampil di karpet merah → fans & mood naik, stamina turun
+    for (const gid of inv.group_ids) {
+      const g = state.groups[gid];
+      if (!g) continue;
+      g.fans.general += 8000;
+      for (const m of members(state, g)) {
+        m.condition.stamina = clamp(m.condition.stamina - 6, 0, 100);
+        m.condition.mood = clamp(m.condition.mood + 6, 0, 100);
+      }
+    }
+    for (const id of inv.idol_ids) {
+      const i = state.idols[id];
+      if (i) i.personal_fame += 2000;
+    }
+    report.lines.push({ key: 'rep.awardAttend', vars: { ceremony: cer.id } });
+  }
   for (const r of results) {
     const g = state.groups[r.winner_group];
     const idol = r.winner_idol ? state.idols[r.winner_idol] : undefined;
@@ -371,7 +452,7 @@ export function runSurvival(state: GameState, report: WeekReport): void {
     i.personal_fame += Math.round(gain * 0.05);
     i.stats.stage = Math.min(i.potential.stage, i.stats.stage + 0.6);
     if (mission === 'variety') i.stats.variety = Math.min(i.potential.variety, i.stats.variety + 0.6);
-    i.condition.stress = clamp(i.condition.stress + 4, 0, 100);
+    i.condition.stress = clamp(i.condition.stress + stressGain(i, 4), 0, 100);
   }
   // benefit misi: pemenang misi mendapat suara bonus
   if (mvp && mission !== 'variety') mvp.votes = Math.round((mvp.votes ?? 0) * 1.08 + hype * 0.2);

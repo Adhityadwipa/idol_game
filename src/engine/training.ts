@@ -33,8 +33,9 @@ export function trainingGain(i: Idol, stat: StatKey, agency: Agency): number {
 export function staminaCost(i: Idol, base: number): number {
   return hasTrait(i, 'hardworker') ? base * 0.8 : base;
 }
+/** Stres sengaja dibuat sulit naik (balance.condition.stress_mult). */
 export function stressGain(i: Idol, base: number): number {
-  let s = base;
+  let s = base * balance.condition.stress_mult;
   if (hasTrait(i, 'cheerful')) s *= 0.8;
   return s;
 }
@@ -94,8 +95,9 @@ export function updateConditions(state: GameState, report: WeekReport): void {
     const rng = rngFor(state, state.week, `cond|${i.id}`);
     const cond = i.condition;
     cond.stamina += c.weekly_recovery + (ag?.facilities.cafeteria ?? 0);
-    cond.stress -= 2 + (ag?.staff.counselor ?? 0) * 1;
-    cond.mood += (60 - cond.mood) * 0.1;
+    cond.stress -= 4 + (ag?.staff.counselor ?? 0) * 1;
+    // mood condong senang: target tinggi, naik lebih cepat bila stres rendah
+    cond.mood += (c.mood_target - cond.mood) * 0.2 + (cond.stress < 40 ? 3 : 0);
     cond.health = Math.min(100, cond.health + 4);
     if (cond.injury_weeks > 0) {
       cond.injury_weeks -= 1;
@@ -194,9 +196,10 @@ export function trainSession(state: GameState, idolId: string, room: SessionRoom
     if (d > 0) gains[k] = d;
   };
   add(cfg.main, 1);
-  for (const k of cfg.extra) add(k, 0.4);
+  for (const k of cfg.extra) add(k, 0.5);
   i.condition.stamina = clamp(i.condition.stamina - staminaCost(i, SESSION_STAMINA), 0, 100);
-  i.condition.stress = clamp(i.condition.stress + (room === 'gym' ? -4 : stressGain(i, 3)), 0, 100);
+  i.condition.stress = clamp(i.condition.stress + (room === 'gym' ? -4 : stressGain(i, 2)), 0, 100);
+  i.condition.mood = clamp(i.condition.mood + (grade === 'good' ? 1 : 3), 0, 100);
   i.sessions = { week: state.week, n: n + 1 };
   const res = { idol_id: i.id, room, grade, gains } as NonNullable<GameState['last_session']>;
   state.last_session = res;
