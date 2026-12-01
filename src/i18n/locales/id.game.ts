@@ -893,4 +893,5 @@ export const idGame: Record<string, string> = {
   "why.positionMismatch": "Posisi kurang tepat: {name} sebagai {pos}, padahal {best} lebih cocok.",
   "err.positionTaken": "Posisi itu hanya boleh dipegang satu anggota.",
   "profile.debt": "utang trainee",
+  "bld.pan": "Geser untuk melihat ruangan lain",
 };

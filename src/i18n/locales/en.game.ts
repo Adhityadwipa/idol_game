@@ -640,4 +640,5 @@ export const enGame: Record<string, string> = {
   "why.positionMismatch": "Position mismatch: {name} as {pos}, but {best} fits better.",
   "err.positionTaken": "That position can only be held by one member.",
   "profile.debt": "trainee debt",
+  "bld.pan": "Drag to see other rooms",
 };

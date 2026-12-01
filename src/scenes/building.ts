@@ -155,6 +155,11 @@ export class BuildingScene {
   private agents = new Map<string, Agent>();
   private roomsKey = '';
   private scrollY = 0;
+  private scrollX = 0;
+  private maxScrollX = 0;
+  private worldW = 0;
+  private dragged = false;
+  private firstBuild = true;
   private progress = 0;
   private popups: { s: Sprite; life: number; delay: number }[] = [];
   private shoppers: { g: Graphics; x: number; v: number; min: number; max: number; pause: number }[] = [];
@@ -177,28 +182,45 @@ export class BuildingScene {
     app.stage.eventMode = 'static';
     app.stage.hitArea = new Rectangle(0, 0, w, h);
     app.ticker.add(this.tick);
-    // gulir vertikal (roda mouse / seret)
-    let dragY: number | null = null;
-    app.stage.on('pointerdown', (e) => (dragY = e.global.y));
-    app.stage.on('pointerup', () => (dragY = null));
-    app.stage.on('pointerupoutside', () => (dragY = null));
+    // geser ke segala arah (seret / roda mouse); seretan tidak dihitung sebagai ketukan
+    let drag: { x: number; y: number; moved: number } | null = null;
+    app.stage.on('pointerdown', (e) => {
+      drag = { x: e.global.x, y: e.global.y, moved: 0 };
+      this.dragged = false;
+    });
+    app.stage.on('pointerup', () => (drag = null));
+    app.stage.on('pointerupoutside', () => (drag = null));
     app.stage.on('pointermove', (e) => {
-      if (dragY === null) return;
-      this.scroll(dragY - e.global.y);
-      dragY = e.global.y;
+      if (!drag) return;
+      const dx = drag.x - e.global.x;
+      const dy = drag.y - e.global.y;
+      drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (drag.moved > 6) this.dragged = true;
+      this.scroll(dy, dx);
+      drag.x = e.global.x;
+      drag.y = e.global.y;
     });
     app.canvas.addEventListener('wheel', this.onWheel, { passive: false });
   }
 
   private onWheel = (e: WheelEvent) => {
-    if (this.maxScroll <= 0) return;
+    if (this.maxScroll <= 0 && this.maxScrollX <= 0) return;
     e.preventDefault();
-    this.scroll(Math.sign(e.deltaY) * 16);
+    const horiz = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    if (horiz) this.scroll(0, Math.sign(e.deltaX || e.deltaY) * 16);
+    else this.scroll(Math.sign(e.deltaY) * 16, 0);
   };
 
-  private scroll(d: number) {
-    this.scrollY = Math.max(0, Math.min(this.maxScroll, this.scrollY + d));
+  private scroll(dy: number, dx = 0) {
+    this.scrollY = Math.max(0, Math.min(this.maxScroll, this.scrollY + dy));
+    this.scrollX = Math.max(0, Math.min(this.maxScrollX, this.scrollX + dx));
     this.world.y = -Math.round(this.scrollY);
+    this.world.x = -Math.round(this.scrollX);
+  }
+
+  /** Apakah gedung lebih lebar dari layar (untuk petunjuk geser). */
+  get canPanX(): boolean {
+    return this.maxScrollX > 0;
   }
 
   /** Mulai/akhiri sesi latihan langsung: idol berjalan ke ruangan lalu berlatih 10 dtk. */
@@ -264,7 +286,15 @@ export class BuildingScene {
     this.roomLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.shoppers = [];
     this.bars = [];
-    const perFloor = this.w >= 400 ? 2 : 1;
+    // gedung melebar: 3 ruangan per lantai (lebar tetap), digeser bila lebih lebar dari layar
+    const perFloor = 3;
+    const ROOM_W = 120;
+    const innerW = Math.max(this.w - SHAFT_W - 16, perFloor * ROOM_W);
+    const W = innerW + SHAFT_W + 16;
+    this.worldW = W;
+    this.maxScrollX = Math.max(0, W - this.w);
+    this.scrollX = Math.min(this.scrollX, this.maxScrollX);
+    this.world.x = -this.scrollX;
     // susun lantai: lantai 0 = lobi + toko, sisanya perFloor ruangan per lantai
     const upper = rooms.filter((r) => r !== 'lobby' && r !== 'shop');
     const floorRooms: RoomId[][] = [['lobby', 'shop']];
@@ -275,15 +305,17 @@ export class BuildingScene {
     const totalH = bodyH + 56;
     this.floorHeights = heights;
     this.maxScroll = Math.max(0, totalH - this.h);
-    this.scrollY = Math.min(this.scrollY, this.maxScroll);
+    // pertama kali dibuka: tampilkan lantai dasar (lobi & toko)
+    this.scrollY = this.firstBuild ? this.maxScroll : Math.min(this.scrollY, this.maxScroll);
+    this.firstBuild = false;
     this.world.y = -this.scrollY;
     // langit & atap
     const sky = new Graphics();
-    sky.rect(0, 0, this.w, Math.max(totalH, this.h)).fill(0x1b1429);
-    for (let i = 0; i < 40; i++) sky.rect((i * 97) % this.w, (i * 53) % 24, 1, 1).fill(0xb39ddb);
+    sky.rect(0, 0, W, Math.max(totalH, this.h)).fill(0x1b1429);
+    for (let i = 0; i < 40; i++) sky.rect((i * 97) % W, (i * 53) % 24, 1, 1).fill(0xb39ddb);
     // siluet kota di kejauhan
     const skyH = Math.max(totalH, this.h);
-    for (let bx = 0, k = 0; bx < this.w; k++) {
+    for (let bx = 0, k = 0; bx < W; k++) {
       const bw = 18 + ((k * 37) % 26);
       const bh = 40 + ((k * 53) % 90);
       sky.rect(bx, skyH - bh, bw, bh).fill(k % 2 ? 0x241a36 : 0x2a1f3f);
@@ -294,16 +326,15 @@ export class BuildingScene {
     this.roomLayer.addChild(sky);
     const roofY = Math.max(0, this.h - totalH) + 4;
     const roof = new Graphics();
-    roof.rect(8, roofY + 8, this.w - 16, 14).fill(0x2e2244);
-    roof.rect(8, roofY + 8, this.w - 16, 2).fill(0x7a5fa3);
+    roof.rect(8, roofY + 8, W - 16, 14).fill(0x2e2244);
+    roof.rect(8, roofY + 8, W - 16, 2).fill(0x7a5fa3);
     const accent = parseInt(state.agencies[state.player_agency_id]!.color.slice(1), 16);
-    roof.rect(this.w / 2 - 40, roofY, 80, 10).fill(accent);
-    roof.rect(this.w / 2 - 38, roofY + 2, 76, 6).fill(0xf4eeff);
-    roof.rect(this.w / 2 - 30, roofY + 4, 60, 2).fill(accent);
+    roof.rect(W / 2 - 40, roofY, 80, 10).fill(accent);
+    roof.rect(W / 2 - 38, roofY + 2, 76, 6).fill(0xf4eeff);
+    roof.rect(W / 2 - 30, roofY + 4, 60, 2).fill(accent);
     this.roomLayer.addChild(roof);
     const top = roofY + 22;
     this.top = top;
-    const innerW = this.w - SHAFT_W - 16;
     this.layouts = [];
     // y tiap lantai (lantai 0 paling bawah)
     const yOf = (f: number) => top + heights.slice(f + 1).reduce((a, b) => a + b, 0);
@@ -322,6 +353,19 @@ export class BuildingScene {
         this.bars.push({ g: bar, x: x + w - 34, y: y + 4, w: 30, room: r });
         x += w;
       });
+      // slot kosong di lantai atas: ruang yang bisa dibangun (fasilitas baru)
+      if (f > 0)
+        for (let k = list.length; k < perFloor; k++) {
+          const w = widths[0]!;
+          const g = new Graphics();
+          g.rect(x, y, w, H - 4).fill(0x241a36);
+          for (let dx = 0; dx < w; dx += 8) g.rect(x + dx, y, 4, 2).fill(0x4b3a6b).rect(x + dx, y + H - 6, 4, 2).fill(0x4b3a6b);
+          g.rect(x, y + H - 4, w, 4).fill(0x2e2244);
+          g.rect(x + w / 2 - 1, y + H / 2 - 9, 2, 14).fill(0x7a5fa3).rect(x + w / 2 - 7, y + H / 2 - 3, 14, 2).fill(0x7a5fa3);
+          g.rect(x - 1, y, 1, H).fill(0x1b1429);
+          this.roomLayer.addChild(g);
+          x += w;
+        }
     });
     // pembeli di toko merch (jumlah mengikuti penjualan minggu lalu)
     for (const sh of this.shoppers) sh.g.destroy();
@@ -361,12 +405,12 @@ export class BuildingScene {
     this.roomLayer.addChild(shaft);
     // tanah
     const ground = new Graphics();
-    ground.rect(0, top + bodyH, this.w, 40).fill(0x2fa8a0);
-    ground.rect(0, top + bodyH, this.w, 2).fill(0x5ed6a0);
+    ground.rect(0, top + bodyH, W, 40).fill(0x2fa8a0);
+    ground.rect(0, top + bodyH, W, 2).fill(0x5ed6a0);
     const gy = top + bodyH;
-    ground.rect(0, gy + 14, this.w, 12).fill(0x4a4458);
-    for (let x = 4; x < this.w; x += 14) ground.rect(x, gy + 19, 7, 2).fill(0xf4eeff);
-    for (let x = 18; x < this.w; x += 46) {
+    ground.rect(0, gy + 14, W, 12).fill(0x4a4458);
+    for (let x = 4; x < W; x += 14) ground.rect(x, gy + 19, 7, 2).fill(0xf4eeff);
+    for (let x = 18; x < W; x += 46) {
       ground.rect(x + 5, gy - 2, 2, 8).fill(0x6b4a2f);
       ground.circle(x + 6, gy - 6, 7).fill(0x2fa8a0);
       ground.circle(x + 4, gy - 8, 4).fill(0x5ed6a0);
@@ -571,7 +615,9 @@ export class BuildingScene {
     c.eventMode = 'static';
     c.cursor = 'pointer';
     c.hitArea = new Rectangle(x, y, w, H);
-    c.on('pointertap', () => this.cb.onRoom(room));
+    c.on('pointertap', () => {
+      if (!this.dragged) this.cb.onRoom(room);
+    });
     return c;
   }
 
@@ -622,6 +668,7 @@ export class BuildingScene {
         spr.hitArea = new Rectangle(-8, -28, 16, 28);
         spr.on('pointertap', (e) => {
           e.stopPropagation();
+          if (this.dragged) return;
           this.cb.onIdol(i.id);
         });
         this.agentLayer.addChild(spr);

@@ -470,4 +470,5 @@ export const koGame: Record<string, string> = {
   "why.positionMismatch": "포지션 미스매치: {name}({pos}) → {best} 추천",
   "err.positionTaken": "한 명만 맡을 수 있는 포지션입니다.",
   "profile.debt": "연습생 채무",
+  "bld.pan": "드래그해서 다른 방 보기",
 };
