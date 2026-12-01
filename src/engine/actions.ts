@@ -10,6 +10,7 @@ import { repayLoan, takeLoan, upgradeFacility } from './finance';
 import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
+import { trainSession } from './training';
 import { planConcert, prepareAwardStage, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
 import { applyGroupOutfit, buyItem, equipHair, equipMakeup, equipOutfit } from './style';
 import {
@@ -45,7 +46,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start_production'), group_id: id, format: z.enum(['digital_single', 'single', 'mini', 'full', 'repackage', 'ost', 'japanese']), title: z.string().max(40) }),
   z.object({ type: z.literal('decide_stage'), production_id: id, decision: z.record(z.string(), z.unknown()) }),
   z.object({ type: z.literal('set_shows'), group_id: id, shows: z.array(z.enum(SHOWS)).max(6) }),
-  z.object({ type: z.literal('set_promo'), group_id: id, kinds: z.array(z.enum(['variety', 'fansign', 'live', 'content'])).max(4) }),
+  z.object({ type: z.literal('set_promo'), group_id: id, kinds: z.array(z.enum(['busking', 'live', 'challenge', 'radio', 'content', 'magazine', 'variety', 'fansign', 'festival', 'fanmeeting'])).max(4) }),
   z.object({ type: z.literal('official_post'), group_id: id, kind: z.enum(['selca', 'teaser', 'thanks', 'live']) }),
   z.object({ type: z.literal('accept_offer'), offer_id: id }),
   z.object({ type: z.literal('decline_offer'), offer_id: id }),
@@ -64,6 +65,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('plan_concert'), group_id: id, venue: z.enum(['hall', 'arena', 'stadium', 'asia_tour', 'world_tour']), market: z.enum(MARKETS), ticket_mult: z.number().min(0.6).max(1.6).optional() }),
   z.object({ type: z.literal('award_stage'), group_id: id }),
   z.object({ type: z.literal('register_survival'), idol_ids: z.array(id).max(5) }),
+  z.object({ type: z.literal('train_session'), idol_id: id, room: z.enum(['vocal', 'dance', 'rap', 'studio', 'gym', 'content']) }),
   z.object({ type: z.literal('survival_support'), level: z.number().int().min(0).max(3) }),
   z.object({ type: z.literal('survival_strategy'), strategy: z.enum(['balanced', 'screen_time', 'skill']) }),
   z.object({ type: z.literal('set_option'), key: z.enum(['realism_military', 'offline_stamina']), value: z.boolean() }),
@@ -205,6 +207,9 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'register_survival':
         registerSurvival(state, action.idol_ids);
+        break;
+      case 'train_session':
+        trainSession(state, action.idol_id, action.room);
         break;
       case 'survival_support':
         setSurvivalSupport(state, action.level);

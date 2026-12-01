@@ -25,7 +25,7 @@ function nameTagTexture(name: string, debuted: boolean) {
   });
 }
 
-export type RoomId = 'lobby' | 'office' | FacilityId;
+export type RoomId = 'lobby' | 'office' | 'shop' | FacilityId;
 
 interface RoomDef {
   id: RoomId;
@@ -37,7 +37,8 @@ interface RoomDef {
 
 const ROOMS: Record<string, RoomDef> = {
   lobby: { id: 'lobby', wall: 0x4b3a6b, wall2: 0x5a4880, floor: 0x9a6b47, icon: 'home' },
-  office: { id: 'office', wall: 0x2e4a6b, wall2: 0x355878, floor: 0x6b4a2f, icon: 'contract' },
+  office: { id: 'office', wall: 0x2e4a6b, wall2: 0x355878, floor: 0x6b4a2f, icon: 'crown' },
+  shop: { id: 'shop', wall: 0xf4d9e6, wall2: 0xfbe6ef, floor: 0xd8c8ee, icon: 'gift' },
   dance: { id: 'dance', wall: 0x3a5d7a, wall2: 0x44698a, floor: 0xc08a52, icon: 'dance-shoe' },
   vocal: { id: 'vocal', wall: 0x6b3a5a, wall2: 0x7a4569, floor: 0x7a5236, icon: 'mic' },
   dorm: { id: 'dorm', wall: 0x5a4a7a, wall2: 0x66568a, floor: 0x8a6a8a, icon: 'heart' },
@@ -50,14 +51,16 @@ const ROOMS: Record<string, RoomDef> = {
 };
 
 export const FLOOR_H = 56;
+/** Lantai dasar (lobi utama + toko) lebih tinggi: ruangan terbesar. */
+export const GROUND_H = 78;
 const SHAFT_W = 26;
 
 /** Ruangan yang ada: dasar (lvl 0) + fasilitas yang sudah dibuka. */
 export function roomsFor(state: GameState): RoomId[] {
   const f = state.agencies[state.player_agency_id]!.facilities;
-  const base: RoomId[] = ['lobby', 'office', 'dance', 'vocal', 'dorm'];
+  // lantai 1: lobi + toko; lalu ruang CEO, ruang latihan, fasilitas, asrama paling atas
   const extra = (['rap', 'studio', 'gym', 'cafeteria', 'counseling', 'content'] as const).filter((r) => f[r] > 0);
-  return [...base, ...extra];
+  return ['lobby', 'shop', 'office', 'vocal', 'dance', ...extra, 'dorm'];
 }
 
 /** Ruangan tujuan & animasi untuk aktivitas mingguan. */
@@ -94,8 +97,9 @@ export function activityTarget(state: GameState, i: Idol): { room: RoomId; anim:
 interface Layout {
   room: RoomId;
   x: number;
-  y: number; // atas lantai
+  y: number; // atas ruangan
   w: number;
+  h: number;
   floor: number;
 }
 
@@ -114,11 +118,30 @@ interface Agent {
   emoteTimer: number;
   dirty: boolean;
   tag?: Sprite;
+  /** Rutinitas: kerja (aktivitas), istirahat/sosialisasi, atau sesi latihan langsung. */
+  phase: 'work' | 'break' | 'session';
+  breakAnim: AnimationId;
+  session?: { room: RoomId; started: number | null };
+  bar?: Graphics;
+}
+
+const SESSION_ANIM: Partial<Record<RoomId, AnimationId>> = { vocal: 'sing', dance: 'dance-3', rap: 'rap', studio: 'sit', gym: 'workout', content: 'wave' };
+const SESSION_MS = 10_000;
+
+function gainTexture(text: string, color: string) {
+  return bufferTexture(`gain|${text}|${color}`, () => {
+    const w = textWidth(text) + 4;
+    const b = new PixelBuffer(w, 10);
+    drawText(b, text, 2, 1, hexToRgba(color), 1, hexToRgba('#1B1429'));
+    return b;
+  });
 }
 
 export interface BuildingCallbacks {
   onIdol: (id: string) => void;
   onRoom: (room: RoomId) => void;
+  /** Sesi latihan 10 dtk selesai (idol sudah di ruangan selama 10 dtk). */
+  onSessionDone?: (id: string) => void;
   reduceMotion: boolean;
 }
 
@@ -133,6 +156,10 @@ export class BuildingScene {
   private roomsKey = '';
   private scrollY = 0;
   private progress = 0;
+  private popups: { s: Sprite; life: number; delay: number }[] = [];
+  private shoppers: { g: Graphics; x: number; v: number; min: number; max: number; pause: number }[] = [];
+  private floorHeights: number[] = [];
+  private top = 0;
   private bars: { g: Graphics; x: number; y: number; w: number; room: RoomId }[] = [];
   private maxScroll = 0;
   private state: GameState | null = null;
@@ -174,6 +201,40 @@ export class BuildingScene {
     this.world.y = -Math.round(this.scrollY);
   }
 
+  /** Mulai/akhiri sesi latihan langsung: idol berjalan ke ruangan lalu berlatih 10 dtk. */
+  setSessions(active: Record<string, RoomId>) {
+    for (const ag of this.agents.values()) {
+      const room = active[ag.id];
+      if (room && (!ag.session || ag.session.room !== room)) {
+        const L = this.layoutOf(room);
+        ag.session = { room, started: null };
+        ag.phase = 'session';
+        ag.mode = ag.mode === 'elevator' ? 'elevator' : 'walk';
+        ag.target = { room, x: L.x + 18 + ((ag.id.charCodeAt(1) * 29) % Math.max(10, L.w - 36)), floor: L.floor };
+      } else if (!room && ag.session) {
+        ag.session = undefined;
+        ag.bar?.clear();
+        if (ag.phase === 'session') ag.phase = 'work';
+        ag.wait = 0;
+      }
+    }
+  }
+
+  /** Popup poin skill yang naik di atas kepala idol. */
+  showGains(id: string, lines: { text: string; color: string }[]) {
+    const ag = this.agents.get(id);
+    if (!ag) return;
+    lines.forEach((l, k) => {
+      const sp = new Sprite(gainTexture(l.text, l.color));
+      sp.anchor.set(0.5, 1);
+      sp.x = ag.sprite.x;
+      sp.y = ag.sprite.y - 34 - k * 10;
+      sp.zIndex = 30_000;
+      this.agentLayer.addChild(sp);
+      this.popups.push({ s: sp, life: 150 + k * 20, delay: k * 12 });
+    });
+  }
+
   /** Kemajuan minggu berjalan (0–1) untuk bar aktivitas di tiap ruangan. */
   setProgress(p: number) {
     this.progress = Math.max(0, Math.min(1, p));
@@ -191,7 +252,7 @@ export class BuildingScene {
     this.state = state;
     const rooms = roomsFor(state);
     const a = state.agencies[state.player_agency_id]!;
-    const key = rooms.map((r) => `${r}${r === 'lobby' || r === 'office' ? a.facilities.building : a.facilities[r as FacilityId]}`).join(',') + `|${Math.min(10, state.counters.trophies_total)}|${a.color}`;
+    const key = rooms.map((r) => `${r}${r === 'lobby' || r === 'office' ? a.facilities.building : a.facilities[r as FacilityId]}`).join(',') + `|${Math.min(10, state.counters.trophies_total)}|${a.color}|${state.shop_sales?.[state.shop_sales.length - 1] ?? 0}`;
     if (key !== this.roomsKey) {
       this.roomsKey = key;
       this.buildRooms(state, rooms);
@@ -201,10 +262,18 @@ export class BuildingScene {
 
   private buildRooms(state: GameState, rooms: RoomId[]) {
     this.roomLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.shoppers = [];
     this.bars = [];
     const perFloor = this.w >= 400 ? 2 : 1;
-    const floors = Math.ceil(rooms.length / perFloor);
-    const totalH = floors * FLOOR_H + 56;
+    // susun lantai: lantai 0 = lobi + toko, sisanya perFloor ruangan per lantai
+    const upper = rooms.filter((r) => r !== 'lobby' && r !== 'shop');
+    const floorRooms: RoomId[][] = [['lobby', 'shop']];
+    for (let k = 0; k < upper.length; k += perFloor) floorRooms.push(upper.slice(k, k + perFloor));
+    const floors = floorRooms.length;
+    const heights = floorRooms.map((_, f) => (f === 0 ? GROUND_H : FLOOR_H));
+    const bodyH = heights.reduce((a, b) => a + b, 0);
+    const totalH = bodyH + 56;
+    this.floorHeights = heights;
     this.maxScroll = Math.max(0, totalH - this.h);
     this.scrollY = Math.min(this.scrollY, this.maxScroll);
     this.world.y = -this.scrollY;
@@ -233,36 +302,68 @@ export class BuildingScene {
     roof.rect(this.w / 2 - 30, roofY + 4, 60, 2).fill(accent);
     this.roomLayer.addChild(roof);
     const top = roofY + 22;
-    const roomW = Math.floor((this.w - SHAFT_W - 16) / perFloor);
+    this.top = top;
+    const innerW = this.w - SHAFT_W - 16;
     this.layouts = [];
-    // lantai 0 = paling bawah (lobi)
-    rooms.forEach((r, idx) => {
-      const floor = Math.floor(idx / perFloor);
-      const col = idx % perFloor;
-      const y = top + (floors - 1 - floor) * FLOOR_H;
-      const x = 8 + SHAFT_W + col * roomW;
-      this.layouts.push({ room: r, x, y, w: roomW, floor });
-      this.roomLayer.addChild(this.drawRoom(state, r, x, y, roomW));
-      const bar = new Graphics();
-      this.roomLayer.addChild(bar);
-      this.bars.push({ g: bar, x: x + roomW - 34, y: y + 4, w: 30, room: r });
+    // y tiap lantai (lantai 0 paling bawah)
+    const yOf = (f: number) => top + heights.slice(f + 1).reduce((a, b) => a + b, 0);
+    floorRooms.forEach((list, f) => {
+      const y = yOf(f);
+      const H = heights[f]!;
+      // lantai dasar: lobi 64% lebar, toko 36%
+      const widths = f === 0 ? [Math.round(innerW * 0.64), innerW - Math.round(innerW * 0.64)] : list.map(() => Math.floor(innerW / perFloor));
+      let x = 8 + SHAFT_W;
+      list.forEach((r, k) => {
+        const w = widths[k]!;
+        this.layouts.push({ room: r, x, y, w, h: H, floor: f });
+        this.roomLayer.addChild(this.drawRoom(state, r, x, y, w, H));
+        const bar = new Graphics();
+        this.roomLayer.addChild(bar);
+        this.bars.push({ g: bar, x: x + w - 34, y: y + 4, w: 30, room: r });
+        x += w;
+      });
     });
+    // pembeli di toko merch (jumlah mengikuti penjualan minggu lalu)
+    for (const sh of this.shoppers) sh.g.destroy();
+    this.shoppers = [];
+    const shopL = this.layouts.find((l) => l.room === 'shop');
+    if (shopL) {
+      const units = state.shop_sales?.[state.shop_sales.length - 1] ?? 0;
+      const n = Math.min(5, Math.max(units > 0 ? 1 : 0, Math.round(Math.log10(Math.max(1, units)) * 1.6)));
+      const fy = shopL.y + shopL.h - 4 - 7;
+      for (let k = 0; k < n; k++) {
+        const col = [0xff6fa8, 0x4fa3ff, 0x5ed6a0, 0xffc857, 0xa06cff][k % 5]!;
+        const g = new Graphics()
+          .rect(-3, -10, 7, 8).fill(col)
+          .circle(0, -14, 3.5).fill(0xf2c9a0)
+          .rect(-3, -18, 7, 3).fill([0x3b2a2a, 0x2b1d16, 0x6b4226, 0xb39ddb][k % 4]!)
+          .rect(-3, -2, 2, 3).fill(0x2e2244).rect(1, -2, 2, 3).fill(0x2e2244)
+          .rect(3, -9, 3, 4).fill(0xffffff);
+        g.y = fy + 7;
+        const min = shopL.x + 8;
+        const max = shopL.x + shopL.w - 34;
+        g.x = min + ((k * 23) % Math.max(4, max - min));
+        this.roomLayer.addChild(g);
+        this.shoppers.push({ g, x: g.x, v: k % 2 ? 0.25 : -0.25, min, max, pause: k * 40 });
+      }
+    }
     // lift
     const shaft = new Graphics();
-    shaft.rect(8, top, SHAFT_W, floors * FLOOR_H).fill(0x2a2038);
+    shaft.rect(8, top, SHAFT_W, bodyH).fill(0x2a2038);
     for (let f = 0; f < floors; f++) {
-      const y = top + (floors - 1 - f) * FLOOR_H;
-      shaft.rect(12, y + 18, SHAFT_W - 8, 34).fill(0x7a7890);
-      shaft.rect(12 + (SHAFT_W - 8) / 2, y + 18, 1, 34).fill(0x4a4858);
-      shaft.rect(14, y + 12, 4, 3).fill(0xffc857);
-      shaft.rect(8, y + FLOOR_H - 4, SHAFT_W, 4).fill(0x4b3a6b);
+      const y = yOf(f);
+      const H = heights[f]!;
+      shaft.rect(12, y + H - 38, SHAFT_W - 8, 34).fill(0x7a7890);
+      shaft.rect(12 + (SHAFT_W - 8) / 2, y + H - 38, 1, 34).fill(0x4a4858);
+      shaft.rect(14, y + H - 44, 4, 3).fill(0xffc857);
+      shaft.rect(8, y + H - 4, SHAFT_W, 4).fill(0x4b3a6b);
     }
     this.roomLayer.addChild(shaft);
     // tanah
     const ground = new Graphics();
-    ground.rect(0, top + floors * FLOOR_H, this.w, 40).fill(0x2fa8a0);
-    ground.rect(0, top + floors * FLOOR_H, this.w, 2).fill(0x5ed6a0);
-    const gy = top + floors * FLOOR_H;
+    ground.rect(0, top + bodyH, this.w, 40).fill(0x2fa8a0);
+    ground.rect(0, top + bodyH, this.w, 2).fill(0x5ed6a0);
+    const gy = top + bodyH;
     ground.rect(0, gy + 14, this.w, 12).fill(0x4a4458);
     for (let x = 4; x < this.w; x += 14) ground.rect(x, gy + 19, 7, 2).fill(0xf4eeff);
     for (let x = 18; x < this.w; x += 46) {
@@ -275,13 +376,13 @@ export class BuildingScene {
     for (const ag of this.agents.values()) ag.wait = 0;
   }
 
-  private drawRoom(state: GameState, room: RoomId, x: number, y: number, w: number): Container {
+  private drawRoom(state: GameState, room: RoomId, x: number, y: number, w: number, roomH: number): Container {
     const d = ROOMS[room]!;
     const a = state.agencies[state.player_agency_id]!;
-    const lvl = room === 'lobby' || room === 'office' ? a.facilities.building : a.facilities[room as FacilityId];
+    const lvl = room === 'lobby' || room === 'office' || room === 'shop' ? a.facilities.building : a.facilities[room as FacilityId];
     const c = new Container();
     const g = new Graphics();
-    const H = FLOOR_H - 4;
+    const H = roomH - 4;
     g.rect(x, y, w, H).fill(d.wall);
     for (let sx = x + 4; sx < x + w; sx += 12) g.rect(sx, y, 6, H - 10).fill(d.wall2);
     g.rect(x, y + H - 8, w, 8).fill(d.floor);
@@ -296,29 +397,91 @@ export class BuildingScene {
     const fy = y + H - 8; // garis lantai
     const P = (px: number, py: number, pw: number, ph: number, col: number, al = 1) => g.rect(x + px, py, pw, ph).fill({ color: col, alpha: al });
     switch (room) {
-      case 'lobby':
-        P(10, fy - 14, 34, 14, 0x9a6b47);
-        P(10, fy - 16, 34, 3, 0xc08a52);
-        P(w - 46, fy - 9, 30, 9, 0xff6fa8);
-        P(w - 46, fy - 13, 6, 4, 0xff6fa8);
-        P(w / 2 - 18, y + 8, 36, 12, parseInt(a.color.slice(1), 16));
-        P(w / 2 - 16, y + 10, 32, 8, 0xf4eeff);
-        for (let t = 0; t < Math.min(10, state.counters.trophies_total); t++) {
-          P(52 + t * 7, fy - 22, 5, 4, 0xffc857);
-          P(53 + t * 7, fy - 18, 3, 4, 0xd4af37);
+      case 'lobby': {
+        // lobi utama: logo besar, lampu gantung, resepsionis, sofa, rak trofi, tanaman, layar promosi
+        const acc = parseInt(a.color.slice(1), 16);
+        P(w / 2 - 26, y + 6, 52, 14, acc);
+        P(w / 2 - 24, y + 8, 48, 10, 0xf4eeff);
+        P(w / 2 - 16, y + 11, 32, 4, acc);
+        P(w / 2 - 1, y, 2, 6, 0xd4af37);
+        P(w / 2 - 9, y + 22, 18, 3, 0xffe680);
+        for (let k = 0; k < 4; k++) P(w / 2 - 8 + k * 5, y + 25, 2, 3, 0xfff6a8);
+        // meja resepsionis + staf
+        P(10, fy - 16, 34, 16, 0xf4eeff);
+        P(10, fy - 18, 34, 3, acc);
+        P(24, fy - 26, 6, 6, 0xf2c9a0);
+        P(23, fy - 28, 8, 3, 0x3b2a2a);
+        P(22, fy - 20, 10, 4, 0x2b5fd9);
+        // layar promosi grup
+        P(52, y + 26, 30, 18, 0x1b1429);
+        P(54, y + 28, 26, 14, 0x4fa3ff);
+        P(58, y + 31, 10, 8, 0xff6fa8);
+        // sofa tamu & meja kecil
+        P(w - 70, fy - 9, 40, 9, 0xff6fa8);
+        P(w - 70, fy - 14, 40, 5, 0xe0475b);
+        P(w - 74, fy - 12, 4, 12, 0xe0475b);
+        P(w - 30, fy - 12, 4, 12, 0xe0475b);
+        P(w - 22, fy - 6, 12, 6, 0x9a6b47);
+        // tanaman pot
+        P(w - 8, fy - 8, 6, 8, 0x8a5a2b);
+        P(w - 10, fy - 18, 10, 10, 0x2fa8a0);
+        // rak trofi
+        const tr = Math.min(10, state.counters.trophies_total);
+        P(88, fy - 26, Math.max(30, tr * 7 + 4), 2, 0x6b4a2f);
+        for (let t = 0; t < tr; t++) {
+          P(90 + t * 7, fy - 32, 5, 4, 0xffc857);
+          P(91 + t * 7, fy - 28, 3, 2, 0xd4af37);
         }
-        P(52, fy - 17, Math.max(0, Math.min(10, state.counters.trophies_total)) * 7, 1, 0x6b4a2f);
         break;
+      }
+      case 'shop': {
+        // toko merchandise: etalase kaca, rak album & lightstick, boneka, kasir
+        const acc = parseInt(a.color.slice(1), 16);
+        P(4, y + 4, w - 8, 10, acc);
+        P(6, y + 6, w - 12, 6, 0xffffff);
+        for (let k = 0; k < 3; k++) P(10 + k * 8, y + 8, 5, 2, acc);
+        // rak dinding
+        for (let r = 0; r < 3; r++) {
+          const ry = y + 20 + r * 12;
+          P(6, ry + 8, w * 0.55, 2, 0x9a6b47);
+          for (let k = 0; k < Math.floor((w * 0.55) / 7); k++) {
+            const col = [0xff6fa8, 0x4fa3ff, 0xffc857, 0x5ed6a0, 0xa06cff][(k + r) % 5]!;
+            if (r === 1) {
+              P(8 + k * 7, ry + 1, 2, 7, 0xf4eeff);
+              P(7 + k * 7, ry - 1, 4, 3, col); // lightstick
+            } else P(8 + k * 7, ry + 1, 5, 7, col); // album
+          }
+        }
+        // boneka & kaus
+        P(w * 0.62, fy - 10, 8, 10, 0xffd6e8);
+        P(w * 0.62 + 1, fy - 13, 6, 4, 0xffd6e8);
+        P(w * 0.62 + 2, fy - 7, 1, 1, 0x1b1429);
+        P(w * 0.62 + 5, fy - 7, 1, 1, 0x1b1429);
+        P(w * 0.62, y + 22, 12, 12, acc);
+        P(w * 0.62 + 4, y + 22, 4, 3, 0xffffff);
+        // kasir
+        P(w - 30, fy - 14, 26, 14, 0x9a6b47);
+        P(w - 30, fy - 16, 26, 3, 0xf4eeff);
+        P(w - 24, fy - 22, 8, 6, 0x2b2b3a);
+        P(w - 23, fy - 21, 6, 3, 0x5ed6a0);
+        break;
+      }
       case 'office':
-        P(14, fy - 12, 40, 4, 0x6b4a2f);
-        P(16, fy - 8, 2, 8, 0x4a3020);
-        P(50, fy - 8, 2, 8, 0x4a3020);
-        P(28, fy - 22, 14, 10, 0x2b2b3a);
-        P(29, fy - 21, 12, 7, 0x4fa3ff);
-        P(w - 40, y + 8, 28, 18, 0xf4eeff);
-        for (let r = 0; r < 4; r++) P(w - 37, y + 11 + r * 4, 20 - r * 3, 1, 0x7a5fa3);
-        P(w - 14, fy - 14, 6, 14, 0x2fa8a0);
-        P(w - 16, fy - 18, 10, 6, 0x5ed6a0);
+        // ruang CEO: jendela kota, meja besar, kursi eksekutif, papan nama, rak buku, sofa rapat
+        P(8, y + 6, 46, 22, 0x1c2a4a);
+        for (let k = 0; k < 6; k++) P(10 + k * 7, y + 14 + (k % 3) * 3, 5, 14 - (k % 3) * 3, 0x2b5fd9);
+        for (let k = 0; k < 8; k++) P(11 + k * 5, y + 18 + (k % 2) * 4, 1, 1, 0xffe680);
+        P(8, y + 6, 46, 1, 0xffffff, 0.4);
+        P(w / 2 - 22, fy - 12, 44, 4, 0x4a3020);
+        P(w / 2 - 20, fy - 8, 3, 8, 0x3a2418);
+        P(w / 2 + 17, fy - 8, 3, 8, 0x3a2418);
+        P(w / 2 - 6, fy - 22, 12, 10, 0x2b2b3a);
+        P(w / 2 - 5, fy - 21, 10, 6, 0x4fa3ff);
+        P(w / 2 - 20, fy - 16, 12, 4, 0xffc857); // papan nama CEO
+        P(w / 2 + 8, fy - 26, 10, 14, 0x1b1429); // kursi
+        P(w - 42, y + 8, 30, 26, 0x6b4a2f);
+        for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) P(w - 40 + k * 5, y + 10 + r * 8, 3, 6, [0xe0475b, 0x4fa3ff, 0xffc857, 0x5ed6a0][(k + r) % 4]!);
+        P(w - 46, fy - 8, 30, 8, 0x7a5fa3);
         break;
       case 'dance':
         P(6, y + 6, w - 12, H - 22, 0x9ad5f0, 0.35);
@@ -441,6 +604,7 @@ export class BuildingScene {
         ag.sprite.destroy();
         ag.emote?.destroy();
         ag.tag?.destroy();
+        ag.bar?.destroy();
         this.agents.delete(id);
       }
     idols.forEach((i, k) => {
@@ -464,14 +628,16 @@ export class BuildingScene {
         const tag = new Sprite(nameTagTexture(i.stage_name, i.status === 'active'));
         tag.anchor.set(0.5, 1);
         this.agentLayer.addChild(tag);
-        ag = { id: i.id, sprite: spr, floor: lobby.floor, x: lobby.x + 20 + k * 6, target: { room: t.room, x: tx, floor: L.floor }, anim: 'idle', mode: 'walk', timer: 0, wait: 0, look: '', emoteTimer: 0, dirty: false, tag };
+        const bar = new Graphics();
+        this.agentLayer.addChild(bar);
+        ag = { id: i.id, sprite: spr, floor: lobby.floor, x: lobby.x + 20 + k * 6, target: { room: t.room, x: tx, floor: L.floor }, anim: 'idle', mode: 'walk', timer: 0, wait: 0, look: '', emoteTimer: 0, dirty: false, tag, phase: 'work', breakAnim: 'idle', bar };
         this.agents.set(i.id, ag);
       }
       if (ag.look !== look) {
         ag.look = look;
         ag.dirty = true;
       }
-      if (ag.target.room !== t.room || ag.wait === 0) {
+      if (ag.phase === 'work' && (ag.target.room !== t.room || ag.wait === 0)) {
         ag.target = { room: t.room, x: tx, floor: L.floor };
         ag.mode = 'walk';
         ag.wait = 1;
@@ -479,9 +645,20 @@ export class BuildingScene {
     });
   }
 
+  /** Pilih ruangan istirahat sesuai kebutuhan: lelah → asrama, lapar/biasa → lobi/kantin, stres → CEO/konseling, kadang ke toko. */
+  private breakRoom(state: GameState, i: Idol, ag: Agent): { room: RoomId; anim: AnimationId } {
+    const has = new Set(this.layouts.map((l) => l.room));
+    const r = ((ag.id.charCodeAt(1) * 31 + Math.floor(performance.now() / 7000)) % 100) / 100;
+    if (i.condition.stamina < 35) return { room: 'dorm', anim: 'sleep' };
+    if (i.condition.stress > 60) return has.has('counseling') && r < 0.5 ? { room: 'counseling', anim: 'sit' } : { room: 'office', anim: 'idle' };
+    if (has.has('cafeteria') && r < 0.25) return { room: 'cafeteria', anim: 'eat' };
+    if (r < 0.37) return { room: 'shop', anim: 'idle' };
+    return { room: 'lobby', anim: r < 0.6 ? 'idle' : 'sit' };
+  }
+
   private floorY(floor: number): number {
     const L = this.layouts.find((l) => l.floor === floor) ?? this.layouts[0]!;
-    return L.y + FLOOR_H - 4 - 7;
+    return L.y + L.h - 4 - 7;
   }
 
   private showEmote(ag: Agent, id: EmoteId) {
@@ -522,9 +699,34 @@ export class BuildingScene {
             ag.timer = 40 + Math.abs(ag.floor - ag.target.floor) * 15;
           } else {
             ag.mode = 'act';
-            ag.timer = 400 + ((ag.id.charCodeAt(1) * 37) % 600);
-            this.setAnim(ag, i, target.anim);
-            if (target.emote) this.showEmote(ag, target.emote);
+            if (ag.phase === 'session' && ag.session) {
+              ag.session.started = performance.now();
+              this.setAnim(ag, i, SESSION_ANIM[ag.session.room] ?? 'sing');
+              this.showEmote(ag, 'exclaim');
+            } else if (ag.phase === 'break') {
+              ag.timer = 300 + ((ag.id.charCodeAt(1) * 23) % 240);
+              this.setAnim(ag, i, ag.breakAnim);
+              // sosialisasi: ngobrol dengan idol/trainee lain yang sedang istirahat di dekatnya
+              if (ag.target.room === 'lobby' || ag.target.room === 'cafeteria' || ag.target.room === 'shop') {
+                const mate = [...this.agents.values()].find((o) => o !== ag && o.phase === 'break' && o.mode === 'act' && o.floor === ag.floor && Math.abs(o.x - ag.x) < 36);
+                if (mate) {
+                  const g = i.group_ids[0] ? state.groups[i.group_ids[0]] : undefined;
+                  const rel = g && g.member_ids.includes(mate.id) ? relation(g, ag.id, mate.id) : 10;
+                  ag.mode = 'chat';
+                  mate.mode = 'chat';
+                  ag.sprite.scale.x = mate.x < ag.x ? -1 : 1;
+                  mate.sprite.scale.x = -ag.sprite.scale.x;
+                  this.setAnim(ag, i, 'idle');
+                  this.showEmote(ag, rel > 30 ? 'heart' : rel < -40 ? 'lightning' : ag.id < mate.id ? 'music' : 'star');
+                  const mi = state.idols[mate.id];
+                  if (mi) this.setAnim(mate, mi, 'wave');
+                }
+              }
+            } else {
+              ag.timer = 300 + ((ag.id.charCodeAt(1) * 37) % 360);
+              this.setAnim(ag, i, target.anim);
+              if (target.emote) this.showEmote(ag, target.emote);
+            }
           }
         } else {
           ag.x += Math.sign(dx) * speed * dt;
@@ -532,23 +734,37 @@ export class BuildingScene {
           ag.sprite.scale.x = dx < 0 ? -1 : 1;
         }
       } else if (ag.mode === 'act' || ag.mode === 'chat') {
-        ag.timer -= dt;
-        if ((ag.anim !== target.anim || ag.dirty) && ag.mode === 'act') this.setAnim(ag, i, target.anim);
-        if (ag.timer <= 0) {
-          // waktu luang: geser sedikit atau ngobrol dengan teman sekamar
-          const L = this.layoutOf(target.room);
-          const mate = [...this.agents.values()].find((o) => o !== ag && o.mode === 'act' && o.floor === ag.floor && Math.abs(o.x - ag.x) < 40);
-          if (mate && ag.mode !== 'chat' && i.group_ids[0]) {
-            const g = state.groups[i.group_ids[0]];
-            const rel = g ? relation(g, ag.id, mate.id) : 0;
-            ag.mode = 'chat';
-            ag.timer = 150;
-            this.setAnim(ag, i, 'idle');
-            ag.sprite.scale.x = mate.x < ag.x ? -1 : 1;
-            this.showEmote(ag, rel > 30 ? 'heart' : rel < -40 ? 'lightning' : 'music');
-          } else {
+        if (ag.phase === 'session' && ag.session) {
+          // sesi latihan: bar 10 dtk di atas kepala
+          const p = ag.session.started === null ? 0 : Math.min(1, (performance.now() - ag.session.started) / SESSION_MS);
+          ag.bar?.clear().rect(Math.round(ag.x) - 10, this.floorY(ag.floor) - 47, 20, 4).fill(0x1b1429).rect(Math.round(ag.x) - 9, this.floorY(ag.floor) - 46, Math.max(1, Math.round(18 * p)), 2).fill(0xffc857);
+          if (p >= 1) {
+            ag.session = undefined;
+            ag.phase = 'work';
+            ag.bar?.clear();
+            ag.wait = 0;
             ag.mode = 'walk';
-            ag.target = { room: target.room, x: L.x + 18 + Math.floor(((ag.x * 13 + dt * 7) % Math.max(10, L.w - 36))), floor: L.floor };
+            this.cb.onSessionDone?.(ag.id);
+          }
+        } else {
+          ag.timer -= dt;
+          const want = ag.phase === 'break' ? (ag.mode === 'chat' ? ag.anim : ag.breakAnim) : target.anim;
+          if ((ag.anim !== want || ag.dirty) && ag.mode === 'act') this.setAnim(ag, i, want);
+          if (ag.timer <= 0) {
+            if (ag.phase === 'work' && i.activity !== 'rest') {
+              // waktu istirahat: pindah ruangan sendiri sesuai kebutuhan
+              const dest = this.breakRoom(state, i, ag);
+              const L = this.layoutOf(dest.room);
+              ag.phase = 'break';
+              ag.breakAnim = dest.anim;
+              ag.mode = 'walk';
+              ag.target = { room: dest.room, x: L.x + 14 + ((ag.id.charCodeAt(1) * 41 + Math.round(ag.x)) % Math.max(10, L.w - 28)), floor: L.floor };
+            } else {
+              const L = this.layoutOf(target.room);
+              ag.phase = 'work';
+              ag.mode = 'walk';
+              ag.target = { room: target.room, x: L.x + 18 + Math.floor(((ag.x * 13 + dt * 7) % Math.max(10, L.w - 36))), floor: L.floor };
+            }
           }
         }
       }
@@ -568,6 +784,38 @@ export class BuildingScene {
           ag.emote.destroy();
           ag.emote = undefined;
         }
+      }
+    }
+    // pembeli toko berjalan bolak-balik & berhenti melihat rak
+    for (const sh of this.shoppers) {
+      if (this.cb.reduceMotion) break;
+      if (sh.pause > 0) {
+        sh.pause -= dt;
+        continue;
+      }
+      sh.x += sh.v * dt;
+      if (sh.x < sh.min || sh.x > sh.max) {
+        sh.v = -sh.v;
+        sh.pause = 60 + ((Math.round(sh.x) * 7) % 120);
+      }
+      sh.g.x = Math.round(sh.x);
+      sh.g.scale.x = sh.v < 0 ? -1 : 1;
+    }
+    // popup poin skill naik & memudar
+    for (let k = this.popups.length - 1; k >= 0; k--) {
+      const p = this.popups[k]!;
+      if (p.delay > 0) {
+        p.delay -= dt;
+        p.s.visible = false;
+        continue;
+      }
+      p.s.visible = true;
+      p.life -= dt;
+      p.s.y -= 0.15 * dt;
+      p.s.alpha = Math.min(1, p.life / 40);
+      if (p.life <= 0) {
+        p.s.destroy();
+        this.popups.splice(k, 1);
       }
     }
     // bar aktivitas: hanya ruangan yang sedang dipakai
@@ -599,6 +847,7 @@ export class BuildingScene {
       ag.sprite.zIndex = ag.sprite.y;
       if (ag.tag) ag.tag.zIndex = 10_000 + ag.tag.y;
       if (ag.emote) ag.emote.zIndex = 20_000;
+      if (ag.bar) ag.bar.zIndex = 25_000;
     }
     this.agentLayer.sortableChildren = true;
   }

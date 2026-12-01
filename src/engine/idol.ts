@@ -151,12 +151,17 @@ export function skillScore(i: Idol): number {
   return music * 0.65 + media * 0.35;
 }
 export const SKILL_RANKS = ['F', 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'] as const;
-export function skillRank(i: Idol): (typeof SKILL_RANKS)[number] {
-  const s = skillScore(i);
-  const cuts = [15, 25, 35, 45, 55, 65, 75, 85];
+export type SkillRank = (typeof SKILL_RANKS)[number];
+const RANK_CUTS = [15, 25, 35, 45, 55, 65, 75, 85];
+/** Rank F–SSS dari nilai 0–100 (dipakai untuk rank keseluruhan & per skill). */
+export function rankOf(v: number): SkillRank {
   let r = 0;
-  for (const c of cuts) if (s >= c) r++;
+  for (const c of RANK_CUTS) if (v >= c) r++;
   return SKILL_RANKS[r]!;
+}
+
+export function skillRank(i: Idol): SkillRank {
+  return rankOf(skillScore(i));
 }
 
 export const FAME_RANKS = ['Rookie', 'Rising', 'Popular', 'Top', 'Legend'] as const;

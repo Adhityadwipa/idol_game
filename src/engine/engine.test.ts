@@ -247,3 +247,23 @@ describe('boy group & gender', () => {
     expect(cs.every((c) => c.gender === 'male' && !c.appearance.feminine)).toBe(true);
   });
 });
+
+describe('sesi latihan langsung', () => {
+  it('menambah poin skill, maksimal 3 per minggu, tidak melewati potensi', () => {
+    let s = fresh();
+    s = applyAction(s, { type: 'recruit', channel: 'open_audition' }).state;
+    s = applyAction(s, { type: 'sign_candidate', idol_id: s.candidates[0]! }).state;
+    const id = Object.values(s.idols).find((i) => i.agency_id === s.player_agency_id)!.id;
+    const v0 = s.idols[id]!.stats.vocal;
+    for (let k = 0; k < 3; k++) {
+      const r = applyAction(s, { type: 'train_session', idol_id: id, room: 'vocal' });
+      expect(r.error).toBeUndefined();
+      s = r.state;
+    }
+    expect(s.idols[id]!.stats.vocal).toBeGreaterThan(v0);
+    expect(s.idols[id]!.stats.vocal).toBeLessThanOrEqual(s.idols[id]!.potential.vocal);
+    expect(s.last_session?.idol_id).toBe(id);
+    expect(applyAction(s, { type: 'train_session', idol_id: id, room: 'vocal' }).error?.key).toBe('err.sessionLimit');
+    expect(applyAction(s, { type: 'train_session', idol_id: id, room: 'gym' }).error).toBeTruthy();
+  });
+});

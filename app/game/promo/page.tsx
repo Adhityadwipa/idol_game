@@ -2,17 +2,19 @@
 import { studioCrowd } from '@/engine/fans';
 import { SHOWS, type Group } from '@/engine';
 import { balance } from '@/engine/core';
-import { PROMO_KINDS, PROMO_UNLOCK } from '@/engine/fandom';
+import { PROMO_COST, PROMO_KINDS, PROMO_UNLOCK, type PromoKind } from '@/engine/fandom';
+
+const PROMO_ICON: Record<PromoKind, string> = { busking: 'music', live: 'camera', challenge: 'dance-shoe', radio: 'radio', content: 'tv', magazine: 'camera', variety: 'tv', fansign: 'heart', festival: 'concert', fanmeeting: 'gift' };
 import { members } from '@/engine/group';
 import { hasUnlock, unlockLevel } from '@/engine/levels';
 import { availableShows } from '@/engine/musicshow';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
-import { Card, PageTitle, Portrait, Tag, useGameT } from '@/ui/game/kit';
+import { Card, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 
 function GroupPromo({ g }: { g: Group }) {
-  const { t } = useGameT();
+  const { t, money } = useGameT();
   const s = useGame((x) => x.state)!;
   const dispatch = useGame((x) => x.dispatch);
   const promoting = g.last_release_week !== null && s.week - g.last_release_week < balance.comeback.promo_weeks;
@@ -47,13 +49,20 @@ function GroupPromo({ g }: { g: Group }) {
         </div>
       )}
       <h3 className="font-bold">{t('promo.activities')}</h3>
-      <div className="mb-3 flex flex-wrap gap-2">
-        {PROMO_KINDS.map((k) => {
+      <p className="mb-1 text-sm text-lilac">{t('promo.pick4', { n: promo.length })}</p>
+      <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {[...PROMO_KINDS].sort((a, b) => PROMO_COST[a] - PROMO_COST[b]).map((k) => {
           const on = promo.includes(k);
-          const ok = hasUnlock(s, PROMO_UNLOCK[k]) && (k !== 'fansign' || g.release_ids.length > 0);
+          const unlocked = hasUnlock(s, PROMO_UNLOCK[k]);
+          const ok = unlocked && (k !== 'fansign' || g.release_ids.length > 0) && (on || promo.length < 4);
           return (
-            <button key={k} className={`px-btn ${on ? '' : 'secondary'}`} disabled={!ok} aria-pressed={on} onClick={() => dispatch({ type: 'set_promo', group_id: g.id, kinds: on ? promo.filter((x) => x !== k) : [...promo, k] })}>
-              {on ? '✓ ' : ''}{t(`promo.${k}`)}{!hasUnlock(s, PROMO_UNLOCK[k]) ? ` · Lv ${unlockLevel(PROMO_UNLOCK[k])}` : ''}
+            <button key={k} className={`flex items-start gap-2 border-2 p-2 text-left ${on ? 'border-gold bg-violet' : 'border-violet bg-night'} ${ok || on ? '' : 'opacity-50'}`} disabled={!ok && !on} aria-pressed={on} onClick={() => dispatch({ type: 'set_promo', group_id: g.id, kinds: on ? promo.filter((x) => x !== k) : [...promo, k] })}>
+              <PxIcon name={unlocked ? PROMO_ICON[k] : 'lock'} scale={2} />
+              <span className="min-w-0">
+                <span className="block font-bold">{on ? '✓ ' : ''}{t(`promo.${k}`).replace(/ \(.*\)$/, '')}</span>
+                <span className="block text-xs text-lilac">{unlocked ? t(`promo.${k}.d`) : `Lv ${unlockLevel(PROMO_UNLOCK[k])}`}</span>
+                <span className="block text-xs">{PROMO_COST[k] ? `${t('common.cost')} ${money(PROMO_COST[k])}` : t('common.free')}</span>
+              </span>
             </button>
           );
         })}

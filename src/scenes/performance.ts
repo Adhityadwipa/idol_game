@@ -9,7 +9,7 @@ import { bufferTexture, characterTexture } from '@/sprites/render';
 
 export type Backdrop =
   | 'studio' | 'dance' | 'music_show' | 'concert' | 'award' | 'fansign' | 'variety' | 'survival' | 'airport'
-  | 'drama' | 'photo' | 'radio' | 'theater' | 'tv_desk'
+  | 'drama' | 'photo' | 'radio' | 'theater' | 'tv_desk' | 'street' | 'festival' | 'fanmeeting' | 'sns'
   | `mv:${string}`;
 
 export interface PerfMember {
@@ -72,7 +72,7 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   const bg = new Graphics();
   const fx = new Graphics();
   const accent = parseInt((o.accent ?? '#FF6FA8').slice(1), 16);
-  const floorY = Math.round(h * (o.backdrop === 'concert' || o.backdrop === 'music_show' ? 0.66 : 0.84));
+  const floorY = Math.round(h * (o.backdrop === 'concert' || o.backdrop === 'music_show' || o.backdrop === 'festival' || o.backdrop === 'fanmeeting' ? 0.66 : o.backdrop === 'street' ? 0.74 : 0.84));
   drawBackdrop(bg, o.backdrop, w, h, floorY, accent);
   world.addChild(bg);
 
@@ -80,7 +80,7 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   // datang perlahan, membawa lightstick / banner / HP / tanda hati / handuk slogan.
   const crowd = new Container();
   const fans: { c: Container; at: number; base: number; bob: boolean }[] = [];
-  if (o.crowd !== undefined && (o.backdrop === 'concert' || o.backdrop === 'music_show' || o.backdrop === 'fansign' || o.backdrop === 'survival')) {
+  if (o.crowd !== undefined && (['concert', 'music_show', 'fansign', 'survival', 'street', 'festival', 'fanmeeting'] as Backdrop[]).includes(o.backdrop)) {
     const tex = o.lightstick ? bufferTexture(`ls|${o.lightstick.shape}|${o.lightstick.color}`, () => composeLightstick(o.lightstick!.shape, o.lightstick!.color)) : null;
     const lsColor = o.lightstick ? parseInt(o.lightstick.color.slice(1), 16) : accent;
     const rows = o.backdrop === 'fansign' ? 1 : o.backdrop === 'concert' ? 6 : 4;
@@ -326,6 +326,59 @@ function drawBackdrop(g: Graphics, b: Backdrop, w: number, h: number, floorY: nu
       for (let x = 0; x < w; x += 24) g.rect(x, h * 0.55, 12, 4).fill(0x4fa3ff);
       floor(0x2e2244);
       g.rect(w * 0.25, floorY - 14, w * 0.5, 14).fill(0xf4eeff).rect(w * 0.25, floorY - 14, w * 0.5, 3).fill(accent);
+      break;
+    }
+    case b === 'street': {
+      // jalan malam: deretan toko berlampu, lampu jalan, trotoar
+      g.rect(0, 0, w, h).fill(0x1c1830);
+      for (let x = 0, k = 0; x < w; k++) {
+        const bw = 40 + ((k * 23) % 30);
+        g.rect(x, floorY - 70 - ((k * 17) % 20), bw - 2, 70 + ((k * 17) % 20)).fill(k % 2 ? 0x3a2d55 : 0x2e2244);
+        g.rect(x + 4, floorY - 26, bw - 10, 18).fill([0xffc857, 0xff6fa8, 0x5ed6a0, 0x4fa3ff][k % 4]!);
+        g.rect(x + 4, floorY - 30, bw - 10, 4).fill(0xe0475b);
+        for (let wy = floorY - 60; wy < floorY - 36; wy += 10) g.rect(x + 6, wy, 6, 5).fill({ color: 0xfff6a8, alpha: 0.6 });
+        x += bw;
+      }
+      floor(0x4a4458);
+      g.rect(0, floorY, w, 3).fill(0x7a7890);
+      for (const lx of [w * 0.15, w * 0.85]) g.rect(lx, floorY - 56, 2, 56).fill(0x2b2b3a).rect(lx - 4, floorY - 60, 10, 4).fill(0xfff6a8).poly([lx - 4, floorY - 56, lx + 6, floorY - 56, lx + 20, floorY, lx - 18, floorY]).fill({ color: 0xfff6a8, alpha: 0.08 });
+      g.rect(w * 0.5 - 14, floorY - 10, 6, 10).fill(0x2b2b3a).rect(w * 0.5 + 8, floorY - 10, 6, 10).fill(0x2b2b3a); // speaker
+      break;
+    }
+    case b === 'festival': {
+      // panggung luar ruang sore hari: langit gradasi, rangka panggung, bendera
+      for (let y = 0; y < floorY; y += 4) g.rect(0, y, w, 4).fill([0xff8c42, 0xff6fa8, 0xa06cff, 0x4b3a6b][Math.min(3, Math.floor((y / floorY) * 4))]!);
+      g.circle(w * 0.78, floorY * 0.35, 14).fill(0xffe680);
+      g.rect(w * 0.1, 10, w * 0.8, 6).fill(0x2b2b3a);
+      for (const x of [w * 0.1, w * 0.9 - 6]) g.rect(x, 10, 6, floorY - 10).fill(0x2b2b3a);
+      for (let x = w * 0.12; x < w * 0.88; x += 14) g.poly([x, 16, x + 10, 16, x + 5, 24]).fill([0xffc857, 0x5ed6a0, 0x4fa3ff, 0xff3e7f][Math.round(x) % 4]!);
+      g.rect(w * 0.3, 26, w * 0.4, 10).fill(0xf4eeff).rect(w * 0.32, 29, w * 0.36, 4).fill(accent);
+      floor(0x3a2d55);
+      g.rect(0, floorY, w, 3).fill(0xffc857);
+      break;
+    }
+    case b === 'fanmeeting': {
+      // aula fan meeting: layar besar, balon, spanduk warna fandom
+      g.rect(0, 0, w, h).fill(0x2e2244);
+      g.rect(w * 0.2, 10, w * 0.6, floorY * 0.45).fill(0x1b1429).rect(w * 0.2 + 3, 13, w * 0.6 - 6, floorY * 0.45 - 6).fill(accent);
+      for (let x = 8; x < w; x += 26) {
+        g.circle(x, 16, 6).fill([0xff6fa8, 0xffc857, 0x5ed6a0, 0x4fa3ff][(x / 26) % 4 | 0]!);
+        g.rect(x, 22, 1, 12).fill(0xf4eeff);
+      }
+      g.rect(10, floorY - 20, w - 20, 8).fill(0xf4eeff).rect(12, floorY - 18, w - 24, 4).fill(accent);
+      floor(0x7a5fa3);
+      break;
+    }
+    case b === 'sns': {
+      // bingkai ponsel vertikal: rekaman challenge / live, ikon hati & komentar
+      g.rect(0, 0, w, h).fill(0x1b1429);
+      const pw = Math.min(w * 0.5, h * 0.6);
+      const px = w / 2 - pw / 2;
+      g.rect(px - 4, 4, pw + 8, h - 8).fill(0x2b2b3a).rect(px, 10, pw, h - 20).fill(0xffd6e8);
+      g.rect(px, 10, pw, 10).fill(0xff3e7f).rect(px + 4, 13, 18, 4).fill(0xffffff);
+      for (let k = 0; k < 4; k++) g.circle(px + pw - 8, h * 0.35 + k * 14, 4).fill([0xff3e7f, 0xffffff, 0xffc857, 0x4fa3ff][k]!);
+      for (let k = 0; k < 3; k++) g.rect(px + 4, h - 40 + k * 7, pw * (0.4 + k * 0.15), 4).fill({ color: 0xffffff, alpha: 0.7 });
+      g.rect(px, floorY, pw, h - floorY - 10).fill(0xe6b8cf);
       break;
     }
     case b === 'survival': {

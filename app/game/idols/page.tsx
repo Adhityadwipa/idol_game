@@ -1,4 +1,5 @@
 'use client';
+import { RANK_STYLE, RankBadge } from '@/ui/game/rank';
 import { useState } from 'react';
 import { balance } from '@/engine';
 import { skillRank } from '@/engine/idol';
@@ -12,7 +13,6 @@ import { IdolProfile } from '@/ui/game/panels';
 // urut dari biaya termurah ke termahal
 const CHANNELS: RecruitChannel[] = (['open_audition', 'street_casting', 'sns_cover', 'global_audition', 'transfer'] as RecruitChannel[]).sort((a, b) => balance.recruit[a].cost - balance.recruit[b].cost);
 const ROLE_ICON = { vocal: 'mic', dance: 'dance-shoe', rap: 'music', visual: 'camera' } as const;
-const RANK_BG: Record<string, string> = { S: 'bg-gold text-[#1b1429]', A: 'bg-pink text-snow', B: 'bg-violet text-snow', C: 'bg-mint text-[#1b1429]', D: 'bg-sky text-[#1b1429]' };
 
 function mainRole(i: Idol): keyof typeof ROLE_ICON {
   const r = (['vocal', 'dance', 'rap', 'visual'] as const).map((k) => [k, i.stats[k]] as const);
@@ -25,8 +25,8 @@ function IdolCard({ i, onClick }: { i: Idol; onClick: () => void }) {
   const rank = skillRank(i);
   const role = mainRole(i);
   return (
-    <button className="px-panel relative flex flex-col items-center p-1 pt-2 text-center" onClick={onClick} data-testid="idol-card">
-      <span className={`absolute top-1 left-1 min-w-7 px-1 font-bold ${RANK_BG[rank[0]!] ?? 'bg-lilac text-[#1b1429]'}`} title={t('rank.skill')}>{rank}</span>
+    <button className="px-panel relative flex flex-col items-center p-1 pt-2 text-center" style={{ boxShadow: `inset 0 0 0 3px ${RANK_STYLE[rank].hex}` }} onClick={onClick} data-testid="idol-card">
+      <span className="absolute top-1 left-1"><RankBadge rank={rank} small title={t('rank.skill')} /></span>
       <span className="absolute top-1 right-1 bg-night/80 p-0.5" title={t(`role.${role}`)}><PxIcon name={ROLE_ICON[role]} /></span>
       <span className={`absolute top-8 left-1 px-1 text-sm font-bold ${i.gender === 'male' ? 'bg-sky text-[#1b1429]' : 'bg-pink text-snow'}`} title={t(`gender.${i.gender}`)}>{i.gender === 'male' ? '♂' : '♀'}</span>
       <IdolSprite app={i.appearance} outfit={outfitSprite(i)} scale={3} injured={i.condition.injury_weeks > 0} />

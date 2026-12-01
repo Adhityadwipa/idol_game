@@ -101,6 +101,8 @@ export interface Idol {
   military_done: boolean;
   /** Jumlah pekerjaan individu tahun ini (drama, OST, MC, …) untuk award film/variety. */
   year_works?: Partial<Record<Offer['kind'], number>>;
+  /** Sesi latihan langsung minggu ini. */
+  sessions?: { week: Week; n: number };
 }
 
 export interface FanBase {
@@ -389,7 +391,7 @@ export interface GameState {
   /** Acara musik yang dihadiri pemain minggu ini, per grup. */
   show_attendance: Record<ID, ShowId[]>;
   /** Kegiatan promosi grup minggu ini. */
-  group_promo: Record<ID, ('variety' | 'fansign' | 'live' | 'content')[]>;
+  group_promo: Record<ID, ('busking' | 'live' | 'challenge' | 'radio' | 'content' | 'magazine' | 'variety' | 'fansign' | 'festival' | 'fanmeeting')[]>;
   trends: Record<Market, { concepts: Record<string, number>; genres: Record<string, number>; next_shift: Week }>;
   feed: FeedPost[];
   events: GameEvent[];
@@ -399,6 +401,10 @@ export interface GameState {
   awards: AwardResult[];
   award_stage: Record<ID, boolean>; // special stage disiapkan
   survival: SurvivalShow | null;
+  /** Unit merch terjual di toko agensi, 8 minggu terakhir. */
+  shop_sales?: number[];
+  /** Hasil sesi latihan langsung terakhir (untuk popup poin di layar). */
+  last_session?: { idol_id: ID; room: string; grade: 'good' | 'great' | 'perfect'; gains: Partial<Record<StatKey, number>> };
   achievements: Record<string, Week>;
   unlocked_themes: string[];
   owned_items: Record<string, number>;

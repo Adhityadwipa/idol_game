@@ -1,11 +1,50 @@
 'use client';
+import { RANK_STYLE, RankBadge, RankLegend, StatRow } from './rank';
 import { ACTIVITIES, STAT_KEYS, type FacilityId, type GameState, type Idol } from '@/engine';
 import { fameRank, skillRank, groupFans } from '@/engine/idol';
 import { facilityCost } from '@/engine/finance';
 import { outfitSprite } from '@/engine/style';
 import { activityTarget, type RoomId } from '@/scenes/building';
 import { useGame } from '@/game/store';
-import { Bar, IdolSprite, Modal, Portrait, Tag, useGameT } from './kit';
+import { Bar, IdolSprite, Modal, Portrait, PxIcon, Tag, useGameT } from './kit';
+import { SESSION_ROOMS, SESSION_STAMINA, SESSION_STATS, sessionRoomOpen, sessionsLeft, type SessionRoom } from '@/engine/training';
+import { shopUnits, MERCH_PRICE } from '@/engine/shop';
+import { useSessions } from './sessions';
+
+const ROOM_ICON: Record<SessionRoom, string> = { vocal: 'mic', dance: 'dance-shoe', rap: 'music', studio: 'album', gym: 'stamina', content: 'camera' };
+
+/** Pilih ruangan untuk sesi latihan langsung 10 detik. */
+export function SessionPicker({ s, idol, onStart }: { s: GameState; idol: Idol; onStart?: () => void }) {
+  const { t } = useGameT();
+  const active = useSessions((x) => x.active[idol.id]);
+  const start = useSessions((x) => x.start);
+  const left = sessionsLeft(s, idol);
+  const tired = idol.condition.stamina < SESSION_STAMINA + 2;
+  const blocked = idol.condition.injury_weeks > 0 || tired || left <= 0 || (idol.status !== 'trainee' && idol.status !== 'active');
+  return (
+    <div>
+      <div className="mb-1 flex items-center gap-2">
+        <PxIcon name="clock" />
+        <span className="flex-1 font-bold text-gold">{t('sess.title')}</span>
+        <span className="text-sm text-lilac">{t('sess.left', { n: left })} · −{SESSION_STAMINA} {t('cond.stamina')}</span>
+      </div>
+      {active ? <p className="text-mint">{t('sess.running', { room: t(`fac.${active}`) })}</p> : (
+        <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+          {SESSION_ROOMS.filter((r) => sessionRoomOpen(s, r)).map((r) => (
+            <button key={r} className="flex items-center gap-2 border-2 border-violet bg-night p-1.5 text-left disabled:opacity-50" disabled={blocked} data-testid={`session-${r}`} onClick={() => { start(idol.id, r); onStart?.(); }}>
+              <PxIcon name={ROOM_ICON[r]} scale={2} />
+              <span className="min-w-0">
+                <span className="block truncate font-bold">{t(`fac.${r}`)}</span>
+                <span className="block truncate text-xs text-lilac">+{t(`stat.${SESSION_STATS[r].main}`)} · {SESSION_STATS[r].extra.map((k) => t(`stat.${k}`)).join(', ')}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {blocked && !active && <p className="mt-1 text-sm text-ruby">{left <= 0 ? t('err.sessionLimit', { n: 3 }) : idol.condition.injury_weeks > 0 ? t('err.injured') : t('err.tired')}</p>}
+    </div>
+  );
+}
 
 export function ActivitySelect({ idol }: { idol: Idol }) {
   const { t } = useGameT();
@@ -34,13 +73,13 @@ export function IdolProfile({ s, idol }: { s: GameState; idol: Idol }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Portrait app={idol.appearance} outfit={outfitSprite(idol)} scale={3} />
+        <span className="p-1" style={{ background: RANK_STYLE[skillRank(idol)].bg }}><Portrait app={idol.appearance} outfit={outfitSprite(idol)} scale={3} /></span>
         <IdolSprite app={idol.appearance} outfit={outfitSprite(idol)} scale={3} injured={cond.injury_weeks > 0} anim={cond.stress > 70 ? 'sad' : 'idle'} />
         <div className="min-w-0 flex-1">
           <div className="text-2xl font-bold text-pink">{idol.stage_name}</div>
           <div className="text-lilac">{idol.name} · {idol.age} · {t(`market.${idol.nationality}`)}</div>
           <div className="mt-1 flex flex-wrap gap-1">
-            <Tag tone="gold">{t('rank.skill')} {skillRank(idol)}</Tag>
+            <span className="inline-flex items-center gap-1 text-sm">{t('rank.skill')} <RankBadge rank={skillRank(idol)} /></span>
             <Tag tone="sky">{t('rank.fame')} {t(`fame.${fameRank(idol.personal_fame, s.agencies[s.player_agency_id]!.reputation)}`)}</Tag>
             <Tag>{t(`status.${idol.status}`)}</Tag>
             {cond.injury_weeks > 0 && <Tag tone="ruby">{t('status.injured')} · {t('common.weeks', { n: cond.injury_weeks })}</Tag>}
@@ -67,9 +106,13 @@ export function IdolProfile({ s, idol }: { s: GameState; idol: Idol }) {
           <Bar label={t('cond.loyalty')} value={idol.loyalty} color="bg-pink" />
         </div>
       )}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm text-lilac">{t('rank.legend')}</span>
+        <RankLegend />
+      </div>
       <div className="grid gap-1 sm:grid-cols-2 sm:gap-x-4">
         {STAT_KEYS.map((k) => (
-          <Bar key={k} label={t(`stat.${k}`)} value={idol.stats[k]} range={idol.potential_seen[k]} color="bg-pink" hint={`Potensi ${idol.potential_seen[k][0]}–${idol.potential_seen[k][1]}`} />
+          <StatRow key={k} label={t(`stat.${k}`)} value={idol.stats[k]} range={idol.potential_seen[k]} maxLabel={t('rank.max')} />
         ))}
       </div>
       <div className="text-sm text-lilac">
@@ -92,6 +135,11 @@ export function IdolPanel({ s, id }: { s: GameState; id: string }) {
       <IdolProfile s={s} idol={idol} />
       {mine && idol.status !== 'candidate' && (
         <div className="mt-3">
+          <SessionPicker s={s} idol={idol} onStart={close} />
+        </div>
+      )}
+      {mine && idol.status !== 'candidate' && (
+        <div className="mt-3">
           <label className="mb-1 block text-gold">{t('nav.schedule')}</label>
           <ActivitySelect idol={idol} />
           <p className="mt-1 text-sm text-lilac">→ {t(`fac.${activityTarget(s, idol).room}`)}</p>
@@ -106,7 +154,10 @@ export function RoomPanel({ s, room }: { s: GameState; room: string }) {
   const dispatch = useGame((x) => x.dispatch);
   const close = () => useGame.getState().selectRoom(null);
   const a = s.agencies[s.player_agency_id]!;
-  const fac: FacilityId = room === 'lobby' || room === 'office' ? 'building' : (room as FacilityId);
+  const fac: FacilityId = room === 'lobby' || room === 'office' || room === 'shop' ? 'building' : (room as FacilityId);
+  const sessionRoom = (SESSION_ROOMS as string[]).includes(room) ? (room as SessionRoom) : null;
+  const roster = Object.values(s.idols).filter((i) => i.agency_id === a.id && (i.status === 'trainee' || i.status === 'active'));
+  const sales = s.shop_sales ?? [];
   const lvl = a.facilities[fac];
   const people = Object.values(s.idols).filter((i) => i.agency_id === a.id && (i.status === 'trainee' || i.status === 'active' || i.status === 'hiatus') && activityTarget(s, i).room === (room as RoomId));
   const cost = facilityCost(lvl);
@@ -124,8 +175,25 @@ export function RoomPanel({ s, room }: { s: GameState; room: string }) {
         )
       }
     >
-      <p className="mb-2">{t(`fac.${fac}.d`)}</p>
+      <p className="mb-2">{room === 'shop' ? t('shop.d') : room === 'lobby' ? t('lobby.d') : room === 'office' ? t('ceo.d') : t(`fac.${fac}.d`)}</p>
+      {room === 'shop' && (
+        <div className="mb-2 grid grid-cols-2 gap-2 text-sm">
+          <div className="border-2 border-violet p-2">{t('shop.lastWeek')}<div className="text-lg font-bold text-gold">{(sales[sales.length - 1] ?? 0).toLocaleString()} pcs</div></div>
+          <div className="border-2 border-violet p-2">{t('shop.forecast')}<div className="text-lg font-bold text-mint">{money(shopUnits(s) * MERCH_PRICE * 0.4)}</div></div>
+        </div>
+      )}
       <p className="text-lilac">{t('bld.people', { names: people.map((p) => p.stage_name).join(', ') || '—' })}</p>
+      {sessionRoom && sessionRoomOpen(s, sessionRoom) && roster.length > 0 && (
+        <div className="mt-3">
+          <h3 className="mb-1 font-bold text-gold">{t('sess.here')}</h3>
+          <div className="flex flex-wrap gap-1">
+            {roster.map((i) => {
+              const ok = sessionsLeft(s, i) > 0 && i.condition.stamina >= SESSION_STAMINA + 2 && i.condition.injury_weeks <= 0;
+              return <button key={i.id} className="px-btn secondary" disabled={!ok} onClick={() => useSessions.getState().start(i.id, sessionRoom)}>{i.stage_name} · {sessionsLeft(s, i)}</button>;
+            })}
+          </div>
+        </div>
+      )}
     </Modal>
   );
 }

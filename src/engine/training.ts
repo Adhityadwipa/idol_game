@@ -1,6 +1,7 @@
 // Latihan mingguan & kondisi idol (SPEC §6.2–6.4).
 import { addLog, balance, clamp, rngFor } from './core';
 import { hasTrait } from './idol';
+import { GameError } from './recruit';
 import type { Activity, Agency, FacilityId, GameState, Idol, StaffRole, StatKey, WeekReport } from './types';
 
 const TRAINER: Partial<Record<StatKey, StaffRole>> = { vocal: 'trainer_vocal', dance: 'trainer_dance', rap: 'trainer_rap', stage: 'trainer_dance' };
@@ -141,4 +142,63 @@ export function updateConditions(state: GameState, report: WeekReport): void {
       }
     }
   }
+}
+
+// ---------- Sesi latihan langsung (10 detik di layar) ----------
+export type SessionRoom = 'vocal' | 'dance' | 'rap' | 'studio' | 'gym' | 'content';
+export const SESSION_ROOMS: SessionRoom[] = ['vocal', 'dance', 'rap', 'studio', 'gym', 'content'];
+/** Skill yang dilatih per ruangan: utama (×1) dan tambahan (×0,4). */
+export const SESSION_STATS: Record<SessionRoom, { main: StatKey; extra: StatKey[] }> = {
+  vocal: { main: 'vocal', extra: ['stage', 'songwriting'] },
+  dance: { main: 'dance', extra: ['stage', 'charisma'] },
+  rap: { main: 'rap', extra: ['charisma', 'songwriting'] },
+  studio: { main: 'songwriting', extra: ['producing', 'vocal'] },
+  gym: { main: 'stage', extra: ['dance', 'visual'] },
+  content: { main: 'variety', extra: ['acting', 'mc'] },
+};
+export const SESSIONS_PER_WEEK = 3;
+export const SESSION_STAMINA = 10;
+
+export function sessionsLeft(state: GameState, i: Idol): number {
+  const s = i.sessions;
+  return SESSIONS_PER_WEEK - (s && s.week === state.week ? s.n : 0);
+}
+
+export function sessionRoomOpen(state: GameState, room: SessionRoom): boolean {
+  if (room === 'vocal' || room === 'dance') return true;
+  return (state.agencies[state.player_agency_id]!.facilities[room] ?? 0) > 0;
+}
+
+/** Satu sesi latihan langsung: poin skill + bonus acak (GOOD/GREAT/PERFECT). */
+export function trainSession(state: GameState, idolId: string, room: SessionRoom): NonNullable<GameState['last_session']> {
+  const i = state.idols[idolId];
+  const a = state.agencies[state.player_agency_id]!;
+  if (!i || i.agency_id !== a.id || (i.status !== 'trainee' && i.status !== 'active')) throw new GameError('err.invalid');
+  if (!SESSION_ROOMS.includes(room) || !sessionRoomOpen(state, room)) throw new GameError('err.invalid');
+  if (i.condition.injury_weeks > 0) throw new GameError('err.injured');
+  if (i.condition.stamina < SESSION_STAMINA + 2) throw new GameError('err.tired');
+  const left = sessionsLeft(state, i);
+  if (left <= 0) throw new GameError('err.sessionLimit', { n: SESSIONS_PER_WEEK });
+  const n = SESSIONS_PER_WEEK - left;
+  const rng = rngFor(state, state.week, `session|${i.id}|${n}`);
+  const roll = rng();
+  const grade = roll < 0.15 ? 'perfect' : roll < 0.5 ? 'great' : 'good';
+  const mult = grade === 'perfect' ? 2 : grade === 'great' ? 1.4 : 1;
+  const cfg = SESSION_STATS[room];
+  const gains: Partial<Record<StatKey, number>> = {};
+  const add = (k: StatKey, w: number) => {
+    const g = trainingGain(i, k, a) * w * mult;
+    const before = i.stats[k];
+    i.stats[k] = Math.min(i.potential[k], before + g);
+    const d = Math.round((i.stats[k] - before) * 10) / 10;
+    if (d > 0) gains[k] = d;
+  };
+  add(cfg.main, 1);
+  for (const k of cfg.extra) add(k, 0.4);
+  i.condition.stamina = clamp(i.condition.stamina - staminaCost(i, SESSION_STAMINA), 0, 100);
+  i.condition.stress = clamp(i.condition.stress + (room === 'gym' ? -4 : stressGain(i, 3)), 0, 100);
+  i.sessions = { week: state.week, n: n + 1 };
+  const res = { idol_id: i.id, room, grade, gains } as NonNullable<GameState['last_session']>;
+  state.last_session = res;
+  return res;
 }

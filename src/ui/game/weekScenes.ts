@@ -40,6 +40,20 @@ const OFFER_SCENE: Record<Offer['kind'], { backdrop: Backdrop; anim: AnimationId
   radio: { backdrop: 'radio', anim: 'sing', icon: 'radio' },
 };
 
+/** Adegan untuk tiap kegiatan promosi grup. */
+const PROMO_SCENE: Record<string, { backdrop: Backdrop; anim: AnimationId; icon: string; day: number; max: number; crowd?: number }> = {
+  busking: { backdrop: 'street', anim: 'sing', icon: 'music', day: 6, max: 6, crowd: 0.6 },
+  live: { backdrop: 'sns', anim: 'wave', icon: 'camera', day: 7, max: 3 },
+  challenge: { backdrop: 'sns', anim: 'dance-3', icon: 'dance-shoe', day: 1, max: 3 },
+  radio: { backdrop: 'radio', anim: 'sing', icon: 'radio', day: 2, max: 4 },
+  content: { backdrop: 'studio', anim: 'wave', icon: 'tv', day: 1, max: 6 },
+  magazine: { backdrop: 'photo', anim: 'idle', icon: 'camera', day: 3, max: 4 },
+  variety: { backdrop: 'variety', anim: 'celebrate', icon: 'tv', day: 1, max: 4 },
+  fansign: { backdrop: 'fansign', anim: 'wave', icon: 'heart', day: 6, max: 6, crowd: 1 },
+  festival: { backdrop: 'festival', anim: 'dance-4', icon: 'concert', day: 5, max: 9, crowd: 1.2 },
+  fanmeeting: { backdrop: 'fanmeeting', anim: 'wave', icon: 'gift', day: 7, max: 9, crowd: 1 },
+};
+
 /** Maks 6 adegan; urut per hari agar terasa seperti jadwal Senin–Minggu. */
 export function buildWeekScenes(before: GameState, after: GameState, report: WeekReport | null): WeekScene[] {
   const me = before.player_agency_id;
@@ -61,8 +75,12 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
     const ms = members(after, g).slice(0, 6);
     if (!ms.length) continue;
     const kinds = before.group_promo[g.id] ?? [];
-    if (kinds.includes('fansign')) out.push({ id: `fs-${g.id}`, backdrop: 'fansign', anim: 'wave', members: ms.map((m) => pm(m)), title: 'wk.promo.fansign', vars: { group: g.name }, icon: 'heart', day: 6, crowd: studioCrowd(g), accent: g.official_colors[0] });
-    if (kinds.includes('variety')) out.push({ id: `va-${g.id}`, backdrop: 'variety', anim: 'celebrate', members: ms.slice(0, 4).map((m) => pm(m)), title: 'wk.promo.variety', vars: { group: g.name }, icon: 'tv', day: 1, accent: g.official_colors[0] });
+    const ls = { shape: g.lightstick, color: g.official_colors[0]! };
+    for (const k of kinds) {
+      const p = PROMO_SCENE[k];
+      if (!p) continue;
+      out.push({ id: `${k}-${g.id}`, backdrop: p.backdrop, anim: p.anim, members: ms.slice(0, p.max).map((m) => pm(m)), title: `wk.promo.${k}`, vars: { group: g.name }, icon: p.icon, day: p.day, crowd: p.crowd ? studioCrowd(g) * p.crowd : undefined, lightstick: ls, accent: g.official_colors[0], lines: g.member_ids });
+    }
     // music show yang dihadiri: satu panggung (hari pertama yang dihadiri)
     const shows = (before.show_attendance[g.id] ?? []).filter((x) => SHOWS.includes(x)).sort((a, b) => SHOW_DAYS[a] - SHOW_DAYS[b]);
     const promoting = g.release_ids.some((rid) => {
@@ -114,7 +132,7 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
   if (rest.length && out.length < 5) out.push({ id: 'tr-rest', backdrop: 'studio', anim: 'sit', members: rest.map((i) => pm(i)), title: 'wk.rest', icon: 'home', day: 7 });
 
   // urut hari, batasi 6 adegan (prioritas: kegiatan nyata dulu, latihan terakhir)
-  const scenes = out.slice(0, 6).sort((a, b) => a.day - b.day);
+  const scenes = out.slice(0, 7).sort((a, b) => a.day - b.day);
 
   // 7. rangkuman pemenang music show minggu ini (selalu di akhir bila ada)
   const res = after.show_results.filter((r) => r.week === before.week).sort((a, b) => SHOW_DAYS[a.show] - SHOW_DAYS[b.show]);

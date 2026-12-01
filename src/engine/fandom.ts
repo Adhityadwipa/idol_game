@@ -63,9 +63,13 @@ export function updateFandom(state: GameState, report: WeekReport): void {
   if (total >= 1_000_000) achieve(state, 'fans_1m', report, 150);
 }
 
-export const PROMO_KINDS = ['variety', 'fansign', 'live', 'content'] as const;
+export const PROMO_KINDS = ['busking', 'live', 'challenge', 'radio', 'content', 'magazine', 'variety', 'fansign', 'festival', 'fanmeeting'] as const;
 export type PromoKind = (typeof PROMO_KINDS)[number];
-export const PROMO_UNLOCK: Record<PromoKind, string> = { variety: 'variety', fansign: 'fansign', live: 'sns', content: 'sns' };
+export const PROMO_UNLOCK: Record<PromoKind, string> = {
+  busking: 'debut', live: 'sns', challenge: 'sns', radio: 'variety', content: 'sns', magazine: 'variety', variety: 'variety', fansign: 'fansign', festival: 'concert', fanmeeting: 'concert',
+};
+/** Biaya (negatif) atau honor perkiraan per kegiatan untuk tampilan; angka sebenarnya dihitung di applyGroupPromo. */
+export const PROMO_COST: Record<PromoKind, number> = { busking: 1_000_000, live: 0, challenge: 2_000_000, radio: 0, content: 4_000_000, magazine: 0, variety: 0, fansign: 0, festival: 0, fanmeeting: 15_000_000 };
 
 /** Kegiatan promosi grup pemain minggu ini (SPEC §9.3, §10.3). */
 export function applyGroupPromo(state: GameState, report: WeekReport): void {
@@ -116,6 +120,81 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
             pushScandal(state, 'live_blunder', careless.id, g.id, 1);
             report.lines.push({ key: 'rep.liveBlunder', vars: { name: careless.stage_name } });
           }
+          break;
+        }
+        case 'busking': {
+          // tampil di jalan: penonton lewat jadi fans kasual
+          addMoney(state, g.agency_id, -PROMO_COST.busking, 'promotion');
+          const perf = avg(ms.map((m) => (m.stats.vocal + m.stats.stage) / 2));
+          addFans(g.fans, 'casual', 80 + perf * 6);
+          g.fans.general += Math.round(perf * 120);
+          g.buzz = clamp(g.buzz + 2, 0, 100);
+          for (const m of ms) {
+            m.condition.stamina -= 6;
+            m.stats.stage = Math.min(m.potential.stage, m.stats.stage + 0.3);
+          }
+          report.lines.push({ key: 'rep.busking', vars: { group: g.name } });
+          break;
+        }
+        case 'challenge': {
+          // dance challenge di SNS: viral bila dance tinggi
+          addMoney(state, g.agency_id, -PROMO_COST.challenge, 'promotion');
+          const dance = avg(ms.map((m) => m.stats.dance));
+          const viral = rng.chance(Math.min(0.35, dance / 250));
+          addFans(g.fans, 'casual', 150 + dance * 8 * (viral ? 4 : 1));
+          g.buzz = clamp(g.buzz + (viral ? 10 : 3), 0, 100);
+          for (const m of ms) m.condition.stamina -= 3;
+          report.lines.push({ key: viral ? 'rep.challengeViral' : 'rep.challenge', vars: { group: g.name } });
+          break;
+        }
+        case 'radio': {
+          const v = avg(ms.map((m) => (m.stats.vocal + m.stats.variety) / 2));
+          addFans(g.fans, 'casual', 60 + v * 5);
+          addMoney(state, g.agency_id, 2_000_000 * ms.length, 'variety');
+          for (const m of ms) {
+            m.condition.stamina -= 4;
+            m.stats.variety = Math.min(m.potential.variety, m.stats.variety + 0.2);
+          }
+          report.lines.push({ key: 'rep.radio', vars: { group: g.name } });
+          break;
+        }
+        case 'magazine': {
+          const vis = avg(ms.map((m) => (m.stats.visual + m.stats.fashion) / 2));
+          g.fans.general += Math.round(vis * 200);
+          g.buzz = clamp(g.buzz + vis / 20, 0, 100);
+          addMoney(state, g.agency_id, 8_000_000 * (1 + player(state).reputation / 100), 'variety');
+          for (const m of ms) {
+            m.condition.stamina -= 5;
+            m.stats.fashion = Math.min(m.potential.fashion, m.stats.fashion + 0.3);
+          }
+          report.lines.push({ key: 'rep.magazine', vars: { group: g.name } });
+          break;
+        }
+        case 'festival': {
+          // festival kampus/outdoor: honor tampil + banyak penonton umum
+          const fee = Math.round((10_000_000 + groupFans(g) * 40) * (1 + player(state).reputation / 200));
+          addMoney(state, g.agency_id, Math.min(fee, 120_000_000), 'variety');
+          g.fans.general += Math.round(5000 + groupFans(g) * 0.02);
+          addFans(g.fans, 'casual', 300 + g.fans.casual * 0.01);
+          for (const m of ms) {
+            m.condition.stamina -= 10;
+            m.stats.stage = Math.min(m.potential.stage, m.stats.stage + 0.4);
+          }
+          report.lines.push({ key: 'rep.festival', vars: { group: g.name } });
+          break;
+        }
+        case 'fanmeeting': {
+          addMoney(state, g.agency_id, -PROMO_COST.fanmeeting, 'promotion');
+          const tickets = Math.round(Math.min(5000, g.fans.core * 0.03));
+          addMoney(state, g.agency_id, tickets * 40_000 * 0.6, 'concert');
+          g.fans.loyalty = clamp(g.fans.loyalty + 6, 0, 100);
+          g.fans.mood = clamp(g.fans.mood + 6, 0, 100);
+          addFans(g.fans, 'core', g.fans.casual * 0.012);
+          for (const m of ms) {
+            m.condition.stamina -= 8;
+            m.condition.mood += 5;
+          }
+          report.lines.push({ key: 'rep.fanmeeting', vars: { group: g.name, n: tickets } });
           break;
         }
         case 'content': {
