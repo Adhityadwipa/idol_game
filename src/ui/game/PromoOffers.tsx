@@ -4,15 +4,15 @@ import { gigById } from '@/engine/gigs';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Logo } from './assets';
-import { Portrait, PxIcon, Tag, useGameT } from './kit';
+import { Modal, Portrait, PxIcon, Tag, useGameT } from './kit';
 
 const PROMO_ICON: Record<string, string> = { challenge: 'dance-shoe', content: 'tv', magazine: 'camera', festival: 'concert', fanmeeting: 'gift' };
 
 /** Daftar tawaran promosi/kerja yang masuk (bukan berdasarkan level). */
-export function PromoOffers({ s, groupId }: { s: GameState; groupId?: string }) {
+export function PromoOffers({ s, groupId, onlyNew }: { s: GameState; groupId?: string; onlyNew?: boolean }) {
   const { t, money } = useGameT();
   const dispatch = useGame((x) => x.dispatch);
-  const list = (s.promo_offers ?? []).filter((o) => !groupId || (o.target === 'group' && o.target_id === groupId));
+  const list = (s.promo_offers ?? []).filter((o) => (!groupId || (o.target === 'group' && o.target_id === groupId)) && (!onlyNew || o.created === s.week));
   if (!list.length) return <p className="flex items-center gap-2 text-sm text-lilac"><PxIcon name="news" /> {t('po.none')}</p>;
   return (
     <div className="grid gap-2 sm:grid-cols-2">
@@ -44,5 +44,17 @@ export function PromoOffers({ s, groupId }: { s: GameState; groupId?: string }) 
         );
       })}
     </div>
+  );
+}
+
+/** Pop-up tawaran promosi/kerja berbayar yang baru masuk minggu ini (terima / tolak / nanti). */
+export function PromoOfferModal({ s, onDone }: { s: GameState; onDone: () => void }) {
+  const { t } = useGameT();
+  if (!(s.promo_offers ?? []).some((o) => o.created === s.week)) return null;
+  return (
+    <Modal title={t('po.newTitle')} onClose={onDone} wide actions={<button className="px-btn secondary" onClick={onDone} data-testid="po-later">{t('brand.later')}</button>}>
+      <p className="mb-2 text-sm text-lilac">{t('po.newInfo')}</p>
+      <PromoOffers s={s} onlyNew />
+    </Modal>
   );
 }

@@ -1,0 +1,18 @@
+[
+  { "id": "photocard", "price": 8000, "cost": 2000, "appeal": 3.0, "icon": "camera", "core": 0.9 },
+  { "id": "poster", "price": 12000, "cost": 3000, "appeal": 1.6, "icon": "news", "core": 0.6 },
+  { "id": "keyring", "price": 15000, "cost": 5000, "appeal": 1.8, "icon": "star", "core": 0.5 },
+  { "id": "sticker_pack", "price": 6000, "cost": 1500, "appeal": 2.2, "icon": "heart", "core": 0.3 },
+  { "id": "slogan_towel", "price": 25000, "cost": 9000, "appeal": 1.1, "icon": "ticket", "core": 0.8 },
+  { "id": "tshirt", "price": 39000, "cost": 15000, "appeal": 1.0, "icon": "outfit", "core": 0.5 },
+  { "id": "hoodie", "price": 79000, "cost": 32000, "appeal": 0.6, "icon": "outfit", "core": 0.7 },
+  { "id": "cap", "price": 35000, "cost": 13000, "appeal": 0.7, "icon": "user", "core": 0.4 },
+  { "id": "phone_case", "price": 28000, "cost": 9000, "appeal": 1.0, "icon": "sns", "core": 0.4 },
+  { "id": "tumbler", "price": 32000, "cost": 12000, "appeal": 0.8, "icon": "star", "core": 0.4 },
+  { "id": "plush_doll", "price": 45000, "cost": 16000, "appeal": 1.2, "icon": "heart", "core": 0.8 },
+  { "id": "lightstick_official", "price": 55000, "cost": 22000, "appeal": 0.9, "icon": "lightstick", "core": 1.0 },
+  { "id": "season_greeting", "price": 49000, "cost": 18000, "appeal": 0.8, "icon": "calendar", "core": 0.9 },
+  { "id": "photobook", "price": 42000, "cost": 15000, "appeal": 0.9, "icon": "album", "core": 0.8 },
+  { "id": "fan_kit", "price": 60000, "cost": 24000, "appeal": 0.7, "icon": "gift", "core": 1.0 },
+  { "id": "limited_box", "price": 150000, "cost": 60000, "appeal": 0.25, "icon": "crown", "core": 1.0 }
+]

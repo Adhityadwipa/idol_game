@@ -44,10 +44,13 @@ export function createGroup(state: GameState, input: GroupInput): Group {
   if (Object.values(state.groups).some((g) => g.name.toLowerCase() === name.toLowerCase() && g.status !== 'disbanded')) throw new GameError('err.nameTaken');
   const type = input.type ?? (input.member_ids.length === 1 ? 'solo' : 'group');
   if (type === 'unit' && !hasUnlock(state, 'unit')) throw new GameError('err.locked', { feature: 'unit' });
+  // debut solo: tepat 1 idol; boleh anggota grup lain (aktivitas solo di samping grup)
+  const soloDebut = input.type === 'solo';
+  if (soloDebut && input.member_ids.length !== 1) throw new GameError('err.groupSize');
   for (const id of input.member_ids) {
     const i = state.idols[id];
     if (!i || i.agency_id !== state.player_agency_id || (i.status !== 'trainee' && i.status !== 'active')) throw new GameError('err.invalid');
-    if (type !== 'unit' && i.group_ids.some((gid) => state.groups[gid]?.type !== 'unit' && state.groups[gid]?.status !== 'disbanded' && state.groups[gid]?.type !== 'project')) throw new GameError('err.inGroup', { name: i.stage_name });
+    if (type !== 'unit' && !soloDebut && i.group_ids.some((gid) => state.groups[gid]?.type !== 'unit' && state.groups[gid]?.status !== 'disbanded' && state.groups[gid]?.type !== 'project')) throw new GameError('err.inGroup', { name: i.stage_name });
   }
   const debuted = input.member_ids.every((id) => state.idols[id]!.status === 'active');
   const g: Group = {
@@ -76,12 +79,13 @@ export function createGroup(state: GameState, input: GroupInput): Group {
     rookie_year: null,
   };
   if (g.status === 'active') g.debut_week = state.week;
-  // unit mewarisi sebagian fans grup induk
-  if (type === 'unit') {
+  // unit & solo dari anggota grup mewarisi sebagian fans grup induk
+  if (type === 'unit' || soloDebut) {
     const parent = state.groups[state.idols[input.member_ids[0]!]!.group_ids[0]!];
     if (parent) {
-      addFans(g.fans, 'core', parent.fans.core * 0.3);
-      addFans(g.fans, 'casual', parent.fans.casual * 0.3);
+      const k = type === 'unit' ? 0.3 : 0.2;
+      addFans(g.fans, 'core', parent.fans.core * k);
+      addFans(g.fans, 'casual', parent.fans.casual * k);
     }
   }
   state.groups[g.id] = g;

@@ -149,3 +149,7 @@ export const ChartEventSchema = z.object({
   icon: z.string(),
 });
 export type ChartEventDef = z.infer<typeof ChartEventSchema>;
+
+/** Barang merchandise grup: harga jual, biaya produksi, daya tarik, porsi pembeli dari fans inti. */
+export const MerchSchema = z.object({ id: z.string(), price: z.number(), cost: z.number(), appeal: z.number(), icon: z.string(), core: z.number() });
+export type MerchItem = z.infer<typeof MerchSchema>;

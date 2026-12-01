@@ -365,3 +365,10 @@ button.px-panel:hover,
   transition: none !important;
   scroll-behavior: auto !important;
 }
+
+/* pop-up momen penting: sinar berputar & kilau */
+@keyframes px-rays { to { transform: rotate(360deg); } }
+@keyframes px-shine { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
+.px-rays { animation: px-rays 14s linear infinite; }
+.px-shine { animation: px-shine 1.6s ease-in-out infinite; }
+:root[data-reduce-motion='true'] .px-rays, :root[data-reduce-motion='true'] .px-shine { animation: none; }

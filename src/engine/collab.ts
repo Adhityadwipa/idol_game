@@ -5,7 +5,9 @@ import { groupFans } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { GameError } from './recruit';
 import { rewardOutfit } from './style';
-import type { Collab, CollabType, GameState, ID, WeekReport } from './types';
+import { GENRES, type Collab, type CollabType, type ComebackScore, type GameState, type ID, type WeekReport } from './types';
+import { availableThemes, createRelease, gradeOf, randomTitle } from './comeback';
+import { members } from './group';
 
 export const COLLAB_INFO: Record<CollabType, { weeks: number; cost: number; unlock: string; buzz: number; fans: number }> = {
   dance_challenge: { weeks: 1, cost: 5_000_000, unlock: 'collab_challenge', buzz: 12, fans: 0.6 },
@@ -110,6 +112,25 @@ export function progressCollabs(state: GameState, report: WeekReport): void {
     }
     c.result = { fans_gain: transfer, buzz: info.buzz, revenue, fan_war: fanWar };
     c.status = 'released';
+    // kolab lagu (feat, unit, overseas) dirilis sebagai lagu sungguhan → masuk chart & pop-up hasil rilis
+    const mine = [a, b].find((g) => g.agency_id === state.player_agency_id);
+    if (mine && (c.type === 'feat' || c.type === 'unit' || c.type === 'overseas')) {
+      const ms = [...members(state, a), ...members(state, b)];
+      const avgOf = (f: (i: (typeof ms)[number]) => number) => (ms.length ? ms.reduce((n, i) => n + f(i), 0) / ms.length : 50);
+      const song = clamp(Math.round(rng.range(55, 85)), 0, 100);
+      const perform = clamp(Math.round(avgOf((i) => (i.stats.vocal + i.stats.dance + i.stats.stage) / 3) + 8), 0, 100);
+      const visual = clamp(Math.round(avgOf((i) => (i.stats.visual + i.stats.charisma) / 2) + 6), 0, 100);
+      const fandom = clamp(Math.round(100 * (1 - Math.exp(-(a.fans.core + b.fans.core) / 60_000))), 0, 100);
+      const buzz = clamp(Math.round((a.buzz + b.buzz) / 2), 0, 100);
+      const total = Math.round(song * 0.3 + perform * 0.25 + visual * 0.15 + 60 * 0.1 + fandom * 0.12 + buzz * 0.08);
+      const score: ComebackScore = { song, perform, visual, trend: 60, fandom, buzz, competition: 0, total, grade: gradeOf(total), notes: [] };
+      const rel = createRelease(state, mine, {
+        title: randomTitle(rng), format: 'digital_single', concept: mine.identity_concept, theme: availableThemes(state)[0] ?? 'love',
+        genre: rng.pick(GENRES), score, versions: 1,
+      });
+      rel.collab_id = c.id;
+      c.release_id = rel.id;
+    }
     gainExp(state, 35, report);
     achieve(state, 'first_collab', report);
     if (c.type === 'unit' || c.type === 'overseas' || c.type === 'feat') rewardOutfit(state, 'collab', report);

@@ -49,9 +49,10 @@ export default function ConcertPage() {
     <div className="flex flex-col gap-3">
       <div className="relative">
         <PerformanceView
-          key={`${sceneGroup.id}|${crowd}|${view}`}
+          key={`${sceneGroup.id}|${crowd}|${view}|${sceneVenue}`}
           options={{
             backdrop: 'concert',
+            venue: sceneVenue,
             anim: 'dance-4',
             members: members(s, sceneGroup).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m, 'stage') })),
             crowd,

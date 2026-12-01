@@ -672,3 +672,45 @@ describe('pasar demo, tawaran kerja, Jepang, venue', () => {
     expect(applyAction(s, { type: 'plan_concert', group_id: g.id, venue: 'rooftop', market: 'KR', ticket_price: 40_000 }).error).toBeUndefined();
   });
 });
+
+describe('debut solo, merch, kolab rilis', () => {
+  it('anggota grup bisa debut solo tanpa keluar grup; solo harus 1 orang', () => {
+    const s = fresh();
+    const g = Object.values(s.groups).find((x) => x.status === 'active' && x.member_ids.length > 1)!;
+    g.agency_id = s.player_agency_id;
+    for (const m of g.member_ids) s.idols[m]!.agency_id = s.player_agency_id;
+    const base = { name: 'SOLO X', fandom_name: 'Xies', colors: ['#FF6FA8'], concept: 'Fresh' as const, logo_style: 9, lightstick: 'bolt' as const };
+    expect(applyAction(s, { type: 'create_group', ...base, member_ids: [g.member_ids[0]!] }).error?.key).toBe('err.inGroup');
+    expect(applyAction(s, { type: 'create_group', ...base, member_ids: g.member_ids.slice(0, 2), solo: true }).error?.key).toBe('err.groupSize');
+    const r = applyAction(s, { type: 'create_group', ...base, member_ids: [g.member_ids[0]!], solo: true });
+    expect(r.error).toBeUndefined();
+    const solo = Object.values(r.state.groups).find((x) => x.name === 'SOLO X')!;
+    expect(solo.type).toBe('solo');
+    expect(r.state.idols[g.member_ids[0]!]!.group_ids).toContain(g.id);
+  });
+  it('merch: slot dibatasi level gedung dan barang menghasilkan laba', async () => {
+    const { merchSlots, merchUnits } = await import('./shop');
+    const s = fresh();
+    const g = Object.values(s.groups).find((x) => x.status === 'active')!;
+    g.agency_id = s.player_agency_id;
+    g.fans.core = 200_000;
+    const max = merchSlots(s);
+    const many = ['photocard', 'poster', 'hoodie', 'cap', 'tumbler', 'fan_kit', 'plush_doll'].slice(0, max + 1);
+    expect(applyAction(s, { type: 'set_merch', group_id: g.id, items: many }).error?.key).toBe('err.merchSlots');
+    expect(applyAction(s, { type: 'set_merch', group_id: g.id, items: many.slice(0, max) }).error).toBeUndefined();
+    expect(merchUnits(s, g.id, 'photocard')).toBeGreaterThan(merchUnits(s, g.id, 'limited_box'));
+  });
+  it('kolab feat menghasilkan rilisan lagu milik grup pemain', async () => {
+    const { progressCollabs } = await import('./collab');
+    const s = fresh();
+    const gs = Object.values(s.groups).filter((x) => x.status === 'active');
+    const [a, b] = [gs[0]!, gs[1]!];
+    a.agency_id = s.player_agency_id;
+    s.collabs.cx = { id: 'cx', type: 'feat', proposer_agency: s.player_agency_id, partner_agency: b.agency_id, group_ids: [a.id, b.id], profit_split: 0.5, cost_split: 0.5, status: 'in_production', week: s.week, ready_week: s.week };
+    const report = { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] };
+    progressCollabs(s, report);
+    const rid = s.collabs.cx!.release_id!;
+    expect(s.releases[rid]?.group_id).toBe(a.id);
+    expect(s.releases[rid]?.collab_id).toBe('cx');
+  });
+});

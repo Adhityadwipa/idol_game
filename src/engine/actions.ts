@@ -4,6 +4,8 @@ import { createGroup, releaseIdol, setPositions, setStaff, updateGroupInfo } fro
 import { advanceWeek } from './advance';
 import { answerCounter, proposeCollab } from './collab';
 import { buyDemo, sellDemo } from './demos';
+import { setMerchLines } from './shop';
+import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
 import { decideStage, pendingProduction, startProduction, type StageDecision } from './comeback';
 import { respondEvent } from './events';
 import { acceptOffer, declineOffer, officialPost, startPredebut, MAIN_PROMOS } from './fandom';
@@ -21,7 +23,7 @@ import {
 } from './types';
 
 const id = z.string().min(1).max(40);
-const lightstick = z.enum(['star', 'heart', 'round', 'crown', 'moon', 'gem']);
+const lightstick = z.enum(LIGHTSTICK_SHAPES);
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 
 export const ActionSchema = z.discriminatedUnion('type', [
@@ -39,12 +41,13 @@ export const ActionSchema = z.discriminatedUnion('type', [
     fandom_name: z.string().max(24),
     colors: z.array(hex).min(1).max(2),
     concept: z.enum(CONCEPTS),
-    logo_style: z.number().int().min(0).max(5),
+    logo_style: z.number().int().min(0).max(LOGO_STYLES - 1),
     lightstick,
     unit: z.boolean().optional(),
+    solo: z.boolean().optional(),
   }),
   z.object({ type: z.literal('set_positions'), group_id: id, positions: z.record(z.string(), z.array(z.enum(POSITIONS))) }),
-  z.object({ type: z.literal('update_group'), group_id: id, fandom_name: z.string().max(24).optional(), colors: z.array(hex).max(2).optional(), logo_style: z.number().int().min(0).max(5).optional(), lightstick: lightstick.optional() }),
+  z.object({ type: z.literal('update_group'), group_id: id, fandom_name: z.string().max(24).optional(), colors: z.array(hex).max(2).optional(), logo_style: z.number().int().min(0).max(LOGO_STYLES - 1).optional(), lightstick: lightstick.optional() }),
   z.object({ type: z.literal('start_predebut'), group_id: id, kind: z.enum(['cover', 'reality', 'showcase']) }),
   z.object({ type: z.literal('start_production'), group_id: id, format: z.enum(['digital_single', 'single', 'mini', 'full', 'repackage', 'ost', 'japanese']), title: z.string().max(40), focus: z.enum(RELEASE_FOCUS).optional() }),
   z.object({ type: z.literal('decide_stage'), production_id: id, decision: z.record(z.string(), z.unknown()) }),
@@ -75,6 +78,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('respond_award_invite'), attend: z.boolean() }),
   z.object({ type: z.literal('refill_stamina') }),
   z.object({ type: z.literal('buy_demo'), offer_id: id }),
+  z.object({ type: z.literal('set_merch'), group_id: id, items: z.array(z.string().max(40)).max(10) }),
   z.object({ type: z.literal('sell_demo'), demo_id: id }),
   z.object({ type: z.literal('use_pill'), idol_id: id, pill_id: id }),
   z.object({ type: z.literal('set_style_slot'), idol_id: id, slot: z.enum(STYLE_SLOTS), outfit_id: id.nullable() }),
@@ -137,7 +141,7 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       }
       case 'create_group':
-        createGroup(state, { ...action, type: action.unit ? 'unit' : undefined });
+        createGroup(state, { ...action, type: action.unit ? 'unit' : action.solo ? 'solo' : undefined });
         gainExp(state, 30);
         break;
       case 'set_positions':
@@ -247,6 +251,9 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'set_style_slot':
         setStyleSlot(state, action.idol_id, action.slot, action.outfit_id);
+        break;
+      case 'set_merch':
+        setMerchLines(state, action.group_id, action.items);
         break;
       case 'buy_demo':
         buyDemo(state, action.offer_id);

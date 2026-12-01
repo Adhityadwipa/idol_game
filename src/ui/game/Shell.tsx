@@ -21,11 +21,13 @@ import { usePlayback } from './playback';
 import { WeekPlayback } from './WeekPlayback';
 import { MonthReportModal, useMonthReport } from './MonthReport';
 import { BrandOfferModal } from './BrandOfferCard';
+import { PromoOfferModal } from './PromoOffers';
 import { AwardInviteModal, AwardShowOverlay, useAwardShow } from './AwardShow';
 import { useWeeklyShow, WeeklyShowOverlay } from './WeeklyShow';
 import { BrandRepModal, useBrandRepArticle } from './BrandRepArticle';
 import { SurvivalInviteModal } from './SurvivalInvite';
 import { JobOfferModal } from './JobOfferModal';
+import { detectMilestones, MilestoneModal, useMilestones } from './Milestones';
 import { buildWeekScenes } from './weekScenes';
 
 /** Maju satu minggu; lalu putar rekap animasi jadwal (bila diaktifkan). */
@@ -48,6 +50,9 @@ async function advanceWeek(auto: boolean) {
     else if (age === 2) useMonthReport.getState().push({ id: x.id, stage: 'week1' });
     else if (age === 4) useMonthReport.getState().push({ id: x.id, stage: 'final' });
   }
+  // momen penting (PAK, #1 pertama, debut, dll.) → pop-up bergaya khusus
+  const ms = detectMilestones(before, st.state);
+  if (ms.length) useMilestones.getState().push(ms);
   // rekap akhir minggu (3 besar chart → juara) & artikel brand reputasi awal bulan
   if (useSettings.getState().weeklyShow) useWeeklyShow.getState().open(before.week);
   if (st.state.brand_rep?.week === st.state.week) useBrandRepArticle.getState().open(st.state.week);
@@ -557,15 +562,19 @@ function BrandGate({ s }: { s: GameState }) {
   const month = useMonthReport((x) => x.queue.length > 0);
   const show = useAwardShow((x) => x.queue.length > 0);
   const weekly = useWeeklyShow((x) => x.week !== null);
+  const milestone = useMilestones((x) => x.queue.length > 0);
+  const [promoSeen, setPromoSeen] = useState<Record<number, boolean>>({});
   const article = useBrandRepArticle((x) => x.week !== null);
   if (playing) return null;
   if (show) return <AwardShowOverlay s={s} />;
   if (weekly) return <WeeklyShowOverlay s={s} />;
+  if (milestone) return <MilestoneModal s={s} />;
   if (report || month || pendingEvents(s).length) return null;
   if (s.award_invite?.week === s.week && s.award_invite.status === 'pending') return <AwardInviteModal s={s} />;
   if (s.survival_invite?.status === 'pending') return <SurvivalInviteModal s={s} />;
   if (article) return <BrandRepModal s={s} />;
   if (s.offers.some((o) => o.active_until === undefined && o.created === s.week)) return <JobOfferModal s={s} />;
+  if ((s.promo_offers ?? []).some((o) => o.created === s.week) && !promoSeen[s.week]) return <PromoOfferModal s={s} onDone={() => setPromoSeen({ ...promoSeen, [s.week]: true })} />;
   return <BrandOfferModal s={s} />;
 }
 

@@ -25,6 +25,7 @@ export interface WeekScene {
   accent?: string;
   confetti?: boolean;
   lines?: string[];
+  venue?: string;
   /** Adegan rangkuman: daftar pemenang music show per hari. */
   results?: { day: number; show: ShowId; group: string; title: string; mine: boolean }[];
 }
@@ -132,7 +133,7 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
   // 4. konser yang digelar minggu ini
   for (const c of after.concerts.filter((x) => x.week === before.week && x.result && after.groups[x.group_id]?.agency_id === me)) {
     const g = after.groups[c.group_id]!;
-    out.push({ id: `con-${c.id}`, backdrop: 'concert', anim: 'dance-4', members: members(after, g).map((m) => pm(m)), title: 'wk.concert', vars: { venue: c.venue }, icon: 'concert', day: 6, crowd: c.result!.attendance / c.result!.capacity, lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], confetti: c.result!.attendance >= c.result!.capacity, lines: g.member_ids });
+    out.push({ id: `con-${c.id}`, backdrop: 'concert', anim: 'dance-4', members: members(after, g).map((m) => pm(m)), title: 'wk.concert', vars: { venue: c.venue }, venue: c.venue, icon: 'concert', day: 6, crowd: c.result!.attendance / c.result!.capacity, lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], confetti: c.result!.attendance >= c.result!.capacity, lines: g.member_ids });
   }
 
   // 5. survival show (bila trainee pemain masih ikut)

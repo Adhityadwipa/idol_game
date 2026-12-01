@@ -1,4 +1,5 @@
 // Pembuatan save baru: agensi pemain + dunia NPC (SPEC §11.1).
+import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
 import { npcNames } from '@/data/catalog';
 import { balance, makeRng, type Rng, uid } from './core';
 import { addFans, emptyFans } from './fans';
@@ -12,7 +13,7 @@ import {
 export const GAME_VERSION = 1;
 
 const AGENCY_COLORS = ['#FF6FA8', '#4FA3FF', '#5ED6A0', '#FFC857', '#FF8C42', '#B39DDB', '#E0475B', '#2FA8A0', '#2B5FD9', '#F4A6C6', '#8A6BD3', '#C0C0C8'];
-const LIGHTSTICKS = ['star', 'heart', 'round', 'crown', 'moon', 'gem'] as const;
+const LIGHTSTICKS = LIGHTSTICK_SHAPES;
 
 function facilities(level: number): Record<FacilityId, number> {
   return Object.fromEntries(FACILITIES.map((f) => [f, level])) as Record<FacilityId, number>;
@@ -196,7 +197,7 @@ export function createNpcGroup(state: GameState, rng: Rng, a: Agency, name: stri
     fandom_name: `${name.split(' ')[0]!.slice(0, 5)}${rng.pick(npcNames().fandom_suffix)}`,
     official_colors: [rng.pick(AGENCY_COLORS)],
     identity_concept: rng.pick(a.specialty_concepts ?? CONCEPTS),
-    logo_style: rng.int(0, 5),
+    logo_style: rng.int(0, LOGO_STYLES - 1),
     lightstick: rng.pick(LIGHTSTICKS),
     debut_week: yearsActive === 0 ? null : 1 - yearsActive * 48 + rng.int(0, 40),
     status: 'active',

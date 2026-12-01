@@ -83,7 +83,7 @@ function Playback({ scenes, week }: { scenes: WeekScene[]; week: number }) {
       <div className="relative min-h-0 flex-1">
         <PerformanceView
           key={`${sc.id}|${speed}`}
-          options={{ backdrop: sc.backdrop, anim: sc.anim, members: sc.members, crowd: sc.crowd, lightstick: sc.lightstick, accent: sc.accent, confetti: sc.confetti, lines: sc.lines, speed }}
+          options={{ backdrop: sc.backdrop, anim: sc.anim, members: sc.members, crowd: sc.crowd, lightstick: sc.lightstick, accent: sc.accent, confetti: sc.confetti, lines: sc.lines, venue: sc.venue, speed }}
           className="h-full w-full"
         />
         <div className="absolute inset-x-2 top-2 flex items-center gap-2 bg-night/85 px-2 py-1">

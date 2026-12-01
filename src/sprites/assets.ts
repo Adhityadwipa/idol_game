@@ -48,6 +48,7 @@ export function drawText(buf: PixelBuffer, text: string, x: number, y: number, c
 }
 
 // ---------- Logo grup 64×24 ----------
+export const LOGO_STYLES = 14;
 export function composeLogo(name: string, color: string, style: number): PixelBuffer {
   const b = new PixelBuffer(64, 24);
   const C = hexToRgba(color);
@@ -57,7 +58,7 @@ export function composeLogo(name: string, color: string, style: number): PixelBu
   const x = Math.max(1, Math.floor((64 - w) / 2));
   const y = scale === 2 ? 5 : 8;
   const r = rng(hashString(name));
-  switch (style % 6) {
+  switch (style % LOGO_STYLES) {
     case 0: // bingkai persegi
       b.rect(0, 0, 63, 0, C);
       b.rect(0, 23, 63, 23, C);
@@ -86,13 +87,52 @@ export function composeLogo(name: string, color: string, style: number): PixelBu
         b.rect(Math.floor(r() * 50), Math.floor(gy), Math.floor(r() * 50) + 8, Math.floor(gy), mix(C, hexToRgba('#4FA3FF'), 0.5));
       }
       break;
+    case 6: // bingkai ganda + titik sudut
+      b.rect(1, 1, 62, 1, C); b.rect(1, 22, 62, 22, C); b.rect(1, 1, 1, 22, C); b.rect(62, 1, 62, 22, C);
+      b.rect(3, 3, 60, 3, darken(C, 0.3)); b.rect(3, 20, 60, 20, darken(C, 0.3));
+      for (const [px, py] of [[0, 0], [63, 0], [0, 23], [63, 23]] as const) b.set(px, py, hexToRgba('#FFC857'));
+      break;
+    case 7: // sayap di kedua sisi
+      for (let k = 0; k < 5; k++) {
+        b.rect(1 + k, 8 + k, 6, 8 + k, lighten(C, 0.2 + k * 0.05));
+        b.rect(57, 8 + k, 62 - k, 8 + k, lighten(C, 0.2 + k * 0.05));
+      }
+      break;
+    case 8: // lencana bulat di belakang
+      for (let yy = 0; yy < 24; yy++)
+        for (let xx = 0; xx < 64; xx++) if ((xx - 31.5) ** 2 / (31 * 31) + (yy - 11.5) ** 2 / (11.5 * 11.5) <= 1) b.set(xx, yy, darken(C, 0.55));
+      break;
+    case 9: // neon: cahaya warna di sekeliling teks (digambar di bawah)
+      drawText(b, text, x - 1, y, hexToRgba(color, 110), scale);
+      drawText(b, text, x + 1, y, hexToRgba(color, 110), scale);
+      drawText(b, text, x, y - 1, hexToRgba(color, 110), scale);
+      drawText(b, text, x, y + 1, hexToRgba(color, 110), scale);
+      break;
+    case 10: // bayangan 3D
+      drawText(b, text, x + 2, y + 2, darken(C, 0.6), scale);
+      break;
+    case 11: // deret berlian atas & bawah
+      for (let xx = 4; xx < 62; xx += 8) {
+        b.set(xx, 1, C); b.set(xx - 1, 2, C); b.set(xx + 1, 2, C); b.set(xx, 3, C);
+        b.set(xx, 20, C); b.set(xx - 1, 21, C); b.set(xx + 1, 21, C); b.set(xx, 22, C);
+      }
+      break;
+    case 12: // kurung siku
+      b.rect(2, 2, 2, 21, C); b.rect(2, 2, 6, 2, C); b.rect(2, 21, 6, 21, C);
+      b.rect(61, 2, 61, 21, C); b.rect(57, 2, 61, 2, C); b.rect(57, 21, 61, 21, C);
+      break;
+    case 13: // garis miring sporty
+      for (let k = 0; k < 4; k++) b.rect(k * 3, 19 - k, 63 - k * 3, 19 - k, k % 2 ? darken(C, 0.3) : lighten(C, 0.2));
+      break;
   }
-  drawText(b, text, x, y, style % 6 === 3 ? hexToRgba('#FFFFFF') : C, scale, OUTLINE_DARK);
+  const ink = style % LOGO_STYLES === 3 || style % LOGO_STYLES === 8 ? hexToRgba('#FFFFFF') : style % LOGO_STYLES === 9 ? lighten(C, 0.5) : C;
+  drawText(b, text, x, y, ink, scale, OUTLINE_DARK);
   return b;
 }
 
 // ---------- Lightstick 16×32 ----------
-export type LightstickShape = 'star' | 'heart' | 'round' | 'crown' | 'moon' | 'gem';
+export const LIGHTSTICK_SHAPES = ['star', 'heart', 'round', 'crown', 'moon', 'gem', 'bolt', 'flower', 'cat', 'note', 'butterfly', 'planet', 'cube', 'wing'] as const;
+export type LightstickShape = (typeof LIGHTSTICK_SHAPES)[number];
 const LS: Record<LightstickShape, string[]> = {
   star: ['.......x........', '......xxx.......', '......xxx.......', '..xxxxxxxxxxx...', '...xxxxxxxxx....', '....xxxxxxx.....', '....xxx.xxx.....', '...xx.....xx....'],
   heart: ['................', '..xxx...xxx.....', '.xxxxx.xxxxx....', '.xxxxxxxxxxx....', '..xxxxxxxxx.....', '...xxxxxxx......', '....xxxxx.......', '......x.........'],
@@ -100,6 +140,14 @@ const LS: Record<LightstickShape, string[]> = {
   crown: ['................', '..x...x...x.....', '..xx.xxx.xx.....', '..xxxxxxxxx.....', '..xxxxxxxxx.....', '..xxxxxxxxx.....', '..xxxxxxxxx.....', '................'],
   moon: ['......xxxx......', '....xxx.........', '...xxx..........', '...xxx..........', '...xxx..........', '...xxx..........', '....xxx.........', '......xxxx......'],
   gem: ['................', '....xxxxxxx.....', '...xxxxxxxxx....', '..xxxxxxxxxxx...', '...xxxxxxxxx....', '....xxxxxxx.....', '.....xxxxx......', '.......x........'],
+  bolt: ['.......xxxx.....', '......xxxx......', '.....xxxx.......', '....xxxxxxxx....', '.......xxxx.....', '......xxxx......', '.....xxx........', '....xx..........'],
+  flower: ['.....xx.xx......', '....xxxxxxx.....', '.xx.xxxxxxx.xx..', '.xxxxxxxxxxxxx..', '..xxxxxxxxxxx...', '.xx.xxxxxxx.xx..', '....xxxxxxx.....', '.....xx.xx......'],
+  cat: ['..x.......x.....', '..xx.....xx.....', '..xxxxxxxxx.....', '.xxxxxxxxxxx....', '.xxx.xxx.xxx....', '.xxxxxxxxxxx....', '..xxxxxxxxx.....', '....xxxxx.......'],
+  note: ['......xxxxxx....', '......xxxxxx....', '......x....x....', '......x....x....', '....xxx..xxx....', '...xxxx.xxxx....', '...xxxx.xxxx....', '....xx...xx.....'],
+  butterfly: ['.xxx.....xxx....', 'xxxxx...xxxxx...', 'xxxxxx.xxxxxx...', '.xxxxxxxxxxx....', '..xxxxxxxxx.....', '.xxxxx.xxxxx....', '.xxxx...xxxx....', '..xx.....xx.....'],
+  planet: ['......xxx.......', '....xxxxxxx.....', 'xx.xxxxxxxxx.xx.', '.xxxxxxxxxxxxx..', '..xxxxxxxxxxx...', '...xxxxxxxxx....', '....xxxxxxx.....', '......xxx.......'],
+  cube: ['....xxxxxxx.....', '...xxxxxxxxx....', '..xxxxxxxxxxx...', '..xxxxxxxxxxx...', '..xxxxxxxxxxx...', '..xxxxxxxxxxx...', '..xxxxxxxxxxx...', '..xxxxxxxxxxx...'],
+  wing: ['x.............x.', 'xx...xxxx...xx..', 'xxx.xxxxxx.xxx..', '.xxxxxxxxxxxxx..', '..xxxxxxxxxxx...', '...xxxxxxxxx....', '.....xxxxx......', '......xxx.......'],
 };
 
 export function composeLightstick(shape: LightstickShape, color: string, glow = true): PixelBuffer {

@@ -35,6 +35,8 @@ export interface PerfOptions {
   speed?: number;
   /** Anggota berjalan masuk dari kiri ke posisinya (karpet merah). */
   walkIn?: boolean;
+  /** Venue konser: desain panggung & jumlah baris penonton berbeda. */
+  venue?: string;
 }
 
 const MV_SETS: Record<string, [number, number, number]> = {
@@ -77,6 +79,7 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   const accent = parseInt((o.accent ?? '#FF6FA8').slice(1), 16);
   const floorY = Math.round(h * (o.backdrop === 'concert' || o.backdrop === 'music_show' || o.backdrop === 'festival' || o.backdrop === 'fanmeeting' ? 0.66 : o.backdrop === 'street' ? 0.74 : 0.84));
   drawBackdrop(bg, o.backdrop, w, h, floorY, accent);
+  if (o.backdrop === 'concert' && o.venue) drawVenue(bg, o.venue, w, h, floorY, accent, o.lightstick ? parseInt(o.lightstick.color.slice(1), 16) : accent, o.crowd ?? 0.8);
   world.addChild(bg);
 
   // penonton: kursi diisi dari depan sesuai kepadatan (konser = penonton/kapasitas),
@@ -86,9 +89,10 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   if (o.crowd !== undefined && (['concert', 'music_show', 'fansign', 'survival', 'street', 'festival', 'fanmeeting'] as Backdrop[]).includes(o.backdrop)) {
     const tex = o.lightstick ? bufferTexture(`ls|${o.lightstick.shape}|${o.lightstick.color}`, () => composeLightstick(o.lightstick!.shape, o.lightstick!.color)) : null;
     const lsColor = o.lightstick ? parseInt(o.lightstick.color.slice(1), 16) : accent;
-    const rows = o.backdrop === 'fansign' ? 1 : o.backdrop === 'concert' ? 6 : 4;
-    const gap = o.backdrop === 'concert' ? 9 : 11;
-    const rowH = o.backdrop === 'concert' ? 9 : 12;
+    const vs = o.backdrop === 'concert' && o.venue ? venueSize(o.venue) : null;
+    const rows = o.backdrop === 'fansign' ? 1 : vs ? vs.rows : o.backdrop === 'concert' ? 6 : 4;
+    const gap = vs ? vs.gap : o.backdrop === 'concert' ? 9 : 11;
+    const rowH = vs ? vs.rowH : o.backdrop === 'concert' ? 9 : 12;
     const density = Math.max(0, Math.min(1, o.crowd));
     const seats: { x: number; y: number; r: number; k: number }[] = [];
     for (let r = 0; r < rows; r++) for (let x = 5 + (r % 2) * Math.floor(gap / 2); x < w - 2; x += gap) seats.push({ x, y: h - 6 - r * rowH, r, k: (x * 37 + r * 101) % 97 });
@@ -447,6 +451,109 @@ function drawBackdrop(g: Graphics, b: Backdrop, w: number, h: number, floorY: nu
       else for (let k = 0; k < 12; k++) g.rect((k * 41) % w, 20 + ((k * 23) % 60), 30, 10).fill({ color: k % 2 ? c2 : c3, alpha: 0.6 });
       floor(c3);
       g.rect(0, floorY, w, 2).fill(c2);
+      break;
+    }
+  }
+}
+
+/** Ukuran penonton per venue: kecil = sedikit baris & renggang, besar = banyak baris rapat. */
+export function venueSize(venue: string): { rows: number; gap: number; rowH: number } {
+  if (venue === 'online') return { rows: 0, gap: 12, rowH: 12 };
+  if (['cafe_live', 'rooftop', 'club'].includes(venue)) return { rows: 2, gap: 13, rowH: 12 };
+  if (['hall', 'theater', 'univ_festival', 'jp_hall', 'eu_hall'].includes(venue)) return { rows: 4, gap: 10, rowH: 10 };
+  if (['gymnasium', 'open_air', 'arena', 'us_arena', 'asia_tour', 'world_tour'].includes(venue)) return { rows: 6, gap: 9, rowH: 9 };
+  return { rows: 7, gap: 8, rowH: 8 }; // dome, stadion
+}
+
+/** Desain panggung khusus tiap venue, digambar di atas latar konser dasar. */
+function drawVenue(g: Graphics, venue: string, w: number, h: number, floorY: number, accent: number, ls: number, crowd: number): void {
+  const floor = (c: number) => g.rect(0, floorY, w, h - floorY).fill(c);
+  switch (venue) {
+    case 'cafe_live': {
+      // dinding bata hangat, lampu untai, panggung kecil
+      g.rect(0, 0, w, floorY).fill(0x5a2f24);
+      for (let y = 0; y < floorY; y += 6) for (let x = (y / 6) % 2 ? 0 : 6; x < w; x += 12) g.rect(x, y, 11, 5).fill(0x7a3f2f);
+      for (let x = 6; x < w; x += 14) g.circle(x, 10 + Math.sin(x / 20) * 4, 2).fill(0xfff3b0);
+      g.rect(w * 0.2, floorY - 4, w * 0.6, 4).fill(0x8a5a2b);
+      floor(0x3a2418);
+      break;
+    }
+    case 'rooftop': {
+      // langit malam & siluet kota
+      for (let y = 0; y < floorY; y += 4) g.rect(0, y, w, 4).fill(y < floorY / 2 ? 0x1c1838 : 0x2e2a55);
+      for (let x = 0, k = 0; x < w; k++) { const bw = 18 + ((k * 13) % 16); const bh = 20 + ((k * 29) % 40); g.rect(x, floorY - bh, bw - 2, bh).fill(0x141022); for (let wy = floorY - bh + 4; wy < floorY - 4; wy += 7) g.rect(x + 3, wy, 3, 3).fill({ color: 0xfff6a8, alpha: 0.6 }); x += bw; }
+      g.rect(0, floorY - 3, w, 3).fill(0xb3b3c8);
+      floor(0x4a4458);
+      break;
+    }
+    case 'club': {
+      // klub gelap, bar neon, bola disko
+      g.rect(0, 0, w, floorY).fill(0x0b0712);
+      for (let k = 0; k < 6; k++) g.rect(0, 12 + k * 10, w, 2).fill({ color: [0xff3e7f, 0x4fa3ff, 0x5ed6a0][k % 3]!, alpha: 0.5 });
+      g.circle(w / 2, 14, 8).fill(0xc0c0c8);
+      for (let k = 0; k < 8; k++) g.rect(w / 2 - 6 + (k % 4) * 3, 8 + Math.floor(k / 4) * 6, 2, 2).fill(0xffffff);
+      floor(0x1b1429);
+      break;
+    }
+    case 'theater':
+    case 'jp_hall':
+    case 'eu_hall': {
+      // gedung teater: tirai merah besar, balkon
+      for (let x = 0; x < w; x += 10) g.rect(x, 0, 5, floorY).fill(venue === 'jp_hall' ? 0x7a1828 : 0x8c1c2e);
+      g.rect(0, 0, w, 10).fill(0xb0242f);
+      g.rect(0, 10, w, 2).fill(0xffc857);
+      g.rect(w * 0.18, 14, w * 0.64, floorY - 16).fill({ color: 0x1b1429, alpha: 0.6 });
+      for (let x = 0; x < w; x += 8) g.rect(x, floorY + 18, 6, 2).fill({ color: 0xd4af37, alpha: 0.5 }); // pagar balkon
+      break;
+    }
+    case 'univ_festival': {
+      // panggung kampus: spanduk & bendera, langit sore
+      for (let y = 0; y < floorY; y += 4) g.rect(0, y, w, 4).fill([0xff8c42, 0xff6fa8, 0x7a5fa3][Math.min(2, Math.floor((y / floorY) * 3))]!);
+      g.rect(w * 0.15, 8, w * 0.7, 12).fill(0xf4eeff);
+      g.rect(w * 0.17, 11, w * 0.66, 6).fill(accent);
+      for (let x = 4; x < w; x += 12) g.poly([x, 22, x + 8, 22, x + 4, 30]).fill([0xffc857, 0x5ed6a0, 0x4fa3ff][(x / 12) % 3 | 0]!);
+      break;
+    }
+    case 'open_air': {
+      // taman terbuka: langit, rangka truss, pepohonan
+      for (let y = 0; y < floorY; y += 4) g.rect(0, y, w, 4).fill(y < floorY * 0.5 ? 0x4b3a8f : 0xa06cff);
+      for (const x of [w * 0.12, w * 0.88 - 6]) g.rect(x, 6, 6, floorY - 6).fill(0x3a3d42);
+      g.rect(w * 0.12, 6, w * 0.76, 6).fill(0x3a3d42);
+      for (let x = 0; x < w; x += 22) g.circle(x, floorY - 6, 9).fill(0x2f5d3a);
+      floor(0x3a5a2f);
+      break;
+    }
+    case 'online': {
+      // studio virtual: lantai grid, layar komentar & hati melayang
+      g.rect(0, 0, w, h).fill(0x101a2e);
+      for (let x = 0; x < w; x += 12) g.rect(x, floorY, 1, h - floorY).fill({ color: 0x38e8d0, alpha: 0.4 });
+      for (let y = floorY; y < h; y += 8) g.rect(0, y, w, 1).fill({ color: 0x38e8d0, alpha: 0.4 });
+      g.rect(w * 0.2, 8, w * 0.6, floorY * 0.45).fill(0x1b1429).rect(w * 0.2 + 3, 11, w * 0.6 - 6, floorY * 0.45 - 6).fill(accent);
+      for (let k = 0; k < 10; k++) g.rect(6 + ((k * 41) % (w - 40)), floorY + 6 + ((k * 17) % (h - floorY - 12)), 26, 5).fill({ color: 0xf4eeff, alpha: 0.7 });
+      for (let k = 0; k < 8; k++) g.circle(w - 14 - (k % 3) * 6, floorY - 10 - k * 6, 2).fill(0xff3e7f);
+      break;
+    }
+    case 'arena':
+    case 'us_arena':
+    case 'gymnasium':
+    case 'asia_tour':
+    case 'world_tour': {
+      // arena: layar samping besar & tribun berlapis dengan titik lightstick
+      for (const x of [4, w - 34]) g.rect(x, 10, 30, 22).fill(0x1b1429).rect(x + 2, 12, 26, 18).fill(accent);
+      for (let r = 0; r < 3; r++) for (let x = 0; x < w; x += 4) if ((x + r * 7) % 9 < crowd * 9) g.rect(x, 36 + r * 5, 2, 2).fill({ color: ls, alpha: 0.7 });
+      break;
+    }
+    case 'dome':
+    case 'jp_dome':
+    case 'stadium': {
+      // stadion/dome: atap atau langit, tribun raksasa penuh lautan lightstick
+      if (venue === 'stadium') for (let k = 0; k < 30; k++) g.circle((k * 53) % w, (k * 23) % 20, 1).fill(0xffffff);
+      else g.rect(0, 0, w, 8).fill(0x2e2244).rect(0, 8, w, 2).fill(0x4b3a6b);
+      for (let r = 0; r < 6; r++) {
+        g.rect(0, 12 + r * 6, w, 5).fill(0x1b1429);
+        for (let x = (r % 2) * 2; x < w; x += 3) if (((x * 7 + r * 13) % 100) / 100 < crowd) g.rect(x, 13 + r * 6, 1, 2).fill({ color: ls, alpha: 0.85 });
+      }
+      for (const x of [w * 0.06, w * 0.8]) g.rect(x, 50, w * 0.14, 20).fill(0x1b1429).rect(x + 2, 52, w * 0.14 - 4, 16).fill(accent);
       break;
     }
   }

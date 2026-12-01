@@ -1,7 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { hair as hairCat, makeup as makeupCat, outfits, pills } from '@/data/catalog';
+import { hair as hairCat, makeup as makeupCat, merchItems, outfits, pills } from '@/data/catalog';
+import { merchLinesOf, merchSlots, merchUnits } from '@/engine/shop';
+import { Lightstick, Logo } from '@/ui/game/assets';
 import type { Idol, StatKey } from '@/engine';
 import { skillRank } from '@/engine/idol';
 import { ConceptSchema, type Outfit } from '@/data/schemas';
@@ -13,7 +15,7 @@ import { SpriteCanvas } from '@/ui/SpriteCanvas';
 import { conceptStyle, inkOn } from '@/ui/game/conceptStyle';
 import { Card, PageTitle, Portrait, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 
-type TabId = 'gacha' | 'pill' | 'outfit' | 'hair' | 'makeup';
+type TabId = 'gacha' | 'pill' | 'merch' | 'outfit' | 'hair' | 'makeup';
 type Line = 'girl' | 'boy' | 'unisex';
 const PER = 24;
 const RARITY_COLOR: Record<string, string> = { Common: '#B39DDB', Rare: '#4FA3FF', Epic: '#FF6FA8', Legendary: '#FFC857' };
@@ -71,10 +73,10 @@ export default function ShopPage() {
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="outfit" right={<Tag tone="gold">{t('shop.collection', { n: ownedOutfits, total: outfits().length })}</Tag>}>{t('nav.shop')}</PageTitle>
-      <div className="grid grid-cols-5 gap-1" role="tablist">
-        {(['gacha', 'pill', 'outfit', 'hair', 'makeup'] as TabId[]).map((k) => (
+      <div className="grid grid-cols-3 gap-1 sm:grid-cols-6" role="tablist">
+        {(['gacha', 'pill', 'merch', 'outfit', 'hair', 'makeup'] as TabId[]).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} data-testid={`shop-tab-${k}`} className={`px-btn ${tab === k ? '' : 'secondary'}`} onClick={() => { setTab(k); setPage(1); }}>
-            <PxIcon name={k === 'gacha' ? 'gift' : k === 'pill' ? 'heart' : k} /> <span className="text-sm">{t(`shop.tab.${k}`)}</span>
+            <PxIcon name={k === 'gacha' ? 'gift' : k === 'pill' ? 'heart' : k === 'merch' ? 'lightstick' : k} /> <span className="text-sm">{t(`shop.tab.${k}`)}</span>
           </button>
         ))}
       </div>
@@ -135,6 +137,7 @@ export default function ShopPage() {
       )}
 
       {tab === 'pill' && <PillShop />}
+      {tab === 'merch' && <MerchShop />}
 
       {tab === 'outfit' && (
         <>
@@ -316,6 +319,64 @@ function PillShop() {
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** Merchandise per grup: pilih barang yang dijual (slot naik dengan level gedung), lihat perkiraan & penjualan minggu lalu. */
+function MerchShop() {
+  const { t, money, num } = useGameT();
+  const s = useGame((x) => x.state)!;
+  const dispatch = useGame((x) => x.dispatch);
+  const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status === 'active');
+  const [gid, setGid] = useState(groups[0]?.id ?? '');
+  const g = s.groups[gid] ?? groups[0];
+  if (!g) return <p className="text-lilac">{t('collab.needActive')}</p>;
+  const lines = merchLinesOf(s, g.id);
+  const slots = merchSlots(s);
+  const toggle = (id: string) => dispatch({ type: 'set_merch', group_id: g.id, items: lines.includes(id) ? lines.filter((x) => x !== id) : [...lines, id] });
+  const last = (s.merch_last ?? []).filter((x) => x.group_id === g.id);
+  const weekProfit = lines.reduce((n, id) => { const m = merchItems().find((x) => x.id === id)!; return n + merchUnits(s, g.id, id) * (m.price - m.cost); }, 0);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {groups.map((x) => (
+          <button key={x.id} aria-pressed={x.id === g.id} className={`flex min-h-11 shrink-0 items-center border-4 px-2 ${x.id === g.id ? 'border-gold bg-violet' : 'border-night bg-night/70'}`} onClick={() => setGid(x.id)}>
+            <Logo name={x.name} color={x.official_colors[0]!} style={x.logo_style} scale={1} />
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <Tag tone="gold">{t('merch.slots', { n: lines.length, max: slots })}</Tag>
+        <Tag tone="mint">{t('merch.est', { m: money(weekProfit) })}</Tag>
+        <span className="text-lilac">{t('merch.info')}</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" data-testid="merch-grid">
+        {merchItems().map((m) => {
+          const on = lines.includes(m.id);
+          const u = merchUnits(s, g.id, m.id);
+          return (
+            <button key={m.id} aria-pressed={on} disabled={!on && lines.length >= slots} onClick={() => toggle(m.id)} data-testid={`merch-${m.id}`}
+              className={`flex flex-col items-center gap-1 border-4 p-2 text-center disabled:opacity-50 ${on ? 'border-gold bg-violet' : 'border-night bg-night/60'}`}>
+              <span className="flex h-12 w-12 items-center justify-center border-2 border-night" style={{ background: g.official_colors[0] }}>
+                {m.id === 'lightstick_official' ? <Lightstick shape={g.lightstick} color={g.official_colors[g.official_colors.length - 1]!} scale={1} /> : <PxIcon name={m.icon} scale={2} />}
+              </span>
+              <b className="text-sm leading-tight">{t(`merch.${m.id}`)}</b>
+              <span className="text-xs text-lilac">{money(m.price)} · {t('merch.margin', { m: money(m.price - m.cost) })}</span>
+              <span className="text-xs text-mint">{t('merch.units', { n: num(u) })}</span>
+              {on && <span className="bg-gold px-1 text-xs font-bold text-[#1b1429]">✓ {t('merch.selling')}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {last.length > 0 && (
+        <Card>
+          <h3 className="mb-1 font-bold text-gold">{t('merch.lastWeek')}</h3>
+          <ul className="flex flex-col gap-1 text-sm">
+            {last.map((x) => <li key={x.item} className="flex justify-between bg-night/60 px-2 py-1"><span>{t(`merch.${x.item}`)} · {num(x.units)} pcs</span><b className="text-mint">+{money(x.profit)}</b></li>)}
+          </ul>
+        </Card>
+      )}
     </div>
   );
 }

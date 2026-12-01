@@ -135,7 +135,7 @@ export interface Group {
   official_colors: string[];
   identity_concept: Concept;
   logo_style: number;
-  lightstick: 'star' | 'heart' | 'round' | 'crown' | 'moon' | 'gem';
+  lightstick: import('@/sprites/assets').LightstickShape;
   debut_week: Week | null;
   /** Minggu debut Jepang (rilis format Jepang pertama). */
   jp_debut_week?: Week;
@@ -327,6 +327,8 @@ export interface Collab {
   ready_week?: Week;
   counter?: { profit_split: number };
   result?: { fans_gain: number; buzz: number; revenue: number; fan_war: boolean };
+  /** Rilisan lagu hasil kolab (feat/unit/overseas). */
+  release_id?: ID;
 }
 
 export interface Concert {
@@ -426,6 +428,9 @@ export interface GameState {
   concerts: Concert[];
   awards: AwardResult[];
   award_stage: Record<ID, boolean>; // special stage disiapkan
+  /** Barang merch yang dijual tiap grup & penjualan minggu lalu. */
+  merch_lines?: Record<ID, string[]>;
+  merch_last?: { group_id: ID; item: string; units: number; profit: number }[];
   /** Pasar demo lagu: tawaran minggu ini & koleksi demo milik agensi. */
   demo_offers?: import('./demos').DemoItem[];
   demo_library?: import('./demos').DemoItem[];

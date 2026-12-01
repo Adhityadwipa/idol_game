@@ -8,9 +8,13 @@ import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Card, IdolSprite, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { Lightstick, Logo } from '@/ui/game/assets';
+import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
 
-const COLORS = ['#FF6FA8', '#FF3E7F', '#FFC857', '#FF8C42', '#5ED6A0', '#2FA8A0', '#4FA3FF', '#2B5FD9', '#B39DDB', '#7A5FA3', '#E0475B', '#F4EEFF'];
-const LS = ['star', 'heart', 'round', 'crown', 'moon', 'gem'] as const;
+const COLORS = [
+  '#FF6FA8', '#FF3E7F', '#FFB3D1', '#E0475B', '#B0122B', '#FF8C42', '#FFC857', '#FFE680', '#C6FF3D', '#5ED6A0', '#2FA8A0', '#1C8C8C',
+  '#9BE7FF', '#4FA3FF', '#2B5FD9', '#1F2A44', '#B39DDB', '#8A2BE2', '#7A5FA3', '#5B2A5E', '#F4EEFF', '#C0C0C8', '#3A3D42', '#D4AF37',
+];
+const LS = LIGHTSTICK_SHAPES;
 
 function CreateGroup() {
   const { t } = useGameT();
@@ -18,8 +22,12 @@ function CreateGroup() {
   const dispatch = useGame((x) => x.dispatch);
   const free = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active') && !i.group_ids.some((g) => s.groups[g]?.status !== 'disbanded' && s.groups[g]?.type !== 'unit' && s.groups[g]?.type !== 'project'));
   const debuted = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && i.status === 'active');
-  const [unit, setUnit] = useState(false);
-  const pool = unit ? debuted : free;
+  const [mode, setMode] = useState<'group' | 'solo' | 'unit'>('group');
+  const unit = mode === 'unit';
+  const solo = mode === 'solo';
+  // debut solo: boleh idol mana saja (juga anggota grup — aktivitas solo di samping grup)
+  const all = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active'));
+  const pool = unit ? debuted : solo ? all : free;
   const [picked, setPicked] = useState<string[]>([]);
   const [name, setName] = useState('');
   const [fandom, setFandom] = useState('');
@@ -31,14 +39,17 @@ function CreateGroup() {
   return (
     <Card>
       <h2 className="mb-2 text-xl font-bold text-gold">{t('grp.create')}</h2>
-      {hasUnlock(s, 'unit') && (
-        <label className="mb-2 flex min-h-11 items-center gap-2">
-          <input type="checkbox" className="h-5 w-5" checked={unit} onChange={(e) => { setUnit(e.target.checked); setPicked([]); }} /> {t('grp.unit')}
-        </label>
-      )}
+      <div className="mb-2 grid grid-cols-3 gap-1" role="radiogroup" aria-label={t('grp.mode')}>
+        {(['group', 'solo', 'unit'] as const).filter((m) => m !== 'unit' || hasUnlock(s, 'unit')).map((m) => (
+          <button key={m} role="radio" aria-checked={mode === m} data-testid={`grp-mode-${m}`} className={`px-btn ${mode === m ? '' : 'secondary'}`} onClick={() => { setMode(m); setPicked([]); }}>
+            <PxIcon name={m === 'solo' ? 'user' : m === 'unit' ? 'collab' : 'fans'} /> {t(`grp.mode.${m}`)}
+          </button>
+        ))}
+      </div>
+      {solo && <p className="mb-2 text-sm text-lilac">{t('grp.soloInfo')}</p>}
       <div className="mb-3 flex flex-wrap gap-2">
         {pool.map((i) => (
-          <button key={i.id} className={`flex items-center gap-2 border-4 p-1 ${picked.includes(i.id) ? 'border-pink bg-violet' : 'border-night bg-night/60'}`} onClick={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : [...p, i.id].slice(0, 13)))} aria-pressed={picked.includes(i.id)}>
+          <button key={i.id} className={`flex items-center gap-2 border-4 p-1 ${picked.includes(i.id) ? 'border-pink bg-violet' : 'border-night bg-night/60'}`} onClick={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : solo ? [i.id] : [...p, i.id].slice(0, 13)))} aria-pressed={picked.includes(i.id)}>
             <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />
             <span>{i.stage_name}</span>
           </button>
@@ -62,7 +73,7 @@ function CreateGroup() {
         <div>
           <div className="mb-1">{t('grp.logo')}</div>
           <div className="flex flex-wrap gap-1">
-            {[0, 1, 2, 3, 4, 5].map((k) => (
+            {Array.from({ length: LOGO_STYLES }, (_, k) => k).map((k) => (
               <button key={k} className={`border-4 ${logo === k ? 'border-pink' : 'border-night'}`} onClick={() => setLogo(k)} aria-pressed={logo === k}>
                 <Logo name={name || 'LOGO'} color={colors[0]!} style={k} scale={1} />
               </button>
@@ -87,13 +98,13 @@ function CreateGroup() {
           className="px-btn ml-auto"
           disabled={!picked.length || !name.trim()}
           onClick={async () => {
-            if (await dispatch({ type: 'create_group', name, member_ids: picked, fandom_name: fandom || `${name}ies`, colors, concept, logo_style: logo, lightstick: ls, unit })) {
+            if (await dispatch({ type: 'create_group', name, member_ids: picked, fandom_name: fandom || `${name}ies`, colors, concept, logo_style: logo, lightstick: ls, unit, solo })) {
               setPicked([]);
               setName('');
             }
           }}
         >
-          {t('grp.form', { n: picked.length })}
+          {solo ? t('grp.formSolo') : t('grp.form', { n: picked.length })}
         </button>
       </div>
     </Card>
