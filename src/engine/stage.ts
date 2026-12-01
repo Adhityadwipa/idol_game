@@ -10,7 +10,7 @@ import { FOCUS_MAX, focusGroupIds } from './focus';
 import { GameError } from './recruit';
 import { rewardOutfit } from './style';
 import { post } from './fandom';
-import { MARKETS, type Idol, type Offer, type SurvivalContestant, type SurvivalMission, type SurvivalShow, type AwardResult, type Concert, type GameState, type Group, type ID, type Market, type VenueId, type WeekReport } from './types';
+import { MARKETS, type Idol, type Offer, type SurvivalContestant, type SurvivalMission, type SurvivalShow, type AwardResult, type Concert, type GameState, type Group, type Tour, type ID, type Market, type VenueId, type WeekReport } from './types';
 
 // ---------- Konser ----------
 type VenueCfg = { seats: number; cost: number; ticket: number; shows: number; level: number; markets: string[]; releases: number; unlock?: string };
@@ -85,6 +85,93 @@ export function planConcert(state: GameState, groupId: ID, venue: VenueId, marke
   return c;
 }
 
+// ---------- Tur dunia & tur agensi ----------
+export const TOUR_MAX_STOPS = 5;
+export const TOUR_TRAVEL = 30_000_000;
+/** Penonton tur agensi tumpang tindih (fans yang sama datang untuk beberapa grup). */
+const AGENCY_OVERLAP = 0.8;
+/** Venue yang bisa jadi kota tur (bukan paket tur lama / online). */
+export const venuesIn = (market: Market): VenueId[] => VENUE_IDS.filter((k) => !k.includes('tour') && k !== 'online' && VENUES[k].markets.includes(market)).sort((a, b) => VENUES[a].seats - VENUES[b].seats);
+
+export interface TourInput {
+  kind: 'world' | 'agency';
+  group_ids: ID[];
+  stops: { market: Market; venue: VenueId }[];
+  ticket_mult: number;
+  idol_share: number;
+}
+
+export function tourAllowed(state: GameState, input: TourInput): string | null {
+  const gs = input.group_ids.map((id) => state.groups[id]);
+  if (!gs.length || gs.some((g) => !g || g.agency_id !== state.player_agency_id || g.status !== 'active')) return 'err.invalid';
+  if (input.kind === 'agency' && gs.length < 2) return 'err.agencyTourMin';
+  if (input.kind === 'world' && gs.length !== 1) return 'err.invalid';
+  if (!input.stops.length || input.stops.length > TOUR_MAX_STOPS) return 'err.tourStops';
+  if (input.kind === 'world' && input.stops.length < 2) return 'err.tourStops';
+  if (new Set(input.stops.map((x) => x.market)).size !== input.stops.length) return 'err.tourStops';
+  if (input.kind === 'world') {
+    const far = input.stops.some((x) => x.market === 'US' || x.market === 'EU');
+    if (!hasUnlock(state, far ? 'world_tour' : 'asia_tour')) return 'err.tourLocked';
+  } else if (!hasUnlock(state, 'concert')) return 'err.tourLocked';
+  const songs = Math.max(...gs.map((g) => g!.release_ids.length)) + (input.kind === 'agency' ? gs.length : 0);
+  for (const st of input.stops) {
+    const v = VENUES[st.venue];
+    if (!v || !venuesIn(st.market).includes(st.venue)) return 'err.invalid';
+    if (v.unlock && !hasUnlock(state, v.unlock)) return 'err.venueLocked';
+    if (songs < v.releases) return 'err.needSongs';
+  }
+  if (state.concerts.some((c) => !c.result && (c.group_ids ?? [c.group_id]).some((id) => input.group_ids.includes(id)))) return 'err.busy';
+  return null;
+}
+
+export function tourCost(input: TourInput): number {
+  return input.stops.reduce((n, st) => n + VENUES[st.venue].cost + (st.market === 'KR' ? 0 : TOUR_TRAVEL), 0);
+}
+
+/** Perkiraan per kota + total (transparan, tanpa acak). */
+export function tourForecast(state: GameState, input: TourInput) {
+  const gs = input.group_ids.map((id) => state.groups[id]).filter((g): g is Group => !!g);
+  const stops = input.stops.map((st) => {
+    const v = VENUES[st.venue];
+    const price = Math.round(v.ticket * input.ticket_mult);
+    const capacity = v.seats * v.shows;
+    const demand = gs.reduce((n, g) => n + concertDemand(state, g, st.venue, st.market, input.ticket_mult), 0) * (gs.length > 1 ? AGENCY_OVERLAP : 1);
+    const attendance = Math.round(Math.min(capacity, demand));
+    const sp = split(attendance, price, input.idol_share);
+    const merch = attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3);
+    return { ...st, price, capacity, attendance, fill: attendance / capacity, agency: Math.round(sp.agency + merch), idolPay: Math.round(sp.idol), cost: v.cost + (st.market === 'KR' ? 0 : TOUR_TRAVEL) };
+  });
+  const cost = stops.reduce((n, x) => n + x.cost, 0);
+  const agency = stops.reduce((n, x) => n + x.agency, 0);
+  return { stops, cost, agency, profit: agency - cost, attendance: stops.reduce((n, x) => n + x.attendance, 0), capacity: stops.reduce((n, x) => n + x.capacity, 0), idolPay: stops.reduce((n, x) => n + x.idolPay, 0) };
+}
+
+export function planTour(state: GameState, input: TourInput): Tour {
+  const why = tourAllowed(state, input);
+  if (why) throw new GameError(why, { max: TOUR_MAX_STOPS });
+  if (input.ticket_mult < 0.5 || input.ticket_mult > 2 || input.idol_share < 0 || input.idol_share > CON.idol_share_max) throw new GameError('err.invalid');
+  const cost = tourCost(input);
+  const a = player(state);
+  if (a.money < cost) throw new GameError('err.money');
+  addMoney(state, a.id, -cost, 'concert');
+  const gs = input.group_ids.map((id) => state.groups[id]!);
+  const id = uid(state, 't');
+  const name = input.kind === 'agency' ? `${a.name} Family Tour` : `${gs[0]!.name} World Tour`;
+  const tour: Tour = { id, kind: input.kind, name, group_ids: [...input.group_ids], concert_ids: [], start_week: state.week + 3 };
+  input.stops.forEach((st, k) => {
+    const v = VENUES[st.venue];
+    const c: Concert = {
+      id: uid(state, 'k'), group_id: gs[0]!.id, group_ids: gs.length > 1 ? [...input.group_ids] : undefined, venue: st.venue, market: st.market,
+      week: state.week + 3 + k, shows: v.shows, ticket_price: Math.round(v.ticket * input.ticket_mult), idol_share: input.idol_share, tour_id: id,
+    };
+    state.concerts.push(c);
+    tour.concert_ids.push(c.id);
+  });
+  (state.tours ??= []).push(tour);
+  addLog(state, 'log.tourPlanned', { name, n: input.stops.length });
+  return tour;
+}
+
 export function runConcerts(state: GameState, report: WeekReport): void {
   for (const c of state.concerts) {
     if (c.result || c.week !== state.week) continue;
@@ -93,10 +180,11 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     const v = VENUES[c.venue];
     if (!v) continue;
     const rng = rngFor(state, state.week, `concert|${c.id}`);
-    const ms = members(state, g).filter(isAvailable);
+    const gs = (c.group_ids ?? [c.group_id]).map((id) => state.groups[id]).filter((x): x is Group => !!x);
+    const ms = gs.flatMap((x) => members(state, x)).filter(isAvailable);
     const perf = clamp(avg(ms.map((m) => (m.stats.vocal + m.stats.dance + m.stats.stage) / 3 + (hasTrait(m, 'stage_star') ? 10 : 0))) * (avg(ms.map((m) => m.condition.stamina)) < 30 ? 0.8 : 1), 0, 100);
     const mult = c.ticket_price / v.ticket;
-    const demand = concertDemand(state, g, c.venue, c.market, mult);
+    const demand = gs.length > 1 ? gs.reduce((n, x) => n + concertDemand(state, x, c.venue, c.market, mult), 0) * AGENCY_OVERLAP : concertDemand(state, g, c.venue, c.market, mult);
     const capacity = v.seats * c.shows;
     const attendance = Math.round(Math.min(capacity, demand * rng.range(0.85, 1.1)));
     const share = c.idol_share ?? CON.idol_share_default;
@@ -114,11 +202,14 @@ export function runConcerts(state: GameState, report: WeekReport): void {
       m.condition.mood = clamp(m.condition.mood, 0, 100);
       m.condition.stress = clamp(m.condition.stress, 0, 100);
     }
-    addFans(g.fans, 'core', fansGain * 0.5, c.market);
-    addFans(g.fans, 'casual', fansGain * 0.5, c.market);
-    // tiket mahal membuat fans kurang puas, tiket murah menambah loyalitas
-    g.fans.loyalty = clamp(g.fans.loyalty + 5 - (mult - 1) * 10, 0, 100);
-    g.buzz = clamp(g.buzz + 6, 0, 100);
+    // tur agensi: fans baru dibagi ke semua grup (fans silang antar-grup agensi)
+    for (const x of gs) {
+      addFans(x.fans, 'core', (fansGain * 0.5) / gs.length, c.market);
+      addFans(x.fans, 'casual', (fansGain * 0.5) / gs.length + (gs.length > 1 ? fansGain * 0.1 : 0), c.market);
+      // tiket mahal membuat fans kurang puas, tiket murah menambah loyalitas
+      x.fans.loyalty = clamp(x.fans.loyalty + 5 - (mult - 1) * 10, 0, 100);
+      x.buzz = clamp(x.buzz + 6, 0, 100);
+    }
     for (const m of ms) {
       m.condition.stamina -= 15;
       m.stats.stage = Math.min(m.potential.stage, m.stats.stage + 1);
@@ -136,7 +227,18 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     }
     if (c.venue === 'stadium') achieve(state, 'stadium', report, 120);
     if (c.venue === 'world_tour') achieve(state, 'world_tour', report, 200);
-    report.lines.push({ key: 'rep.concert', vars: { group: g.name, venue: c.venue, att: attendance, cap: capacity, rev: Math.round(sp.agency + merch), pay: idolPay } });
+    report.lines.push({ key: 'rep.concert', vars: { group: gs.map((x) => x.name).join(' · '), venue: c.venue, att: attendance, cap: capacity, rev: Math.round(sp.agency + merch), pay: idolPay }, group_id: g.id });
+    // tur: rangkum setelah kota terakhir
+    const tour = c.tour_id ? state.tours?.find((x) => x.id === c.tour_id) : undefined;
+    if (tour && !tour.done && tour.concert_ids.every((id) => state.concerts.find((k) => k.id === id)?.result)) {
+      const ks = tour.concert_ids.map((id) => state.concerts.find((k) => k.id === id)!);
+      const cost = ks.reduce((n, k) => n + VENUES[k.venue].cost + (k.market === 'KR' ? 0 : TOUR_TRAVEL), 0);
+      const profit = ks.reduce((n, k) => n + (k.result!.revenue - (k.result!.idol_pay ?? 0) + k.result!.merch), 0) - cost;
+      tour.done = { attendance: ks.reduce((n, k) => n + k.result!.attendance, 0), capacity: ks.reduce((n, k) => n + k.result!.capacity, 0), profit: Math.round(profit), fans_gain: ks.reduce((n, k) => n + k.result!.fans_gain, 0) };
+      report.lines.push({ key: tour.kind === 'agency' ? 'rep.agencyTourDone' : 'rep.tourDone', vars: { name: tour.name, n: ks.length, att: tour.done.attendance }, group_id: g.id });
+      gainExp(state, 100 + ks.length * 30, report);
+      if (tour.kind === 'world' && ks.some((k) => k.market === 'US' || k.market === 'EU')) achieve(state, 'world_tour', report, 200);
+    }
     addLog(state, 'log.concert', { group: g.name, venue: c.venue, att: attendance });
   }
 }
@@ -547,7 +649,7 @@ export function formProjectGroup(state: GameState, ids: ID[], report: WeekReport
   autoPositions(state, g);
   state.survival!.project_group_id = gid;
   const mine = ids.filter((id) => state.idols[id]!.agency_id === state.player_agency_id).length;
-  report.lines.push({ key: 'rep.projectGroup', vars: { group: g.name, mine } });
+  report.lines.push({ key: 'rep.projectGroup', vars: { group: g.name, mine }, group_id: g.id });
   if (mine) {
     achieve(state, 'survival_debut', report, 120);
     rewardOutfit(state, 'season', report);

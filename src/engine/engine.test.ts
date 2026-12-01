@@ -892,3 +892,38 @@ describe('kolaborasi v2: solo, luar negeri, tawaran NPC', () => {
     expect(r.error?.key).toBe('err.survivalBusy');
   });
 });
+
+describe('tur dunia & tur agensi', () => {
+  const two = () => {
+    let s = applyAction(fresh(21), { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 4)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    player(s).level = 15;
+    player(s).money = 2e10;
+    const ids = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id).map((i) => i.id);
+    createGroup(s, { name: 'TA', member_ids: ids.slice(0, 2), fandom_name: 'A', colors: ['#FF6FA8'], concept: 'Fresh', logo_style: 0, lightstick: 'star' });
+    createGroup(s, { name: 'TB', member_ids: ids.slice(2, 4), fandom_name: 'B', colors: ['#4FA3FF'], concept: 'Fresh', logo_style: 0, lightstick: 'star' });
+    const gs = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id);
+    for (const g of gs) { g.status = 'active'; g.release_ids = ['x1', 'x2', 'x3']; g.fans.core = 50_000; for (const m of ['KR', 'JP', 'US'] as const) g.fans.by_country[m] = 200_000; }
+    for (const id of ids) s.idols[id]!.status = 'active';
+    return { s, gs };
+  };
+  it('tur dunia maks 5 negara, satu kota per minggu, ringkasan di akhir', () => {
+    const { s, gs } = two();
+    const six = (['KR', 'JP', 'CN', 'SEA', 'US', 'EU'] as const).map((m) => ({ market: m, venue: m === 'KR' ? 'hall' : m === 'JP' ? 'jp_hall' : m === 'CN' ? 'cn_arena' : m === 'SEA' ? 'theater' : m === 'US' ? 'us_theater' : 'eu_hall' } as const));
+    expect(applyAction(s, { type: 'plan_tour', kind: 'world', group_ids: [gs[0]!.id], stops: [...six], ticket_mult: 1, idol_share: 0.2 }).error).toBeTruthy();
+    const r = applyAction(s, { type: 'plan_tour', kind: 'world', group_ids: [gs[0]!.id], stops: six.slice(0, 3), ticket_mult: 1, idol_share: 0.2 });
+    expect(r.error).toBeUndefined();
+    let t = r.state;
+    const tour = t.tours![0]!;
+    expect(tour.concert_ids.length).toBe(3);
+    for (let w = 0; w < 7; w++) t = applyAction(t, { type: 'advance_week' }).state;
+    expect(t.tours![0]!.done?.attendance).toBeGreaterThan(0);
+  });
+  it('tur agensi butuh ≥2 grup dan menampilkan semua grup', () => {
+    const { s, gs } = two();
+    expect(applyAction(s, { type: 'plan_tour', kind: 'agency', group_ids: [gs[0]!.id], stops: [{ market: 'KR', venue: 'hall' }], ticket_mult: 1, idol_share: 0.2 }).error?.key).toBe('err.agencyTourMin');
+    const t = applyAction(s, { type: 'plan_tour', kind: 'agency', group_ids: gs.map((g) => g.id), stops: [{ market: 'KR', venue: 'arena' }, { market: 'JP', venue: 'jp_hall' }], ticket_mult: 1, idol_share: 0.2 }).state;
+    const c = t.concerts.find((k) => k.tour_id === t.tours![0]!.id)!;
+    expect(c.group_ids?.length).toBe(2);
+  });
+});

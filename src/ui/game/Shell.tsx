@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { calendar, type GameState, type GameEvent } from '@/engine';
+import { calendar, type GameState, type GameEvent, type WeekReport } from '@/engine';
+import { Logo } from './assets';
 import { balance } from '@/engine/core';
 import { groupFans } from '@/engine/idol';
 import { expToNext, hasUnlock, unlocksAt } from '@/engine/levels';
@@ -404,6 +405,40 @@ export function ReportLine({ k, vars }: { k: string; vars: Record<string, string
   );
 }
 
+/** Laporan dipisah per grup: tab "Umum" + satu tab per grup (dengan logo & jumlah kabar). */
+function ReportTabs({ s, lines }: { s: GameState; lines: WeekReport['lines'] }) {
+  const { t } = useGameT();
+  const gids = [...new Set(lines.map((l) => l.group_id).filter((x): x is string => !!x && !!s.groups[x]))]
+    .sort((a, b) => Number(s.groups[b]!.agency_id === s.player_agency_id) - Number(s.groups[a]!.agency_id === s.player_agency_id));
+  const general = lines.filter((l) => !l.group_id || !s.groups[l.group_id]);
+  const tabs = [...(general.length || !gids.length ? ['__all'] : []), ...gids];
+  const [tab, setTab] = useState(tabs[0]!);
+  const cur = tabs.includes(tab) ? tab : tabs[0]!;
+  const shown = cur === '__all' ? general : lines.filter((l) => l.group_id === cur);
+  return (
+    <div>
+      {tabs.length > 1 && (
+        <div className="mb-2 flex gap-1 overflow-x-auto pb-1" role="tablist" data-testid="report-tabs">
+          {tabs.map((k) => {
+            const g = s.groups[k];
+            const n = k === '__all' ? general.length : lines.filter((l) => l.group_id === k).length;
+            return (
+              <button key={k} role="tab" aria-selected={cur === k} onClick={() => setTab(k)} data-testid="report-tab"
+                className={`flex min-h-11 shrink-0 items-center gap-1 border-2 px-2 text-sm ${cur === k ? 'border-gold bg-violet' : 'border-violet bg-night'}`}>
+                {g ? <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} /> : <PxIcon name="building" />}
+                <span>{g ? g.name : t('report.general')}</span><b className="text-gold">{n}</b>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <ul className="space-y-1">
+        {shown.length ? shown.map((l, i) => <ReportLine key={i} k={l.key} vars={l.vars} />) : <li>{t('report.nothing')}</li>}
+      </ul>
+    </div>
+  );
+}
+
 function ReportModal() {
   const { t, money, num } = useGameT();
   const report = useGame((x) => x.report);
@@ -419,9 +454,7 @@ function ReportModal() {
         <span>{t('report.money')}: <b className={report.money_delta >= 0 ? 'text-mint' : 'text-ruby'}>{report.money_delta >= 0 ? '+' : ''}{money(report.money_delta)}</b></span>
         <span>{t('report.fans')}: <b className="text-mint">+{num(Math.max(0, report.fans_delta))}</b></span>
       </div>
-      <ul className="space-y-1">
-        {report.lines.length ? report.lines.map((l, i) => <ReportLine key={i} k={l.key} vars={l.vars} />) : <li>{t('report.nothing')}</li>}
-      </ul>
+      <ReportTabs s={s} lines={report.lines} />
       {report.evaluation && (
         <div className="mt-3">
           <h3 className="font-bold text-gold">{t('report.evaluation')}</h3>

@@ -44,7 +44,7 @@ export function rollChartEvents(state: GameState, report: WeekReport): void {
     const g = state.groups[r.group_id]!;
     if (sign > 0) g.buzz = clamp(g.buzz + 8, 0, 100);
     if (r.agency_id === state.player_agency_id)
-      report.lines.push({ key: sign > 0 ? (old ? 'rep.chartRevive' : 'rep.chartSurge') : 'rep.chartDrop', vars: { title: r.title, group: g.name, ev: def.id } });
+      report.lines.push({ key: sign > 0 ? (old ? 'rep.chartRevive' : 'rep.chartSurge') : 'rep.chartDrop', vars: { title: r.title, group: g.name, ev: def.id }, group_id: g.id });
   };
   // lagu pemain: ±1 kejadian per minggu (naik lebih sering daripada jatuh)
   const mine = releases.filter((r) => r.agency_id === state.player_agency_id);
@@ -181,7 +181,7 @@ export function updateCharts(state: GameState, report: WeekReport): void {
   for (const e of state.charts.melodyon!.entries) {
     const r = state.releases[e.release_id]!;
     if (r.agency_id === state.player_agency_id)
-      report.lines.push({ key: 'rep.chart', vars: { title: r.title, rank: e.rank, prev: e.prev_rank ?? 0 } });
+      report.lines.push({ key: 'rep.chart', vars: { title: r.title, rank: e.rank, prev: e.prev_rank ?? 0 }, group_id: r.group_id });
   }
 }
 

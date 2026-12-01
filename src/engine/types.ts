@@ -376,8 +376,20 @@ export interface Concert {
   /** Bagian pendapatan tiket untuk idol (0–0,6); sisanya untuk agensi. */
   idol_share?: number;
   result?: { attendance: number; capacity: number; revenue: number; merch: number; fans_gain: number; perf: number; idol_pay?: number };
+  /** Tur agensi: semua grup yang tampil (group_id = grup pertama). */
+  group_ids?: ID[];
+  tour_id?: ID;
 }
-export const VENUE_LIST = ['cafe_live', 'rooftop', 'club', 'hall', 'univ_festival', 'theater', 'jp_hall', 'gymnasium', 'eu_hall', 'open_air', 'arena', 'us_arena', 'dome', 'jp_dome', 'stadium', 'online', 'asia_tour', 'world_tour'] as const;
+export interface Tour {
+  id: ID;
+  kind: 'world' | 'agency';
+  name: string;
+  group_ids: ID[];
+  concert_ids: ID[];
+  start_week: Week;
+  done?: { attendance: number; capacity: number; profit: number; fans_gain: number };
+}
+export const VENUE_LIST = ['cafe_live', 'rooftop', 'club', 'hall', 'univ_festival', 'theater', 'jp_hall', 'gymnasium', 'eu_hall', 'open_air', 'arena', 'us_arena', 'dome', 'jp_dome', 'stadium', 'online', 'asia_tour', 'world_tour', 'cn_arena', 'cn_stadium', 'sea_stadium', 'us_theater', 'eu_arena', 'eu_stadium'] as const;
 export type VenueId = (typeof VENUE_LIST)[number];
 
 export interface AwardResult {
@@ -479,6 +491,7 @@ export interface GameState {
   focus_groups?: ID[];
   /** Tawaran kolaborasi dari agensi NPC / artis luar negeri. */
   collab_offers?: CollabOffer[];
+  tours?: Tour[];
   survival_deal?: { group_id: ID; year: number; status: 'pending' | 'managed' | 'external'; years?: number } | null;
   /** Kontrak grup proyek berakhir: anggota dari agensi lain yang bisa ditawari kontrak trainee. */
   project_end_offer?: { group_id: ID; group_name: string; idol_ids: ID[] } | null;
@@ -521,7 +534,7 @@ export interface WeekReport {
   week: Week;
   money_delta: number;
   fans_delta: number;
-  lines: { key: string; vars: Record<string, string | number> }[];
+  lines: { key: string; vars: Record<string, string | number>; group_id?: ID }[];
   new_events: ID[];
   month_report?: MonthReport;
   evaluation?: { idol_id: ID; score: number; rank: number }[];

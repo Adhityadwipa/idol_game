@@ -87,7 +87,7 @@ export function runMusicShows(state: GameState, report: WeekReport): void {
     if (isPlayer(r.id)) {
       state.counters.trophies_total++;
       state.agencies[state.player_agency_id]!.reputation = clamp(state.agencies[state.player_agency_id]!.reputation + 2, 0, 100);
-      report.lines.push({ key: 'rep.showWin', vars: { show, title: r.title } });
+      report.lines.push({ key: 'rep.showWin', vars: { show, title: r.title }, group_id: r.group_id });
       addLog(state, 'log.showWin', { show, title: r.title, group: g.name });
       gainExp(state, 40, report);
       achieve(state, 'first_win', report);
@@ -99,10 +99,10 @@ export function runMusicShows(state: GameState, report: WeekReport): void {
       // encore stage
       if (rng.chance(balance.show.encore_viral)) {
         g.buzz = clamp(g.buzz + 15, 0, 100);
-        report.lines.push({ key: 'rep.encoreViral', vars: { group: g.name } });
+        report.lines.push({ key: 'rep.encoreViral', vars: { group: g.name }, group_id: g.id });
       } else if (rng.chance(balance.show.encore_blunder)) {
         state.agencies[g.agency_id]!.reputation = clamp(state.agencies[g.agency_id]!.reputation - 2, 0, 100);
-        report.lines.push({ key: 'rep.encoreBlunder', vars: { group: g.name } });
+        report.lines.push({ key: 'rep.encoreBlunder', vars: { group: g.name }, group_id: g.id });
       }
     }
   }

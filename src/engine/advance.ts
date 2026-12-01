@@ -41,7 +41,7 @@ export function advanceWeek(state: GameState): WeekReport {
   socialTime(state);
   weeklyBonds(state, report);
   for (const r of advanceProductions(state)) {
-    report.lines.push({ key: 'rep.release', vars: { title: r.title, grade: r.score.grade, score: r.score.total } });
+    report.lines.push({ key: 'rep.release', vars: { title: r.title, grade: r.score.grade, score: r.score.total }, group_id: r.group_id });
     // reputasi agensi tumbuh dari rilis yang bagus (memperbaiki kualitas audisi & tawaran)
     a.reputation = Math.min(100, a.reputation + Math.max(0.5, Math.min(4, (r.score.total - 30) / 8)));
     gainExp(state, 50 + r.score.total, report);

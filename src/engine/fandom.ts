@@ -50,7 +50,7 @@ export function updateFandom(state: GameState, report: WeekReport): void {
       addFans(g.fans, 'core', gain * 0.3);
       g.fans.general += gain * 3;
       g.buzz = clamp(g.buzz + 2, 0, 100);
-      if (g.predebut.weeks_left === 0 && g.agency_id === state.player_agency_id) report.lines.push({ key: 'rep.predebutDone', vars: { group: g.name } });
+      if (g.predebut.weeks_left === 0 && g.agency_id === state.player_agency_id) report.lines.push({ key: 'rep.predebutDone', vars: { group: g.name }, group_id: g.id });
     }
     const gain = groupFans(g) - before;
     if (gain > 0) spreadToMembers(state, g, gain);
@@ -99,7 +99,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
             m.condition.stamina -= 10;
             m.stats.variety = Math.min(m.potential.variety, m.stats.variety + 0.4);
           }
-          report.lines.push({ key: 'rep.variety', vars: { group: g.name } });
+          report.lines.push({ key: 'rep.variety', vars: { group: g.name }, group_id: g.id });
           break;
         }
         case 'fansign': {
@@ -114,7 +114,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
             m.condition.stress -= 3;
             m.condition.mood += 4;
           }
-          report.lines.push({ key: 'rep.fansign', vars: { group: g.name, sold } });
+          report.lines.push({ key: 'rep.fansign', vars: { group: g.name, sold }, group_id: g.id });
           break;
         }
         case 'live': {
@@ -139,7 +139,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
             m.condition.stamina -= 6;
             m.stats.stage = Math.min(m.potential.stage, m.stats.stage + 0.3);
           }
-          report.lines.push({ key: 'rep.busking', vars: { group: g.name } });
+          report.lines.push({ key: 'rep.busking', vars: { group: g.name }, group_id: g.id });
           break;
         }
         case 'challenge': {
@@ -150,7 +150,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
           addFans(g.fans, 'casual', 150 + dance * 8 * (viral ? 4 : 1));
           g.buzz = clamp(g.buzz + (viral ? 10 : 3), 0, 100);
           for (const m of ms) m.condition.stamina -= 3;
-          report.lines.push({ key: viral ? 'rep.challengeViral' : 'rep.challenge', vars: { group: g.name } });
+          report.lines.push({ key: viral ? 'rep.challengeViral' : 'rep.challenge', vars: { group: g.name }, group_id: g.id });
           break;
         }
         case 'radio': {
@@ -161,7 +161,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
             m.condition.stamina -= 4;
             m.stats.variety = Math.min(m.potential.variety, m.stats.variety + 0.2);
           }
-          report.lines.push({ key: 'rep.radio', vars: { group: g.name } });
+          report.lines.push({ key: 'rep.radio', vars: { group: g.name }, group_id: g.id });
           break;
         }
         case 'magazine': {
@@ -173,7 +173,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
             m.condition.stamina -= 5;
             m.stats.fashion = Math.min(m.potential.fashion, m.stats.fashion + 0.3);
           }
-          report.lines.push({ key: 'rep.magazine', vars: { group: g.name } });
+          report.lines.push({ key: 'rep.magazine', vars: { group: g.name }, group_id: g.id });
           break;
         }
         case 'festival': {
@@ -186,7 +186,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
             m.condition.stamina -= 10;
             m.stats.stage = Math.min(m.potential.stage, m.stats.stage + 0.4);
           }
-          report.lines.push({ key: 'rep.festival', vars: { group: g.name } });
+          report.lines.push({ key: 'rep.festival', vars: { group: g.name }, group_id: g.id });
           break;
         }
         case 'fanmeeting': {
@@ -200,7 +200,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
             m.condition.stamina -= 8;
             m.condition.mood += 5;
           }
-          report.lines.push({ key: 'rep.fanmeeting', vars: { group: g.name, n: tickets } });
+          report.lines.push({ key: 'rep.fanmeeting', vars: { group: g.name, n: tickets }, group_id: g.id });
           break;
         }
         case 'content': {
@@ -217,7 +217,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
     if (boost > 0) {
       gainExp(state, boost, report);
       for (const m of ms) m.condition.mood = clamp(m.condition.mood + 2, 0, 100);
-      report.lines.push({ key: 'rep.promoExp', vars: { group: g.name, exp: boost } });
+      report.lines.push({ key: 'rep.promoExp', vars: { group: g.name, exp: boost }, group_id: g.id });
     }
   }
 }

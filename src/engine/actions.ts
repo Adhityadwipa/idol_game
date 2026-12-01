@@ -17,7 +17,7 @@ import { assertFocusGroup, assertActiveIdol, setFocusGroups } from './focus';
 import { refillStamina, trainSession, takePill } from './training';
 import { acceptBrand, declineBrand } from './brands';
 import { acceptPromoOffer, declinePromoOffer, setGigs } from './gigs';
-import { closeProjectOffer, declineSurvivalInvite, externalProjectGroup, manageProjectGroup, signProjectMember, planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
+import { planTour, closeProjectOffer, declineSurvivalInvite, externalProjectGroup, manageProjectGroup, signProjectMember, planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
 import { applyGroupOutfit, buyItem, gachaPull, equipHair, equipMakeup, equipOutfit, setStyleSlot } from './style';
 import {
   ACTIVITIES, CONCEPTS, GENRES, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, STYLE_SLOTS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
@@ -78,6 +78,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('register_survival'), idol_ids: z.array(id).max(5) }),
   z.object({ type: z.literal('train_session'), idol_id: id, room: z.enum(['vocal', 'dance', 'rap', 'studio', 'gym', 'content']) }),
   z.object({ type: z.literal('set_focus_groups'), group_ids: z.array(id).min(1).max(2) }),
+  z.object({ type: z.literal('plan_tour'), kind: z.enum(['world', 'agency']), group_ids: z.array(id).min(1).max(12), stops: z.array(z.object({ market: z.enum(MARKETS), venue: z.enum(VENUE_LIST) })).min(1).max(5), ticket_mult: z.number().min(0.5).max(2), idol_share: z.number().min(0).max(0.6) }),
   z.object({ type: z.literal('set_gigs'), kind: z.enum(['group', 'solo']), id, gigs: z.array(z.string().max(40)).max(2) }),
   z.object({ type: z.literal('accept_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('respond_award_invite'), attend: z.boolean() }),
@@ -259,6 +260,9 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'train_session':
         trainSession(state, action.idol_id, action.room);
+        break;
+      case 'plan_tour':
+        planTour(state, action);
         break;
       case 'set_focus_groups':
         setFocusGroups(state, action.group_ids);

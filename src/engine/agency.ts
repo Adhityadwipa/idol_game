@@ -197,10 +197,10 @@ function renegotiate(state: GameState, g: Group, report: WeekReport): void {
   g.debut_week = g.debut_week !== null ? g.debut_week : state.week;
   if (!stay.length) {
     g.status = 'disbanded';
-    report.lines.push({ key: 'rep.disband', vars: { group: g.name } });
+    report.lines.push({ key: 'rep.disband', vars: { group: g.name }, group_id: g.id });
   } else {
     g.contract_end_week = state.week + 48 * 3;
-    report.lines.push({ key: 'rep.renewal', vars: { group: g.name, n: stay.length } });
+    report.lines.push({ key: 'rep.renewal', vars: { group: g.name, n: stay.length }, group_id: g.id });
     achieve(state, 'renewal', report, 100);
     if (!state.unlocked_themes.includes('new_start')) state.unlocked_themes.push('new_start');
   }

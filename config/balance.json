@@ -93,6 +93,12 @@
     "arena": { "seats": 12000, "cost": 180000000, "ticket": 121000, "shows": 2, "level": 1, "markets": ["KR", "JP", "SEA"], "releases": 1 },
     "dome": { "seats": 35000, "cost": 900000000, "ticket": 140000, "shows": 2, "level": 1, "markets": ["KR", "JP"], "releases": 2 },
     "stadium": { "seats": 50000, "cost": 1500000000, "ticket": 154000, "shows": 2, "level": 1, "markets": ["KR", "JP", "US"], "releases": 2 },
+    "cn_arena": { "seats": 12000, "cost": 300000000, "ticket": 120000, "shows": 2, "level": 1, "markets": ["CN"], "releases": 2 },
+    "cn_stadium": { "seats": 40000, "cost": 1100000000, "ticket": 140000, "shows": 2, "level": 1, "markets": ["CN"], "releases": 3 },
+    "sea_stadium": { "seats": 40000, "cost": 900000000, "ticket": 110000, "shows": 2, "level": 1, "markets": ["SEA"], "releases": 3 },
+    "us_theater": { "seats": 3000, "cost": 90000000, "ticket": 130000, "shows": 2, "level": 1, "markets": ["US"], "releases": 1 },
+    "eu_arena": { "seats": 12000, "cost": 450000000, "ticket": 140000, "shows": 2, "level": 1, "markets": ["EU"], "releases": 2 },
+    "eu_stadium": { "seats": 50000, "cost": 1600000000, "ticket": 160000, "shows": 2, "level": 1, "markets": ["EU"], "releases": 3 },
     "asia_tour": { "seats": 15000, "cost": 900000000, "ticket": 130000, "shows": 8, "level": 1, "markets": ["JP", "SEA", "CN"], "releases": 2 },
     "world_tour": { "seats": 18000, "cost": 2500000000, "ticket": 150000, "shows": 16, "level": 1, "markets": ["US", "EU", "SEA", "JP"], "releases": 3 }
   },

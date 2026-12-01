@@ -460,8 +460,8 @@ function drawBackdrop(g: Graphics, b: Backdrop, w: number, h: number, floorY: nu
 export function venueSize(venue: string): { rows: number; gap: number; rowH: number } {
   if (venue === 'online') return { rows: 0, gap: 12, rowH: 12 };
   if (['cafe_live', 'rooftop', 'club'].includes(venue)) return { rows: 2, gap: 13, rowH: 12 };
-  if (['hall', 'theater', 'univ_festival', 'jp_hall', 'eu_hall'].includes(venue)) return { rows: 4, gap: 10, rowH: 10 };
-  if (['gymnasium', 'open_air', 'arena', 'us_arena', 'asia_tour', 'world_tour'].includes(venue)) return { rows: 6, gap: 9, rowH: 9 };
+  if (['hall', 'theater', 'univ_festival', 'jp_hall', 'eu_hall', 'us_theater'].includes(venue)) return { rows: 4, gap: 10, rowH: 10 };
+  if (['gymnasium', 'open_air', 'arena', 'us_arena', 'cn_arena', 'eu_arena', 'asia_tour', 'world_tour'].includes(venue)) return { rows: 6, gap: 9, rowH: 9 };
   return { rows: 7, gap: 8, rowH: 8 }; // dome, stadion
 }
 
@@ -497,7 +497,8 @@ function drawVenue(g: Graphics, venue: string, w: number, h: number, floorY: num
     }
     case 'theater':
     case 'jp_hall':
-    case 'eu_hall': {
+    case 'eu_hall':
+    case 'us_theater': {
       // gedung teater: tirai merah besar, balkon
       for (let x = 0; x < w; x += 10) g.rect(x, 0, 5, floorY).fill(venue === 'jp_hall' ? 0x7a1828 : 0x8c1c2e);
       g.rect(0, 0, w, 10).fill(0xb0242f);
@@ -535,6 +536,8 @@ function drawVenue(g: Graphics, venue: string, w: number, h: number, floorY: num
     }
     case 'arena':
     case 'us_arena':
+    case 'cn_arena':
+    case 'eu_arena':
     case 'gymnasium':
     case 'asia_tour':
     case 'world_tour': {
@@ -545,6 +548,9 @@ function drawVenue(g: Graphics, venue: string, w: number, h: number, floorY: num
     }
     case 'dome':
     case 'jp_dome':
+    case 'cn_stadium':
+    case 'sea_stadium':
+    case 'eu_stadium':
     case 'stadium': {
       // stadion/dome: atap atau langit, tribun raksasa penuh lautan lightstick
       if (venue === 'stadium') for (let k = 0; k < 30; k++) g.circle((k * 53) % w, (k * 23) % 20, 1).fill(0xffffff);
