@@ -537,3 +537,40 @@ function outfitsFit(s: GameState, idolId: string, outfitId: string): boolean {
   const o = outfits().find((x) => x.id === outfitId);
   return !!o && outfitFits(o, s.idols[idolId]!);
 }
+
+describe('produksi: blokir minggu & featuring', () => {
+  const withGroup = () => {
+    const s = fresh();
+    const g = Object.values(s.groups).find((x) => x.status === 'active')!;
+    g.agency_id = s.player_agency_id;
+    for (const m of g.member_ids) s.idols[m]!.agency_id = s.player_agency_id;
+    g.last_release_week = null;
+    player(s).level = 10;
+    return { s, g };
+  };
+  it('minggu tidak bisa maju selama tahap produksi menunggu keputusan', () => {
+    const { s, g } = withGroup();
+    const r = applyAction(s, { type: 'start_production', group_id: g.id, format: 'digital_single', title: 'X' });
+    expect(r.error).toBeUndefined();
+    expect(applyAction(r.state, { type: 'advance_week' }).error?.key).toBe('err.productionPending');
+  });
+  it('featuring: bayaran naik sesuai popularitas dan tersimpan di produksi', async () => {
+    const { featOptions } = await import('./comeback');
+    const { s, g } = withGroup();
+    let st = applyAction(s, { type: 'start_production', group_id: g.id, format: 'digital_single', title: 'X' }).state;
+    const p = Object.values(st.productions)[0]!;
+    p.stage = 3;
+    p.demo = { genre: 'Dance-pop', quality: 60, hook: 60, composer: 'x', cheap: false };
+    p.concept = 'Fresh';
+    p.theme = 'love';
+    const opts = featOptions(st, p);
+    expect(opts.length).toBeGreaterThan(1);
+    for (let k = 1; k < opts.length; k++) expect(opts[k - 1]!.fee).toBeGreaterThanOrEqual(opts[k]!.fee);
+    const f = opts[opts.length - 1]!;
+    const lines = Object.fromEntries(g.member_ids.map((id, k) => [id, k === 0 ? 100 - Math.floor(100 / g.member_ids.length) * (g.member_ids.length - 1) : Math.floor(100 / g.member_ids.length)]));
+    const r = applyAction(st, { type: 'decide_stage', production_id: p.id, decision: { stage: 3, lines, feat: f.idol_id } });
+    expect(r.error).toBeUndefined();
+    st = r.state;
+    expect(st.productions[p.id]!.feat?.idol_id).toBe(f.idol_id);
+  });
+});

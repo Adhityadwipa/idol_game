@@ -882,4 +882,13 @@ export const enGame: Record<string, string> = {
   "svi.no": "Don't join",
   "svi.fx": "Finalists debut in the project group; eliminated trainees still gain fans.",
   "rep.survivalInvite": "Survival show registration ({line} season) is open.",
+  "err.productionPending": "Finish the production stage of “{title}” before running the week.",
+  "hud.prodPending": "Decide production",
+  "hud.prodStage": "Stage: {stage}",
+  "feat.title": "Featuring another artist",
+  "feat.info": "Optional. A guest artist adds song score & streams; the fee follows their popularity.",
+  "feat.none": "No featuring",
+  "feat.pop": "Popularity {n}",
+  "feat.bonus": "+{n} score",
+  "res.feat": "feat. {name}",
 };

@@ -1135,4 +1135,13 @@ export const idGame: Record<string, string> = {
   "svi.no": "Tidak ikut",
   "svi.fx": "Trainee yang lolos ke final debut di grup proyek; yang tereliminasi tetap mendapat fans.",
   "rep.survivalInvite": "Pendaftaran survival show musim {line} dibuka.",
+  "err.productionPending": "Selesaikan dulu tahap produksi “{title}” sebelum menjalankan minggu.",
+  "hud.prodPending": "Putuskan produksi",
+  "hud.prodStage": "Tahap: {stage}",
+  "feat.title": "Featuring artis lain",
+  "feat.info": "Opsional. Artis tamu menambah skor lagu & streaming; bayaran mengikuti popularitasnya.",
+  "feat.none": "Tanpa featuring",
+  "feat.pop": "Popularitas {n}",
+  "feat.bonus": "+{n} skor",
+  "res.feat": "feat. {name}",
 };

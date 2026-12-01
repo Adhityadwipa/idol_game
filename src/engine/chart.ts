@@ -28,7 +28,7 @@ export function weeklyStreams(state: GameState, r: Release): { domestic: number;
   const mf = marketFactor(state, r);
   const rng = rngFor(state, state.week, `stream|${r.id}`);
   const noise = rng.range(0.92, 1.08);
-  const fs = balance.release_focus[r.focus ?? 'balanced'].streams;
+  const fs = balance.release_focus[r.focus ?? 'balanced'].streams * (r.feat ? 1 + Math.min(0.35, r.feat.pop / 2_000_000) : 1);
   return { domestic: Math.round(daily * dec * mf.domestic * noise * fs), global: Math.round(((mf.global * 0.6 + publicPool * 0.05) * (r.score.total / 100)) * dec * noise * fs) };
 }
 

@@ -6,6 +6,7 @@ import { calendar, type GameState, type GameEvent } from '@/engine';
 import { balance } from '@/engine/core';
 import { groupFans } from '@/engine/idol';
 import { expToNext, hasUnlock, unlocksAt } from '@/engine/levels';
+import { pendingProduction } from '@/engine/comeback';
 import { useGame, type Toast } from '@/game/store';
 import { Bar, Modal, Portrait, PxIcon, useGameT } from './kit';
 import { outfitSprite } from '@/engine/style';
@@ -30,6 +31,8 @@ import { buildWeekScenes } from './weekScenes';
 async function advanceWeek(auto: boolean) {
   const before = useGame.getState().state;
   if (!before) return;
+  // mode otomatis: jangan maju selama tahap produksi menunggu keputusan
+  if (auto && pendingProduction(before)) return;
   useClock.getState().setProgress(0);
   const ok = await useGame.getState().dispatch({ type: 'advance_week' });
   const st = useGame.getState();
@@ -148,6 +151,7 @@ function ClockControls() {
 function Hud({ s }: { s: GameState }) {
   const { t, money, num, locale } = useGameT();
   const timeMode = useSettings((x) => x.timeMode);
+  const pend = pendingProduction(s);
   const busy = useGame((x) => x.busy);
   const progress = useClock((c) => c.progress);
   const a = s.agencies[s.player_agency_id]!;
@@ -173,7 +177,11 @@ function Hud({ s }: { s: GameState }) {
           <span className="relative flex min-w-0 items-center gap-1"><PxIcon name="calendar" /> <span className="truncate">{t('hud.week', { year: c.year, month: t(`month.${c.month}`), week: c.weekOfMonth })}</span></span>
         </span>
         {timeMode === 'auto' && <ClockControls />}
-        <button
+        {pend ? (
+          <Link href="/game/production" className="px-btn secondary flex items-center gap-1 whitespace-nowrap" data-testid="next-week-blocked" title={t('err.productionPending', { title: pend.title, stage: pend.stage })}>
+            <PxIcon name="lock" /> <span className="flex flex-col text-left leading-tight"><span className="text-sm">{t('hud.prodPending')}</span><span className="text-xs text-gold">{t('hud.prodStage', { stage: t(`stage.${pend.stage}`) })}</span></span>
+          </Link>
+        ) : <button
           className={`px-btn ${timeMode === 'manual' ? 'gold flex items-center gap-1 whitespace-nowrap' : ''}`}
           disabled={busy || a.bankrupt}
           onClick={() => void advanceWeek(false)}
@@ -182,7 +190,7 @@ function Hud({ s }: { s: GameState }) {
           title={t('hud.runHint')}
         >
           {busy ? '…' : timeMode === 'manual' ? <>▶ {t('hud.run')}</> : '⏭'}
-        </button>
+        </button>}
       </div>
       <div className="flex items-center gap-1 lg:basis-full xl:basis-auto">
         {local && <span className="bg-gold px-2 text-sm text-[#1b1429]" role="status">{t('mode.local')}</span>}

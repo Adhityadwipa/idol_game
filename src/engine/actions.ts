@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { createGroup, releaseIdol, setPositions, setStaff, updateGroupInfo } from './agency';
 import { advanceWeek } from './advance';
 import { answerCounter, proposeCollab } from './collab';
-import { decideStage, startProduction, type StageDecision } from './comeback';
+import { decideStage, pendingProduction, startProduction, type StageDecision } from './comeback';
 import { respondEvent } from './events';
 import { acceptOffer, declineOffer, officialPost, startPredebut, MAIN_PROMOS } from './fandom';
 import { repayLoan, takeLoan, upgradeFacility } from './finance';
@@ -102,9 +102,13 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
   try {
     let report: WeekReport | undefined;
     switch (action.type) {
-      case 'advance_week':
+      case 'advance_week': {
+        // saat produksi lagu, tahap yang menunggu keputusan harus diputuskan dulu
+        const pend = pendingProduction(state);
+        if (pend) throw new GameError('err.productionPending', { title: pend.title, stage: pend.stage });
         report = advanceWeek(state);
         break;
+      }
       case 'recruit':
         recruit(state, action.channel, action.city, action.gender);
         gainExp(state, 5);

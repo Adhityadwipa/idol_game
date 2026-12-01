@@ -203,6 +203,7 @@ export interface Release {
   revenue: number;
   cover_seed: number;
   focus?: ReleaseFocus;
+  feat?: { idol_id: ID; pop: number };
 }
 
 export const CHARTS = ['melodyon', 'cirque', 'hansales', 'global'] as const;
@@ -236,6 +237,8 @@ export interface Production {
   spent: number;
   /** Fokus hasil rilis: penjualan album, views MV, atau peringkat chart (streaming). */
   focus?: ReleaseFocus;
+  /** Artis tamu (featuring) dari agensi lain. */
+  feat?: { idol_id: ID; fee: number; pop: number };
 }
 
 export const RELEASE_FOCUS = ['balanced', 'sales', 'mv', 'chart'] as const;

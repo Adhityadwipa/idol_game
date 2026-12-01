@@ -122,6 +122,7 @@ function Discography({ s, releases, onOpen }: { s: GameState; releases: Release[
                         <Tag>{t(`format.${r.format}`)}</Tag>
                         <span className="px-1 font-bold text-[#1b1429]" style={{ background: GRADE_COLOR[r.score.grade] ?? '#B39DDB' }}>{r.score.grade}</span>
                         {r.focus && <Tag tone="sky">{t(`focus.${r.focus}`)}</Tag>}
+                        {r.feat && s.idols[r.feat.idol_id] && <Tag tone="pink">{t('res.feat', { name: s.idols[r.feat.idol_id]!.stage_name })}</Tag>}
                       </span>
                       <span className="mt-0.5 block text-xs text-lilac">
                         {t('res.line', { peak: r.peak.melodyon ? `#${r.peak.melodyon}` : '-', sales: num(r.physical_total), streams: num(r.streams_total), mv: num(r.mv_views), wins: r.wins })}

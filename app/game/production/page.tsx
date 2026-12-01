@@ -6,7 +6,7 @@ import { TrendCard } from '@/ui/game/TrendCard';
 import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, RELEASE_FOCUS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat } from '@/engine';
-import { availableThemes, costMult, demoOptions, formatAllowed, gapOk, randomTitle, stageCost, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
+import { availableThemes, costMult, demoOptions, featOptions, formatAllowed, gapOk, randomTitle, stageCost, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
 const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
@@ -15,7 +15,7 @@ import { topTrends, trendMatch } from '@/engine/market';
 import { outfitSprite, owns } from '@/engine/style';
 import { outfits } from '@/data/catalog';
 import { useGame } from '@/game/store';
-import { Card, PageTitle, Tag, useGameT, PxIcon } from '@/ui/game/kit';
+import { Card, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { AlbumCover, Photocard } from '@/ui/game/assets';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 import type { Backdrop } from '@/scenes/performance';
@@ -69,7 +69,7 @@ function StageScene({ s, g, p }: { s: GameState; g: Group; p: Production }) {
 }
 
 function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
-  const { t, money } = useGameT();
+  const { t, money, num } = useGameT();
   const dispatch = useGame((x) => x.dispatch);
   const a = s.agencies[s.player_agency_id]!;
   const decide = (decision: StageDecision) => dispatch({ type: 'decide_stage', production_id: p.id, decision: decision as unknown as Record<string, unknown> });
@@ -77,6 +77,7 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
   const [concept, setConcept] = useState<Concept>(p.concept ?? trends.concepts[0] ?? g.identity_concept);
   const themes = availableThemes(s);
   const [theme, setTheme] = useState(themes.sort((x, y) => themeFit(concept, y) - themeFit(concept, x))[0]!);
+  const [feat, setFeat] = useState<string | null>(null);
   const [lines, setLines] = useState<Record<string, number>>(() => defaultLines(s, g));
   const [diff, setDiff] = useState(2);
   const [stylist, setStylist] = useState(1);
@@ -142,10 +143,35 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
             </label>
           ))}
           <div className={total === 100 ? 'text-mint' : 'text-ruby'}>{t('prod.linesTotal', { n: total })}</div>
+          <div className="mt-1 flex flex-col gap-1" data-testid="feat-picker">
+            <b className="text-gold">{t('feat.title')}</b>
+            <p className="text-xs text-lilac">{t('feat.info')}</p>
+            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+              <button aria-pressed={feat === null} onClick={() => setFeat(null)} className={`flex min-h-11 items-center gap-2 border-4 px-2 text-left ${feat === null ? 'border-gold bg-violet' : 'border-night bg-night/70'}`} data-testid="feat-none">
+                <PxIcon name="cross" /> <b className="flex-1">{t('feat.none')}</b>
+              </button>
+              {featOptions(s, p).map((f) => {
+                const fi = s.idols[f.idol_id]!;
+                const fg = fi.group_ids.map((id) => s.groups[id]).find(Boolean);
+                return (
+                  <button key={f.idol_id} aria-pressed={feat === f.idol_id} onClick={() => setFeat(f.idol_id)} data-testid="feat-opt"
+                    className={`flex items-center gap-2 border-4 p-1 text-left ${feat === f.idol_id ? 'border-gold bg-violet' : 'border-night bg-night/70'}`}>
+                    <Portrait app={fi.appearance} outfit={outfitSprite(fi)} scale={1} />
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <b className="block truncate">{fi.stage_name}</b>
+                      <span className="block truncate text-xs text-lilac">{fg?.name ?? t('res.solo')} · {s.agencies[fi.agency_id!]?.name}</span>
+                      <span className="text-xs text-mint">{t('feat.pop', { n: num(f.pop) })} · {t('feat.bonus', { n: f.bonus })}</span>
+                    </span>
+                    <b className="text-sm text-gold">{money(f.fee)}</b>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <div className="flex gap-2">
             <button className="px-btn secondary" onClick={() => setLines(defaultLines(s, g))}>{t('prod.default')}</button>
             <button className="px-btn secondary" onClick={() => setLines(Object.fromEntries(ms.map((m, k) => [m.id, k === ms.length - 1 ? 100 - Math.floor(100 / ms.length) * (ms.length - 1) : Math.floor(100 / ms.length)])))}>{t('prod.equal')}</button>
-            <button className="px-btn ml-auto" disabled={total !== 100} onClick={() => decide({ stage: 3, lines })}>{t('common.save')} · {cost({ stage: 3, lines })}</button>
+            <button className="px-btn ml-auto" disabled={total !== 100} onClick={() => decide({ stage: 3, lines, feat })} data-testid="stage3-save">{t('common.save')} · {cost({ stage: 3, lines, feat })}</button>
           </div>
         </div>
       );

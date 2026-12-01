@@ -188,7 +188,7 @@ function pay(state: GameState, p: Production, amount: number): void {
 export type StageDecision =
   | { stage: 1; demo_id: string }
   | { stage: 2; concept: Concept; theme: string }
-  | { stage: 3; lines: Record<ID, number> }
+  | { stage: 3; lines: Record<ID, number>; feat?: ID | null }
   | { stage: 4; difficulty: number }
   | { stage: 5; stylist_tier: number; versions: number; outfit_id?: string }
   | { stage: 6; tier: number; location: string }
@@ -207,13 +207,63 @@ export function stageDecided(p: Production): boolean {
   }
 }
 
+export interface FeatOption { idol_id: ID; pop: number; fee: number; bonus: number }
+
+/** Popularitas artis untuk featuring: ketenaran pribadi + sebagian fans grupnya. */
+export function featPopularity(state: GameState, i: Idol): number {
+  const g = i.group_ids.map((id) => state.groups[id]).find(Boolean);
+  return Math.round(i.personal_fame + (g ? (g.fans.core * 2 + g.fans.casual * 0.5 + g.fans.general * 0.02) * 0.4 : 0));
+}
+
+/** Artis lain (agensi NPC) yang bisa diajak featuring; bayaran naik sesuai popularitas. */
+export function featOptions(state: GameState, p: Production): FeatOption[] {
+  const g = state.groups[p.group_id];
+  const used = new Set<ID>();
+  return Object.values(state.idols)
+    .filter((i) => i.status === 'active' && i.agency_id && i.agency_id !== state.player_agency_id && Math.max(i.stats.vocal, i.stats.rap) >= 45 && !g?.member_ids.includes(i.id))
+    .map((i) => ({ i, pop: featPopularity(state, i) }))
+    .sort((a, b) => b.pop - a.pop)
+    .filter(({ i }) => {
+      // satu artis per grup agar pilihan beragam
+      const key = i.group_ids[0] ?? i.id;
+      if (used.has(key)) return false;
+      used.add(key);
+      return true;
+    })
+    .slice(0, 12)
+    .map(({ i, pop }) => ({
+      idol_id: i.id,
+      pop,
+      fee: Math.round((3_000_000 + pop * 25) / 500_000) * 500_000,
+      bonus: Math.round(Math.min(8, 1 + Math.log10(1 + pop / 10_000) * 2.5) * 10) / 10,
+    }));
+}
+
+/** Produksi pemain yang sedang menunggu keputusan tahap (dan keputusannya terjangkau) → minggu tidak boleh maju. */
+export function pendingProduction(state: GameState): Production | undefined {
+  const money = player(state).money;
+  const c = balance.comeback;
+  const m = (p: Production) => costMult(p.format);
+  const cheapest = (p: Production): number => {
+    switch (p.stage) {
+      case 1: return Math.min(...demoOptions(state, p).map((d) => d.price));
+      case 3: return Math.round(c.recording_cost * m(p));
+      case 4: return Math.round((c.choreo_cost[0] ?? 0) * m(p) * (1 - 0.1 * player(state).staff.choreographer));
+      case 5: return Math.round((c.styling_cost[0] ?? 0) * m(p));
+      case 6: return c.mv_cost[0] ?? 0;
+      default: return 0;
+    }
+  };
+  return Object.values(state.productions).find((p) => state.groups[p.group_id]?.agency_id === state.player_agency_id && p.stage < 8 && !stageDecided(p) && money >= cheapest(p));
+}
+
 export function stageCost(state: GameState, p: Production, d: StageDecision): number {
   const m = costMult(p.format);
   const c = balance.comeback;
   switch (d.stage) {
     case 1: return demoOptions(state, p).find((x) => x.id === d.demo_id)?.price ?? 0;
     case 2: return 0;
-    case 3: return Math.round(c.recording_cost * m);
+    case 3: return Math.round(c.recording_cost * m) + (d.feat ? featOptions(state, p).find((f) => f.idol_id === d.feat)?.fee ?? 0 : 0);
     case 4: return Math.round((c.choreo_cost[d.difficulty - 1] ?? 0) * m * (1 - 0.1 * player(state).staff.choreographer));
     case 5: return Math.round((c.styling_cost[d.stylist_tier] ?? 0) * m + (d.versions - 1) * 2_000_000);
     case 6: return c.mv_cost[d.tier - 1] ?? 0;
@@ -244,8 +294,11 @@ export function decideStage(state: GameState, productionId: ID, d: StageDecision
       const ids = g.member_ids;
       const total = ids.reduce((s, id) => s + (d.lines[id] ?? 0), 0);
       if (Math.round(total) !== 100 || ids.some((id) => (d.lines[id] ?? 0) < 0)) throw new GameError('err.lines');
+      const feat = d.feat ? featOptions(state, p).find((f) => f.idol_id === d.feat) : undefined;
+      if (d.feat && !feat) throw new GameError('err.notFound');
       pay(state, p, stageCost(state, p, d));
       p.line_distribution = Object.fromEntries(ids.map((id) => [id, d.lines[id] ?? 0]));
+      if (feat) p.feat = { idol_id: feat.idol_id, fee: feat.fee, pop: feat.pop };
       break;
     }
     case 4:
@@ -412,6 +465,13 @@ function releaseProduction(state: GameState, p: Production): Release {
   };
   const comp = competitionPenalty(state, state.week, g.id);
   const score = computeScore(state, g, input, comp);
+  // featuring: bonus skor + paparan ke fans artis tamu
+  if (p.feat) {
+    const bonus = Math.min(8, 1 + Math.log10(1 + p.feat.pop / 10_000) * 2.5);
+    score.total = Math.round(Math.min(100, score.total + bonus) * 10) / 10;
+    score.grade = gradeOf(score.total);
+    g.fans.general += Math.round(p.feat.pop * 0.3);
+  }
   const rel = createRelease(state, g, {
     title: p.title,
     format: p.format,
@@ -422,6 +482,7 @@ function releaseProduction(state: GameState, p: Production): Release {
     versions: p.styling?.versions ?? 1,
     focus: p.focus,
   });
+  if (p.feat) rel.feat = { idol_id: p.feat.idol_id, pop: p.feat.pop };
   if (p.demo?.cheap) {
     const rng = rngFor(state, state.week, `plag|${rel.id}`);
     if (trendMatch(state, input.concept, input.demo.genre) > 0.3 && rng.chance(0.25)) rel.plagiarism = true;

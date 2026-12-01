@@ -717,4 +717,13 @@ export const koGame: Record<string, string> = {
   "svi.no": "불참",
   "svi.fx": "결과",
   "rep.survivalInvite": "서바이벌 모집",
+  "err.productionPending": "“{title}” 제작 단계를 먼저 결정하세요.",
+  "hud.prodPending": "제작 결정",
+  "hud.prodStage": "단계: {stage}",
+  "feat.title": "피처링",
+  "feat.info": "선택 사항",
+  "feat.none": "피처링 없음",
+  "feat.pop": "인기 {n}",
+  "feat.bonus": "+{n}점",
+  "res.feat": "feat. {name}",
 };
