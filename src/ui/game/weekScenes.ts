@@ -3,6 +3,7 @@ import { calendar, SHOWS, type GameState, type Idol, type Offer, type ShowId, ty
 import { studioCrowd } from '@/engine/fans';
 import { members } from '@/engine/group';
 import { SHOW_DAYS } from '@/engine/musicshow';
+import { brandById } from '@/engine/brands';
 import { outfitSprite } from '@/engine/style';
 import type { AnimationId } from '@/sprites/body/anchors';
 import type { LightstickShape } from '@/sprites/assets';
@@ -92,6 +93,13 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
       out.push({ id: `ms-${g.id}`, backdrop: 'music_show', anim: 'dance-3', members: ms.map((m) => pm(m)), title: 'wk.show', vars: { show: first }, icon: 'mic', day: SHOW_DAYS[first], crowd: studioCrowd(g), lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], lines: g.member_ids });
     }
     for (const m of ms) busyIds.add(m.id);
+  }
+
+  // 2b. kontrak brand ambassador baru: pemotretan kampanye
+  for (const d of (after.brand_deals ?? []).filter((x) => x.start === before.week)) {
+    const i = after.idols[d.idol_id];
+    const b = brandById(d.brand_id);
+    if (i && b) out.push({ id: `brand-${d.id}`, backdrop: 'photo', anim: 'wave', members: [pm(i)], title: 'wk.brand', vars: { name: i.stage_name, brand: b.name }, icon: 'crown', day: 4, accent: b.logo.bg });
   }
 
   // 3. rilis baru minggu ini (set MV)

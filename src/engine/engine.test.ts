@@ -300,3 +300,24 @@ describe('promosi mingguan & hasil rilis', () => {
     expect(['hit', 'good', 'ok', 'flop']).toContain(fb.verdict);
   });
 });
+
+describe('brand ambassador', () => {
+  it('tawaran → terima → bayaran mingguan → riwayat di profil', async () => {
+    const { brandById } = await import('./brands');
+    let s = fresh();
+    s = applyAction(s, { type: 'recruit', channel: 'open_audition' }).state;
+    s = applyAction(s, { type: 'sign_candidate', idol_id: s.candidates[0]! }).state;
+    const i = Object.values(s.idols).find((x) => x.agency_id === s.player_agency_id)!;
+    s.idols[i.id]!.personal_fame = 2_000_000;
+    s.brand_offers = [{ id: 'bo-1', brand_id: 'aurelle', idol_id: i.id, weeks: 2, fee_week: 10_000_000, expires: s.week + 3 }];
+    s = applyAction(s, { type: 'accept_brand', offer_id: 'bo-1' }).state;
+    expect(s.brand_deals).toHaveLength(1);
+    // brand lain di kategori yang sama ditolak
+    s.brand_offers = [{ id: 'bo-2', brand_id: 'stellaris', idol_id: i.id, weeks: 2, fee_week: 1, expires: s.week + 3 }];
+    expect(applyAction(s, { type: 'accept_brand', offer_id: 'bo-2' }).error?.key).toBe('err.brandConflict');
+    for (let k = 0; k < 3; k++) s = applyAction(s, { type: 'advance_week' }).state;
+    const h = s.idols[i.id]!.brand_history!;
+    expect(h[0]!.status).toBe('done');
+    expect(brandById(h[0]!.brand_id)?.category).toBe('jewelry');
+  });
+});

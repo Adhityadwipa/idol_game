@@ -213,3 +213,114 @@ export function composeFanAvatar(seed: number): PixelBuffer {
   b.rect(4, 13, 11, 15, darken(bg, 0.35));
   return b;
 }
+
+// ---------- Logo brand fiktif (36×36): bentuk khas + monogram ----------
+export interface BrandLogoSpec { shape: string; bg: string; fg: string; mono: string }
+
+export function composeBrandLogo(spec: BrandLogoSpec): PixelBuffer {
+  const S = 36;
+  const b = new PixelBuffer(S, S);
+  const BG = hexToRgba(spec.bg);
+  const FG = hexToRgba(spec.fg);
+  const ED = darken(BG, 0.35);
+  const inside = (fn: (x: number, y: number) => boolean, c: RGBA) => {
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (fn(x + 0.5, y + 0.5)) b.set(x, y, c);
+  };
+  const c = S / 2;
+  const disc = (r: number) => (x: number, y: number) => (x - c) ** 2 + (y - c) ** 2 <= r * r;
+  // latar kotak membulat tipis agar semua logo seragam di grid
+  const tile = mix(BG, hexToRgba('#1B1429'), 0.55);
+  inside((x, y) => x > 1 && y > 1 && x < S - 1 && y < S - 1 && !((x < 3 || x > S - 3) && (y < 3 || y > S - 3)), tile);
+  let textDy = 0;
+  switch (spec.shape) {
+    case 'circle':
+      inside(disc(15), ED);
+      inside(disc(14), BG);
+      inside((x, y) => disc(12)(x, y) && !disc(11)(x, y), FG);
+      break;
+    case 'diamond':
+      inside((x, y) => Math.abs(x - c) + Math.abs(y - c) * 1.15 <= 16, ED);
+      inside((x, y) => Math.abs(x - c) + Math.abs(y - c) * 1.15 <= 15, BG);
+      for (let x = 8; x < 28; x++) b.set(x, 11, FG);
+      break;
+    case 'star': {
+      // bintang lima sudut terisi (uji titik-dalam-poligon)
+      const pts: [number, number][] = [];
+      for (let k = 0; k < 10; k++) {
+        const a = -Math.PI / 2 + (k * Math.PI) / 5;
+        const r = k % 2 ? 7.5 : 17;
+        pts.push([c + Math.cos(a) * r, c + 1 + Math.sin(a) * r]);
+      }
+      const inPoly = (x: number, y: number) => {
+        let ins = false;
+        for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+          const [xi, yi] = pts[i]!;
+          const [xj, yj] = pts[j]!;
+          if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) ins = !ins;
+        }
+        return ins;
+      };
+      inside(inPoly, BG);
+      textDy = 2;
+      break;
+    }
+    case 'heart':
+      inside((x, y) => {
+        const u = (x - c) / 13;
+        const v = -(y - c - 2) / 13;
+        return (u * u + v * v - 1) ** 3 - u * u * v * v * v <= 0;
+      }, BG);
+      break;
+    case 'monogram':
+      inside((x, y) => x > 3 && y > 3 && x < S - 3 && y < S - 3, BG);
+      inside((x, y) => (x > 5 && y > 5 && x < S - 5 && y < S - 5) && !(x > 6 && y > 6 && x < S - 6 && y < S - 6), FG);
+      break;
+    case 'shield':
+      inside((x, y) => y > 4 && y < 31 && Math.abs(x - c) < (y < 20 ? 14 : 14 - (y - 20) * 1.2), ED);
+      inside((x, y) => y > 5 && y < 30 && Math.abs(x - c) < (y < 20 ? 13 : 13 - (y - 20) * 1.2), BG);
+      break;
+    case 'bolt':
+      inside((x, y) => x > 3 && y > 3 && x < S - 3 && y < S - 3, BG);
+      inside((x, y) => (y < 18 && x > 16 - (y - 4) * 0.2 && x < 24 - (y - 4) * 0.6) || (y >= 17 && x > 12 + (y - 17) * 0.1 && x < 20 + (17 - y) * 0.6 && y < 32), mix(BG, FG, 0.35));
+      break;
+    case 'wing':
+      inside(disc(15), BG);
+      // sayap kecil di bawah monogram
+      for (let k = 0; k < 3; k++) {
+        for (let x = 6 + k * 2; x < 17; x++) b.set(x, 26 + k * 2 - Math.round((17 - x) * 0.35), FG);
+        for (let x = 19; x < 30 - k * 2; x++) b.set(x, 26 + k * 2 - Math.round((x - 19) * 0.35), FG);
+      }
+      textDy = -4;
+      break;
+    case 'leaf':
+      inside(disc(15), BG);
+      inside((x, y) => ((x - 26) ** 2) / 16 + ((y - 9) ** 2) / 9 <= 1, FG);
+      break;
+    case 'drop':
+      inside((x, y) => (y > 18 ? (x - c) ** 2 + (y - 21) ** 2 <= 121 : Math.abs(x - c) <= (y - 3) * 0.65), BG);
+      break;
+    case 'crown':
+      inside((x, y) => x > 3 && y > 3 && x < S - 3 && y < S - 3, BG);
+      for (const [x0, h] of [[7, 6], [16, 9], [25, 6]] as const) for (let y = 4; y < 4 + h; y++) for (let x = x0; x < x0 + 4; x++) b.set(x, y + (9 - h), FG);
+      for (let x = 7; x < 29; x++) b.set(x, 13, FG);
+      break;
+    case 'wave':
+      inside((x, y) => x > 3 && y > 3 && x < S - 3 && y < S - 3, BG);
+      for (let x = 4; x < S - 4; x++) b.set(x, 28 + Math.round(Math.sin(x / 3) * 2), FG);
+      textDy = -3;
+      break;
+    case 'wordmark':
+    default:
+      inside((x, y) => x > 3 && y > 9 && x < S - 3 && y < S - 9, BG);
+      for (let x = 5; x < S - 5; x++) {
+        b.set(x, 11, FG);
+        b.set(x, 24, FG);
+      }
+  }
+  // monogram di tengah
+  const text = spec.mono.toUpperCase();
+  const scale = textWidth(text, 2) <= 26 ? 2 : 1;
+  const w = textWidth(text, scale);
+  drawText(b, text, Math.round(c - w / 2), Math.round(c - (7 * scale) / 2) + (spec.shape === 'crown' ? 3 : 0) + textDy, FG, scale);
+  return b;
+}

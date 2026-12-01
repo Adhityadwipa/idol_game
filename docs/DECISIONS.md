@@ -22,3 +22,4 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - 2026-11-30: Survival show memakai suara fans kumulatif per episode (skill misi, screen time, visual/karisma, reputasi agensi, efek center) agar peringkat bisa naik-turun; dukungan promosi pemain memberi pengali suara terbatas (×1,08–1,3) dengan biaya per episode yang terlihat.
 - 2026-11-30: Award perorangan untuk idol NPC memakai "karya tersirat" dari stat (mis. acting ≥ 50 = main drama) karena NPC tidak menerima tawaran; idol pemain dihitung dari pekerjaan nyata tahun itu (year_works).
 - 2026-11-30: Riwayat mingguan (rank, MV) hanya disimpan untuk rilis pemain agar save tetap kecil.
+- 2026-12-01: Brand ambassador memakai brand fiktif (bukan merek nyata seperti yang diminta) sesuai aturan proyek "semua nama fiktif, tanpa aset berhak cipta"; logo digambar prosedural dari bentuk + monogram.

@@ -61,6 +61,7 @@ export const GAME_NAV: { href: string; key: string; icon: string; unlock?: strin
   { href: '/game/survival', key: 'nav.survival', icon: 'pyramid' },
   { href: '/game/awards', key: 'nav.awards', icon: 'trophy' },
   { href: '/game/results', key: 'nav.results', icon: 'chart' },
+  { href: '/game/brands', key: 'nav.brands', icon: 'crown' },
   { href: '/game/agency', key: 'nav.agency', icon: 'money' },
   { href: '/game/inbox', key: 'nav.inbox', icon: 'alert' },
   { href: '/game/achievements', key: 'nav.achievements', icon: 'crown' },

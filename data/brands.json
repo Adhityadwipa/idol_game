@@ -1,0 +1,542 @@
+[
+ {
+  "id": "aurelle",
+  "name": "Aurelle Joaillerie",
+  "category": "jewelry",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "diamond",
+   "bg": "#1B1429",
+   "fg": "#FFC857",
+   "mono": "AJ"
+  }
+ },
+ {
+  "id": "stellaris",
+  "name": "Stellaris Jewel",
+  "category": "jewelry",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "star",
+   "bg": "#2B1E4F",
+   "fg": "#E5E4E2",
+   "mono": "SJ"
+  }
+ },
+ {
+  "id": "miracharm",
+  "name": "Mira Charm",
+  "category": "jewelry",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "heart",
+   "bg": "#FFD6E8",
+   "fg": "#C2185B",
+   "mono": "MC"
+  }
+ },
+ {
+  "id": "vellaire",
+  "name": "Maison Vellaire",
+  "category": "luxury",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "monogram",
+   "bg": "#0E0A16",
+   "fg": "#D4AF37",
+   "mono": "MV"
+  }
+ },
+ {
+  "id": "corvane",
+  "name": "Corvane",
+  "category": "luxury",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "shield",
+   "bg": "#3A0E18",
+   "fg": "#F4EEFF",
+   "mono": "CV"
+  }
+ },
+ {
+  "id": "hanbit",
+  "name": "Hanbit Couture",
+  "category": "luxury",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "circle",
+   "bg": "#F4EEFF",
+   "fg": "#2E2244",
+   "mono": "HC"
+  }
+ },
+ {
+  "id": "vanta",
+  "name": "VANTA LAB",
+  "category": "street",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "bolt",
+   "bg": "#111111",
+   "fg": "#5ED6A0",
+   "mono": "VL"
+  }
+ },
+ {
+  "id": "neoncrane",
+  "name": "NEONCRANE",
+  "category": "street",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "wing",
+   "bg": "#FF3E7F",
+   "fg": "#FFFFFF",
+   "mono": "NC"
+  }
+ },
+ {
+  "id": "byeol",
+  "name": "Byeol Street",
+  "category": "street",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "star",
+   "bg": "#4FA3FF",
+   "fg": "#FFFFFF",
+   "mono": "BS"
+  }
+ },
+ {
+  "id": "peony",
+  "name": "Peony Veil",
+  "category": "cosmetics",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "leaf",
+   "bg": "#FFE6EF",
+   "fg": "#B0242F",
+   "mono": "PV"
+  }
+ },
+ {
+  "id": "dewdrop",
+  "name": "Dewdrop Beauty",
+  "category": "cosmetics",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "drop",
+   "bg": "#E6F6FF",
+   "fg": "#2B5FD9",
+   "mono": "DB"
+  }
+ },
+ {
+  "id": "cherie",
+  "name": "Cherie Tint",
+  "category": "cosmetics",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "heart",
+   "bg": "#FF6FA8",
+   "fg": "#FFFFFF",
+   "mono": "CT"
+  }
+ },
+ {
+  "id": "celestine",
+  "name": "Celestine Lab",
+  "category": "skincare",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "circle",
+   "bg": "#FFFFFF",
+   "fg": "#7A5FA3",
+   "mono": "CL"
+  }
+ },
+ {
+  "id": "aqualumen",
+  "name": "Aqua Lumen",
+  "category": "skincare",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "drop",
+   "bg": "#2FA8A0",
+   "fg": "#FFFFFF",
+   "mono": "AL"
+  }
+ },
+ {
+  "id": "hanokskin",
+  "name": "Hanok Skin",
+  "category": "skincare",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "leaf",
+   "bg": "#F4E6C8",
+   "fg": "#6B4226",
+   "mono": "HS"
+  }
+ },
+ {
+  "id": "noctis",
+  "name": "Eau de Noctis",
+  "category": "perfume",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "crown",
+   "bg": "#1C1C2E",
+   "fg": "#E5E4E2",
+   "mono": "EN"
+  }
+ },
+ {
+  "id": "velvetmist",
+  "name": "Velvet Mist",
+  "category": "perfume",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "drop",
+   "bg": "#5A2A6B",
+   "fg": "#FFD6E8",
+   "mono": "VM"
+  }
+ },
+ {
+  "id": "petal",
+  "name": "Petal Bottle",
+  "category": "perfume",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "leaf",
+   "bg": "#FFF0F6",
+   "fg": "#FF6FA8",
+   "mono": "PB"
+  }
+ },
+ {
+  "id": "luxeeclat",
+  "name": "LUXE ECLAT",
+  "category": "magazine",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "wordmark",
+   "bg": "#FFFFFF",
+   "fg": "#111111",
+   "mono": "LE"
+  }
+ },
+ {
+  "id": "stylewave",
+  "name": "Style Wave",
+  "category": "magazine",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "wave",
+   "bg": "#FFC857",
+   "fg": "#1B1429",
+   "mono": "SW"
+  }
+ },
+ {
+  "id": "teensparkle",
+  "name": "Teen Sparkle",
+  "category": "magazine",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "star",
+   "bg": "#A06CFF",
+   "fg": "#FFFFFF",
+   "mono": "TS"
+  }
+ },
+ {
+  "id": "chronelle",
+  "name": "Chronelle",
+  "category": "watch",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "circle",
+   "bg": "#0E2A1E",
+   "fg": "#D4AF37",
+   "mono": "CH"
+  }
+ },
+ {
+  "id": "temporay",
+  "name": "Tempo Ray",
+  "category": "watch",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "circle",
+   "bg": "#2B2B3A",
+   "fg": "#4FA3FF",
+   "mono": "TR"
+  }
+ },
+ {
+  "id": "tickpop",
+  "name": "Tick Pop",
+  "category": "watch",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "circle",
+   "bg": "#FF8C42",
+   "fg": "#FFFFFF",
+   "mono": "TP"
+  }
+ },
+ {
+  "id": "strideon",
+  "name": "Strideon",
+  "category": "sports",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "wing",
+   "bg": "#111111",
+   "fg": "#FFFFFF",
+   "mono": "SO"
+  }
+ },
+ {
+  "id": "jumparc",
+  "name": "Jump Arc",
+  "category": "sports",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "wave",
+   "bg": "#E0475B",
+   "fg": "#FFFFFF",
+   "mono": "JA"
+  }
+ },
+ {
+  "id": "runbyeol",
+  "name": "Run Byeol",
+  "category": "sports",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "bolt",
+   "bg": "#5ED6A0",
+   "fg": "#1B1429",
+   "mono": "RB"
+  }
+ },
+ {
+  "id": "glacier",
+  "name": "Glacier Peak",
+  "category": "drink",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "shield",
+   "bg": "#BFE8FF",
+   "fg": "#2B5FD9",
+   "mono": "GP"
+  }
+ },
+ {
+  "id": "jejubreeze",
+  "name": "Jeju Breeze",
+  "category": "drink",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "wave",
+   "bg": "#2FA8A0",
+   "fg": "#FFF6A8",
+   "mono": "JB"
+  }
+ },
+ {
+  "id": "fizzberry",
+  "name": "Fizzberry",
+  "category": "drink",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "drop",
+   "bg": "#FF3E7F",
+   "fg": "#FFF6A8",
+   "mono": "FB"
+  }
+ },
+ {
+  "id": "novaphone",
+  "name": "Novaphone",
+  "category": "tech",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "monogram",
+   "bg": "#1B1429",
+   "fg": "#4FA3FF",
+   "mono": "NP"
+  }
+ },
+ {
+  "id": "pixelpop",
+  "name": "Pixelpop Audio",
+  "category": "tech",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "bolt",
+   "bg": "#FFC857",
+   "fg": "#1B1429",
+   "mono": "PA"
+  }
+ },
+ {
+  "id": "gadgie",
+  "name": "Gadgie",
+  "category": "tech",
+  "tier": 1,
+  "min_appeal": 30000,
+  "fee_week": 3600000,
+  "weeks": 12,
+  "logo": {
+   "shape": "circle",
+   "bg": "#5ED6A0",
+   "fg": "#1B1429",
+   "mono": "GG"
+  }
+ },
+ {
+  "id": "aerion",
+  "name": "Aerion Motors",
+  "category": "car",
+  "tier": 3,
+  "min_appeal": 450000,
+  "fee_week": 45000000,
+  "weeks": 48,
+  "logo": {
+   "shape": "wing",
+   "bg": "#2E2E3A",
+   "fg": "#E5E4E2",
+   "mono": "AM"
+  }
+ },
+ {
+  "id": "solace",
+  "name": "Solace Motors",
+  "category": "car",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 13200000,
+  "weeks": 24,
+  "logo": {
+   "shape": "shield",
+   "bg": "#2B5FD9",
+   "fg": "#FFFFFF",
+   "mono": "SM"
+  }
+ },
+ {
+  "id": "skywave",
+  "name": "SkyWave Air",
+  "category": "airline",
+  "tier": 2,
+  "min_appeal": 150000,
+  "fee_week": 14400000,
+  "weeks": 24,
+  "logo": {
+   "shape": "wing",
+   "bg": "#4FA3FF",
+   "fg": "#FFFFFF",
+   "mono": "SA"
+  }
+ }
+]

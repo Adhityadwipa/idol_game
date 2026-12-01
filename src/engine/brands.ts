@@ -1,0 +1,108 @@
+// Brand ambassador: brand fiktif menawarkan kontrak ke idol pemain berdasarkan daya tarik idol.
+import { brands } from '@/data/catalog';
+import type { Brand } from '@/data/schemas';
+import { addLog, addMoney, clamp, rngFor, uid } from './core';
+import { groupFans } from './idol';
+import { GameError } from './recruit';
+import type { GameState, ID, Idol, WeekReport } from './types';
+
+export interface BrandOffer { id: ID; brand_id: string; idol_id: ID; weeks: number; fee_week: number; expires: number }
+export interface BrandDeal { id: ID; brand_id: string; idol_id: ID; start: number; end: number; fee_week: number }
+export interface BrandHistory { brand_id: string; start: number; end: number; status: 'active' | 'done' | 'terminated' }
+
+export const brandById = (id: string): Brand | undefined => brands().find((b) => b.id === id);
+
+/** Daya tarik komersial idol untuk brand. */
+export function appeal(state: GameState, i: Idol): number {
+  const g = i.group_ids.map((id) => state.groups[id]).find(Boolean);
+  return Math.round(i.personal_fame + (g ? groupFans(g) * 0.2 : 0) + i.stats.visual * 500 + i.stats.fashion * 300 + i.public_reputation * 800);
+}
+
+function activeDeals(state: GameState): BrandDeal[] {
+  return state.brand_deals ?? [];
+}
+
+export function canSign(state: GameState, i: Idol, b: Brand): boolean {
+  const deals = activeDeals(state);
+  // satu kategori per idol (eksklusif), satu brand hanya satu idol dari agensimu
+  return !deals.some((d) => (d.idol_id === i.id && brandById(d.brand_id)?.category === b.category) || d.brand_id === b.id);
+}
+
+/** Tawaran mingguan: maks 1 tawaran baru per minggu. */
+export function rollBrandOffers(state: GameState, report: WeekReport): void {
+  const rng = rngFor(state, state.week, 'brands');
+  state.brand_offers = (state.brand_offers ?? []).filter((o) => o.expires > state.week);
+  if (state.brand_offers.length >= 3 || !rng.chance(0.4)) return;
+  const idols = Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && (i.status === 'active' || i.status === 'trainee'));
+  const options: { i: Idol; b: Brand; w: number }[] = [];
+  for (const i of idols) {
+    const ap = appeal(state, i);
+    for (const b of brands())
+      if (ap >= b.min_appeal && canSign(state, i, b) && !state.brand_offers.some((o) => o.brand_id === b.id))
+        options.push({ i, b, w: b.tier * b.tier * (ap / b.min_appeal) });
+  }
+  if (!options.length) return;
+  let roll = rng.range(0, options.reduce((s, o) => s + o.w, 0));
+  const pick = options.find((o) => (roll -= o.w) <= 0) ?? options[0]!;
+  const bonus = Math.min(2, appeal(state, pick.i) / pick.b.min_appeal);
+  const offer: BrandOffer = { id: uid(state, 'bo'), brand_id: pick.b.id, idol_id: pick.i.id, weeks: pick.b.weeks, fee_week: Math.round((pick.b.fee_week * (0.85 + bonus * 0.15)) / 100_000) * 100_000, expires: state.week + 3 };
+  state.brand_offers.push(offer);
+  report.lines.push({ key: 'rep.brandOffer', vars: { name: pick.i.stage_name, brand: pick.b.name } });
+}
+
+export function acceptBrand(state: GameState, offerId: ID): void {
+  const o = (state.brand_offers ?? []).find((x) => x.id === offerId);
+  if (!o) throw new GameError('err.notFound');
+  const i = state.idols[o.idol_id];
+  const b = brandById(o.brand_id);
+  if (!i || !b || i.agency_id !== state.player_agency_id) throw new GameError('err.invalid');
+  if (!canSign(state, i, b)) throw new GameError('err.brandConflict');
+  state.brand_offers = state.brand_offers!.filter((x) => x !== o);
+  const deal: BrandDeal = { id: uid(state, 'bd'), brand_id: b.id, idol_id: i.id, start: state.week, end: state.week + o.weeks, fee_week: o.fee_week };
+  (state.brand_deals ??= []).push(deal);
+  (i.brand_history ??= []).push({ brand_id: b.id, start: deal.start, end: deal.end, status: 'active' });
+  i.personal_fame += 2000 * b.tier;
+  addLog(state, 'log.brandSigned', { name: i.stage_name, brand: b.name });
+}
+
+export function declineBrand(state: GameState, offerId: ID): void {
+  state.brand_offers = (state.brand_offers ?? []).filter((x) => x.id !== offerId);
+}
+
+function closeHistory(i: Idol | undefined, d: BrandDeal, status: BrandHistory['status'], week: number) {
+  const h = i?.brand_history?.find((x) => x.brand_id === d.brand_id && x.start === d.start);
+  if (h) {
+    h.status = status;
+    h.end = week;
+  }
+}
+
+/** Pembayaran mingguan, efek paparan, kontrak selesai / diputus brand karena reputasi buruk. */
+export function runBrands(state: GameState, report: WeekReport): void {
+  const keep: BrandDeal[] = [];
+  for (const d of activeDeals(state)) {
+    const i = state.idols[d.idol_id];
+    const b = brandById(d.brand_id);
+    if (!i || !b || i.agency_id !== state.player_agency_id || i.status === 'left') {
+      closeHistory(i, d, 'terminated', state.week);
+      continue;
+    }
+    if (i.public_reputation < -25) {
+      closeHistory(i, d, 'terminated', state.week);
+      report.lines.push({ key: 'rep.brandDropped', vars: { name: i.stage_name, brand: b.name } });
+      continue;
+    }
+    addMoney(state, state.player_agency_id, d.fee_week, 'endorsement');
+    i.personal_fame += 150 * b.tier;
+    i.stats.fashion = Math.min(i.potential.fashion, i.stats.fashion + 0.08 * b.tier);
+    const g = i.group_ids.map((id) => state.groups[id]).find(Boolean);
+    if (g) g.buzz = clamp(g.buzz + 0.3 * b.tier, 0, 100);
+    if (state.week >= d.end) {
+      closeHistory(i, d, 'done', d.end);
+      report.lines.push({ key: 'rep.brandDone', vars: { name: i.stage_name, brand: b.name } });
+      continue;
+    }
+    keep.push(d);
+  }
+  state.brand_deals = keep;
+}

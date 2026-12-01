@@ -11,6 +11,42 @@ import { SESSION_ROOMS, SESSION_STAMINA, SESSION_STATS, sessionRoomOpen, session
 import { shopUnits, MERCH_PRICE } from '@/engine/shop';
 import { useSessions } from './sessions';
 import { bondLabel, bondsOf } from '@/engine/romance';
+import { brandById } from '@/engine/brands';
+import { calendar } from '@/engine';
+import { BrandLogo } from './assets';
+
+/** Riwayat brand ambassador idol (aktif, selesai, atau diputus). */
+export function BrandHistoryList({ idol }: { idol: Idol }) {
+  const { t } = useGameT();
+  const list = [...(idol.brand_history ?? [])].reverse();
+  const wk = (w: number) => {
+    const c = calendar(Math.max(1, w));
+    return t('hud.week', { year: c.year, month: t(`month.${c.month}`), week: c.weekOfMonth });
+  };
+  return (
+    <div>
+      <h3 className="mb-1 flex items-center gap-1 font-bold text-gold"><PxIcon name="crown" /> {t('brand.history')}</h3>
+      {list.length ? (
+        <ul className="flex flex-col gap-1">
+          {list.map((h, k) => {
+            const b = brandById(h.brand_id);
+            if (!b) return null;
+            return (
+              <li key={k} className="flex items-center gap-2 border-2 border-violet bg-night/60 p-1 text-sm">
+                <BrandLogo brand={b} scale={1} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-bold">{b.name} <span className="font-normal text-lilac">· {t(`brandcat.${b.category}`)}</span></div>
+                  <div className="truncate text-xs text-lilac">{wk(h.start)} – {wk(h.end)}</div>
+                </div>
+                <Tag tone={h.status === 'active' ? 'mint' : h.status === 'done' ? 'sky' : 'ruby'}>{t(`brand.status.${h.status}`)}</Tag>
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p className="text-sm text-lilac">{t('brand.noHistory')}</p>}
+    </div>
+  );
+}
 
 const BOND_COLOR: Record<string, string> = { enemy: '#E0475B', awkward: '#FF8C42', acquaint: '#B39DDB', friend: '#4FA3FF', best: '#5ED6A0', close: '#FFC857', dating: '#FF3E7F' };
 
@@ -168,6 +204,11 @@ export function IdolPanel({ s, id }: { s: GameState; id: string }) {
       {mine && idol.status !== 'candidate' && (
         <div className="mt-3">
           <BondList s={s} idol={idol} />
+        </div>
+      )}
+      {idol.status !== 'candidate' && (
+        <div className="mt-3">
+          <BrandHistoryList idol={idol} />
         </div>
       )}
       {mine && idol.status !== 'candidate' && (

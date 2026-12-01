@@ -11,6 +11,7 @@ import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
 import { trainSession } from './training';
+import { acceptBrand, declineBrand } from './brands';
 import { planConcert, prepareAwardStage, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
 import { applyGroupOutfit, buyItem, equipHair, equipMakeup, equipOutfit } from './style';
 import {
@@ -66,6 +67,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('award_stage'), group_id: id }),
   z.object({ type: z.literal('register_survival'), idol_ids: z.array(id).max(5) }),
   z.object({ type: z.literal('train_session'), idol_id: id, room: z.enum(['vocal', 'dance', 'rap', 'studio', 'gym', 'content']) }),
+  z.object({ type: z.literal('accept_brand'), offer_id: id }),
+  z.object({ type: z.literal('decline_brand'), offer_id: id }),
   z.object({ type: z.literal('survival_support'), level: z.number().int().min(0).max(3) }),
   z.object({ type: z.literal('survival_strategy'), strategy: z.enum(['balanced', 'screen_time', 'skill']) }),
   z.object({ type: z.literal('set_option'), key: z.enum(['realism_military', 'offline_stamina']), value: z.boolean() }),
@@ -210,6 +213,13 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'train_session':
         trainSession(state, action.idol_id, action.room);
+        break;
+      case 'accept_brand':
+        acceptBrand(state, action.offer_id);
+        gainExp(state, 15);
+        break;
+      case 'decline_brand':
+        declineBrand(state, action.offer_id);
         break;
       case 'survival_support':
         setSurvivalSupport(state, action.level);

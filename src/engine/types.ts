@@ -103,6 +103,8 @@ export interface Idol {
   year_works?: Partial<Record<Offer['kind'], number>>;
   /** Sesi latihan langsung minggu ini. */
   sessions?: { week: Week; n: number };
+  /** Riwayat brand ambassador. */
+  brand_history?: { brand_id: string; start: Week; end: Week; status: 'active' | 'done' | 'terminated' }[];
 }
 
 export interface FanBase {
@@ -405,6 +407,8 @@ export interface GameState {
   survival: SurvivalShow | null;
   /** Unit merch terjual di toko agensi, 8 minggu terakhir. */
   shop_sales?: number[];
+  brand_offers?: { id: ID; brand_id: string; idol_id: ID; weeks: number; fee_week: number; expires: Week }[];
+  brand_deals?: { id: ID; brand_id: string; idol_id: ID; start: Week; end: Week; fee_week: number }[];
   /** Relasi antar idol satu agensi (kunci 'idA|idB'). */
   bonds?: Record<string, { rel: number; dating?: boolean; since?: number; public?: boolean }>;
   /** Hasil sesi latihan langsung terakhir (untuk popup poin di layar). */
