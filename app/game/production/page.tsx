@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import { demoGrade } from '@/engine/demos';
 import { conceptStyle, inkOn } from '@/ui/game/conceptStyle';
 import { outfitFits, outfitLine } from '@/engine/style';
 import { groupType } from '@/engine/group';
@@ -93,12 +95,14 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
   const cost = (d: StageDecision) => money(stageCost(s, p, d));
   switch (p.stage) {
     case 1: {
-      const demos = [...demoOptions(s, p)].sort((a, b) => a.price - b.price);
+      // demo koleksi (dibeli di Pasar demo) ditampilkan paling atas
+      const demos = [...demoOptions(s, p)].sort((a, b) => Number(!!b.library) - Number(!!a.library) || a.price - b.price);
       return (
         <div className="grid gap-2 md:grid-cols-2">
+          <Link href="/game/demos" className="px-btn secondary md:col-span-2"><PxIcon name="music" /> {t('demo.openMarket', { n: (s.demo_library ?? []).length })}</Link>
           {demos.map((d) => (
-            <button key={d.id} className="px-btn secondary text-left" disabled={a.money < d.price} onClick={() => decide({ stage: 1, demo_id: d.id })}>
-              <div>{d.composer} · {d.genre}</div>
+            <button key={d.id} className={`px-btn secondary text-left ${d.library ? 'outline outline-4 outline-gold' : ''}`} disabled={a.money < d.price} onClick={() => decide({ stage: 1, demo_id: d.id })} data-testid={d.library ? 'demo-lib-pick' : undefined}>
+              <div>{d.library ? <span className="mr-1 bg-gold px-1 text-xs text-[#1b1429]">{t('demo.fromLib')} · {demoGrade(d)}</span> : null}{d.composer} · {d.genre}</div>
               <div className="text-sm font-normal">{t('prod.quality')} {d.quality} · {t('prod.hook')} {d.hook} · {d.price ? money(d.price) : t('common.free')}</div>
               <div className="text-sm font-normal text-lilac">{t('prod.trendFit')}: {trendMatch(s, concept, d.genre) > 0.3 ? '▲' : trendMatch(s, concept, d.genre) < 0 ? '▼' : '–'}{d.member_id ? ` · ${t('prod.selfMade')}` : ''}</div>
             </button>

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { createGroup, releaseIdol, setPositions, setStaff, updateGroupInfo } from './agency';
 import { advanceWeek } from './advance';
 import { answerCounter, proposeCollab } from './collab';
+import { buyDemo, sellDemo } from './demos';
 import { decideStage, pendingProduction, startProduction, type StageDecision } from './comeback';
 import { respondEvent } from './events';
 import { acceptOffer, declineOffer, officialPost, startPredebut, MAIN_PROMOS } from './fandom';
@@ -73,6 +74,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('accept_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('respond_award_invite'), attend: z.boolean() }),
   z.object({ type: z.literal('refill_stamina') }),
+  z.object({ type: z.literal('buy_demo'), offer_id: id }),
+  z.object({ type: z.literal('sell_demo'), demo_id: id }),
   z.object({ type: z.literal('use_pill'), idol_id: id, pill_id: id }),
   z.object({ type: z.literal('set_style_slot'), idol_id: id, slot: z.enum(STYLE_SLOTS), outfit_id: id.nullable() }),
   z.object({ type: z.literal('decline_survival_invite') }),
@@ -244,6 +247,12 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'set_style_slot':
         setStyleSlot(state, action.idol_id, action.slot, action.outfit_id);
+        break;
+      case 'buy_demo':
+        buyDemo(state, action.offer_id);
+        break;
+      case 'sell_demo':
+        sellDemo(state, action.demo_id);
         break;
       case 'refill_stamina':
         refillStamina(state);

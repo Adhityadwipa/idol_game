@@ -646,3 +646,29 @@ describe('kejadian chart & level ruangan', () => {
     expect(applyAction(s, { type: 'upgrade_facility', facility: 'vocal' }).state.agencies[s.player_agency_id]!.facilities.vocal).toBe(8);
   });
 });
+
+describe('pasar demo, tawaran kerja, Jepang, venue', () => {
+  it('demo dibeli masuk koleksi lalu muncul gratis di tahap 1 produksi', async () => {
+    const { demoOptions } = await import('./comeback');
+    let s = fresh();
+    for (let k = 0; k < 3; k++) s = applyAction(s, { type: 'advance_week' }).state;
+    expect((s.demo_offers ?? []).length).toBeGreaterThan(0);
+    const d = s.demo_offers![0]!;
+    s = applyAction(s, { type: 'buy_demo', offer_id: d.id }).state;
+    expect(s.demo_library?.map((x) => x.id)).toContain(d.id);
+    const p = { id: 'p', group_id: 'x', format: 'single' as const, stage: 1, weeks_in_stage: 0, started_week: s.week, title: 't', spent: 0 };
+    const opt = demoOptions(s, p).find((o) => o.id === `lib:${d.id}`)!;
+    expect(opt.price).toBe(0);
+    expect(opt.quality).toBe(d.quality);
+  });
+  it('fitur Jepang (format Jepang, venue Jepang) terbuka di level 10', async () => {
+    const { unlockLevel } = await import('./levels');
+    expect(unlockLevel('japan')).toBe(10);
+    const s = fresh();
+    const g = Object.values(s.groups).find((x) => x.status === 'active')!;
+    g.agency_id = s.player_agency_id;
+    if (!g.release_ids.length) g.release_ids = ['r'];
+    expect(applyAction(s, { type: 'plan_concert', group_id: g.id, venue: 'jp_hall', market: 'JP', ticket_price: 100_000 }).error?.key).toBe('err.venueLocked');
+    expect(applyAction(s, { type: 'plan_concert', group_id: g.id, venue: 'rooftop', market: 'KR', ticket_price: 40_000 }).error).toBeUndefined();
+  });
+});

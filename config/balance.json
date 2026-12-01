@@ -77,6 +77,14 @@
   "fans": { "general_to_casual": 0.02, "casual_to_core": 0.01, "core_churn_idle": 0.005, "core_churn_scandal": 0.05 },
   "show": { "stamina": 8, "encore_viral": 0.05, "encore_blunder": 0.03 },
   "venues": {
+    "rooftop": { "seats": 300, "cost": 3000000, "ticket": 50000, "shows": 1, "level": 1, "markets": ["KR"], "releases": 1 },
+    "online": { "seats": 60000, "cost": 25000000, "ticket": 30000, "shows": 1, "level": 1, "markets": ["KR"], "releases": 1 },
+    "univ_festival": { "seats": 5000, "cost": 20000000, "ticket": 40000, "shows": 1, "level": 1, "markets": ["KR"], "releases": 1 },
+    "open_air": { "seats": 9000, "cost": 120000000, "ticket": 110000, "shows": 2, "level": 1, "markets": ["KR", "SEA"], "releases": 2 },
+    "jp_hall": { "seats": 4000, "cost": 60000000, "ticket": 120000, "shows": 2, "level": 1, "markets": ["JP"], "releases": 1, "unlock": "japan" },
+    "jp_dome": { "seats": 45000, "cost": 1200000000, "ticket": 160000, "shows": 2, "level": 1, "markets": ["JP"], "releases": 2, "unlock": "japan" },
+    "us_arena": { "seats": 15000, "cost": 600000000, "ticket": 140000, "shows": 2, "level": 1, "markets": ["US"], "releases": 2 },
+    "eu_hall": { "seats": 6000, "cost": 250000000, "ticket": 130000, "shows": 2, "level": 1, "markets": ["EU"], "releases": 2 },
     "cafe_live": { "seats": 150, "cost": 1500000, "ticket": 45000, "shows": 1, "level": 1, "markets": ["KR"], "releases": 1 },
     "club": { "seats": 400, "cost": 4000000, "ticket": 60000, "shows": 1, "level": 1, "markets": ["KR", "JP"], "releases": 1 },
     "hall": { "seats": 1000, "cost": 10000000, "ticket": 99000, "shows": 1, "level": 1, "markets": ["KR"], "releases": 1 },
@@ -121,8 +129,8 @@
       "4": ["variety", "fansign", "staff_ar_pr"],
       "5": ["concert", "merch", "collab_challenge"],
       "6": ["full", "individual", "survival"],
-      "8": ["asia_tour", "collab_feat", "japan"],
-      "10": ["big_awards", "unit", "acquisition"],
+      "8": ["asia_tour", "collab_feat"],
+      "10": ["big_awards", "unit", "acquisition", "japan"],
       "12": ["world_tour", "collab_overseas", "investor"],
       "15": ["ipo", "sandbox"]
     }

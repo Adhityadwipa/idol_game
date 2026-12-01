@@ -13,7 +13,7 @@ import { npcNames } from '@/data/catalog';
 import { MARKETS, type Idol, type Offer, type SurvivalContestant, type SurvivalMission, type SurvivalShow, type AwardResult, type Concert, type GameState, type Group, type ID, type Market, type VenueId, type WeekReport } from './types';
 
 // ---------- Konser ----------
-type VenueCfg = { seats: number; cost: number; ticket: number; shows: number; level: number; markets: string[]; releases: number };
+type VenueCfg = { seats: number; cost: number; ticket: number; shows: number; level: number; markets: string[]; releases: number; unlock?: string };
 export const VENUES = balance.venues as Record<VenueId, VenueCfg>;
 export const VENUE_IDS = Object.keys(VENUES) as VenueId[];
 const CON = balance.concert;
@@ -23,7 +23,8 @@ export const TICKET_MULTS = [0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6
 
 function concertDemand(state: GameState, g: Group, venue: VenueId, market: Market, ticketMult: number): number {
   const v = VENUES[venue];
-  const marketFans = venue.includes('tour') ? v.markets.reduce((s, m) => s + (g.fans.by_country[m as Market] ?? 0), 0) : g.fans.by_country[market] ?? 0;
+  // konser online menjangkau fans dari semua negara
+  const marketFans = venue === 'online' ? Object.values(g.fans.by_country).reduce((s, n) => s + (n ?? 0), 0) * 0.6 : venue.includes('tour') ? v.markets.reduce((s, m) => s + (g.fans.by_country[m as Market] ?? 0), 0) : g.fans.by_country[market] ?? 0;
   const base = marketFans * 0.35 + g.fans.casual * 0.03 * (market === 'KR' ? 1 : 0.3) + g.fans.core * 0.1 + 60;
   // fans inti tidak terlalu peka harga; penonton kasual sangat peka
   return base * Math.pow(1 / Math.max(0.1, ticketMult), 1.4);
@@ -45,7 +46,7 @@ export function concertForecast(state: GameState, groupId: ID, venue: VenueId, m
   const capacity = v.seats * v.shows;
   const attendance = Math.round(Math.min(capacity, concertDemand(state, g, venue, market, price / v.ticket)));
   const sp = split(attendance, price, share);
-  const merch = attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3);
+  const merch = attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3) * (venue === 'online' ? 0.2 : 1);
   const revenue = Math.round(sp.gross);
   const idolPay = Math.round(sp.idol);
   const agency = Math.round(sp.agency + merch);
@@ -56,6 +57,7 @@ export function concertAllowed(state: GameState, groupId: ID, venue: VenueId): s
   const g = state.groups[groupId];
   const v = VENUES[venue];
   if (!g || !v) return 'err.invalid';
+  if (v.unlock && !hasUnlock(state, v.unlock)) return 'err.venueLocked';
   if (g.release_ids.length < (v.releases ?? 1)) return 'err.needSongs';
   return null;
 }
@@ -101,7 +103,7 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     const sp = split(attendance, c.ticket_price, share);
     const revenue = sp.gross;
     const idolPay = Math.round(sp.idol);
-    const merch = attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3);
+    const merch = attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3) * (c.venue === 'online' ? 0.2 : 1);
     const fansGain = Math.round(attendance * (perf / 100) * 0.4);
     addMoney(state, g.agency_id, sp.agency + merch, 'concert');
     // bagi hasil yang adil membuat idol senang; terlalu kecil membuat mereka kecewa

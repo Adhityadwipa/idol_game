@@ -4,6 +4,7 @@ import { CHARTS, type ChartId } from '@/engine';
 import { useGame } from '@/game/store';
 import { Card, PageTitle, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 import { AlbumCover } from '@/ui/game/assets';
+import { hasUnlock } from '@/engine/levels';
 import { chartEventDefs } from '@/data/catalog';
 
 const MEDAL = ['#FFC857', '#D9DEE8', '#E39B5B'];
@@ -17,7 +18,7 @@ export default function ChartsPage() {
   const isMine = (rid: string) => s.releases[rid]?.agency_id === s.player_agency_id;
   // ringkasan: semua lagu agensi kita yang masuk chart mana pun
   const mineAll = new Map<string, { chart: ChartId; rank: number }[]>();
-  for (const c of CHARTS)
+  for (const c of CHARTS.filter((x) => x !== 'hoshizora' || hasUnlock(s, 'japan')))
     for (const e of s.charts[c]?.entries ?? []) if (isMine(e.release_id)) mineAll.set(e.release_id, [...(mineAll.get(e.release_id) ?? []), { chart: c, rank: e.rank }]);
   const entries = (data?.entries ?? []).filter((e) => !onlyMine || isMine(e.release_id));
   const events = s.chart_events ?? [];
@@ -76,7 +77,7 @@ export default function ChartsPage() {
           </ul>
         </Card>
       )}
-      <div className="flex flex-wrap gap-2">{CHARTS.map((c) => <button key={c} className={`px-btn ${chart === c ? '' : 'secondary'}`} onClick={() => setChart(c)}>{t(`chart.${c}`)}</button>)}</div>
+      <div className="flex flex-wrap gap-2">{CHARTS.filter((c) => c !== 'hoshizora' || hasUnlock(s, 'japan')).map((c) => <button key={c} className={`px-btn ${chart === c ? '' : 'secondary'}`} onClick={() => setChart(c)}>{t(`chart.${c}`)}</button>)}</div>
       <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> {t('chart.onlyMine')}</label>
       {!entries.length ? (
         <p className="text-lilac">{t(onlyMine ? 'chart.noneMine' : 'chart.empty')}</p>

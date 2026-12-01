@@ -40,6 +40,13 @@ const OFFER_SCENE: Record<Offer['kind'], { backdrop: Backdrop; anim: AnimationId
   musical: { backdrop: 'theater', anim: 'sing', icon: 'ticket' },
   variety: { backdrop: 'variety', anim: 'celebrate', icon: 'tv' },
   radio: { backdrop: 'radio', anim: 'sing', icon: 'radio' },
+  movie: { backdrop: 'drama', anim: 'wave', icon: 'film' },
+  web_drama: { backdrop: 'drama', anim: 'idle', icon: 'film' },
+  dj: { backdrop: 'radio', anim: 'wave', icon: 'radio' },
+  voice: { backdrop: 'studio', anim: 'sing', icon: 'mic' },
+  magazine: { backdrop: 'photo', anim: 'idle', icon: 'camera' },
+  reality: { backdrop: 'street', anim: 'celebrate', icon: 'tv' },
+  fashion_week: { backdrop: 'photo', anim: 'walk', icon: 'outfit' },
 };
 
 /** Adegan untuk tiap kegiatan promosi grup. */

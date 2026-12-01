@@ -25,6 +25,7 @@ import { AwardInviteModal, AwardShowOverlay, useAwardShow } from './AwardShow';
 import { useWeeklyShow, WeeklyShowOverlay } from './WeeklyShow';
 import { BrandRepModal, useBrandRepArticle } from './BrandRepArticle';
 import { SurvivalInviteModal } from './SurvivalInvite';
+import { JobOfferModal } from './JobOfferModal';
 import { buildWeekScenes } from './weekScenes';
 
 /** Maju satu minggu; lalu putar rekap animasi jadwal (bila diaktifkan). */
@@ -69,6 +70,7 @@ export const GAME_NAV: { href: string; key: string; icon: string; unlock?: strin
   { href: '/game/schedule', key: 'nav.schedule', icon: 'calendar' },
   { href: '/game/groups', key: 'nav.groups', icon: 'fans', unlock: 'debut' },
   { href: '/game/production', key: 'nav.production', icon: 'album', unlock: 'debut' },
+  { href: '/game/demos', key: 'nav.demos', icon: 'music' },
   { href: '/game/promo', key: 'nav.promo', icon: 'mic', unlock: 'debut' },
   { href: '/game/charts', key: 'nav.charts', icon: 'chart' },
   { href: '/game/shows', key: 'nav.shows', icon: 'trophy' },
@@ -103,7 +105,7 @@ export function pendingEvents(s: GameState): GameEvent[] {
 /** Kelompok menu: tiap tombol dok membuka panel popup bertab di atas gedung. */
 export const SECTIONS: { id: string; icon: string; routes: string[]; color: string }[] = [
   { id: 'artist', icon: 'user', routes: ['/game/idols', '/game/schedule', '/game/groups', '/game/survival'], color: '#FF6FA8' },
-  { id: 'production', icon: 'album', routes: ['/game/production', '/game/results', '/game/collab'], color: '#4FA3FF' },
+  { id: 'production', icon: 'album', routes: ['/game/production', '/game/demos', '/game/results', '/game/collab'], color: '#4FA3FF' },
   { id: 'concert', icon: 'concert', routes: ['/game/concert'], color: '#FF8C42' },
   { id: 'promo', icon: 'mic', routes: ['/game/promo', '/game/shows', '/game/awards', '/game/charts', '/game/fandom'], color: '#5ED6A0' },
   { id: 'shop', icon: 'gift', routes: ['/game/shop', '/game/style', '/game/dressing'], color: '#E879F9' },
@@ -563,6 +565,7 @@ function BrandGate({ s }: { s: GameState }) {
   if (s.award_invite?.week === s.week && s.award_invite.status === 'pending') return <AwardInviteModal s={s} />;
   if (s.survival_invite?.status === 'pending') return <SurvivalInviteModal s={s} />;
   if (article) return <BrandRepModal s={s} />;
+  if (s.offers.some((o) => o.active_until === undefined && o.created === s.week)) return <JobOfferModal s={s} />;
   return <BrandOfferModal s={s} />;
 }
 

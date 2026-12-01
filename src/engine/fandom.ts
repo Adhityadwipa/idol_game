@@ -305,7 +305,14 @@ export function officialPost(state: GameState, groupId: ID, kind: 'selca' | 'tea
 }
 
 // ---------- Tawaran individu (SPEC §9.4, solusi K12: semua anggota bisa dapat) ----------
-const OFFER_RULES: { kind: Offer['kind']; stat: 'acting' | 'vocal' | 'mc' | 'visual' | 'variety'; min: number; fee: number; weeks: number; unlock: string }[] = [
+const OFFER_RULES: { kind: Offer['kind']; stat: 'acting' | 'vocal' | 'mc' | 'visual' | 'variety' | 'fashion'; min: number; fee: number; weeks: number; unlock: string }[] = [
+  { kind: 'movie', stat: 'acting', min: 55, fee: 90_000_000, weeks: 10, unlock: 'individual' },
+  { kind: 'fashion_week', stat: 'fashion', min: 50, fee: 35_000_000, weeks: 1, unlock: 'variety' },
+  { kind: 'web_drama', stat: 'acting', min: 30, fee: 12_000_000, weeks: 4, unlock: 'variety' },
+  { kind: 'reality', stat: 'variety', min: 35, fee: 15_000_000, weeks: 4, unlock: 'variety' },
+  { kind: 'dj', stat: 'mc', min: 40, fee: 6_000_000, weeks: 8, unlock: 'variety' },
+  { kind: 'voice', stat: 'acting', min: 35, fee: 8_000_000, weeks: 2, unlock: 'variety' },
+  { kind: 'magazine', stat: 'visual', min: 40, fee: 10_000_000, weeks: 1, unlock: 'debut' },
   { kind: 'drama', stat: 'acting', min: 40, fee: 40_000_000, weeks: 8, unlock: 'individual' },
   { kind: 'ost', stat: 'vocal', min: 50, fee: 15_000_000, weeks: 2, unlock: 'individual' },
   { kind: 'mc', stat: 'mc', min: 60, fee: 8_000_000, weeks: 6, unlock: 'individual' },
@@ -329,7 +336,7 @@ export function generateOffers(state: GameState, report: WeekReport): void {
       const p = 0.04 + fameBoost * 0.1 + (i.stats[r.stat] - r.min) / 400 + a.staff.manager * 0.01;
       if (!rng.chance(p)) continue;
       const fee = Math.round((r.fee * (0.6 + fameBoost * 2) * (0.8 + a.reputation / 250)) / 100_000) * 100_000;
-      state.offers.push({ id: uid(state, 'o'), idol_id: i.id, kind: r.kind, fee, weeks: r.weeks, fame: Math.round(fee / 2000), expires_week: state.week + 2 });
+      state.offers.push({ id: uid(state, 'o'), idol_id: i.id, kind: r.kind, fee, weeks: r.weeks, fame: Math.round(fee / 2000), expires_week: state.week + 2, created: state.week });
       report.lines.push({ key: 'rep.offer', vars: { name: i.stage_name, kind: r.kind } });
       break;
     }
@@ -368,10 +375,13 @@ export function progressOffers(state: GameState, report: WeekReport): void {
         g.fans.general += o.fame * 4;
         addFans(g.fans, 'casual', o.fame * 0.3);
       }
-      i.year_works = { ...i.year_works, [o.kind]: (i.year_works?.[o.kind] ?? 0) + 1 };
-      if (o.kind === 'drama' || o.kind === 'musical') i.stats.acting = Math.min(i.potential.acting, i.stats.acting + 3);
-      if (o.kind === 'mc') i.stats.mc = Math.min(i.potential.mc, i.stats.mc + 3);
-      if (o.kind === 'model' || o.kind === 'cf') i.stats.fashion = Math.min(i.potential.fashion, i.stats.fashion + 2);
+      // karya untuk award: film & web drama dihitung sebagai drama, DJ radio sebagai radio, majalah/fashion week sebagai model
+      const workKind = ({ movie: 'drama', web_drama: 'drama', dj: 'radio', magazine: 'model', fashion_week: 'model', reality: 'variety', voice: 'ost' } as Partial<Record<Offer['kind'], Offer['kind']>>)[o.kind] ?? o.kind;
+      i.year_works = { ...i.year_works, [workKind]: (i.year_works?.[workKind] ?? 0) + 1 };
+      if (o.kind === 'drama' || o.kind === 'musical' || o.kind === 'movie' || o.kind === 'web_drama' || o.kind === 'voice') i.stats.acting = Math.min(i.potential.acting, i.stats.acting + (o.kind === 'movie' ? 5 : 3));
+      if (o.kind === 'mc' || o.kind === 'dj') i.stats.mc = Math.min(i.potential.mc, i.stats.mc + 3);
+      if (o.kind === 'model' || o.kind === 'cf' || o.kind === 'magazine' || o.kind === 'fashion_week') i.stats.fashion = Math.min(i.potential.fashion, i.stats.fashion + 2);
+      if (o.kind === 'reality') i.stats.variety = Math.min(i.potential.variety, i.stats.variety + 3);
       gainExp(state, 10, report);
       report.lines.push({ key: 'rep.offerDone', vars: { name: i.stage_name, kind: o.kind, fee: o.fee } });
       state.offers = state.offers.filter((x) => x !== o);

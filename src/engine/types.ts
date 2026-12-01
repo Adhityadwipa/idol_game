@@ -137,6 +137,8 @@ export interface Group {
   logo_style: number;
   lightstick: 'star' | 'heart' | 'round' | 'crown' | 'moon' | 'gem';
   debut_week: Week | null;
+  /** Minggu debut Jepang (rilis format Jepang pertama). */
+  jp_debut_week?: Week;
   status: GroupStatus;
   fans: FanBase;
   buzz: number; // 0–100
@@ -206,7 +208,7 @@ export interface Release {
   feat?: { idol_id: ID; pop: number };
 }
 
-export const CHARTS = ['melodyon', 'cirque', 'hansales', 'global'] as const;
+export const CHARTS = ['melodyon', 'cirque', 'hansales', 'global', 'hoshizora'] as const;
 export type ChartId = (typeof CHARTS)[number];
 export const SHOWS = ['show_stage', 'champion_hour', 'm_live', 'pop_pulse', 'sat_beat', 'sunday_stage'] as const;
 export type ShowId = (typeof SHOWS)[number];
@@ -301,8 +303,9 @@ export interface GameEvent {
 export interface Offer {
   id: ID;
   idol_id: ID;
-  kind: 'drama' | 'ost' | 'mc' | 'model' | 'cf' | 'musical' | 'variety' | 'radio';
+  kind: 'drama' | 'ost' | 'mc' | 'model' | 'cf' | 'musical' | 'variety' | 'radio' | 'movie' | 'web_drama' | 'dj' | 'voice' | 'magazine' | 'reality' | 'fashion_week';
   fee: number;
+  created?: Week;
   weeks: number;
   fame: number;
   expires_week: Week;
@@ -338,7 +341,7 @@ export interface Concert {
   idol_share?: number;
   result?: { attendance: number; capacity: number; revenue: number; merch: number; fans_gain: number; perf: number; idol_pay?: number };
 }
-export const VENUE_LIST = ['cafe_live', 'club', 'hall', 'theater', 'gymnasium', 'arena', 'dome', 'stadium', 'asia_tour', 'world_tour'] as const;
+export const VENUE_LIST = ['cafe_live', 'rooftop', 'club', 'hall', 'univ_festival', 'theater', 'jp_hall', 'gymnasium', 'eu_hall', 'open_air', 'arena', 'us_arena', 'dome', 'jp_dome', 'stadium', 'online', 'asia_tour', 'world_tour'] as const;
 export type VenueId = (typeof VENUE_LIST)[number];
 
 export interface AwardResult {
@@ -423,6 +426,9 @@ export interface GameState {
   concerts: Concert[];
   awards: AwardResult[];
   award_stage: Record<ID, boolean>; // special stage disiapkan
+  /** Pasar demo lagu: tawaran minggu ini & koleksi demo milik agensi. */
+  demo_offers?: import('./demos').DemoItem[];
+  demo_library?: import('./demos').DemoItem[];
   /** Kejadian chart aktif (viral, OST, skandal, ...) yang mengubah streaming lagu. */
   chart_events?: { id: ID; release_id: ID; kind: string; mult: number; weeks_left: number; start: number; sign: 1 | -1 }[];
   /** Undangan musim survival (pendaftaran trainee). */

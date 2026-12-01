@@ -110,6 +110,8 @@ export interface DemoOption {
   price: number;
   composer: string;
   member_id?: ID;
+  /** Berasal dari koleksi pasar demo. */
+  library?: boolean;
 }
 
 const COMPOSERS = ['Han Studio', 'Blue Note Lab', 'Kim Jaeho', 'Mina Park', 'SOUNDBAY', 'Ryu Beats', 'Lee Haneul', 'Nova Sound', 'Seo Junho', 'Echo Factory', 'Yuna Kang', 'Pixel Tone'];
@@ -133,6 +135,8 @@ export function demoOptions(state: GameState, p: Production): DemoOption[] {
       composer: rng.pick(COMPOSERS),
     });
   }
+  // demo dari koleksi (sudah dibeli di pasar demo) → gratis saat dipakai
+  for (const d of state.demo_library ?? []) out.push({ id: `lib:${d.id}`, genre: d.genre, quality: d.quality, hook: d.hook, price: 0, composer: d.composer, library: true });
   const g = state.groups[p.group_id];
   if (g) {
     const writer = members(state, g).sort((x, y) => y.stats.songwriting - x.stats.songwriting)[0];
@@ -309,6 +313,7 @@ export function decideStage(state: GameState, productionId: ID, d: StageDecision
       const demo = demoOptions(state, p).find((x) => x.id === d.demo_id);
       if (!demo) throw new GameError('err.notFound');
       pay(state, p, demo.price);
+      if (demo.library) state.demo_library = (state.demo_library ?? []).filter((x) => `lib:${x.id}` !== demo.id);
       p.demo = { genre: demo.genre, quality: demo.quality, hook: demo.hook, composer: demo.composer, cheap: demo.price > 0 && demo.price <= 3_000_000 };
       break;
     }
@@ -526,6 +531,15 @@ function releaseProduction(state: GameState, p: Production): Release {
     focus: p.focus,
   });
   if (p.feat) rel.feat = { idol_id: p.feat.idol_id, pop: p.feat.pop };
+  // debut Jepang: rilisan format Jepang pertama grup → lonjakan fans Jepang
+  if (p.format === 'japanese' && !g.jp_debut_week) {
+    g.jp_debut_week = state.week;
+    const boost = Math.round(5_000 + g.fans.core * 0.15 + score.total * 300);
+    addFans(g.fans, 'casual', boost, 'JP');
+    addFans(g.fans, 'core', Math.round(boost * 0.25), 'JP');
+    g.buzz = clamp(g.buzz + 10, 0, 100);
+    addLog(state, 'log.jpDebut', { group: g.name, title: p.title });
+  }
   // outfit hasil styling menjadi outfit panggung anggota selama promosi
   for (const [mid, oid] of Object.entries(p.styling?.outfits ?? {})) {
     const m = state.idols[mid];

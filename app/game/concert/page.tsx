@@ -110,7 +110,7 @@ export default function ConcertPage() {
               </div>
               <div className="text-sm text-lilac">{num(vv.seats * vv.shows)} {t('con.seats')}{vv.shows > 1 ? ` · ${vv.shows}×` : ''}</div>
               <div className="text-sm">{t('con.rental')}: {money(vv.cost)}</div>
-              {need && <div className="text-xs text-ruby">{t('con.needSongs', { n: vv.releases })}</div>}
+              {need && <div className="text-xs text-ruby">{need === 'err.venueLocked' ? t('con.venueLocked') : t('con.needSongs', { n: vv.releases })}</div>}
             </button>
           );
         })}
