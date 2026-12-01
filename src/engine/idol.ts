@@ -160,6 +160,11 @@ export function rankOf(v: number): SkillRank {
   return SKILL_RANKS[r]!;
 }
 
+/** Level karakter 1–100 (dari skor skill gabungan) — ditampilkan di kartu & form grup. */
+export function idolLevel(i: Idol): number {
+  return Math.max(1, Math.min(100, Math.round(skillScore(i))));
+}
+
 export function skillRank(i: Idol): SkillRank {
   return rankOf(skillScore(i));
 }

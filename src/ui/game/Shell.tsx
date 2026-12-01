@@ -22,6 +22,7 @@ import { WeekPlayback } from './WeekPlayback';
 import { MonthReportModal, useMonthReport } from './MonthReport';
 import { BrandOfferModal } from './BrandOfferCard';
 import { PromoOfferModal } from './PromoOffers';
+import { CollabOfferModal } from './CollabOffer';
 import { AwardInviteModal, AwardShowOverlay, useAwardShow } from './AwardShow';
 import { useWeeklyShow, WeeklyShowOverlay } from './WeeklyShow';
 import { BrandRepModal, useBrandRepArticle } from './BrandRepArticle';
@@ -565,6 +566,7 @@ function BrandGate({ s }: { s: GameState }) {
   const weekly = useWeeklyShow((x) => x.week !== null);
   const milestone = useMilestones((x) => x.queue.length > 0);
   const [promoSeen, setPromoSeen] = useState<Record<number, boolean>>({});
+  const [collabSeen, setCollabSeen] = useState<Record<number, boolean>>({});
   const article = useBrandRepArticle((x) => x.week !== null);
   if (playing) return null;
   if (show) return <AwardShowOverlay s={s} />;
@@ -577,6 +579,7 @@ function BrandGate({ s }: { s: GameState }) {
   if (s.project_end_offer?.idol_ids.length) return <ProjectEndModal s={s} />;
   if (article) return <BrandRepModal s={s} />;
   if (s.offers.some((o) => o.active_until === undefined && o.created === s.week)) return <JobOfferModal s={s} />;
+  if ((s.collab_offers ?? []).some((o) => o.expires === s.week + 2) && !collabSeen[s.week]) return <CollabOfferModal s={s} onDone={() => setCollabSeen({ ...collabSeen, [s.week]: true })} />;
   if ((s.promo_offers ?? []).some((o) => o.created === s.week) && !promoSeen[s.week]) return <PromoOfferModal s={s} onDone={() => setPromoSeen({ ...promoSeen, [s.week]: true })} />;
   return <BrandOfferModal s={s} />;
 }

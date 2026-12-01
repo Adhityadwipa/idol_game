@@ -25,7 +25,7 @@ export function buildCity(app: Application, w: number, h: number, state: GameSta
     g.circle(x, y, 4).fill(0x5ed6a0);
   }
   root.addChild(g);
-  const agencies = Object.values(state.agencies).filter((a) => !a.bankrupt);
+  const agencies = Object.values(state.agencies).filter((a) => !a.bankrupt && a.tier !== 'overseas');
   const spots: { x: number; y: number; w: number; h: number; color: number; spot: CitySpot; icon?: string; tall: number }[] = [];
   const cols = Math.max(4, Math.floor((w - 20) / 52));
   agencies.forEach((a, i) => {

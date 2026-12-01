@@ -6,6 +6,7 @@ import { hasTrait } from './idol';
 import { achieve, hasUnlock } from './levels';
 import { post } from './fandom';
 import { GameError } from './recruit';
+import { survivalBusy } from './stage';
 import { CONCEPTS, type Concept, type GameState, type Group, type ID, type StaffRole, type WeekReport, type Position } from './types';
 
 // ---------- Staf ----------
@@ -50,6 +51,7 @@ export function createGroup(state: GameState, input: GroupInput): Group {
   for (const id of input.member_ids) {
     const i = state.idols[id];
     if (!i || i.agency_id !== state.player_agency_id || (i.status !== 'trainee' && i.status !== 'active')) throw new GameError('err.invalid');
+    if (survivalBusy(state, i)) throw new GameError('err.survivalBusy', { name: i.stage_name });
     if (type !== 'unit' && !soloDebut && i.group_ids.some((gid) => state.groups[gid]?.type !== 'unit' && state.groups[gid]?.status !== 'disbanded' && state.groups[gid]?.type !== 'project')) throw new GameError('err.inGroup', { name: i.stage_name });
   }
   const debuted = input.member_ids.every((id) => state.idols[id]!.status === 'active');

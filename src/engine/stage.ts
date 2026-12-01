@@ -409,7 +409,7 @@ function startSurvival(state: GameState, report: WeekReport, year: number): void
   rng.shuffle(npcTrainees);
   for (const i of npcTrainees.slice(0, 50)) ids.push(i.id);
   while (ids.length < 60) {
-    const ag = rng.pick(Object.values(state.agencies).filter((a) => !a.is_player && !a.bankrupt && a.name !== 'Next Debut Project'));
+    const ag = rng.pick(Object.values(state.agencies).filter((a) => !a.is_player && !a.bankrupt && a.tier !== 'overseas' && a.name !== 'Next Debut Project'));
     const i = generateIdol(state, rng, { agencyId: ag.id, quality: ag.reputation / 110, status: 'trainee', gender });
     state.idols[i.id] = i;
     ids.push(i.id);
@@ -555,6 +555,15 @@ export function formProjectGroup(state: GameState, ids: ID[], report: WeekReport
     state.survival_deal = { group_id: gid, year, status: 'pending' };
   }
   post(state, { kind: 'news', key: 'feed.news.projectGroup', vars: { group: g.name }, group_id: gid, likes: 120000 });
+}
+
+/** Trainee yang sedang ikut survival (belum tereliminasi) atau sedang debut di grup proyek survival: tidak bisa masuk grup lain. */
+export function survivalBusy(state: GameState, i: Idol): boolean {
+  if (i.group_ids.some((gid) => state.groups[gid]?.type === 'project' && state.groups[gid]?.status !== 'disbanded')) return true;
+  const sv = state.survival;
+  if (!sv || sv.project_group_id || !sv.registered.includes(i.id)) return false;
+  const c = sv.contestants.find((x) => x.idol_id === i.id);
+  return !c || c.eliminated_round === null;
 }
 
 export const PROJECT_YEARS = [1, 2, 3, 5] as const;

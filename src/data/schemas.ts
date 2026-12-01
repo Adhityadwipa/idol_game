@@ -160,3 +160,17 @@ export const TitleWordsSchema = z.object({
   verb: z.array(z.string()), place: z.array(z.string()), song_patterns: z.array(z.string()), album_patterns: z.array(z.string()),
 });
 export type TitleWords = z.infer<typeof TitleWordsSchema>;
+
+/** Jenis kolaborasi (data/collabs.json). */
+export const CollabDefSchema = z.object({
+  id: z.string(), weeks: z.number().int().min(1), cost: z.number(), unlock: z.string(), buzz: z.number(), fans: z.number(),
+  song: z.boolean(), solo: z.boolean(), overseas: z.boolean(), backdrop: z.string(), anim: z.string(), icon: z.string(),
+});
+export type CollabDef = z.infer<typeof CollabDefSchema>;
+
+/** Artis luar negeri fiktif untuk kolaborasi global (data/overseas_artists.json). */
+export const OverseasArtistSchema = z.object({
+  id: z.string(), name: z.string(), market: z.enum(['JP', 'CN', 'SEA', 'US', 'EU']), kind: z.enum(['solo', 'group']),
+  gender: z.enum(['female', 'male']), genre: z.string(), fans: z.number(),
+});
+export type OverseasArtist = z.infer<typeof OverseasArtistSchema>;

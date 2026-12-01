@@ -152,6 +152,8 @@ export interface Group {
   predebut?: { kind: 'cover' | 'reality' | 'showcase'; weeks_left: number; quality: number };
   preset_outfit_id?: string;
   rival_ids: ID[];
+  /** Artis luar negeri (data/overseas_artists.json) — hanya muncul untuk kolaborasi. */
+  overseas_id?: string;
   contract_end_week: Week | null;
   /** Project group dari survival show: bagi hasil untuk agensi asal anggota. */
   project_shares?: Record<ID, number>;
@@ -205,6 +207,8 @@ export interface Release {
   collab_id?: ID;
   /** Grup lain yang ikut di lagu kolaborasi (ditampilkan "A × B" di chart & lainnya). */
   partner_group_ids?: ID[];
+  /** Idol yang mewakili sisi solo di lagu kolab (kredit memakai nama idol, bukan grup). */
+  side_idols?: ID[];
   plagiarism?: boolean;
   revenue: number;
   cover_seed: number;
@@ -254,7 +258,7 @@ export interface Agency {
   id: ID;
   is_player: boolean;
   name: string;
-  tier: 'big' | 'mid' | 'small' | 'foreign' | 'player';
+  tier: 'big' | 'mid' | 'small' | 'foreign' | 'player' | 'overseas';
   personality?: 'aggressive' | 'perfectionist' | 'opportunist' | 'specialist';
   specialty_concepts?: Concept[];
   money: number;
@@ -316,7 +320,28 @@ export interface Offer {
   active_until?: Week;
 }
 
-export type CollabType = 'feat' | 'unit' | 'special_stage' | 'dance_challenge' | 'variety' | 'producer' | 'joint_concert' | 'overseas';
+/** Id jenis kolaborasi dari data/collabs.json (mis. 'feat', 'duet', 'remix', 'game_ost'). */
+export type CollabType = string;
+/** Opsi produksi lagu kolaborasi. */
+export interface CollabProd {
+  genre: Genre;
+  concept: Concept;
+  format: 'digital_single' | 'single';
+  /** Anggaran MV 0–3 (tanpa MV → sinematik). */
+  mv: number;
+  focus: ReleaseFocus;
+  lang: 'ko' | 'en' | 'ja' | 'mix';
+}
+export interface CollabOffer {
+  id: ID;
+  type: CollabType;
+  their_group: ID;
+  their_idol?: ID;
+  my_group: ID;
+  my_idol?: ID;
+  profit_split: number;
+  expires: Week;
+}
 
 export interface Collab {
   id: ID;
@@ -333,6 +358,11 @@ export interface Collab {
   result?: { fans_gain: number; buzz: number; revenue: number; fan_war: boolean };
   /** Rilisan lagu hasil kolab (feat/unit/overseas). */
   release_id?: ID;
+  /** Sisi kolab: grup, atau satu idol (solo) dari grup itu. */
+  sides?: { group_id: ID; idol_id?: ID }[];
+  prod?: CollabProd;
+  /** Kolab yang ditawarkan NPC kepada kita. */
+  from_npc?: boolean;
 }
 
 export interface Concert {
@@ -447,6 +477,8 @@ export interface GameState {
   /** Keputusan grup proyek survival yang berisi trainee pemain: kelola sendiri atau tidak (+ lama kontrak). */
   /** Grup pemain yang dipilih aktif (maks 2); grup lain diam. */
   focus_groups?: ID[];
+  /** Tawaran kolaborasi dari agensi NPC / artis luar negeri. */
+  collab_offers?: CollabOffer[];
   survival_deal?: { group_id: ID; year: number; status: 'pending' | 'managed' | 'external'; years?: number } | null;
   /** Kontrak grup proyek berakhir: anggota dari agensi lain yang bisa ditawari kontrak trainee. */
   project_end_offer?: { group_id: ID; group_name: string; idol_ids: ID[] } | null;

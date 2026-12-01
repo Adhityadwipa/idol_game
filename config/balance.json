@@ -137,7 +137,7 @@
   },
   "contract": { "length_weeks": 336, "agency_share": 0.7, "military_age": 28, "military_weeks": [72, 84] },
   "events": { "weekly_chance": 0.35 },
-  "collab": { "accept": 60, "counter": 45, "fan_transfer": 0.05, "fan_war": 0.1, "npc_weekly": 0.15 },
+  "collab": { "accept": 60, "counter": 45, "fan_transfer": 0.05, "fan_war": 0.1, "npc_weekly": 0.15, "offer_weekly": 0.18 },
   "gacha": {
     "cost_single": 300000,
     "cost_ten": 2700000,

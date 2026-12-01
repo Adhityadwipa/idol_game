@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { createGroup, releaseIdol, setPositions, setStaff, updateGroupInfo } from './agency';
 import { advanceWeek } from './advance';
-import { answerCounter, proposeCollab } from './collab';
+import { acceptCollabOffer, answerCounter, declineCollabOffer, proposeCollab } from './collab';
 import { buyDemo, sellDemo } from './demos';
 import { setMerchLines } from './shop';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
@@ -20,11 +20,12 @@ import { acceptPromoOffer, declinePromoOffer, setGigs } from './gigs';
 import { closeProjectOffer, declineSurvivalInvite, externalProjectGroup, manageProjectGroup, signProjectMember, planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
 import { applyGroupOutfit, buyItem, gachaPull, equipHair, equipMakeup, equipOutfit, setStyleSlot } from './style';
 import {
-  ACTIVITIES, CONCEPTS, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, STYLE_SLOTS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
+  ACTIVITIES, CONCEPTS, GENRES, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, STYLE_SLOTS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
 } from './types';
 
 const id = z.string().min(1).max(40);
 const lightstick = z.enum(LIGHTSTICK_SHAPES);
+const collabProd = z.object({ genre: z.enum(GENRES), concept: z.enum(CONCEPTS), format: z.enum(['digital_single', 'single']), mv: z.number().int().min(0).max(3), focus: z.enum(RELEASE_FOCUS), lang: z.enum(['ko', 'en', 'ja', 'mix']) });
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 
 export const ActionSchema = z.discriminatedUnion('type', [
@@ -68,7 +69,9 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('upgrade_facility'), facility: z.enum(FACILITIES) }),
   z.object({ type: z.literal('take_loan'), amount: z.number().int().positive().max(5_000_000_000) }),
   z.object({ type: z.literal('repay_loan'), loan_id: id }),
-  z.object({ type: z.literal('propose_collab'), collab_type: z.enum(['feat', 'unit', 'special_stage', 'dance_challenge', 'variety', 'producer', 'joint_concert', 'overseas']), my_group: id, their_group: id, profit_split: z.number().min(0.1).max(0.9) }),
+  z.object({ type: z.literal('propose_collab'), collab_type: z.string().max(40), my_group: id, my_idol: id.optional(), their_group: id.optional(), their_idol: id.optional(), overseas_id: z.string().max(40).optional(), profit_split: z.number().min(0.1).max(0.9), prod: collabProd.optional() }),
+  z.object({ type: z.literal('accept_collab_offer'), offer_id: id, prod: collabProd.optional() }),
+  z.object({ type: z.literal('decline_collab_offer'), offer_id: id }),
   z.object({ type: z.literal('answer_counter'), collab_id: id, accept: z.boolean() }),
   z.object({ type: z.literal('plan_concert'), group_id: id, venue: z.enum(VENUE_LIST), market: z.enum(MARKETS), ticket_mult: z.number().min(0.6).max(1.6).optional(), ticket_price: z.number().int().min(10_000).max(500_000).optional(), idol_share: z.number().min(0).max(0.6).optional() }),
   z.object({ type: z.literal('award_stage'), group_id: id }),
@@ -233,7 +236,13 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'propose_collab':
         assertFocusGroup(state, action.my_group);
-        proposeCollab(state, action.collab_type, action.my_group, action.their_group, action.profit_split);
+        proposeCollab(state, { type: action.collab_type, my_group: action.my_group, my_idol: action.my_idol, their_group: action.their_group, their_idol: action.their_idol, overseas_id: action.overseas_id, profit_split: action.profit_split, prod: action.prod });
+        break;
+      case 'accept_collab_offer':
+        acceptCollabOffer(state, action.offer_id, action.prod);
+        break;
+      case 'decline_collab_offer':
+        declineCollabOffer(state, action.offer_id);
         break;
       case 'answer_counter':
         answerCounter(state, action.collab_id, action.accept);

@@ -2,7 +2,7 @@
 import { weeklyAgency } from './agency';
 import { isAllKill, rollChartEvents, updateCharts } from './chart';
 import { advanceProductions } from './comeback';
-import { npcCollabs, progressCollabs } from './collab';
+import { npcCollabs, progressCollabs, rollCollabOffers } from './collab';
 import { calendar, player } from './core';
 import { expireEvents, rollEvents } from './events';
 import { monthlyEvaluation } from './evaluation';
@@ -64,6 +64,7 @@ export function advanceWeek(state: GameState): WeekReport {
   // 4. agensi NPC
   simulateNpcs(state, report);
   npcCollabs(state, report);
+  rollCollabOffers(state, report);
 
   // 5. chart
   rollChartEvents(state, report);

@@ -90,7 +90,7 @@ export function simulateNpcs(state: GameState, report: WeekReport): void {
   state.npc_plans = state.npc_plans.filter((p) => p.week > state.week);
   const { weekOfYear, weekOfMonth } = calendar(state.week);
   for (const a of Object.values(state.agencies)) {
-    if (a.is_player || a.bankrupt) continue;
+    if (a.is_player || a.bankrupt || a.tier === 'overseas') continue;
     const rng = rngFor(state, state.week, `npc|${a.id}`);
     planComebacks(state, a);
     // latihan & promosi otomatis grup NPC

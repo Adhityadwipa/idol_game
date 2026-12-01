@@ -2,7 +2,9 @@
 import { useState } from 'react';
 import { CONCEPTS, POSITIONS, type Concept, type Group, type Position } from '@/engine';
 import { chemistry, members, relation, groupType } from '@/engine/group';
-import { groupFans } from '@/engine/idol';
+import { groupFans, idolLevel, skillRank } from '@/engine/idol';
+import { survivalBusy } from '@/engine/stage';
+import { RankBadge } from '@/ui/game/rank';
 import { hasUnlock, unlockLevel } from '@/engine/levels';
 import { FOCUS_MAX, focusGroupIds } from '@/engine/focus';
 import { outfitSprite } from '@/engine/style';
@@ -22,11 +24,13 @@ function CreateGroup() {
   const free = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active') && !i.group_ids.some((g) => s.groups[g]?.status !== 'disbanded' && s.groups[g]?.type !== 'unit' && s.groups[g]?.type !== 'project'));
   const debuted = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && i.status === 'active');
   const [mode, setMode] = useState<'group' | 'solo' | 'unit'>('group');
+  const [gender, setGender] = useState<'female' | 'male'>('female');
+  const busy = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && survivalBusy(s, i));
   const unit = mode === 'unit';
   const solo = mode === 'solo';
   // debut solo: boleh idol mana saja (juga anggota grup — aktivitas solo di samping grup)
   const all = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active'));
-  const pool = unit ? debuted : solo ? all : free;
+  const pool = (unit ? debuted : solo ? all : free).filter((i) => i.gender === gender && !survivalBusy(s, i)).sort((a, b) => idolLevel(b) - idolLevel(a));
   const [picked, setPicked] = useState<string[]>([]);
   const [name, setName] = useState('');
   const [fandom, setFandom] = useState('');
@@ -45,12 +49,23 @@ function CreateGroup() {
           </button>
         ))}
       </div>
+      <div className="mb-2 grid grid-cols-2 gap-1" role="radiogroup" aria-label={t('grp.gender')}>
+        {(['female', 'male'] as const).map((g) => (
+          <button key={g} role="radio" aria-checked={gender === g} data-testid={`grp-gender-${g}`} className={`px-btn ${gender === g ? '' : 'secondary'}`} style={gender === g && g === 'male' ? { background: '#4FA3FF' } : undefined} onClick={() => { setGender(g); setPicked([]); }}>
+            {t(`grp.gender.${g}`)}
+          </button>
+        ))}
+      </div>
       {solo && <p className="mb-2 text-sm text-lilac">{t('grp.soloInfo')}</p>}
+      {busy.some((i) => i.gender === gender) && <p className="mb-2 text-sm text-gold" data-testid="grp-busy">{t('grp.survivalBusy', { names: busy.filter((i) => i.gender === gender).map((i) => i.stage_name).join(', ') })}</p>}
       <div className="mb-3 flex flex-wrap gap-2">
         {pool.map((i) => (
           <button key={i.id} className={`flex items-center gap-2 border-4 p-1 ${picked.includes(i.id) ? 'border-pink bg-violet' : 'border-night bg-night/60'}`} onClick={() => setPicked((p) => (p.includes(i.id) ? p.filter((x) => x !== i.id) : solo ? [i.id] : [...p, i.id].slice(0, 13)))} aria-pressed={picked.includes(i.id)}>
             <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />
-            <span>{i.stage_name}</span>
+            <span className="flex flex-col items-start leading-tight">
+              <span>{i.stage_name}</span>
+              <span className="flex items-center gap-1 text-xs text-lilac" data-testid="grp-level">Lv {idolLevel(i)} <RankBadge rank={skillRank(i)} small /> {i.status === 'trainee' ? t('grp.trainee') : ''}</span>
+            </span>
           </button>
         ))}
         {!pool.length && <p className="text-lilac">{t('tut.recruit')}</p>}

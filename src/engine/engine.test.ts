@@ -825,3 +825,70 @@ describe('kolaborasi lintas grup', () => {
     expect(perf.some((i) => b.member_ids.includes(i.id))).toBe(true);
   });
 });
+
+describe('kolaborasi v2: solo, luar negeri, tawaran NPC', () => {
+  const ready = () => {
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    g.status = 'active';
+    for (const id of g.member_ids) s.idols[id]!.status = 'active';
+    player(s).level = 15;
+    player(s).money = 5e9;
+    return { s, g };
+  };
+  it('lebih dari 30 jenis kolab dari data', async () => {
+    const { COLLAB_TYPES } = await import('./collab');
+    expect(COLLAB_TYPES().length).toBeGreaterThan(30);
+  });
+  it('kolab solo dengan artis luar negeri → lagu rilis dengan kredit nama idol × artis', async () => {
+    const { releaseArtist } = await import('./collab');
+    const { g, s } = ready();
+    const me = g.member_ids[0]!;
+    g.fans.casual = 3_000_000;
+    g.fans.general = 20_000_000;
+    let t = s;
+    for (let k = 0; k < 4; k++) {
+      const r = applyAction(t, { type: 'propose_collab', collab_type: 'duet', my_group: g.id, my_idol: me, overseas_id: 'ov_luna_rey', profit_split: 0.2,
+        prod: { genre: 'Synth-pop', concept: 'Fresh', format: 'digital_single', mv: 2, focus: 'chart', lang: 'en' } });
+      expect(r.error).toBeUndefined();
+      t = r.state;
+      const c = Object.values(t.collabs).at(-1)!;
+      if (c.status === 'countered') t = applyAction(t, { type: 'answer_counter', collab_id: c.id, accept: true }).state;
+      if (Object.values(t.collabs).at(-1)!.status === 'in_production') break;
+    }
+    const c = Object.values(t.collabs).at(-1)!;
+    expect(c.status).toBe('in_production');
+    const ov = Object.values(t.groups).find((x) => x.overseas_id === 'ov_luna_rey')!;
+    expect(ov.status).toBe('hiatus');
+    for (let w = 0; w < 3; w++) t = applyAction(t, { type: 'advance_week' }).state;
+    const rel = t.releases[t.collabs[c.id]!.release_id!]!;
+    expect(rel.focus).toBe('chart');
+    expect(releaseArtist(t, rel)).toBe(`${t.idols[me]!.stage_name} × Luna Rey`);
+  });
+  it('jenis grup-saja menolak sisi solo; jenis global butuh artis luar negeri', () => {
+    const { g, s } = ready();
+    const npc = Object.values(s.groups).find((x) => x.agency_id !== s.player_agency_id && x.status === 'active')!;
+    expect(applyAction(s, { type: 'propose_collab', collab_type: 'joint_concert', my_group: g.id, my_idol: g.member_ids[0]!, their_group: npc.id, profit_split: 0.5 }).error?.key).toBe('err.collabNoSolo');
+    expect(applyAction(s, { type: 'propose_collab', collab_type: 'global_remix', my_group: g.id, their_group: npc.id, profit_split: 0.5 }).error?.key).toBe('err.needOverseas');
+  });
+  it('NPC mengajak kolab: tawaran bisa diterima', async () => {
+    const { rollCollabOffers } = await import('./collab');
+    const { s } = ready();
+    const rep = { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] };
+    for (let w = 0; w < 40 && !s.collab_offers?.length; w++) { s.week += 1; rollCollabOffers(s, rep); }
+    const o = s.collab_offers![0]!;
+    const t = applyAction(s, { type: 'accept_collab_offer', offer_id: o.id }).state;
+    const c = Object.values(t.collabs).at(-1)!;
+    expect(c.from_npc).toBe(true);
+    expect(c.status).toBe('in_production');
+    expect(t.collab_offers?.some((x) => x.id === o.id)).toBe(false);
+  });
+  it('trainee yang ikut survival tidak bisa masuk grup baru', () => {
+    let s = applyAction(fresh(3), { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 2)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    const ids = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id).map((i) => i.id);
+    s.survival = { year: 1, registered: [ids[0]!], contestants: [], round: 1, strategy: 'balanced' };
+    const r = applyAction(s, { type: 'create_group', name: 'ZZQ', member_ids: ids, fandom_name: 'Z', colors: ['#FF6FA8'], concept: 'Fresh', logo_style: 0, lightstick: 'star' });
+    expect(r.error?.key).toBe('err.survivalBusy');
+  });
+});

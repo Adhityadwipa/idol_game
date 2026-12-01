@@ -1,4 +1,5 @@
 'use client';
+import { collabSides, sideName } from '@/engine/collab';
 import { create } from 'zustand';
 import { isAllKill } from '@/engine/chart';
 import type { GameState } from '@/engine';
@@ -67,7 +68,7 @@ export function MilestoneModal({ s }: { s: GameState }) {
   const r = m.release_id ? s.releases[m.release_id] : undefined;
   const st = STYLE[m.kind];
   const c = m.collab_id ? s.collabs[m.collab_id] : undefined;
-  const ms = (c ? c.group_ids.flatMap((id) => (s.groups[id] ? members(s, s.groups[id]!) : [])) : members(s, g)).slice(0, 8);
+  const ms = (c ? collabSides(c).flatMap((sd) => (sd.idol_id && s.idols[sd.idol_id] ? [s.idols[sd.idol_id]!] : s.groups[sd.group_id] ? members(s, s.groups[sd.group_id]!).slice(0, 4) : [])) : members(s, g)).slice(0, 8);
   return (
     <div className="fixed inset-0 z-[75] flex items-center justify-center bg-[#0b0712]/90 p-3" role="dialog" aria-modal aria-label={t(`ms.${m.kind}`)} data-testid="milestone">
       <div className="relative flex w-full max-w-md flex-col items-center gap-3 overflow-hidden border-4 p-4 text-center" style={{ background: st.bg, borderColor: st.border, animation: 'px-pop .45s both' }}>
@@ -82,7 +83,7 @@ export function MilestoneModal({ s }: { s: GameState }) {
         <h2 className="px-shine relative text-3xl leading-tight font-bold text-snow" style={{ textShadow: '3px 3px 0 #1b1429' }}>{t(`ms.${m.kind}`)}</h2>
         {c ? (
           <div className="relative flex items-center gap-2 bg-night/60 px-2 py-1">
-            {c.group_ids.map((id, k) => { const x = s.groups[id]; return x ? <span key={id} className="flex items-center gap-2">{k > 0 && <b className="text-xl text-gold">×</b>}<Logo name={x.name} color={x.official_colors[0]!} style={x.logo_style} scale={1} /></span> : null; })}
+            {collabSides(c).map((sd, k) => { const x = s.groups[sd.group_id]; return x ? <span key={sd.group_id} className="flex items-center gap-2">{k > 0 && <b className="text-xl text-gold">×</b>}<Logo name={sideName(s, sd)} color={x.official_colors[0]!} style={x.logo_style} scale={1} /></span> : null; })}
           </div>
         ) : <div className="relative bg-night/60 px-2 py-1"><Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={2} /></div>}
         {c?.result && (

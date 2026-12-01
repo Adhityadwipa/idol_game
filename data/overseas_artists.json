@@ -1,0 +1,164 @@
+[
+{
+"id": "ov_luna_rey",
+"name": "Luna Rey",
+"market": "US",
+"kind": "solo",
+"gender": "female",
+"genre": "Synth-pop",
+"fans": 9000000
+},
+{
+"id": "ov_marcus_vale",
+"name": "Marcus Vale",
+"market": "US",
+"kind": "solo",
+"gender": "male",
+"genre": "R&B",
+"fans": 6500000
+},
+{
+"id": "ov_neon_tides",
+"name": "Neon Tides",
+"market": "US",
+"kind": "group",
+"gender": "male",
+"genre": "Rock/Band",
+"fans": 3000000
+},
+{
+"id": "ov_kiko_hana",
+"name": "Kiko Hana",
+"market": "JP",
+"kind": "solo",
+"gender": "female",
+"genre": "City pop",
+"fans": 2800000
+},
+{
+"id": "ov_harusora",
+"name": "HARUSORA",
+"market": "JP",
+"kind": "group",
+"gender": "female",
+"genre": "Dance-pop",
+"fans": 2200000
+},
+{
+"id": "ov_ren_aoki",
+"name": "Ren Aoki",
+"market": "JP",
+"kind": "solo",
+"gender": "male",
+"genre": "Rock/Band",
+"fans": 1600000
+},
+{
+"id": "ov_mei_lan",
+"name": "Mei Lan",
+"market": "CN",
+"kind": "solo",
+"gender": "female",
+"genre": "Ballad",
+"fans": 4000000
+},
+{
+"id": "ov_star9",
+"name": "STAR9",
+"market": "CN",
+"kind": "group",
+"gender": "male",
+"genre": "Dance-pop",
+"fans": 3200000
+},
+{
+"id": "ov_ploy",
+"name": "PLOY",
+"market": "SEA",
+"kind": "solo",
+"gender": "female",
+"genre": "Moombahton",
+"fans": 1400000
+},
+{
+"id": "ov_bayu_sky",
+"name": "Bayu Sky",
+"market": "SEA",
+"kind": "solo",
+"gender": "male",
+"genre": "Acoustic",
+"fans": 900000
+},
+{
+"id": "ov_sunsets",
+"name": "The Sunsets",
+"market": "SEA",
+"kind": "group",
+"gender": "female",
+"genre": "Funk",
+"fans": 1100000
+},
+{
+"id": "ov_dj_orbit",
+"name": "DJ Orbit",
+"market": "EU",
+"kind": "solo",
+"gender": "male",
+"genre": "House",
+"fans": 5200000
+},
+{
+"id": "ov_elodie",
+"name": "\u00c9lodie Moreau",
+"market": "EU",
+"kind": "solo",
+"gender": "female",
+"genre": "Synth-pop",
+"fans": 2600000
+},
+{
+"id": "ov_northbound",
+"name": "Northbound",
+"market": "EU",
+"kind": "group",
+"gender": "male",
+"genre": "EDM",
+"fans": 3600000
+},
+{
+"id": "ov_sofia_cruz",
+"name": "Sof\u00eda Cruz",
+"market": "US",
+"kind": "solo",
+"gender": "female",
+"genre": "Afrobeat",
+"fans": 7800000
+},
+{
+"id": "ov_kayde",
+"name": "KAYDE",
+"market": "US",
+"kind": "solo",
+"gender": "male",
+"genre": "Hip-hop",
+"fans": 8200000
+},
+{
+"id": "ov_velvet_six",
+"name": "Velvet Six",
+"market": "EU",
+"kind": "group",
+"gender": "female",
+"genre": "Jersey club",
+"fans": 1900000
+},
+{
+"id": "ov_amara",
+"name": "Amara",
+"market": "EU",
+"kind": "solo",
+"gender": "female",
+"genre": "Afrobeat",
+"fans": 4400000
+}
+]
