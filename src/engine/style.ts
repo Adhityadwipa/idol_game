@@ -71,9 +71,21 @@ function idolOf(state: GameState, id: ID): Idol {
   return i;
 }
 
+export type OutfitLine = 'girl' | 'boy' | 'unisex';
+/** Lini outfit dari siluet: feminin = girl group, maskulin = boy group, unisex = keduanya. */
+export function outfitLine(o: { silhouette: string }): OutfitLine {
+  return o.silhouette === 'feminine' ? 'girl' : o.silhouette === 'masculine' ? 'boy' : 'unisex';
+}
+export function outfitFits(o: { silhouette: string }, i: { gender: 'female' | 'male' }): boolean {
+  const l = outfitLine(o);
+  return l === 'unisex' || l === (i.gender === 'female' ? 'girl' : 'boy');
+}
+
 export function equipOutfit(state: GameState, idolId: ID, outfitId: string | null): void {
   const i = idolOf(state, idolId);
   if (outfitId && !owns(state, outfitId)) throw new GameError('err.notOwned');
+  const o = outfitId ? outfits().find((x) => x.id === outfitId) : undefined;
+  if (o && !outfitFits(o, i)) throw new GameError('err.outfitLine');
   i.equipped_outfit_id = outfitId ?? undefined;
 }
 
@@ -110,10 +122,11 @@ export function applyGroupOutfit(state: GameState, groupId: ID, outfitId: string
   const g = state.groups[groupId];
   if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
   if (!owns(state, outfitId)) throw new GameError('err.notOwned');
-  for (const m of g.member_ids) {
-    const i = state.idols[m];
-    if (i) i.equipped_outfit_id = outfitId;
-  }
+  const o = outfits().find((x) => x.id === outfitId);
+  // grup campuran: outfit hanya dipasang pada anggota yang cocok dengan lininya
+  const fit = g.member_ids.map((m) => state.idols[m]).filter((i) => i && (!o || outfitFits(o, i)));
+  if (!fit.length) throw new GameError('err.outfitLine');
+  for (const i of fit) i!.equipped_outfit_id = outfitId;
   g.preset_outfit_id = outfitId;
 }
 

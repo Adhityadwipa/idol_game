@@ -1,4 +1,7 @@
 'use client';
+import { conceptStyle, inkOn } from '@/ui/game/conceptStyle';
+import { outfitLine } from '@/engine/style';
+import { groupType } from '@/engine/group';
 import { TrendCard } from '@/ui/game/TrendCard';
 import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
@@ -101,9 +104,22 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
       const fit = themeFit(concept, theme);
       return (
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="flex flex-col gap-1">{t('grp.concept')}
-            <select className="px-input" value={concept} onChange={(e) => setConcept(e.target.value as Concept)}>{CONCEPTS.map((c) => <option key={c}>{c}{trends.concepts.includes(c) ? ' 🔥' : ''}</option>)}</select>
-          </label>
+          <div className="flex flex-col gap-1 md:col-span-2">
+            <span>{t('grp.concept')}</span>
+            <div className="grid grid-cols-3 gap-1 sm:grid-cols-5" role="radiogroup" aria-label={t('grp.concept')}>
+              {CONCEPTS.map((c) => {
+                const st = conceptStyle(c);
+                const on = concept === c;
+                const hot = trends.concepts.indexOf(c);
+                return (
+                  <button key={c} role="radio" aria-checked={on} className={`relative flex min-h-12 flex-col items-center justify-center border-2 text-xs leading-tight ${on ? 'border-gold' : 'border-violet'}`} style={{ background: on ? st.color : `color-mix(in srgb, ${st.color} 28%, #1b1429)`, color: on ? inkOn(st.color) : undefined }} onClick={() => setConcept(c)}>
+                    <PxIcon name={st.icon} /> {c}
+                    {hot >= 0 && <span className="absolute top-0 right-0.5" title={t('trend.title')}>{hot === 0 ? '🔥' : '↑'}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <label className="flex flex-col gap-1">{t('prod.theme')}
             <select className="px-input" value={theme} onChange={(e) => setTheme(e.target.value)}>{themes.map((th) => <option key={th} value={th}>{t(`theme.${th}`)} ({themeFit(concept, th) >= 0 ? '+' : ''}{themeFit(concept, th)})</option>)}</select>
           </label>
@@ -141,7 +157,10 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
         </div>
       );
     case 5: {
-      const stage = outfits().filter((o) => owns(s, o.id) && (o.usage === 'Stage' || o.usage === 'Music Video' || o.concept === (p.concept ?? '')));
+      const gt = groupType(s, g);
+      // outfit panggung sesuai lini grup: girl group = feminin/unisex, boy group = maskulin/unisex, campuran = unisex
+      const lineOk = (o: (typeof outfits extends () => (infer T)[] ? T : never)) => (gt === 'girl' ? outfitLine(o) !== 'boy' : gt === 'boy' ? outfitLine(o) !== 'girl' : outfitLine(o) === 'unisex');
+      const stage = outfits().filter((o) => owns(s, o.id) && lineOk(o) && (o.usage === 'Stage' || o.usage === 'Music Video' || o.concept === (p.concept ?? '')));
       return (
         <div className="grid gap-3">
           <div className="flex flex-wrap items-center gap-2">

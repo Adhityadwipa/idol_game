@@ -338,3 +338,18 @@ describe('posisi member', () => {
     expect(positionHarmony(best, best.groups[g.id]!).avg).toBeGreaterThanOrEqual(positionHarmony(worst, worst.groups[g.id]!).avg);
   });
 });
+
+describe('outfit girl/boy group', () => {
+  it('idol pria tidak bisa memakai outfit khusus girl group; unisex boleh', async () => {
+    const { outfits } = await import('@/data/catalog');
+    let s = fresh();
+    s = applyAction(s, { type: 'recruit', channel: 'open_audition', gender: 'male' }).state;
+    s = applyAction(s, { type: 'sign_candidate', idol_id: s.candidates[0]! }).state;
+    const i = Object.values(s.idols).find((x) => x.agency_id === s.player_agency_id)!;
+    const girl = outfits().find((o) => o.silhouette === 'feminine')!;
+    const uni = outfits().find((o) => o.silhouette === 'unisex')!;
+    s.owned_items = { ...s.owned_items, [girl.id]: 1, [uni.id]: 1 };
+    expect(applyAction(s, { type: 'equip_outfit', idol_id: i.id, outfit_id: girl.id }).error?.key).toBe('err.outfitLine');
+    expect(applyAction(s, { type: 'equip_outfit', idol_id: i.id, outfit_id: uni.id }).error).toBeUndefined();
+  });
+});

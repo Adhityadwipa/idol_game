@@ -3,12 +3,13 @@ import { hairFits } from '@/engine/idol';
 import { useMemo, useState } from 'react';
 import { hair as hairCat, makeup as makeupCat, outfits } from '@/data/catalog';
 import { ConceptSchema, RaritySchema, UsageSchema, type Outfit } from '@/data/schemas';
-import { makeupLayers, outfitSprite, owns } from '@/engine/style';
+import { makeupLayers, outfitFits, outfitLine, outfitSprite, owns } from '@/engine/style';
+import { conceptStyle, HAIR_GROUPS, inkOn } from '@/ui/game/conceptStyle';
 import { composeCharacter } from '@/sprites/character';
 import { hexToRgba } from '@/sprites/color';
 import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/SpriteCanvas';
-import { Card, PageTitle, Portrait, Tag, useGameT } from '@/ui/game/kit';
+import { Card, PageTitle, Portrait, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 
 type TabId = 'outfit' | 'hair' | 'makeup';
 const PER = 24;
@@ -31,7 +32,7 @@ export default function DressingPage() {
   const [side, setSide] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
   const [compare, setCompare] = useState<string[]>([]);
-  const [f, setF] = useState({ concept: '', usage: '', rarity: '', owned: '', color: '', fit: 'match' });
+  const [f, setF] = useState({ concept: '', usage: '', rarity: '', owned: '', color: '', fit: 'match', hairCat: '', mkType: '' });
   const [page, setPage] = useState(1);
   const groups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status !== 'disbanded');
   const group = idol ? groups.find((g) => g.member_ids.includes(idol.id)) : undefined;
@@ -40,7 +41,7 @@ export default function DressingPage() {
     const all = outfits();
     return all.filter(
       (o) =>
-        (f.fit !== 'match' || !idol || o.silhouette === 'unisex' || o.silhouette === (idol.appearance.feminine ? 'feminine' : 'masculine')) &&
+        (f.fit === 'all' || (f.fit === 'match' ? !idol || outfitFits(o, idol) : outfitLine(o) === f.fit)) &&
         (!f.concept || o.concept === f.concept) &&
         (!f.usage || o.usage === f.usage) &&
         (!f.rarity || o.rarity === f.rarity) &&
@@ -49,8 +50,15 @@ export default function DressingPage() {
     ).sort((a, b) => a.price - b.price); // termurah → termahal
   }, [f, s, idol]);
 
-  const hairList = hairCat().filter((h) => f.fit !== 'match' || !idol || hairFits(h.sprite.style, idol.appearance.feminine)).sort((a, b) => a.price - b.price);
-  const makeupList = [...makeupCat()].sort((a, b) => a.price - b.price);
+  const hairLine = (st: string) => (hairFits(st, true) && hairFits(st, false) ? 'unisex' : hairFits(st, true) ? 'girl' : 'boy');
+  const hairList = hairCat()
+    .filter((h) => f.fit === 'all' || (f.fit === 'match' ? !idol || hairFits(h.sprite.style, idol.appearance.feminine) : hairLine(h.sprite.style) === f.fit))
+    .filter((h) => !f.hairCat || (HAIR_GROUPS[f.hairCat] ?? []).includes(h.sprite.style))
+    .sort((a, b) => a.price - b.price);
+  const makeupList = [...makeupCat()].filter((m) => !f.mkType || m.type === f.mkType).sort((a, b) => a.price - b.price);
+  // jumlah per konsep (mengikuti filter lini) untuk grid kategori
+  const lineOk = (o: Outfit) => f.fit === 'all' || (f.fit === 'match' ? !idol || outfitFits(o, idol) : outfitLine(o) === f.fit);
+  const conceptCount = Object.fromEntries(ConceptSchema.options.map((c) => [c, outfits().filter((o) => o.concept === c && lineOk(o)).length]));
   if (!idol) return <p className="text-lilac">{t('tut.recruit')}</p>;
   const previewOutfit = preview ? outfits().find((o) => o.id === preview) : undefined;
   const look = previewOutfit?.sprite ?? outfitSprite(idol);
@@ -70,6 +78,10 @@ export default function DressingPage() {
         <button onClick={() => setPreview(o.id)} aria-label={o.name}>
           <SpriteCanvas cacheKey={`dr|${o.id}|${idol.appearance.feminine}`} frames={() => [composeCharacter({ ...idol.appearance, makeup: [] }, o.sprite, 'idle', 0)]} scale={2} />
         </button>
+        <div className="flex flex-wrap justify-center gap-1 text-xs">
+          <span className="px-1 font-bold" style={{ background: conceptStyle(o.concept).color, color: inkOn(conceptStyle(o.concept).color) }}>{o.concept}</span>
+          <span className={`px-1 font-bold ${outfitLine(o) === 'girl' ? 'bg-pink text-snow' : outfitLine(o) === 'boy' ? 'bg-sky text-[#1b1429]' : 'bg-mint text-[#1b1429]'}`} title={t(`dr.line.${outfitLine(o)}`)}>{outfitLine(o) === 'girl' ? '♀' : outfitLine(o) === 'boy' ? '♂' : '⚥'}</span>
+        </div>
         <div className="text-sm leading-tight">{o.name}</div>
         <div className="flex items-center gap-1 text-xs">
           {o.palette.hex.map((h) => <span key={h} className="inline-block h-3 w-3 border border-night" style={{ background: h }} />)} {o.palette.name}
@@ -79,7 +91,9 @@ export default function DressingPage() {
           <Tag tone={o.rarity === 'Legendary' ? 'gold' : o.rarity === 'Epic' ? 'pink' : o.rarity === 'Rare' ? 'sky' : 'violet'}>{o.rarity}</Tag>
         </div>
         <div className="text-xs text-lilac">{t('dr.bonus', { c: o.bonus.concept_points, l: o.bonus.look_points })}</div>
-        {own ? (
+        {!outfitFits(o, idol) ? (
+          <span className="text-xs text-ruby">{t(outfitLine(o) === 'girl' ? 'dr.onlyGirl' : 'dr.onlyBoy')}</span>
+        ) : own ? (
           <button className="px-btn w-full" onClick={() => dispatch({ type: 'equip_outfit', idol_id: idol.id, outfit_id: o.id })}>{t('dr.wear')}</button>
         ) : shop ? (
           <button className="px-btn secondary w-full" disabled={s.agencies[s.player_agency_id]!.money < o.price} onClick={() => dispatch({ type: 'buy_item', item_id: o.id })}>{money(o.price)}</button>
@@ -121,28 +135,62 @@ export default function DressingPage() {
           <div className="flex gap-2">
             {(['outfit', 'hair', 'makeup'] as TabId[]).map((k) => <button key={k} className={`px-btn ${tab === k ? '' : 'secondary'}`} onClick={() => { setTab(k); setPage(1); }}>{t(`dr.tab.${k}`)}</button>)}
           </div>
+          {/* lini: cocok untuk idol ini / girl group / boy group / unisex / semua */}
+          <div className="grid grid-cols-5 gap-1" role="tablist" aria-label={t('dr.f.fit')}>
+            {([['match', idol.appearance.feminine ? 'female' : 'male', t('dr.fit.match')], ['girl', 'female', t('dr.line.girl')], ['boy', 'male', t('dr.line.boy')], ['unisex', 'fans', t('dr.line.unisex')], ['all', 'outfit', t('dr.fit.all')]] as const).map(([v, ic, label]) => (
+              <button key={v} role="tab" aria-selected={f.fit === v} className={`flex min-h-12 flex-col items-center justify-center gap-0.5 border-2 text-xs leading-tight ${f.fit === v ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setFilter('fit', v)}>
+                <PxIcon name={ic} /> {label}
+              </button>
+            ))}
+          </div>
           {tab === 'outfit' && (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-              {(['concept', 'usage', 'rarity'] as const).map((k) => (
-                <select key={k} className="px-input" value={f[k]} onChange={(e) => setFilter(k, e.target.value)} aria-label={k}>
-                  <option value="">{t(`dr.f.${k}`)}</option>
-                  {(k === 'concept' ? ConceptSchema.options : k === 'usage' ? UsageSchema.options : RaritySchema.options).map((o) => <option key={o}>{o}</option>)}
-                </select>
+            <>
+              <div className="grid grid-cols-3 gap-1 sm:grid-cols-5 xl:grid-cols-8" role="tablist" aria-label={t('dr.f.concept')}>
+                <button role="tab" aria-selected={!f.concept} className={`flex min-h-12 flex-col items-center justify-center border-2 text-xs ${!f.concept ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setFilter('concept', '')}>
+                  <PxIcon name="star" /> {t('common.all')}
+                </button>
+                {ConceptSchema.options.map((c) => {
+                  const st = conceptStyle(c);
+                  const on = f.concept === c;
+                  return (
+                    <button key={c} role="tab" aria-selected={on} className={`relative flex min-h-12 flex-col items-center justify-center border-2 text-xs leading-tight ${on ? 'border-gold' : 'border-violet'}`} style={{ background: on ? st.color : `color-mix(in srgb, ${st.color} 28%, #1b1429)`, color: on ? inkOn(st.color) : undefined }} onClick={() => setFilter('concept', c)}>
+                      <PxIcon name={st.icon} /> <span className="truncate">{c}</span>
+                      <span className="absolute top-0 right-0.5 text-[0.6rem] opacity-80">{conceptCount[c]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                {(['', ...UsageSchema.options] as string[]).map((u) => <button key={u || 'all'} className={`border px-2 py-1 text-xs ${f.usage === u ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setFilter('usage', u)}>{u || t('dr.f.usage')}</button>)}
+                <span className="mx-1 text-violet">|</span>
+                {(['', ...RaritySchema.options] as string[]).map((r) => <button key={r || 'all'} className={`border px-2 py-1 text-xs ${f.rarity === r ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setFilter('rarity', r)}>{r || t('dr.f.rarity')}</button>)}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {([['', t('dr.f.owned')], ['yes', t('dr.owned')], ['no', t('dr.notOwned')]] as const).map(([v, label]) => <button key={v || 'all'} className={`border px-2 py-1 text-xs ${f.owned === v ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setFilter('owned', v)}>{label}</button>)}
+                <label className="flex items-center gap-1 text-xs">
+                  <input type="color" className="h-9 w-9" value={f.color || '#ff6fa8'} onChange={(e) => setFilter('color', e.target.value)} aria-label={t('dr.f.color')} /> {t('dr.f.color')}
+                  {f.color && <button className="px-btn secondary" onClick={() => setFilter('color', '')}>✕</button>}
+                </label>
+                <span className="ml-auto text-sm text-lilac">{list.length} {t('dr.items')}</span>
+              </div>
+            </>
+          )}
+          {tab === 'hair' && (
+            <div className="grid grid-cols-5 gap-1" role="tablist">
+              {(['', 'long', 'short', 'tied', 'textured'] as const).map((k) => (
+                <button key={k || 'all'} role="tab" aria-selected={f.hairCat === k} className={`flex min-h-12 flex-col items-center justify-center border-2 text-xs ${f.hairCat === k ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setFilter('hairCat', k)}>
+                  <PxIcon name="hair" /> {k ? t(`dr.hair.${k}`) : t('common.all')}
+                </button>
               ))}
-              <select className="px-input" value={f.fit} onChange={(e) => setFilter('fit', e.target.value)} aria-label={t('dr.f.fit')}>
-                <option value="match">{t(idol.appearance.feminine ? 'dr.fit.female' : 'dr.fit.male')}</option>
-                <option value="all">{t('dr.fit.all')}</option>
-              </select>
-              <select className="px-input" value={f.owned} onChange={(e) => setFilter('owned', e.target.value)} aria-label="owned">
-                <option value="">{t('dr.f.owned')}</option>
-                <option value="yes">{t('dr.owned')}</option>
-                <option value="no">{t('dr.notOwned')}</option>
-              </select>
-              <label className="flex items-center gap-1">
-                <input type="color" className="h-11 w-11" value={f.color || '#ff6fa8'} onChange={(e) => setFilter('color', e.target.value)} aria-label={t('dr.f.color')} />
-                {f.color && <button className="px-btn secondary" onClick={() => setFilter('color', '')}>✕</button>}
-              </label>
-              <span className="self-center text-sm text-lilac">{list.length}</span>
+            </div>
+          )}
+          {tab === 'makeup' && (
+            <div className="grid grid-cols-6 gap-1" role="tablist">
+              {(['', 'Lip', 'Eye', 'Brow', 'Cheek', 'Special'] as const).map((k) => (
+                <button key={k || 'all'} role="tab" aria-selected={f.mkType === k} className={`flex min-h-12 flex-col items-center justify-center border-2 text-xs ${f.mkType === k ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setFilter('mkType', k)}>
+                  <PxIcon name="makeup" /> {k ? t(`dr.mk.${k}`) : t('common.all')}
+                </button>
+              ))}
             </div>
           )}
           {compare.length === 2 && tab === 'outfit' && (

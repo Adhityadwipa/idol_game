@@ -1,5 +1,6 @@
 // Produksi comeback (SPEC §8): wizard 8 tahap, skor 0–100, panel "Kenapa?".
 import { outfits } from '@/data/catalog';
+import { outfitFits } from './style';
 import { addLog, addMoney, avg, balance, clamp, player, rngFor, uid } from './core';
 import { chemistry, defaultLines, lineGap, members, positionHarmony } from './group';
 import { trendMatch } from './market';
@@ -306,7 +307,9 @@ export function stylingScore(state: GameState, g: Group, concept: Concept, styli
   const cat = outfits();
   const ms = members(state, g);
   const vals = ms.map((m) => {
-    const o = cat.find((x) => x.id === (outfitId ?? m.equipped_outfit_id));
+    // outfit panggung grup hanya berlaku untuk anggota yang sesuai lininya (girl/boy/unisex)
+    const stageO = outfitId ? cat.find((x) => x.id === outfitId) : undefined;
+    const o = stageO && outfitFits(stageO, m) ? stageO : cat.find((x) => x.id === m.equipped_outfit_id);
     if (!o) return 25 + m.stats.fashion * 0.3;
     const match = o.concept === concept ? o.bonus.concept_points : o.bonus.concept_points * 0.35;
     const usage = o.usage === 'Stage' || o.usage === 'Music Video' ? 4 : 0;
