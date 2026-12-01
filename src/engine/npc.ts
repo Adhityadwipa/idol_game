@@ -1,7 +1,7 @@
 // AI agensi NPC mingguan (SPEC §11.3) + kalender comeback industri.
 import { npcNames } from '@/data/catalog';
 import { addLog, addMoney, avg, balance, calendar, clamp, rngFor } from './core';
-import { computeScore, createRelease, randomTitle, competitionPenalty, availableThemes, themeFit } from './comeback';
+import { computeScore, createRelease, randomTitle, takenTitles, competitionPenalty, availableThemes, themeFit } from './comeback';
 import { createNpcGroup } from './world';
 import { defaultLines, members } from './group';
 import { generateIdol } from './idol';
@@ -70,7 +70,7 @@ function releaseNpc(state: GameState, plan: GameState['npc_plans'][number], repo
     competitionPenalty(state, state.week, g.id),
   );
   const format = rng.pick(g.release_ids.length % 3 === 2 ? (['full', 'mini'] as const) : (['mini', 'single', 'digital_single'] as const));
-  const r = createRelease(state, g, { title: randomTitle(rng), format, concept: plan.concept, theme, genre: plan.genre, score, versions: a.tier === 'big' ? 3 : 1 });
+  const r = createRelease(state, g, { title: randomTitle(rng, { album: format === 'mini' || format === 'full', taken: takenTitles(state) }), format, concept: plan.concept, theme, genre: plan.genre, score, versions: a.tier === 'big' ? 3 : 1 });
   const cost = (a.tier === 'big' ? 800 : a.tier === 'small' ? 60 : 250) * 1_000_000;
   addMoney(state, a.id, -cost, 'production');
   g.buzz = clamp(g.buzz + 15, 0, 100);

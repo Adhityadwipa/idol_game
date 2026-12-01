@@ -10,9 +10,10 @@ import gigsRaw from '@data/gigs.json';
 import pillsRaw from '@data/pills.json';
 import chartEventsRaw from '@data/chart_events.json';
 import merchRaw from '@data/merch.json';
+import titlesRaw from '@data/titles.json';
 import {
-  BrandSchema, ChartEventSchema, MerchSchema, GigSchema, HairSchema, MakeupSchema, NpcNamesSchema, OutfitSchema, PillSchema, SpriteIndexSchema,
-  type Brand, type ChartEventDef, type MerchItem, type Gig, type Pill, type Hair, type Makeup, type NpcNames, type Outfit, type SpriteIndex,
+  BrandSchema, ChartEventSchema, MerchSchema, TitleWordsSchema, GigSchema, HairSchema, MakeupSchema, NpcNamesSchema, OutfitSchema, PillSchema, SpriteIndexSchema,
+  type Brand, type ChartEventDef, type MerchItem, type TitleWords, type Gig, type Pill, type Hair, type Makeup, type NpcNames, type Outfit, type SpriteIndex,
 } from './schemas';
 
 function lazy<T>(fn: () => T): () => T {
@@ -30,3 +31,4 @@ export const gigs = lazy((): Gig[] => z.array(GigSchema).parse(gigsRaw));
 export const pills = lazy((): Pill[] => z.array(PillSchema).parse(pillsRaw));
 export const chartEventDefs = lazy((): ChartEventDef[] => z.array(ChartEventSchema).parse(chartEventsRaw));
 export const merchItems = lazy((): MerchItem[] => z.array(MerchSchema).parse(merchRaw));
+export const titleWords = lazy((): TitleWords => TitleWordsSchema.parse(titlesRaw));

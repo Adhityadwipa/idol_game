@@ -1080,4 +1080,7 @@ export const enGame: Record<string, string> = {
   "merch.fan_kit": "Fan kit",
   "merch.limited_box": "Limited edition box",
   "shop.tab.merch": "Merch",
+  "prod.songIdeas": "Song title ideas",
+  "prod.albumIdeas": "Album title ideas",
+  "prod.moreIdeas": "More ideas",
 };

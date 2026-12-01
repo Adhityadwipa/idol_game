@@ -8,7 +8,7 @@ import { TrendCard } from '@/ui/game/TrendCard';
 import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, RELEASE_FOCUS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat } from '@/engine';
-import { availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
+import { availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
 const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
@@ -321,7 +321,19 @@ function StartProduction({ s }: { s: GameState }) {
   const g = s.groups[gid];
   const [format, setFormat] = useState<ReleaseFormat>('digital_single');
   const rng = useMemo(() => makeRng(s.week * 31 + s.counters.uid), [s.week, s.counters.uid]);
-  const [title, setTitle] = useState(() => randomTitle(rng));
+  const [title, setTitle] = useState(() => randomTitle(rng, { taken: takenTitles(s) }));
+  const isAlbum = format === 'mini' || format === 'full' || format === 'repackage';
+  const [seed, setSeed] = useState(1);
+  const ideas = useMemo(() => {
+    const r = makeRng(s.week * 131 + seed * 977 + (isAlbum ? 7 : 0));
+    const taken = takenTitles(s);
+    const out: string[] = [];
+    for (let k = 0; out.length < 6 && k < 30; k++) {
+      const x = randomTitle(r, { album: isAlbum, taken });
+      if (!out.includes(x)) out.push(x);
+    }
+    return out;
+  }, [s, seed, isAlbum]);
   const [focus, setFocus] = useState<ReleaseFocus>('balanced');
   if (!groups.length) return <p className="text-lilac">{t('prod.noGroup')}</p>;
   return (
@@ -334,8 +346,15 @@ function StartProduction({ s }: { s: GameState }) {
         </select>
         <div className="flex gap-2">
           <input className="px-input flex-1" maxLength={40} value={title} onChange={(e) => setTitle(e.target.value)} aria-label={t('prod.title')} />
-          <button className="px-btn secondary" onClick={() => setTitle(randomTitle(makeRng(Date.now() & 0xffff)))} aria-label="acak">🎲</button>
+          <button className="px-btn secondary" onClick={() => setTitle(randomTitle(makeRng(Date.now() & 0xffff), { album: isAlbum, taken: takenTitles(s) }))} aria-label="acak">🎲</button>
         </div>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-1" data-testid="title-ideas">
+        <span className="text-sm text-lilac">{t(isAlbum ? 'prod.albumIdeas' : 'prod.songIdeas')}:</span>
+        {ideas.map((x) => (
+          <button key={x} className={`min-h-11 border-4 px-2 text-sm ${title === x ? 'border-gold bg-violet' : 'border-night bg-night/70'}`} onClick={() => setTitle(x)}>{x}</button>
+        ))}
+        <button className="px-btn secondary" onClick={() => setSeed((n) => n + 1)} aria-label={t('prod.moreIdeas')}>↻ {t('prod.moreIdeas')}</button>
       </div>
       <h3 className="mt-3 font-bold text-gold">{t('focus.title')}</h3>
       <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={t('focus.title')}>

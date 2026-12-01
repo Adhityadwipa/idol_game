@@ -1333,4 +1333,7 @@ export const idGame: Record<string, string> = {
   "merch.fan_kit": "Fan kit",
   "merch.limited_box": "Box edisi terbatas",
   "shop.tab.merch": "Merch",
+  "prod.songIdeas": "Ide judul lagu",
+  "prod.albumIdeas": "Ide judul album",
+  "prod.moreIdeas": "Ide lain",
 };

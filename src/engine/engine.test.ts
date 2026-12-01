@@ -714,3 +714,17 @@ describe('debut solo, merch, kolab rilis', () => {
     expect(s.releases[rid]?.collab_id).toBe('cx');
   });
 });
+
+describe('judul lagu & album', () => {
+  it('beragam: 300 judul acak hampir semuanya berbeda dan menghindari judul terpakai', async () => {
+    const { randomTitle } = await import('./comeback');
+    const r = makeRng(42);
+    const titles = Array.from({ length: 300 }, () => randomTitle(r));
+    expect(new Set(titles).size).toBeGreaterThan(280);
+    const albums = Array.from({ length: 50 }, () => randomTitle(r, { album: true }));
+    expect(new Set(albums).size).toBeGreaterThan(45);
+    const taken = new Set(titles.map((x) => x.toLowerCase()));
+    const fresh2 = Array.from({ length: 50 }, () => randomTitle(r, { taken }));
+    expect(fresh2.filter((x) => taken.has(x.toLowerCase())).length).toBeLessThan(3);
+  });
+});

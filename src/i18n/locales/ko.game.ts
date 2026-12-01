@@ -915,4 +915,7 @@ export const koGame: Record<string, string> = {
   "merch.fan_kit": "팬키트",
   "merch.limited_box": "한정판 박스",
   "shop.tab.merch": "굿즈",
+  "prod.songIdeas": "곡 제목 아이디어",
+  "prod.albumIdeas": "앨범 제목 아이디어",
+  "prod.moreIdeas": "더 보기",
 };

@@ -6,7 +6,7 @@ import { achieve, gainExp, hasUnlock } from './levels';
 import { GameError } from './recruit';
 import { rewardOutfit } from './style';
 import { GENRES, type Collab, type CollabType, type ComebackScore, type GameState, type ID, type WeekReport } from './types';
-import { availableThemes, createRelease, gradeOf, randomTitle } from './comeback';
+import { availableThemes, createRelease, gradeOf, randomTitle, takenTitles } from './comeback';
 import { members } from './group';
 
 export const COLLAB_INFO: Record<CollabType, { weeks: number; cost: number; unlock: string; buzz: number; fans: number }> = {
@@ -125,7 +125,7 @@ export function progressCollabs(state: GameState, report: WeekReport): void {
       const total = Math.round(song * 0.3 + perform * 0.25 + visual * 0.15 + 60 * 0.1 + fandom * 0.12 + buzz * 0.08);
       const score: ComebackScore = { song, perform, visual, trend: 60, fandom, buzz, competition: 0, total, grade: gradeOf(total), notes: [] };
       const rel = createRelease(state, mine, {
-        title: randomTitle(rng), format: 'digital_single', concept: mine.identity_concept, theme: availableThemes(state)[0] ?? 'love',
+        title: randomTitle(rng, { taken: takenTitles(state) }), format: 'digital_single', concept: mine.identity_concept, theme: availableThemes(state)[0] ?? 'love',
         genre: rng.pick(GENRES), score, versions: 1,
       });
       rel.collab_id = c.id;

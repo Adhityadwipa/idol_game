@@ -153,3 +153,10 @@ export type ChartEventDef = z.infer<typeof ChartEventSchema>;
 /** Barang merchandise grup: harga jual, biaya produksi, daya tarik, porsi pembeli dari fans inti. */
 export const MerchSchema = z.object({ id: z.string(), price: z.number(), cost: z.number(), appeal: z.number(), icon: z.string(), core: z.number() });
 export type MerchItem = z.infer<typeof MerchSchema>;
+
+/** Kosakata & pola judul lagu/album (dirangkai acak deterministik). */
+export const TitleWordsSchema = z.object({
+  adj: z.array(z.string()), noun: z.array(z.string()), single: z.array(z.string()), ko: z.array(z.string()),
+  verb: z.array(z.string()), place: z.array(z.string()), song_patterns: z.array(z.string()), album_patterns: z.array(z.string()),
+});
+export type TitleWords = z.infer<typeof TitleWordsSchema>;

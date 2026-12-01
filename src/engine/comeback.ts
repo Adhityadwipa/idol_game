@@ -1,6 +1,7 @@
 // Produksi comeback (SPEC §8): wizard 8 tahap, skor 0–100, panel "Kenapa?".
 import { outfits } from '@/data/catalog';
 import { outfitFits, owns } from './style';
+import { titleWords } from '@/data/catalog';
 import { addLog, addMoney, avg, balance, clamp, player, rngFor, uid } from './core';
 import { chemistry, defaultLines, lineGap, members, positionHarmony } from './group';
 import { trendMatch } from './market';
@@ -488,10 +489,32 @@ export function competitionPenalty(state: GameState, week: number, exceptGroup: 
   return clamp(pen, 0, 15);
 }
 
-const TITLE_A = ['Midnight', 'Sugar', 'Electric', 'Golden', 'Dream', 'Starlight', 'Crush', 'Butterfly', 'Wild', 'Neon', 'Paradise', 'Firework', 'Moonlight', 'Candy', 'Heartbeat', 'Runaway', 'Bloom', 'Thunder', 'Velvet', 'Crystal', 'Summer', 'Silent', 'Cherry', 'Galaxy', 'Lucky', 'Fever', 'Ocean', 'Savage', 'Lovesick', 'Supernova'];
-const TITLE_B = ['Love', 'Rush', 'Kiss', 'Party', 'Road', 'Night', 'Wave', 'Signal', 'Rain', 'Hero', 'Diary', 'Flame', 'Sky', 'Bubble', 'Story', 'Dance', 'Promise', 'Garden', 'Spell', 'Melody', 'Rocket', 'Secret', 'Echo', 'Flower', 'Mode', 'Code'];
-export function randomTitle(rng: { pick: <T>(a: readonly T[]) => T; chance: (p: number) => boolean }): string {
-  return rng.chance(0.3) ? rng.pick(TITLE_A) : `${rng.pick(TITLE_A)} ${rng.pick(TITLE_B)}`;
+type TitleRng = { pick: <T>(a: readonly T[]) => T; chance: (p: number) => boolean; int?: (a: number, b: number) => number };
+
+/**
+ * Judul lagu/album acak dari kosakata besar (`data/titles.json`) dengan banyak pola
+ * (kata tunggal, sifat + benda, frasa, kata Korea, gaya album "Chapter", "Vol.", dll.).
+ * `taken` = judul yang sudah dipakai, dihindari agar tidak ada judul kembar.
+ */
+export function randomTitle(rng: TitleRng, opts: { album?: boolean; taken?: Set<string> } = {}): string {
+  const w = titleWords();
+  const num = () => (rng.int ? rng.int(1, 9) : 1 + Math.floor(Math.random() * 9));
+  const fill = (pat: string) =>
+    pat.replace(/\{(A|N|S|K|V|P|D)\}/g, (_, k: string) =>
+      k === 'A' ? rng.pick(w.adj) : k === 'N' ? rng.pick(w.noun) : k === 'S' ? rng.pick(w.single) : k === 'K' ? rng.pick(w.ko) : k === 'V' ? rng.pick(w.verb) : k === 'P' ? rng.pick(w.place) : String(num()),
+    ).replace(/-/g, ' ');
+  let title = '';
+  for (let k = 0; k < 12; k++) {
+    const pats = opts.album && rng.chance(0.6) ? w.album_patterns : w.song_patterns;
+    title = fill(rng.pick(pats)).slice(0, 40);
+    if (!opts.taken?.has(title.toLowerCase())) break;
+  }
+  return title;
+}
+
+/** Judul yang sudah dipakai rilisan mana pun (huruf kecil). */
+export function takenTitles(state: GameState): Set<string> {
+  return new Set(Object.values(state.releases).map((r) => r.title.toLowerCase()));
 }
 
 export function trackCount(state: GameState, f: ReleaseFormat, seed: string): number {
