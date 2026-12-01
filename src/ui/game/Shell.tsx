@@ -23,6 +23,7 @@ import { BrandOfferModal } from './BrandOfferCard';
 import { AwardInviteModal, AwardShowOverlay, useAwardShow } from './AwardShow';
 import { useWeeklyShow, WeeklyShowOverlay } from './WeeklyShow';
 import { BrandRepModal, useBrandRepArticle } from './BrandRepArticle';
+import { SurvivalInviteModal } from './SurvivalInvite';
 import { buildWeekScenes } from './weekScenes';
 
 /** Maju satu minggu; lalu putar rekap animasi jadwal (bila diaktifkan). */
@@ -72,6 +73,7 @@ export const GAME_NAV: { href: string; key: string; icon: string; unlock?: strin
   { href: '/game/city', key: 'nav.city', icon: 'home' },
   { href: '/game/collab', key: 'nav.collab', icon: 'collab', unlock: 'collab_challenge' },
   { href: '/game/shop', key: 'nav.shop', icon: 'gift' },
+  { href: '/game/style', key: 'nav.style', icon: 'outfit' },
   { href: '/game/dressing', key: 'nav.dressing', icon: 'outfit' },
   { href: '/game/concert', key: 'nav.concert', icon: 'concert' },
   { href: '/game/survival', key: 'nav.survival', icon: 'pyramid' },
@@ -100,7 +102,7 @@ export const SECTIONS: { id: string; icon: string; routes: string[]; color: stri
   { id: 'production', icon: 'album', routes: ['/game/production', '/game/results', '/game/collab'], color: '#4FA3FF' },
   { id: 'concert', icon: 'concert', routes: ['/game/concert'], color: '#FF8C42' },
   { id: 'promo', icon: 'mic', routes: ['/game/promo', '/game/shows', '/game/awards', '/game/charts', '/game/fandom'], color: '#5ED6A0' },
-  { id: 'shop', icon: 'gift', routes: ['/game/shop', '/game/dressing'], color: '#E879F9' },
+  { id: 'shop', icon: 'gift', routes: ['/game/shop', '/game/style', '/game/dressing'], color: '#E879F9' },
   { id: 'agency', icon: 'building', routes: ['/game/agency', '/game/city', '/game/industry'], color: '#FFC857' },
   { id: 'system', icon: 'settings', routes: ['/game/inbox', '/game/achievements', '/game/settings'], color: '#B39DDB' },
 ];
@@ -549,6 +551,7 @@ function BrandGate({ s }: { s: GameState }) {
   if (weekly) return <WeeklyShowOverlay s={s} />;
   if (report || month || pendingEvents(s).length) return null;
   if (s.award_invite?.week === s.week && s.award_invite.status === 'pending') return <AwardInviteModal s={s} />;
+  if (s.survival_invite?.status === 'pending') return <SurvivalInviteModal s={s} />;
   if (article) return <BrandRepModal s={s} />;
   return <BrandOfferModal s={s} />;
 }

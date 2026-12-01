@@ -4,7 +4,7 @@ import type { Outfit } from '@/data/schemas';
 import { makeupColor, type MakeupLayer } from '@/sprites/makeup';
 import { addLog, addMoney, balance, player, rngFor } from './core';
 import { GameError } from './recruit';
-import type { GameState, ID, Idol, WeekReport } from './types';
+import type { GameState, ID, Idol, StyleSlot, WeekReport } from './types';
 
 export type ItemKind = 'outfit' | 'hair' | 'makeup';
 
@@ -181,7 +181,20 @@ export function applyGroupOutfit(state: GameState, groupId: ID, outfitId: string
   g.preset_outfit_id = outfitId;
 }
 
-export function outfitSprite(i: Idol) {
-  const o = i.equipped_outfit_id ? outfits().find((x) => x.id === i.equipped_outfit_id) : undefined;
+/** Sprite outfit idol; `slot` memilih outfit per situasi (latihan/panggung), jatuh ke outfit harian bila kosong. */
+export function outfitSprite(i: Idol, slot?: StyleSlot) {
+  const id = (slot && slot !== 'daily' ? i.style_slots?.[slot] : null) ?? i.equipped_outfit_id;
+  const o = id ? outfits().find((x) => x.id === id) : undefined;
   return o?.sprite ?? null;
+}
+
+/** Atur outfit per situasi. Slot harian = outfit utama yang dipakai di gedung. */
+export function setStyleSlot(state: GameState, idolId: ID, slot: StyleSlot, outfitId: string | null): void {
+  if (slot === 'daily') return equipOutfit(state, idolId, outfitId);
+  const i = idolOf(state, idolId);
+  if (outfitId && !owns(state, outfitId)) throw new GameError('err.notOwned');
+  const o = outfitId ? outfits().find((x) => x.id === outfitId) : undefined;
+  if (outfitId && !o) throw new GameError('err.notFound');
+  if (o && !outfitFits(o, i)) throw new GameError('err.outfitLine');
+  i.style_slots = { ...i.style_slots, [slot]: outfitId };
 }

@@ -1,17 +1,19 @@
 'use client';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { hair as hairCat, makeup as makeupCat, outfits } from '@/data/catalog';
+import { hair as hairCat, makeup as makeupCat, outfits, pills } from '@/data/catalog';
+import { pillsLeft, PILLS_PER_WEEK } from '@/engine/training';
+import type { StatKey } from '@/engine';
 import { ConceptSchema, type Outfit } from '@/data/schemas';
 import { balance } from '@/engine/core';
-import { GACHA_RARITIES, gachaPool, outfitLine, owns, type GachaBanner } from '@/engine/style';
+import { GACHA_RARITIES, gachaPool, outfitLine, outfitSprite, owns, type GachaBanner } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { composeCharacter, DEFAULT_APPEARANCE, type Appearance } from '@/sprites/character';
 import { SpriteCanvas } from '@/ui/SpriteCanvas';
 import { conceptStyle, inkOn } from '@/ui/game/conceptStyle';
-import { Card, PageTitle, PxIcon, Tag, useGameT } from '@/ui/game/kit';
+import { Card, PageTitle, Portrait, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 
-type TabId = 'gacha' | 'outfit' | 'hair' | 'makeup';
+type TabId = 'gacha' | 'pill' | 'outfit' | 'hair' | 'makeup';
 type Line = 'girl' | 'boy' | 'unisex';
 const PER = 24;
 const RARITY_COLOR: Record<string, string> = { Common: '#B39DDB', Rare: '#4FA3FF', Epic: '#FF6FA8', Legendary: '#FFC857' };
@@ -69,10 +71,10 @@ export default function ShopPage() {
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="outfit" right={<Tag tone="gold">{t('shop.collection', { n: ownedOutfits, total: outfits().length })}</Tag>}>{t('nav.shop')}</PageTitle>
-      <div className="grid grid-cols-4 gap-1" role="tablist">
-        {(['gacha', 'outfit', 'hair', 'makeup'] as TabId[]).map((k) => (
+      <div className="grid grid-cols-5 gap-1" role="tablist">
+        {(['gacha', 'pill', 'outfit', 'hair', 'makeup'] as TabId[]).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} data-testid={`shop-tab-${k}`} className={`px-btn ${tab === k ? '' : 'secondary'}`} onClick={() => { setTab(k); setPage(1); }}>
-            <PxIcon name={k === 'gacha' ? 'gift' : k} /> {t(`shop.tab.${k}`)}
+            <PxIcon name={k === 'gacha' ? 'gift' : k === 'pill' ? 'heart' : k} /> <span className="text-sm">{t(`shop.tab.${k}`)}</span>
           </button>
         ))}
       </div>
@@ -131,6 +133,8 @@ export default function ShopPage() {
           )}
         </>
       )}
+
+      {tab === 'pill' && <PillShop />}
 
       {tab === 'outfit' && (
         <>
@@ -202,6 +206,67 @@ export default function ShopPage() {
           <button className="px-btn secondary" disabled={cur >= pages} onClick={() => setPage(cur + 1)} aria-label={t('shop.next')}>▶</button>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Kapsul pixel dua warna. */
+function Capsule({ color, tier }: { color: string; tier: number }) {
+  return (
+    <span className="relative inline-flex h-7 w-14 overflow-hidden border-2 border-night" style={{ borderRadius: 999, boxShadow: tier === 3 ? `0 0 10px ${color}` : undefined }} aria-hidden>
+      <span className="h-full w-1/2" style={{ background: color }} />
+      <span className="h-full w-1/2 bg-snow" />
+      <span className="absolute top-1 left-2 h-1.5 w-3 bg-white/70" />
+    </span>
+  );
+}
+
+/** Toko pil: pilih idol/trainee lalu minum pil untuk menambah skill seketika (maks 2 per minggu per idol). */
+function PillShop() {
+  const { t, money } = useGameT();
+  const s = useGame((x) => x.state)!;
+  const dispatch = useGame((x) => x.dispatch);
+  const roster = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active'));
+  const [idolId, setIdolId] = useState(roster[0]?.id ?? '');
+  const idol = s.idols[idolId];
+  const cash = s.agencies[s.player_agency_id]!.money;
+  if (!idol) return <p className="text-lilac">{t('tut.recruit')}</p>;
+  const left = pillsLeft(s, idol);
+  const last = s.last_pill?.idol_id === idol.id ? s.last_pill : undefined;
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-lilac">{t('pill.info', { n: PILLS_PER_WEEK })}</p>
+      <div className="flex gap-2 overflow-x-auto pb-1" role="radiogroup">
+        {roster.map((i) => (
+          <button key={i.id} role="radio" aria-checked={i.id === idolId} className={`flex shrink-0 items-center gap-1 border-4 p-1 ${i.id === idolId ? 'border-pink' : 'border-night'}`} onClick={() => setIdolId(i.id)}>
+            <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />
+            <span className="flex flex-col text-left text-sm leading-tight">{i.stage_name}<span className="text-xs text-lilac">💊 {pillsLeft(s, i)}/{PILLS_PER_WEEK}</span></span>
+          </button>
+        ))}
+      </div>
+      {last && (
+        <div className="px-pop border-l-4 border-mint bg-night/70 px-2 py-1 text-sm text-mint" data-testid="pill-result">
+          {t('pill.done', { name: idol.stage_name })} {Object.entries(last.gains).map(([k, v]) => `+${v} ${t(`stat.${k}`)}`).join(' · ')}
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        {[...pills()].sort((a, b) => a.price - b.price).map((p) => {
+          const maxed = (Object.keys(p.stats) as StatKey[]).every((k) => idol.stats[k] >= idol.potential[k]);
+          return (
+            <div key={p.id} className="flex flex-col items-center gap-1 bg-night/60 p-2 text-center" style={{ borderTop: `4px solid ${p.color}` }}>
+              <Capsule color={p.color} tier={p.tier} />
+              <b className="text-sm leading-tight">{t(`pill.${p.id}`)}</b>
+              <div className="flex flex-wrap justify-center gap-1 text-xs">
+                {Object.entries(p.stats).map(([k, v]) => <span key={k} className="bg-mint px-1 font-bold text-[#1b1429]">+{v} {t(`stat.${k}`)}</span>)}
+              </div>
+              <span className="text-xs text-lilac">{'★'.repeat(p.tier)}</span>
+              <button className="px-btn secondary w-full" data-testid={`pill-${p.id}`} disabled={left <= 0 || maxed || cash < p.price} onClick={() => dispatch({ type: 'use_pill', idol_id: idol.id, pill_id: p.id })}>
+                {maxed ? t('pill.maxed') : `${t('pill.use')} · ${money(p.price)}`}
+              </button>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

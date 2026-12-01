@@ -106,6 +106,7 @@ interface Layout {
 interface Agent {
   id: string;
   sprite: AnimatedSprite;
+  slot?: 'daily' | 'practice';
   floor: number;
   x: number;
   target: { room: RoomId; x: number; floor: number };
@@ -149,6 +150,7 @@ export interface BuildingCallbacks {
 
 /** Maksimal trainee yang digambar di gedung; sisanya tetap berlatih (dihitung engine) tanpa tampil. */
 export const MAX_VISIBLE_TRAINEES = 5;
+const PRACTICE_ROOMS = new Set<string>(['vocal', 'dance', 'rap', 'studio', 'gym', 'content']);
 
 /** Pilih idol yang ditampilkan: semua idol debut + maks. 5 trainee (yang sedang sesi latihan diutamakan). */
 export function visibleRoster(state: GameState, sessions: Record<string, unknown> = {}): { shown: Idol[]; hidden: Idol[] } {
@@ -649,16 +651,19 @@ export class BuildingScene {
     return this.layouts.find((l) => l.room === room) ?? this.layouts[0]!;
   }
 
-  private texturesFor(i: Idol, anim: AnimationId): Texture[] {
-    const look = outfitSprite(i);
+  private texturesFor(i: Idol, anim: AnimationId, slot: 'daily' | 'practice' = 'daily'): Texture[] {
+    const look = outfitSprite(i, slot);
     return ANIMATIONS[anim].frames.map((_, f) => characterTexture(i.appearance, look, anim, f, { injured: i.condition.injury_weeks > 0 }));
   }
 
   private setAnim(ag: Agent, i: Idol, anim: AnimationId) {
-    if (ag.anim === anim && !ag.dirty) return;
+    // outfit latihan saat sesi/latihan di ruang latihan, outfit harian di tempat lain
+    const slot = ag.session || (ag.phase === 'work' && PRACTICE_ROOMS.has(ag.target.room)) ? 'practice' : 'daily';
+    if (ag.anim === anim && !ag.dirty && ag.slot === slot) return;
     ag.anim = anim;
+    ag.slot = slot;
     ag.dirty = false;
-    ag.sprite.textures = this.texturesFor(i, anim);
+    ag.sprite.textures = this.texturesFor(i, anim, slot);
     ag.sprite.animationSpeed = ANIMATIONS[anim].fps / 60;
     if (!this.cb.reduceMotion) ag.sprite.play();
     else ag.sprite.gotoAndStop(0);
@@ -680,7 +685,7 @@ export class BuildingScene {
       const t = activityTarget(state, i);
       const L = this.layoutOf(t.room);
       const tx = L.x + 18 + ((k * 37) % Math.max(10, L.w - 36));
-      const look = JSON.stringify([i.appearance, i.equipped_outfit_id, i.condition.injury_weeks > 0]);
+      const look = JSON.stringify([i.appearance, i.equipped_outfit_id, i.style_slots?.practice, i.condition.injury_weeks > 0]);
       let ag = this.agents.get(i.id);
       if (!ag) {
         const lobby = this.layoutOf('lobby');

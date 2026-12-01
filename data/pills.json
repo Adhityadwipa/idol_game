@@ -1,0 +1,16 @@
+[
+  { "id": "pill_vocal_s", "stats": { "vocal": 3 }, "price": 400000, "tier": 1, "color": "#FF6FA8" },
+  { "id": "pill_dance_s", "stats": { "dance": 3 }, "price": 400000, "tier": 1, "color": "#4FA3FF" },
+  { "id": "pill_rap_s", "stats": { "rap": 3 }, "price": 400000, "tier": 1, "color": "#FFC857" },
+  { "id": "pill_stage_s", "stats": { "stage": 3 }, "price": 450000, "tier": 1, "color": "#FF8C42" },
+  { "id": "pill_variety_s", "stats": { "variety": 3 }, "price": 350000, "tier": 1, "color": "#5ED6A0" },
+  { "id": "pill_acting_s", "stats": { "acting": 3 }, "price": 350000, "tier": 1, "color": "#B39DDB" },
+  { "id": "pill_vocal_l", "stats": { "vocal": 8 }, "price": 1500000, "tier": 2, "color": "#E0357F" },
+  { "id": "pill_dance_l", "stats": { "dance": 8 }, "price": 1500000, "tier": 2, "color": "#2B7BE0" },
+  { "id": "pill_rap_l", "stats": { "rap": 8 }, "price": 1500000, "tier": 2, "color": "#E0A21F" },
+  { "id": "pill_charisma", "stats": { "charisma": 4, "stage": 2 }, "price": 1200000, "tier": 2, "color": "#C0392B" },
+  { "id": "pill_songwriting", "stats": { "songwriting": 5, "producing": 3 }, "price": 1300000, "tier": 2, "color": "#2FA8A0" },
+  { "id": "pill_language", "stats": { "lang_ja": 4, "lang_en": 4, "lang_zh": 4 }, "price": 1100000, "tier": 2, "color": "#6C8EBF" },
+  { "id": "pill_allround", "stats": { "vocal": 4, "dance": 4, "rap": 4, "stage": 4 }, "price": 3500000, "tier": 3, "color": "#FFD700" },
+  { "id": "pill_star", "stats": { "vocal": 6, "dance": 6, "stage": 6, "charisma": 4, "variety": 4 }, "price": 7000000, "tier": 3, "color": "#F4EEFF" }
+]

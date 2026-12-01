@@ -9,6 +9,8 @@ export const STAT_KEYS = [
   'lang_ko', 'lang_ja', 'lang_en', 'lang_zh', 'visual', 'charisma', 'fashion',
 ] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
+export const STYLE_SLOTS = ['daily', 'practice', 'stage'] as const;
+export type StyleSlot = (typeof STYLE_SLOTS)[number];
 export type Stats = Record<StatKey, number>;
 /** Stat yang bisa dilatih lewat jadwal mingguan. */
 export const TRAINABLE = ['vocal', 'rap', 'dance', 'stage', 'songwriting', 'producing', 'variety', 'acting', 'mc', 'lang_ja', 'lang_en', 'lang_zh'] as const;
@@ -103,6 +105,9 @@ export interface Idol {
   year_works?: Partial<Record<Offer['kind'], number>>;
   /** Sesi latihan langsung minggu ini. */
   sessions?: { week: Week; n: number };
+  pills_used?: { week: Week; n: number };
+  /** Outfit per situasi: harian (gedung), latihan, panggung (promosi & pertunjukan). */
+  style_slots?: Partial<Record<StyleSlot, string | null>>;
   /** Riwayat brand ambassador. */
   brand_history?: { brand_id: string; start: Week; end: Week; status: 'active' | 'done' | 'terminated' }[];
 }
@@ -415,6 +420,8 @@ export interface GameState {
   concerts: Concert[];
   awards: AwardResult[];
   award_stage: Record<ID, boolean>; // special stage disiapkan
+  /** Undangan musim survival (pendaftaran trainee). */
+  survival_invite?: { year: number; gender: 'female' | 'male'; status: 'pending' | 'accepted' | 'declined' } | null;
   /** Selebritas fiktif non-idol & brand reputasi bulanan. */
   celebs?: import('./reputation').Celeb[];
   brand_rep?: import('./reputation').BrandRep | null;
@@ -434,6 +441,7 @@ export interface GameState {
   /** Relasi antar idol satu agensi (kunci 'idA|idB'). */
   bonds?: Record<string, { rel: number; dating?: boolean; since?: number; public?: boolean }>;
   /** Hasil sesi latihan langsung terakhir (untuk popup poin di layar). */
+  last_pill?: { idol_id: ID; pill_id: string; gains: Partial<Record<StatKey, number>> };
   last_session?: { idol_id: ID; room: string; grade: 'good' | 'great' | 'perfect'; gains: Partial<Record<StatKey, number>> };
   achievements: Record<string, Week>;
   unlocked_themes: string[];

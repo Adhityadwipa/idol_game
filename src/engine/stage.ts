@@ -346,6 +346,22 @@ export const SURVIVAL_SUPPORT_COST = [0, 20_000_000, 60_000_000, 150_000_000];
 const SUPPORT_BOOST = [1, 1.08, 1.18, 1.3];
 export const finalSize = (g: 'female' | 'male') => (g === 'female' ? 12 : 11);
 
+/** Saat pendaftaran survival dibuka (minggu 13): undangan ke agensi bila punya trainee yang sesuai gender musim ini. */
+export function rollSurvivalInvite(state: GameState, report: WeekReport): void {
+  const { weekOfYear, year } = calendar(state.week);
+  if (weekOfYear !== 13 || !hasUnlock(state, 'survival')) return;
+  const gender = survivalGender(year);
+  const ok = Object.values(state.idols).some((i) => i.agency_id === state.player_agency_id && i.status === 'trainee' && i.gender === gender);
+  if (!ok) return;
+  state.survival_invite = { year, gender, status: 'pending' };
+  report.lines.push({ key: 'rep.survivalInvite', vars: { line: gender === 'female' ? 'girl' : 'boy' } });
+}
+
+export function declineSurvivalInvite(state: GameState): void {
+  if (!state.survival_invite) throw new GameError('err.notFound');
+  state.survival_invite.status = 'declined';
+}
+
 export function registerSurvival(state: GameState, idolIds: ID[]): void {
   const { weekOfYear, year } = calendar(state.week);
   if (!hasUnlock(state, 'survival')) throw new GameError('err.locked', { feature: 'survival' });
@@ -358,6 +374,7 @@ export function registerSurvival(state: GameState, idolIds: ID[]): void {
   }
   if (!state.survival || state.survival.year !== year) state.survival = { year, registered: [], contestants: [], round: 0, strategy: 'balanced', gender, episode: 0, support: 0 };
   state.survival.registered = idolIds;
+  if (state.survival_invite?.year === year) state.survival_invite.status = idolIds.length ? 'accepted' : 'declined';
 }
 
 export function setSurvivalStrategy(state: GameState, strategy: 'balanced' | 'screen_time' | 'skill'): void {

@@ -32,7 +32,7 @@ export default function ShowsPage() {
         <Card>
           <h2 className="mb-2 text-xl font-bold text-gold">🏆 {wg.name} — “{winner.title}”</h2>
           <PerformanceView
-            options={{ backdrop: 'music_show', anim: 'celebrate', members: members(s, wg).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m) })), crowd: studioCrowd(wg), lightstick: { shape: wg.lightstick, color: wg.official_colors[0]! }, accent: wg.official_colors[0], confetti: true }}
+            options={{ backdrop: 'music_show', anim: 'celebrate', members: members(s, wg).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m, 'stage') })), crowd: studioCrowd(wg), lightstick: { shape: wg.lightstick, color: wg.official_colors[0]! }, accent: wg.official_colors[0], confetti: true }}
             duration={20}
             onDone={() => setWatch(null)}
           />

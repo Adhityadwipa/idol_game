@@ -53,7 +53,7 @@ export default function ConcertPage() {
           options={{
             backdrop: 'concert',
             anim: 'dance-4',
-            members: members(s, sceneGroup).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m) })),
+            members: members(s, sceneGroup).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m, 'stage') })),
             crowd,
             lightstick: { shape: sceneGroup.lightstick, color: sceneGroup.official_colors[0]! },
             accent: sceneGroup.official_colors[0],

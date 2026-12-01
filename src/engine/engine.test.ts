@@ -11,6 +11,8 @@ import { trainingGain, conditionMult } from './training';
 import { newGame } from './world';
 import { hashString } from '@/sprites/color';
 import type { GameState } from './types';
+import { outfits } from '@/data/catalog';
+import { outfitFits } from './style';
 
 const fresh = (seed = 42) => newGame({ seed, agencyName: 'Test Ent' });
 
@@ -492,3 +494,46 @@ describe('fokus rilis & brand reputasi', () => {
     expect(s.brand_rep!.people.some((p) => p.kind === 'idol')).toBe(true);
   });
 });
+
+describe('pil, gaya, sponsor, survival', () => {
+  const signed = () => {
+    let s = fresh();
+    s = applyAction(s, { type: 'recruit', channel: 'open_audition' }).state;
+    s = applyAction(s, { type: 'sign_candidate', idol_id: s.candidates[0]! }).state;
+    return { s, i: Object.values(s.idols).find((x) => x.agency_id === s.player_agency_id)! };
+  };
+  it('pil menambah skill seketika, maks 2 per minggu', () => {
+    let { s, i } = signed();
+    s.idols[i.id]!.potential.vocal = 100;
+    const v0 = s.idols[i.id]!.stats.vocal;
+    s = applyAction(s, { type: 'use_pill', idol_id: i.id, pill_id: 'pill_vocal_s' }).state;
+    expect(s.idols[i.id]!.stats.vocal).toBeCloseTo(Math.min(100, v0 + 3), 5);
+    s = applyAction(s, { type: 'use_pill', idol_id: i.id, pill_id: 'pill_dance_s' }).state;
+    expect(applyAction(s, { type: 'use_pill', idol_id: i.id, pill_id: 'pill_rap_s' }).error?.key).toBe('err.pillLimit');
+  });
+  it('slot gaya hanya menerima outfit yang dimiliki & cocok', () => {
+    const { s, i } = signed();
+    const own = outfits().find((o) => o.silhouette === 'unisex')!.id;
+    s.owned_items[own] = 1;
+    expect(outfitsFit(s, i.id, own)).toBe(true);
+    const r = applyAction(s, { type: 'set_style_slot', idol_id: i.id, slot: 'stage', outfit_id: own });
+    expect(r.error).toBeUndefined();
+    expect(r.state.idols[i.id]!.style_slots?.stage).toBe(own);
+    expect(applyAction(s, { type: 'set_style_slot', idol_id: i.id, slot: 'practice', outfit_id: 'OF-9999-XXX' }).error).toBeTruthy();
+  });
+  it('trainee tanpa fans tidak dilirik brand', async () => {
+    const { appeal } = await import('./brands');
+    const { s, i } = signed();
+    expect(appeal(s, s.idols[i.id]!)).toBeLessThan(30_000);
+  });
+  it('undangan survival bisa ditolak', () => {
+    const s = fresh();
+    s.survival_invite = { year: 1, gender: 'female', status: 'pending' };
+    expect(applyAction(s, { type: 'decline_survival_invite' }).state.survival_invite?.status).toBe('declined');
+  });
+});
+
+function outfitsFit(s: GameState, idolId: string, outfitId: string): boolean {
+  const o = outfits().find((x) => x.id === outfitId);
+  return !!o && outfitFits(o, s.idols[idolId]!);
+}

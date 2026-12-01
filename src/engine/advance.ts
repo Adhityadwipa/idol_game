@@ -13,7 +13,7 @@ import { shiftTrends } from './market';
 import { runMusicShows } from './musicshow';
 import { simulateNpcs } from './npc';
 import { expireCandidates } from './recruit';
-import { expireProjectGroups, rollAwardInvite, runAwards, runConcerts, runSurvival } from './stage';
+import { expireProjectGroups, rollAwardInvite, rollSurvivalInvite, runAwards, runConcerts, runSurvival } from './stage';
 import { rewardOutfit } from './style';
 import { applyTraining, updateConditions } from './training';
 import { runShop, socialTime } from './shop';
@@ -105,6 +105,7 @@ export function advanceWeek(state: GameState): WeekReport {
   state.show_attendance = {};
   if (hadPromo) report.lines.push({ key: 'rep.promoReset', vars: {} });
   rollAwardInvite(state, report);
+  rollSurvivalInvite(state, report);
   if (calendar(state.week).weekOfMonth === 1) {
     const rep = computeBrandRep(state);
     const top = rep.groups[0] ? state.groups[rep.groups[0].id]?.name : undefined;

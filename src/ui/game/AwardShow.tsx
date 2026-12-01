@@ -130,7 +130,7 @@ export function CategoryView({ s, q, cat, step, total, onNext, onSkip, heading, 
 
         {phase === 'winner' && (
           <div className="relative" style={{ animation: 'px-pop .4s both' }}>
-            <PerformanceView options={{ backdrop: 'award', anim: 'celebrate', members: stageMembers.map((i) => ({ id: i!.id, app: i!.appearance, outfit: outfitSprite(i!) })), crowd: 0.9, confetti: true, accent: '#FFC857' }} className="aspect-video max-h-[30dvh] w-full" />
+            <PerformanceView options={{ backdrop: 'award', anim: 'celebrate', members: stageMembers.map((i) => ({ id: i!.id, app: i!.appearance, outfit: outfitSprite(i!, 'stage') })), crowd: 0.9, confetti: true, accent: '#FFC857' }} className="aspect-video max-h-[30dvh] w-full" />
             <div className="absolute inset-x-2 bottom-2 flex items-center gap-2 bg-night/85 px-2 py-1">
               <PxIcon name="crown" />
               <span className="min-w-0 flex-1 truncate font-bold text-gold">{t('aws.winner')}: <NomineeName s={s} e={winner} /></span>

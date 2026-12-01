@@ -127,3 +127,13 @@ export const GigSchema = z.object({
   fans: z.number(),
 });
 export type Gig = z.infer<typeof GigSchema>;
+
+/** Pil latihan instan di toko: menambah poin skill langsung (dibatasi potensi & 2 pil/idol/minggu). */
+export const PillSchema = z.object({
+  id: z.string(),
+  stats: z.record(z.string(), z.number()),
+  price: z.number(),
+  tier: z.number().int().min(1).max(3),
+  color: z.string(),
+});
+export type Pill = z.infer<typeof PillSchema>;

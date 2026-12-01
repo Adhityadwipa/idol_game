@@ -1,5 +1,6 @@
 // Latihan mingguan & kondisi idol (SPEC §6.2–6.4).
 import { addLog, addMoney, balance, clamp, rngFor } from './core';
+import { pills } from '@/data/catalog';
 import { hasTrait } from './idol';
 import { GameError } from './recruit';
 import type { Activity, Agency, FacilityId, GameState, Idol, StaffRole, StatKey, WeekReport } from './types';
@@ -217,4 +218,34 @@ export function refillStamina(state: GameState): number {
   for (const i of list) i.condition.stamina = 100;
   addLog(state, 'log.staminaRefill', { n: list.length });
   return list.length;
+}
+
+export const PILLS_PER_WEEK = 2;
+export function pillsLeft(state: GameState, i: Idol): number {
+  const u = i.pills_used;
+  return PILLS_PER_WEEK - (u && u.week === state.week ? u.n : 0);
+}
+
+/** Beli & langsung minum pil: poin skill naik seketika (tidak melewati potensi). */
+export function takePill(state: GameState, idolId: string, pillId: string): Partial<Record<StatKey, number>> {
+  const p = pills().find((x) => x.id === pillId);
+  const i = state.idols[idolId];
+  const a = state.agencies[state.player_agency_id]!;
+  if (!p || !i || i.agency_id !== a.id || (i.status !== 'trainee' && i.status !== 'active')) throw new GameError('err.invalid');
+  if (pillsLeft(state, i) <= 0) throw new GameError('err.pillLimit', { n: PILLS_PER_WEEK });
+  const keys = Object.keys(p.stats) as StatKey[];
+  if (keys.every((k) => i.stats[k] >= i.potential[k])) throw new GameError('err.pillMaxed');
+  if (a.money < p.price) throw new GameError('err.money');
+  addMoney(state, a.id, -p.price, 'staff');
+  const gains: Partial<Record<StatKey, number>> = {};
+  for (const k of keys) {
+    const before = i.stats[k];
+    i.stats[k] = Math.min(i.potential[k], before + p.stats[k]!);
+    const d = Math.round((i.stats[k] - before) * 10) / 10;
+    if (d > 0) gains[k] = d;
+  }
+  i.pills_used = { week: state.week, n: (i.pills_used?.week === state.week ? i.pills_used.n : 0) + 1 };
+  state.last_pill = { idol_id: i.id, pill_id: p.id, gains };
+  addLog(state, 'log.pill', { name: i.stage_name });
+  return gains;
 }

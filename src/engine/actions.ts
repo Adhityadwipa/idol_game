@@ -10,13 +10,13 @@ import { repayLoan, takeLoan, upgradeFacility } from './finance';
 import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
-import { refillStamina, trainSession } from './training';
+import { refillStamina, trainSession, takePill } from './training';
 import { acceptBrand, declineBrand } from './brands';
 import { acceptPromoOffer, declinePromoOffer, setGigs } from './gigs';
-import { planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
-import { applyGroupOutfit, buyItem, gachaPull, equipHair, equipMakeup, equipOutfit } from './style';
+import { declineSurvivalInvite, planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
+import { applyGroupOutfit, buyItem, gachaPull, equipHair, equipMakeup, equipOutfit, setStyleSlot } from './style';
 import {
-  ACTIVITIES, CONCEPTS, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
+  ACTIVITIES, CONCEPTS, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, STYLE_SLOTS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
 } from './types';
 
 const id = z.string().min(1).max(40);
@@ -73,6 +73,9 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('accept_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('respond_award_invite'), attend: z.boolean() }),
   z.object({ type: z.literal('refill_stamina') }),
+  z.object({ type: z.literal('use_pill'), idol_id: id, pill_id: id }),
+  z.object({ type: z.literal('set_style_slot'), idol_id: id, slot: z.enum(STYLE_SLOTS), outfit_id: id.nullable() }),
+  z.object({ type: z.literal('decline_survival_invite') }),
   z.object({ type: z.literal('decline_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('accept_brand'), offer_id: id, option: z.number().int().min(0).max(2).optional() }),
   z.object({ type: z.literal('decline_brand'), offer_id: id }),
@@ -228,6 +231,15 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'set_gigs':
         setGigs(state, action.kind, action.id, action.gigs);
+        break;
+      case 'decline_survival_invite':
+        declineSurvivalInvite(state);
+        break;
+      case 'use_pill':
+        takePill(state, action.idol_id, action.pill_id);
+        break;
+      case 'set_style_slot':
+        setStyleSlot(state, action.idol_id, action.slot, action.outfit_id);
         break;
       case 'refill_stamina':
         refillStamina(state);

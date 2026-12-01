@@ -12,10 +12,14 @@ export interface BrandHistory { brand_id: string; start: number; end: number; st
 
 export const brandById = (id: string): Brand | undefined => brands().find((b) => b.id === id);
 
-/** Daya tarik komersial idol untuk brand. */
+/** Daya tarik komersial idol untuk brand: terutama popularitas (fame pribadi + fans grup),
+ *  dikalikan sedikit oleh visual/fashion dan reputasi. Trainee & idol tanpa fans hampir tidak dilirik. */
 export function appeal(state: GameState, i: Idol): number {
   const g = i.group_ids.map((id) => state.groups[id]).find(Boolean);
-  return Math.round(i.personal_fame + (g ? groupFans(g) * 0.2 : 0) + i.stats.visual * 500 + i.stats.fashion * 300 + i.public_reputation * 800);
+  const pop = i.personal_fame + (g ? groupFans(g) * 0.2 : 0);
+  const look = 1 + (i.stats.visual + i.stats.fashion) / 400;
+  const rep = 0.6 + clamp(i.public_reputation, 0, 100) / 125;
+  return Math.round(pop * look * rep);
 }
 
 function activeDeals(state: GameState): BrandDeal[] {
@@ -32,8 +36,11 @@ export function canSign(state: GameState, i: Idol, b: Brand): boolean {
 export function rollBrandOffers(state: GameState, report: WeekReport): void {
   const rng = rngFor(state, state.week, 'brands');
   state.brand_offers = (state.brand_offers ?? []).filter((o) => o.expires > state.week);
-  if (state.brand_offers.length >= 3 || !rng.chance(0.4)) return;
-  const idols = Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && (i.status === 'active' || i.status === 'trainee'));
+  if (state.brand_offers.length >= 3) return;
+  // hanya idol debut; peluang tawaran naik seiring popularitas idol paling populer
+  const idols = Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && i.status === 'active');
+  const best = Math.max(0, ...idols.map((i) => appeal(state, i)));
+  if (!rng.chance(clamp(0.08 + 0.32 * (best / 600_000), 0.08, 0.4))) return;
   const options: { i: Idol; b: Brand; w: number }[] = [];
   for (const i of idols) {
     const ap = appeal(state, i);

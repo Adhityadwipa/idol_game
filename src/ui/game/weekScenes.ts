@@ -29,7 +29,7 @@ export interface WeekScene {
   results?: { day: number; show: ShowId; group: string; title: string; mine: boolean }[];
 }
 
-const pm = (i: Idol, anim?: AnimationId): PerfMember => ({ id: i.id, app: i.appearance, outfit: outfitSprite(i), ...(anim ? { anim } : {}) });
+const pm = (i: Idol, anim?: AnimationId): PerfMember => ({ id: i.id, app: i.appearance, outfit: outfitSprite(i, 'stage'), ...(anim ? { anim } : {}) });
 
 const OFFER_SCENE: Record<Offer['kind'], { backdrop: Backdrop; anim: AnimationId; icon: string }> = {
   drama: { backdrop: 'drama', anim: 'idle', icon: 'film' },
