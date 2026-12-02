@@ -179,14 +179,16 @@ export function proposeCollab(state: GameState, input: CollabInput): Collab {
   if (!mine || mine.agency_id !== state.player_agency_id || mine.status !== 'active') throw new GameError('err.notActive');
   if (!isFocusGroup(state, mine.id)) throw new GameError('err.notFocus', { max: 2 });
   const theirs = input.overseas_id ? ensureOverseasGroup(state, input.overseas_id) : input.their_group ? state.groups[input.their_group] : undefined;
-  if (!theirs || theirs.agency_id === state.player_agency_id) throw new GameError('err.invalid');
+  if (!theirs || theirs.id === mine.id) throw new GameError('err.invalid');
+  const internal = theirs.agency_id === state.player_agency_id;
   if (!theirs.overseas_id && theirs.status !== 'active') throw new GameError('err.notActive');
   if ((input.my_idol || input.their_idol) && !info.solo) throw new GameError('err.collabNoSolo');
   if (input.my_idol && !mine.member_ids.includes(input.my_idol)) throw new GameError('err.invalid');
   if (input.their_idol && !theirs.member_ids.includes(input.their_idol)) throw new GameError('err.invalid');
   if (busyGroup(state, mine.id)) throw new GameError('err.busy');
   const split = clamp(input.profit_split, 0.1, 0.9);
-  const score = theirs.overseas_id ? overseasAcceptScore(state, mine.id, theirs.overseas_id, split) : acceptScore(state, mine.id, theirs.id, split);
+  // kolab internal (sesama agensi kita): selalu diterima, biaya & keuntungan 100% milik kita
+  const score = internal ? 100 : theirs.overseas_id ? overseasAcceptScore(state, mine.id, theirs.overseas_id, split) : acceptScore(state, mine.id, theirs.id, split);
   const c: Collab = {
     id: uid(state, 'c'),
     type: input.type,
@@ -194,8 +196,8 @@ export function proposeCollab(state: GameState, input: CollabInput): Collab {
     partner_agency: theirs.agency_id,
     group_ids: [mine.id, theirs.id],
     sides: [{ group_id: mine.id, idol_id: input.my_idol }, { group_id: theirs.id, idol_id: theirs.overseas_id && theirs.member_ids.length === 1 ? theirs.member_ids[0] : input.their_idol }],
-    profit_split: split,
-    cost_split: split,
+    profit_split: internal ? 1 : split,
+    cost_split: internal ? 1 : split,
     status: 'proposed',
     week: state.week,
     prod: info.song ? checkProd(input.prod) : undefined,

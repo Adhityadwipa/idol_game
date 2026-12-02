@@ -8,9 +8,9 @@ import { groupType } from '@/engine/group';
 import { TrendCard } from '@/ui/game/TrendCard';
 import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
-import { CONCEPTS, RELEASE_FOCUS, RELEASE_MARKETS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat, type ReleaseMarket } from '@/engine';
+import { CONCEPTS, GENRES, type Genre, RELEASE_FOCUS, RELEASE_MARKETS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat, type ReleaseMarket } from '@/engine';
 import { unlockLevel } from '@/engine/levels';
-import { PRE_RELEASE_COST, PRE_RELEASE_FORMATS, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
+import { COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
 const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
@@ -19,7 +19,7 @@ import { topTrends, trendMatch } from '@/engine/market';
 import { outfitSprite, owns } from '@/engine/style';
 import { outfits } from '@/data/catalog';
 import { useGame } from '@/game/store';
-import { Card, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
+import { Card, Overlay, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { AlbumCover, Photocard } from '@/ui/game/assets';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 import type { Backdrop } from '@/scenes/performance';
@@ -74,7 +74,42 @@ function StageScene({ s, g, p }: { s: GameState; g: Group; p: Production }) {
   return <PerformanceView options={{ ...sc, members: ms, accent: g.official_colors[0], lines: p.stage >= 3 ? lead.slice(0, 4) : undefined, closeups: p.stage === 6 }} className="aspect-video max-h-[42dvh] w-full" />;
 }
 
-function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
+const COMBO_SIGN = ['✗✗', '✗', '–', '✓', '✓✓'];
+const COMBO_COLOR = ['#E0475B', '#FF8C42', '#B39DDB', '#5ED6A0', '#FFC857'];
+
+/** Meter 5 tingkat perpaduan konsep × genre. */
+function ComboMeter({ v }: { v: number }) {
+  const { t } = useGameT();
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="grid grid-cols-5 gap-0.5" aria-hidden>
+        {COMBO_LABELS.map((l, k) => <span key={l} className="h-3" style={{ background: k <= v + 2 ? COMBO_COLOR[v + 2] : '#2E2244' }} />)}
+      </div>
+      <b style={{ color: COMBO_COLOR[v + 2] }}>{t('combo.label')}: {t(`combo.${comboLabel(v)}`)}</b>
+    </div>
+  );
+}
+
+/** Pop-up penilaian perpaduan konsep × genre (buruk → sangat bagus). */
+function ComboPopup({ v, concept, genre, onClose }: { v: number; concept: string; genre: string; onClose: () => void }) {
+  const { t } = useGameT();
+  const key = comboLabel(v);
+  return (
+    <Overlay label={t('combo.title')} onClick={onClose} testid="combo-popup">
+      <div className="px-panel flex w-full max-w-sm flex-col items-center gap-2 p-4 text-center" style={{ borderColor: COMBO_COLOR[v + 2], animation: 'px-pop .35s both' }} onClick={(e) => e.stopPropagation()}>
+        <span className="text-sm text-lilac">{t('combo.title')}</span>
+        <div className="flex items-center gap-2 text-lg font-bold"><span>{concept}</span><span className="text-gold">×</span><span>{genre}</span></div>
+        <div className="text-5xl" aria-hidden>{['💀', '😕', '😐', '😊', '🤩'][v + 2]}</div>
+        <b className="text-3xl" style={{ color: COMBO_COLOR[v + 2], textShadow: '2px 2px 0 #1b1429' }}>{t(`combo.${key}`).toUpperCase()}</b>
+        <ComboMeter v={v} />
+        <p className="text-sm">{t(`combo.${key}.d`)}</p>
+        <button className="px-btn" onClick={onClose} data-testid="combo-ok">OK</button>
+      </div>
+    </Overlay>
+  );
+}
+
+function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Production; onCombo: (c: { v: number; concept: string; genre: string }) => void }) {
   const { t, money, num } = useGameT();
   const dispatch = useGame((x) => x.dispatch);
   const a = s.agencies[s.player_agency_id]!;
@@ -83,6 +118,7 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
   const [concept, setConcept] = useState<Concept>(p.concept ?? trends.concepts[0] ?? g.identity_concept);
   const themes = availableThemes(s);
   const [theme, setTheme] = useState(themes.sort((x, y) => themeFit(concept, y) - themeFit(concept, x))[0]!);
+  const [genre, setGenre] = useState<Genre | undefined>(p.demo?.genre);
   const [feat, setFeat] = useState<string | null>(null);
   const [lines, setLines] = useState<Record<string, number>>(() => defaultLines(s, g));
   const [diff, setDiff] = useState(2);
@@ -136,7 +172,19 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
             <select className="px-input" value={theme} onChange={(e) => setTheme(e.target.value)}>{themes.map((th) => <option key={th} value={th}>{t(`theme.${th}`)} ({themeFit(concept, th) >= 0 ? '+' : ''}{themeFit(concept, th)})</option>)}</select>
           </label>
           <p className={`md:col-span-2 ${fit < 0 ? 'text-ruby' : 'text-mint'}`}>{fit <= -2 ? t('why.themeBad') : `${t('prod.fit')}: ${fit >= 0 ? '+' : ''}${fit}`} · {t('prod.trends')}: {trends.concepts.join(', ')} / {trends.genres.join(', ')}{a.staff.ar ? '' : ` (${t('prod.noAR')})`}</p>
-          <button className="px-btn md:col-span-2" onClick={() => decide({ stage: 2, concept, theme })}>{t('common.save')}</button>
+          {/* aransemen genre + meter perpaduan konsep × genre */}
+          {p.demo && genre && (
+            <div className="flex flex-col gap-2 border-4 border-violet bg-night/60 p-2 md:col-span-2" data-testid="combo-box">
+              <label className="flex flex-col gap-1 text-sm">{t('combo.genre')}
+                <select className="px-input" value={genre} onChange={(e) => setGenre(e.target.value as Genre)} data-testid="combo-genre">
+                  {GENRES.map((x) => <option key={x} value={x}>{x}{x === p.demo!.genre ? ` · ${t('combo.original')}` : ''} ({COMBO_SIGN[comboFit(concept, x) + 2]})</option>)}
+                </select>
+              </label>
+              {genre !== p.demo.genre && <p className="text-xs text-gold">{t('combo.rearrange', { cost: money(REARRANGE_COST) })}</p>}
+              <ComboMeter v={comboFit(concept, genre)} />
+            </div>
+          )}
+          <button className="px-btn md:col-span-2" onClick={async () => { const gg = genre ?? p.demo!.genre; if (await decide({ stage: 2, concept, theme, genre: genre && genre !== p.demo?.genre ? genre : undefined })) onCombo({ v: comboFit(concept, gg), concept, genre: gg }); }}>{t('common.save')}</button>
         </div>
       );
     }
@@ -168,7 +216,7 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
                     <Portrait app={fi.appearance} outfit={outfitSprite(fi)} scale={1} />
                     <span className="min-w-0 flex-1 leading-tight">
                       <b className="block truncate">{fi.stage_name}</b>
-                      <span className="block truncate text-xs text-lilac">{fg?.name ?? t('res.solo')} · {s.agencies[fi.agency_id!]?.name}</span>
+                      <span className="block truncate text-xs text-lilac">{fg?.name ?? t('res.solo')} · {f.own ? <b className="text-gold">{t('credit.ours')}</b> : s.agencies[fi.agency_id!]?.name}</span>
                       <span className="text-xs text-mint">{t('feat.pop', { n: num(f.pop) })} · {t('feat.bonus', { n: f.bonus })}</span>
                     </span>
                     <b className="text-sm text-gold">{money(f.fee)}</b>
@@ -279,6 +327,7 @@ function StageDecide({ s, g, p }: { s: GameState; g: Group; p: Production }) {
 function ActiveProduction({ s, p }: { s: GameState; p: Production }) {
   const { t, money } = useGameT();
   const g = s.groups[p.group_id]!;
+  const [combo, setCombo] = useState<{ v: number; concept: string; genre: string } | null>(null);
   const decided = (() => {
     switch (p.stage) {
       case 1: return !!p.demo;
@@ -308,9 +357,10 @@ function ActiveProduction({ s, p }: { s: GameState; p: Production }) {
         {p.stage < 8 && (decided ? (
           <p className="text-mint">{t('prod.waiting', { weeks: Math.max(1, STAGE_WEEKS[p.stage]! - p.weeks_in_stage) })}</p>
         ) : (
-          <StageDecide s={s} g={g} p={p} />
+          <StageDecide s={s} g={g} p={p} onCombo={setCombo} />
         ))}
       </div>
+      {combo && <ComboPopup v={combo.v} concept={combo.concept} genre={combo.genre} onClose={() => setCombo(null)} />}
     </Card>
   );
 }

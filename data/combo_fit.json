@@ -1,0 +1,543 @@
+{
+"Girl Crush": {
+"great": [
+"Hip-hop",
+"Trap",
+"EDM"
+],
+"good": [
+"Drill",
+"Dance-pop",
+"Moombahton",
+"Jersey club"
+],
+"poor": [
+"Acoustic",
+"Bossa nova"
+],
+"bad": [
+"Ballad",
+"Trot"
+]
+},
+"Boy Crush": {
+"great": [
+"Hip-hop",
+"Trap",
+"Drill"
+],
+"good": [
+"EDM",
+"Dance-pop",
+"Rock/Band"
+],
+"poor": [
+"Bossa nova",
+"Lo-fi"
+],
+"bad": [
+"Trot",
+"Acoustic"
+]
+},
+"Fresh": {
+"great": [
+"Dance-pop",
+"Synth-pop",
+"UK garage"
+],
+"good": [
+"House",
+"Funk",
+"Pop-punk",
+"Disco"
+],
+"poor": [
+"Drill",
+"Orchestral"
+],
+"bad": [
+"Trot",
+"Trap"
+]
+},
+"Pure": {
+"great": [
+"Ballad",
+"Acoustic",
+"Orchestral"
+],
+"good": [
+"Synth-pop",
+"Lo-fi",
+"Bossa nova"
+],
+"poor": [
+"EDM",
+"Moombahton"
+],
+"bad": [
+"Drill",
+"Trap"
+]
+},
+"Cute": {
+"great": [
+"Dance-pop",
+"Hyperpop",
+"Synth-pop"
+],
+"good": [
+"Disco",
+"Funk",
+"Pop-punk"
+],
+"poor": [
+"R&B",
+"Orchestral"
+],
+"bad": [
+"Drill",
+"Trap"
+]
+},
+"Elegant": {
+"great": [
+"R&B",
+"Orchestral",
+"Bossa nova"
+],
+"good": [
+"Ballad",
+"City pop",
+"House"
+],
+"poor": [
+"Pop-punk",
+"Hyperpop"
+],
+"bad": [
+"Trot",
+"Drill"
+]
+},
+"Dark": {
+"great": [
+"Trap",
+"Orchestral",
+"EDM"
+],
+"good": [
+"Hip-hop",
+"Drill",
+"Rock/Band"
+],
+"poor": [
+"Bossa nova",
+"Disco"
+],
+"bad": [
+"Trot",
+"Acoustic"
+]
+},
+"Retro": {
+"great": [
+"City pop",
+"Disco",
+"Funk"
+],
+"good": [
+"Synth-pop",
+"Bossa nova",
+"R&B"
+],
+"poor": [
+"Drill",
+"Trap"
+],
+"bad": [
+"Hyperpop",
+"Amapiano"
+]
+},
+"Y2K": {
+"great": [
+"UK garage",
+"Jersey club",
+"Hyperpop"
+],
+"good": [
+"Dance-pop",
+"R&B",
+"Synth-pop"
+],
+"poor": [
+"Orchestral",
+"Ballad"
+],
+"bad": [
+"Trot",
+"Bossa nova"
+]
+},
+"Hip-hop": {
+"great": [
+"Hip-hop",
+"Trap",
+"Drill"
+],
+"good": [
+"R&B",
+"Afrobeat",
+"Jersey club"
+],
+"poor": [
+"Orchestral",
+"Acoustic"
+],
+"bad": [
+"Ballad",
+"Trot"
+]
+},
+"Fantasy": {
+"great": [
+"Orchestral",
+"EDM",
+"Synth-pop"
+],
+"good": [
+"Dance-pop",
+"Ballad",
+"Rock/Band"
+],
+"poor": [
+"Drill",
+"Amapiano"
+],
+"bad": [
+"Trot",
+"Lo-fi"
+]
+},
+"Sporty": {
+"great": [
+"Pop-punk",
+"EDM",
+"Moombahton"
+],
+"good": [
+"Dance-pop",
+"Rock/Band",
+"Latin pop"
+],
+"poor": [
+"Ballad",
+"Lo-fi"
+],
+"bad": [
+"Bossa nova",
+"Orchestral"
+]
+},
+"Classic": {
+"great": [
+"Ballad",
+"Orchestral",
+"R&B"
+],
+"good": [
+"Acoustic",
+"City pop",
+"Bossa nova"
+],
+"poor": [
+"Hyperpop",
+"Drill"
+],
+"bad": [
+"Jersey club",
+"Trap"
+]
+},
+"Trot": {
+"great": [
+"Trot",
+"Disco"
+],
+"good": [
+"Funk",
+"Latin pop",
+"Ballad"
+],
+"poor": [
+"Drill",
+"Trap"
+],
+"bad": [
+"Hyperpop",
+"UK garage"
+]
+},
+"Rock": {
+"great": [
+"Rock/Band",
+"Pop-punk"
+],
+"good": [
+"EDM",
+"Hip-hop",
+"Synth-pop"
+],
+"poor": [
+"Bossa nova",
+"Amapiano"
+],
+"bad": [
+"Trot",
+"Lo-fi"
+]
+},
+"Dreamy": {
+"great": [
+"Synth-pop",
+"Lo-fi",
+"Orchestral"
+],
+"good": [
+"Ballad",
+"R&B",
+"City pop"
+],
+"poor": [
+"Drill",
+"Pop-punk"
+],
+"bad": [
+"Trot",
+"Trap"
+]
+},
+"Summer": {
+"great": [
+"Moombahton",
+"Latin pop",
+"Reggaeton"
+],
+"good": [
+"Afrobeat",
+"Amapiano",
+"House",
+"Dance-pop"
+],
+"poor": [
+"Orchestral",
+"Ballad"
+],
+"bad": [
+"Drill",
+"Lo-fi"
+]
+},
+"Sexy": {
+"great": [
+"R&B",
+"Reggaeton",
+"Latin pop"
+],
+"good": [
+"House",
+"Trap",
+"Moombahton"
+],
+"poor": [
+"Pop-punk",
+"Acoustic"
+],
+"bad": [
+"Trot",
+"Hyperpop"
+]
+},
+"Futuristic": {
+"great": [
+"EDM",
+"Hyperpop",
+"Synth-pop"
+],
+"good": [
+"House",
+"UK garage",
+"Trap"
+],
+"poor": [
+"Acoustic",
+"Bossa nova"
+],
+"bad": [
+"Trot",
+"Ballad"
+]
+},
+"Horror": {
+"great": [
+"Trap",
+"Orchestral",
+"Drill"
+],
+"good": [
+"EDM",
+"Rock/Band",
+"Hip-hop"
+],
+"poor": [
+"Disco",
+"Latin pop"
+],
+"bad": [
+"Bossa nova",
+"Trot"
+]
+},
+"Street": {
+"great": [
+"Hip-hop",
+"Drill",
+"Jersey club"
+],
+"good": [
+"Trap",
+"Afrobeat",
+"Funk"
+],
+"poor": [
+"Orchestral",
+"Ballad"
+],
+"bad": [
+"Trot",
+"Bossa nova"
+]
+},
+"Royal": {
+"great": [
+"Orchestral",
+"EDM",
+"Ballad"
+],
+"good": [
+"Dance-pop",
+"R&B",
+"Synth-pop"
+],
+"poor": [
+"Lo-fi",
+"Pop-punk"
+],
+"bad": [
+"Trot",
+"Jersey club"
+]
+},
+"Vintage": {
+"great": [
+"City pop",
+"Bossa nova",
+"Funk"
+],
+"good": [
+"Disco",
+"Acoustic",
+"Ballad"
+],
+"poor": [
+"Hyperpop",
+"Drill"
+],
+"bad": [
+"Trap",
+"EDM"
+]
+},
+"Mystic": {
+"great": [
+"Orchestral",
+"Synth-pop",
+"R&B"
+],
+"good": [
+"EDM",
+"Ballad",
+"Lo-fi"
+],
+"poor": [
+"Pop-punk",
+"Latin pop"
+],
+"bad": [
+"Trot",
+"Disco"
+]
+},
+"Healing": {
+"great": [
+"Acoustic",
+"Lo-fi",
+"Ballad"
+],
+"good": [
+"Bossa nova",
+"City pop",
+"R&B"
+],
+"poor": [
+"EDM",
+"Drill"
+],
+"bad": [
+"Trap",
+"Hyperpop"
+]
+},
+"Cyberpunk": {
+"great": [
+"Hyperpop",
+"EDM",
+"Trap"
+],
+"good": [
+"Synth-pop",
+"Drill",
+"UK garage"
+],
+"poor": [
+"Acoustic",
+"Bossa nova"
+],
+"bad": [
+"Trot",
+"Ballad"
+]
+},
+"Teen": {
+"great": [
+"Pop-punk",
+"Dance-pop",
+"Synth-pop"
+],
+"good": [
+"Rock/Band",
+"Hyperpop",
+"UK garage"
+],
+"poor": [
+"Orchestral",
+"Bossa nova"
+],
+"bad": [
+"Trot",
+"Drill"
+]
+}
+}

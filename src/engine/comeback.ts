@@ -1,5 +1,6 @@
 // Produksi comeback (SPEC §8): wizard 8 tahap, skor 0–100, panel "Kenapa?".
 import { addWork } from './idol';
+import { comboFitTable } from '@/data/catalog';
 import { outfits } from '@/data/catalog';
 import { outfitFits, owns } from './style';
 import { titleWords } from '@/data/catalog';
@@ -65,6 +66,20 @@ export function themeFit(concept: Concept, theme: string): number {
   if (t.bad.includes(concept)) return -2;
   return 0;
 }
+
+/** Perpaduan konsep × genre: −2 buruk, −1 kurang, 0 biasa, +1 bagus, +2 sangat bagus. */
+export const REARRANGE_COST = 8_000_000;
+export const COMBO_LABELS = ['bad', 'poor', 'ok', 'good', 'great'] as const;
+export function comboFit(concept: Concept, genre: Genre): number {
+  const f = comboFitTable()[concept];
+  if (!f) return 0;
+  if (f.great.includes(genre)) return 2;
+  if (f.good.includes(genre)) return 1;
+  if (f.bad.includes(genre)) return -2;
+  if (f.poor.includes(genre)) return -1;
+  return 0;
+}
+export const comboLabel = (v: number): (typeof COMBO_LABELS)[number] => COMBO_LABELS[v + 2]!;
 
 export function availableThemes(state: GameState): string[] {
   return THEMES.filter((t) => !t.unlock || state.unlocked_themes.includes(t.id)).map((t) => t.id);
@@ -215,7 +230,7 @@ function pay(state: GameState, p: Production, amount: number): void {
 
 export type StageDecision =
   | { stage: 1; demo_id: string }
-  | { stage: 2; concept: Concept; theme: string }
+  | { stage: 2; concept: Concept; theme: string; genre?: Genre }
   | { stage: 3; lines: Record<ID, number>; feat?: ID | null }
   | { stage: 4; difficulty: number }
   | { stage: 5; stylist_tier: number; versions: number; outfit_id?: string; outfits?: Record<ID, string> }
@@ -262,7 +277,7 @@ export function songNeeds(p: Production): SongNeed[] {
   return base.map((b) => ({ ...b, need: Math.min(95, b.need) }));
 }
 
-export interface FeatOption { idol_id: ID; pop: number; fee: number; bonus: number }
+export interface FeatOption { idol_id: ID; pop: number; fee: number; bonus: number; own?: boolean }
 
 /** Popularitas artis untuk featuring: ketenaran pribadi + sebagian fans grupnya. */
 export function featPopularity(state: GameState, i: Idol): number {
@@ -274,7 +289,14 @@ export function featPopularity(state: GameState, i: Idol): number {
 export function featOptions(state: GameState, p: Production): FeatOption[] {
   const g = state.groups[p.group_id];
   const used = new Set<ID>();
-  return Object.values(state.idols)
+  // artis agensi sendiri (bukan anggota grup ini) juga bisa featuring: biaya jauh lebih murah
+  const own = Object.values(state.idols)
+    .filter((i) => i.status === 'active' && i.agency_id === state.player_agency_id && !g?.member_ids.includes(i.id) && Math.max(i.stats.vocal, i.stats.rap) >= 30)
+    .map((i) => ({ i, pop: featPopularity(state, i) }))
+    .sort((a, b) => b.pop - a.pop)
+    .slice(0, 8)
+    .map(({ i, pop }) => ({ idol_id: i.id, pop, fee: 1_000_000, bonus: Math.round(Math.min(6, 1 + Math.log10(1 + pop / 10_000) * 2) * 10) / 10, own: true }));
+  return [...own, ...Object.values(state.idols)
     .filter((i) => i.status === 'active' && i.agency_id && i.agency_id !== state.player_agency_id && Math.max(i.stats.vocal, i.stats.rap) >= 45 && !g?.member_ids.includes(i.id))
     .map((i) => ({ i, pop: featPopularity(state, i) }))
     .sort((a, b) => b.pop - a.pop)
@@ -291,7 +313,7 @@ export function featOptions(state: GameState, p: Production): FeatOption[] {
       pop,
       fee: Math.round((3_000_000 + pop * 25) / 500_000) * 500_000,
       bonus: Math.round(Math.min(8, 1 + Math.log10(1 + pop / 10_000) * 2.5) * 10) / 10,
-    }));
+    }))];
 }
 
 /** Produksi pemain yang sedang menunggu keputusan tahap (dan keputusannya terjangkau) → minggu tidak boleh maju. */
@@ -317,7 +339,7 @@ export function stageCost(state: GameState, p: Production, d: StageDecision): nu
   const c = balance.comeback;
   switch (d.stage) {
     case 1: return demoOptions(state, p).find((x) => x.id === d.demo_id)?.price ?? 0;
-    case 2: return 0;
+    case 2: return d.genre && p.demo && d.genre !== p.demo.genre ? REARRANGE_COST : 0;
     case 3: return Math.round(c.recording_cost * m) + (d.feat ? featOptions(state, p).find((f) => f.idol_id === d.feat)?.fee ?? 0 : 0);
     case 4: return Math.round((c.choreo_cost[d.difficulty - 1] ?? 0) * m * (1 - 0.1 * player(state).staff.choreographer));
     case 5: return Math.round((c.styling_cost[d.stylist_tier] ?? 0) * m + (d.versions - 1) * 2_000_000);
@@ -345,6 +367,12 @@ export function decideStage(state: GameState, productionId: ID, d: StageDecision
       if (!CONCEPTS.includes(d.concept) || !availableThemes(state).includes(d.theme)) throw new GameError('err.invalid');
       p.concept = d.concept;
       p.theme = d.theme;
+      // aransemen ulang: ganti genre lagu agar cocok dengan konsep (kualitas demo sedikit turun)
+      if (d.genre && p.demo && d.genre !== p.demo.genre) {
+        if (!GENRES.includes(d.genre)) throw new GameError('err.invalid');
+        p.demo.genre = d.genre;
+        p.demo.quality = Math.max(10, p.demo.quality - 3);
+      }
       break;
     case 3: {
       const ids = g.member_ids;
@@ -489,7 +517,10 @@ export function computeScore(state: GameState, g: Group, s: ScoreInput, competit
   const visual = 0.35 * conceptFit + 0.35 * s.styling + 0.3 * mvQuality;
   if (fit <= -2) notes.push({ key: 'why.themeBad', vars: {} });
   const tm = trendMatch(state, s.concept, s.demo.genre, 'KR');
-  const trend = clamp(50 + 25 * tm + 10 * (fit / 2), 0, 100);
+  const combo = comboFit(s.concept, s.demo.genre);
+  const trend = clamp(50 + 25 * tm + 10 * (fit / 2) + combo * 4, 0, 100);
+  if (combo >= 2) notes.push({ key: 'why.comboGreat', vars: {} });
+  if (combo <= -2) notes.push({ key: 'why.comboBad', vars: {} });
   if (tm < 0) notes.push({ key: 'why.trendLow', vars: {} });
   if (tm > 0.5) notes.push({ key: 'why.trendHigh', vars: {} });
   const fandom = 100 * (1 - Math.exp(-g.fans.core / 50_000));
@@ -498,7 +529,7 @@ export function computeScore(state: GameState, g: Group, s: ScoreInput, competit
   const buzz = clamp(g.buzz + pre, 0, 100);
   if (!pre) notes.push({ key: 'why.noPrerelease', vars: {} });
   if (competition >= 8) notes.push({ key: 'why.competition', vars: { v: Math.round(competition) } });
-  const total = clamp(0.25 * song + 0.2 * perform + 0.15 * visual + 0.15 * trend + 0.15 * fandom + 0.1 * buzz - competition, 0, 100);
+  const total = clamp(comboFit(s.concept, s.demo.genre) * 2.5 + 0.25 * song + 0.2 * perform + 0.15 * visual + 0.15 * trend + 0.15 * fandom + 0.1 * buzz - competition, 0, 100);
   if (s.demo.quality < 45) notes.push({ key: 'why.demoWeak', vars: {} });
   const r = (v: number) => Math.round(v * 10) / 10;
   return {

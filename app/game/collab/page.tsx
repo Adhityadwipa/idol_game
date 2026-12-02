@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, GENRES, RELEASE_FOCUS, type CollabProd, type GameState, type Group, type Idol } from '@/engine';
-import { acceptScore, collabCost, collabSides, COLLAB_TYPES, defaultProd, MV_TIER_COST, overseasAcceptScore, sideName } from '@/engine/collab';
+import { foreignArtists, acceptScore, collabCost, collabSides, COLLAB_TYPES, defaultProd, MV_TIER_COST, overseasAcceptScore, sideName } from '@/engine/collab';
 import { balance } from '@/engine/core';
 import { isFocusGroup } from '@/engine/focus';
 import { members } from '@/engine/group';
@@ -69,7 +69,7 @@ export default function CollabPage() {
   const info = COLLAB_TYPES().find((d) => d.id === type)!;
   const anySolo = !!my?.idol_id || partner?.kind === 'solo' || (partner?.kind === 'overseas' && overseasArtists().find((a) => a.id === partner.overseas_id)?.kind === 'solo');
   const myGroup = my ? s.groups[my.group_id] : undefined;
-  const score = !myGroup || !partner ? 0 : partner.kind === 'overseas' ? overseasAcceptScore(s, myGroup.id, partner.overseas_id, split) : acceptScore(s, myGroup.id, partner.group_id, split);
+  const score = !myGroup || !partner ? 0 : partner.kind === 'overseas' ? overseasAcceptScore(s, myGroup.id, partner.overseas_id, split) : s.groups[partner.group_id]?.agency_id === s.player_agency_id ? 100 : acceptScore(s, myGroup.id, partner.group_id, split);
   const problem = !myGroup ? 'collab.pickMine' : !partner ? 'collab.pickPartner' : !hasUnlock(s, info.unlock) ? 'collab.locked' : info.overseas && partner.kind !== 'overseas' ? 'collab.needOverseas' : anySolo && !info.solo ? 'collab.noSolo' : null;
   const cost = collabCost(type, split, info.song ? prod : undefined);
   const collabs = Object.values(s.collabs).sort((a, b) => b.week - a.week);
@@ -235,7 +235,7 @@ function IdolCard({ s, i, g, onClick, extra }: { s: GameState; i: Idol; g: Group
 function PickPartner({ s, mine, split, onPick, onClose }: { s: GameState; mine: Group; split: number; onPick: (v: Partner) => void; onClose: () => void }) {
   const { t, num } = useGameT();
   const overseasOk = hasUnlock(s, 'collab_overseas');
-  const [tab, setTab] = useState<'group' | 'solo' | 'overseas'>('group');
+  const [tab, setTab] = useState<'group' | 'solo' | 'overseas' | 'agency'>('group');
   const [q, setQ] = useState('');
   const [gender, setGender] = useState<'all' | 'female' | 'male'>('all');
   const [limit, setLimit] = useState(24);
@@ -244,21 +244,33 @@ function PickPartner({ s, mine, split, onPick, onClose }: { s: GameState; mine: 
   const chance = (gid: string) => Math.max(0, Math.min(100, Math.round(acceptScore(s, mine.id, gid, split))));
   const chip = (sc: number) => <span className={`text-xs font-bold ${sc >= balance.collab.accept ? 'text-mint' : sc >= balance.collab.counter ? 'text-gold' : 'text-ruby'}`}>{t('collab.chanceShort', { score: sc })}</span>;
   const gOk = (g: Group) => gender === 'all' || members(s, g).every((i) => i.gender === gender);
-  const list = tab === 'group'
+  // kolab internal: grup & idol agensi sendiri (selalu diterima)
+  const ownGroups = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id && g.status === 'active' && g.id !== mine.id);
+  const ownIdols = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && i.status === 'active' && !mine.member_ids.includes(i.id));
+  const list = tab === 'agency'
+    ? [
+        ...ownGroups.filter((g) => match(g.name)).map((g) => <GroupCard key={g.id} s={s} g={g} onClick={() => onPick({ kind: 'group', group_id: g.id })} extra={<span className="text-xs font-bold text-gold">{t('collab.internal')}</span>} />),
+        ...ownIdols.filter((i) => match(i.stage_name) && (gender === 'all' || i.gender === gender)).map((i) => {
+          const g = i.group_ids.map((x) => s.groups[x]).find((x) => x && x.status === 'active');
+          return g ? <IdolCard key={i.id} s={s} i={i} g={g} onClick={() => onPick({ kind: 'solo', group_id: g.id, idol_id: i.id })} extra={<span className="text-xs font-bold text-gold">{t('collab.internal')}</span>} /> : null;
+        }),
+      ]
+    : tab === 'group'
     ? groups.filter((g) => match(g.name) && gOk(g)).map((g) => <GroupCard key={g.id} s={s} g={g} onClick={() => onPick({ kind: 'group', group_id: g.id })} extra={chip(chance(g.id))} />)
     : tab === 'solo'
       ? groups.flatMap((g) => members(s, g).filter((i) => (match(i.stage_name) || match(g.name)) && (gender === 'all' || i.gender === gender)).map((i) => ({ i, g }))).sort((a, b) => b.i.personal_fame - a.i.personal_fame)
           .map(({ i, g }) => <IdolCard key={i.id} s={s} i={i} g={g} onClick={() => onPick({ kind: 'solo', group_id: g.id, idol_id: i.id })} extra={chip(chance(g.id))} />)
-      : overseasArtists().filter((a) => match(a.name) && (gender === 'all' || a.gender === gender)).sort((a, b) => b.fans - a.fans)
+      : foreignArtists().filter((a) => match(a.name) && (gender === 'all' || a.gender === gender)).sort((a, b) => b.fans - a.fans)
           .map((a) => <OverseasCard key={a.id} a={a} onClick={() => onPick({ kind: 'overseas', overseas_id: a.id })} extra={chip(Math.max(0, Math.min(100, Math.round(overseasAcceptScore(s, mine.id, a.id, split)))))} fans={num(a.fans)} />);
   return (
     <Modal title={t('collab.partner')} onClose={onClose} wide actions={<button className="px-btn secondary" onClick={onClose}>{t('common.back')}</button>}>
-      <Tabs tab={tab} setTab={(k) => { if (k !== 'overseas' || overseasOk) { setTab(k); setLimit(24); } }} tabs={['group', 'solo', 'overseas']} />
+      <Tabs tab={tab} setTab={(k) => { if (k !== 'overseas' || overseasOk) { setTab(k); setLimit(24); } }} tabs={['group', 'solo', 'overseas', 'agency']} />
       {!overseasOk && <p className="mb-2 text-xs text-lilac">{t('collab.overseasLock', { level: unlockLevel('collab_overseas') })}</p>}
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <input className="px-input w-full" placeholder={t('collab.search')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('collab.search')} data-testid="pick-search" />
         {(['all', 'female', 'male'] as const).map((g) => <button key={g} className={`px-btn ${gender === g ? '' : 'secondary'}`} onClick={() => setGender(g)}>{t(`collab.g.${g}`)}</button>)}
       </div>
+      {tab === 'agency' && !list.some((x) => x) && <p className="mb-2 text-sm text-lilac" data-testid="pick-agency-empty">{t('collab.internalEmpty')}</p>}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="pick-partner">{list.slice(0, limit)}</div>
       {list.length > limit && <button className="px-btn secondary mt-2 w-full" onClick={() => setLimit(limit + 24)}>{t('collab.more', { n: list.length - limit })}</button>}
     </Modal>

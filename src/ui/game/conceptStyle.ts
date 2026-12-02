@@ -15,6 +15,18 @@ export const CONCEPT_STYLE: Record<string, { color: string; icon: string }> = {
   Dark: { color: '#2E2244', icon: 'star' },
   Y2K: { color: '#BFE8FF', icon: 'camera' },
   'Hip-hop': { color: '#FFC857', icon: 'mic' },
+  Dreamy: { color: '#C9B6FF', icon: 'star' },
+  Summer: { color: '#FFD166', icon: 'mood' },
+  Sexy: { color: '#B0122B', icon: 'makeup' },
+  Futuristic: { color: '#9BE7FF', icon: 'settings' },
+  Horror: { color: '#3A0F1A', icon: 'alert' },
+  Street: { color: '#8A8A9A', icon: 'dance-shoe' },
+  Royal: { color: '#8A2BE2', icon: 'crown' },
+  Vintage: { color: '#C08A5B', icon: 'disc' },
+  Mystic: { color: '#5B2A5E', icon: 'star' },
+  Healing: { color: '#A8E6CF', icon: 'heart' },
+  Cyberpunk: { color: '#FF3E7F', icon: 'lightstick' },
+  Teen: { color: '#FF9CC5', icon: 'music' },
 };
 export const conceptStyle = (c: string) => CONCEPT_STYLE[c] ?? { color: '#B39DDB', icon: 'star' };
 

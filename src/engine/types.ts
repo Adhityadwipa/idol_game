@@ -16,9 +16,11 @@ export type Stats = Record<StatKey, number>;
 export const TRAINABLE = ['vocal', 'rap', 'dance', 'stage', 'songwriting', 'producing', 'variety', 'acting', 'mc', 'lang_ja', 'lang_en', 'lang_zh'] as const;
 export type TrainableStat = (typeof TRAINABLE)[number];
 
-export const CONCEPTS = ['Girl Crush', 'Boy Crush', 'Fresh', 'Pure', 'Cute', 'Elegant', 'Dark', 'Retro', 'Y2K', 'Hip-hop', 'Fantasy', 'Sporty', 'Classic', 'Trot', 'Rock'] as const;
+export const CONCEPTS = ['Girl Crush', 'Boy Crush', 'Fresh', 'Pure', 'Cute', 'Elegant', 'Dark', 'Retro', 'Y2K', 'Hip-hop', 'Fantasy', 'Sporty', 'Classic', 'Trot', 'Rock',
+  'Dreamy', 'Summer', 'Sexy', 'Futuristic', 'Horror', 'Street', 'Royal', 'Vintage', 'Mystic', 'Healing', 'Cyberpunk', 'Teen'] as const;
 export type Concept = (typeof CONCEPTS)[number];
-export const GENRES = ['Dance-pop', 'EDM', 'Hip-hop', 'R&B', 'Ballad', 'Rock/Band', 'Synth-pop', 'Moombahton', 'Afrobeat', 'Jersey club', 'House', 'Trot', 'City pop', 'Funk', 'Acoustic'] as const;
+export const GENRES = ['Dance-pop', 'EDM', 'Hip-hop', 'R&B', 'Ballad', 'Rock/Band', 'Synth-pop', 'Moombahton', 'Afrobeat', 'Jersey club', 'House', 'Trot', 'City pop', 'Funk', 'Acoustic',
+  'Hyperpop', 'Latin pop', 'Drill', 'Lo-fi', 'Disco', 'Orchestral', 'Reggaeton', 'Trap', 'UK garage', 'Bossa nova', 'Pop-punk', 'Amapiano'] as const;
 export type Genre = (typeof GENRES)[number];
 export const MARKETS = ['KR', 'JP', 'CN', 'SEA', 'US', 'EU'] as const;
 export type Market = (typeof MARKETS)[number];

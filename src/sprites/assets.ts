@@ -177,6 +177,9 @@ const CONCEPT_BG: Record<string, [string, string]> = {
   Cute: ['#FF9CC5', '#FFF0F6'], Elegant: ['#2E2244', '#D4AF37'], Dark: ['#0E0A16', '#4B3A6B'], Retro: ['#FF8C42', '#2FA8A0'],
   Y2K: ['#B9F2FF', '#FF6FA8'], 'Hip-hop': ['#2B2B3A', '#FFC857'], Fantasy: ['#8A6BD3', '#9BE7FF'], Sporty: ['#4FA3FF', '#FFFFFF'],
   Classic: ['#6B4A2F', '#F7F4EE'], Trot: ['#E0475B', '#FFC857'], Rock: ['#1E1A24', '#FF3E7F'],
+  Dreamy: ['#C9B6FF', '#FFF0F6'], Summer: ['#2FA8A0', '#FFD166'], Sexy: ['#1B1429', '#B0122B'], Futuristic: ['#0E1A3A', '#9BE7FF'],
+  Horror: ['#0E0A16', '#B0122B'], Street: ['#3A3D42', '#C6FF3D'], Royal: ['#2A0E3A', '#D4AF37'], Vintage: ['#C08A5B', '#F7F4EE'],
+  Mystic: ['#1B1429', '#8A2BE2'], Healing: ['#A8E6CF', '#FFFFFF'], Cyberpunk: ['#0B0712', '#FF3E7F'], Teen: ['#FF9CC5', '#4FA3FF'],
 };
 
 export function composeAlbumCover(o: { title: string; group: string; concept: string; seed: number; members: { app: Appearance; outfit: OutfitSprite | null }[] }): PixelBuffer {

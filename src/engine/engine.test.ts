@@ -1157,3 +1157,37 @@ describe('jadwal otomatis, hiatus, berita kontrak proyek', () => {
     expect(t.news_popups?.some((n) => n.kind === 'project_end')).toBe(true);
   });
 });
+
+describe('perpaduan konsep × genre, featuring & kolab internal', () => {
+  it('lima tingkat perpaduan dan pengaruhnya pada skor', async () => {
+    const { comboFit, comboLabel } = await import('./comeback');
+    expect(comboLabel(comboFit('Summer', 'Moombahton'))).toBe('great');
+    expect(comboLabel(comboFit('Pure', 'Drill'))).toBe('bad');
+    expect(comboLabel(comboFit('Fresh', 'House'))).toBe('good');
+    expect(comboLabel(comboFit('Pure', 'EDM'))).toBe('poor');
+    expect(comboLabel(comboFit('Cute', 'Afrobeat'))).toBe('ok');
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    const base = { concept: 'Summer' as const, theme: 'love', lines: Object.fromEntries(g.member_ids.map((id) => [id, 100 / g.member_ids.length])), difficulty: 2, styling: 60, mvTier: 3, prerelease: { teaser: true, medley: false, challenge: false } };
+    const great = computeScore(s, g, { ...base, demo: { quality: 70, hook: 70, genre: 'Moombahton' } }, 0);
+    const bad = computeScore(s, g, { ...base, concept: 'Summer', demo: { quality: 70, hook: 70, genre: 'Drill' } }, 0);
+    expect(great.total).toBeGreaterThan(bad.total + 5);
+  });
+  it('featuring bisa dari artis agensi sendiri; kolab internal langsung diterima', async () => {
+    const { featOptions } = await import('./comeback');
+    let s = applyAction(fresh(61), { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 4)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    player(s).level = 15; player(s).money = 5e9;
+    const ids = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id).map((i) => i.id);
+    createGroup(s, { name: 'INA', member_ids: ids.slice(0, 2), fandom_name: 'A', colors: ['#FF6FA8'], concept: 'Fresh', logo_style: 0, lightstick: 'star' });
+    createGroup(s, { name: 'INB', member_ids: ids.slice(2, 4), fandom_name: 'B', colors: ['#4FA3FF'], concept: 'Fresh', logo_style: 0, lightstick: 'star' });
+    const [ga, gb] = Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id);
+    for (const g of [ga!, gb!]) { g.status = 'active'; for (const id of g.member_ids) { s.idols[id]!.status = 'active'; s.idols[id]!.stats.vocal = 60; } }
+    const t = applyAction(s, { type: 'start_production', group_id: ga!.id, format: 'digital_single', title: 'X' }).state;
+    const p = Object.values(t.productions).at(-1)!;
+    expect(featOptions(t, p).some((f) => f.own && gb!.member_ids.includes(f.idol_id))).toBe(true);
+    const c = applyAction(s, { type: 'propose_collab', collab_type: 'dance_challenge', my_group: ga!.id, their_group: gb!.id, profit_split: 0.5 });
+    expect(c.error).toBeUndefined();
+    expect(Object.values(c.state.collabs).at(-1)!.status).toBe('in_production');
+  });
+});
