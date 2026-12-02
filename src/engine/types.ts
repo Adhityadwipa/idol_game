@@ -116,6 +116,8 @@ export interface Idol {
   /** Riwayat brand ambassador. */
   /** Keinginan yang pernah disampaikan (hindari berulang). */
   wish_history?: string[];
+  /** Aplikasi pesan berbayar fiktif StarChat. */
+  starchat?: { subs: number; since: Week };
   brand_history?: { brand_id: string; start: Week; end: Week; status: 'active' | 'done' | 'terminated' }[];
 }
 
@@ -163,6 +165,8 @@ export interface Group {
   rival_ids: ID[];
   /** Artis luar negeri (data/overseas_artists.json) — hanya muncul untuk kolaborasi. */
   overseas_id?: string;
+  /** Fan club resmi (angkatan terakhir). */
+  fanclub?: { gen: number; members: number; week: Week; tier: 'basic' | 'premium' };
   contract_end_week: Week | null;
   /** Project group dari survival show: bagi hasil untuk agensi asal anggota. */
   project_shares?: Record<ID, number>;
@@ -512,6 +516,9 @@ export interface GameState {
   /** Tawaran kolaborasi dari agensi NPC / artis luar negeri. */
   collab_offers?: CollabOffer[];
   tours?: Tour[];
+  fan_moments?: import('./fanlife').FanMoment[];
+  /** Kampanye voting fans: grup → minggu kampanye. */
+  vote_campaign?: Record<ID, Week>;
   /** Isi stamina otomatis di akhir minggu (default aktif). */
   auto_stamina?: boolean;
   idol_wishes?: import('./wishes').IdolWish[];

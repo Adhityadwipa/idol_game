@@ -3,6 +3,7 @@ import { weeklyAgency } from './agency';
 import { isAllKill, rollChartEvents, updateCharts } from './chart';
 import { advanceProductions } from './comeback';
 import { rollIdolWishes } from './wishes';
+import { rollFanMoments, runStarchat } from './fanlife';
 import { autoRefillStamina } from './training';
 import { npcCollabs, progressCollabs, rollCollabOffers } from './collab';
 import { calendar, player } from './core';
@@ -103,6 +104,8 @@ export function advanceWeek(state: GameState): WeekReport {
   }
   checkBankruptcy(state, report);
 
+  runStarchat(state, report);
+
   // stamina otomatis penuh bila ada yang < 50% dan uang cukup
   autoRefillStamina(state, report);
 
@@ -121,6 +124,7 @@ export function advanceWeek(state: GameState): WeekReport {
   state.show_attendance = {};
   if (hadPromo) report.lines.push({ key: 'rep.promoReset', vars: {} });
   rollAwardInvite(state, report);
+  rollFanMoments(state);
   rollSurvivalInvite(state, report);
   if (calendar(state.week).weekOfMonth === 1) {
     const rep = computeBrandRep(state);

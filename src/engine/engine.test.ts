@@ -1021,3 +1021,62 @@ describe('debut Jepang / global & chart wilayah', () => {
     expect(Object.values(s.releases).some((r) => r.market === 'GLOBAL' || r.market === 'JP')).toBe(true);
   });
 });
+
+describe('budaya fandom: ulang tahun, fan club, StarChat, fancam, voting', () => {
+  const act = () => {
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    g.status = 'active';
+    g.debut_week = 1;
+    g.fans.core = 20_000;
+    for (const id of g.member_ids) s.idols[id]!.status = 'active';
+    player(s).money = 5e9;
+    return { s, g };
+  };
+  it('ulang tahun member memunculkan momen; merayakan menaikkan loyalitas & fame', async () => {
+    const { rollFanMoments } = await import('./fanlife');
+    const { s, g } = act();
+    const i = s.idols[g.member_ids[0]!]!;
+    s.week = 10;
+    i.birthday_week = calendar(10).weekOfYear;
+    rollFanMoments(s);
+    const m = s.fan_moments!.find((x) => x.idol_id === i.id)!;
+    expect(m.status).toBe('pending');
+    const loy = g.fans.loyalty, fame = i.personal_fame;
+    const t = applyAction(s, { type: 'celebrate_moment', moment_id: m.id, option: 'bday_cafe' }).state;
+    expect(t.groups[g.id]!.fans.loyalty).toBeGreaterThan(Math.min(99, loy) - 0.01);
+    expect(t.idols[i.id]!.personal_fame).toBeGreaterThan(fame);
+    expect(applyAction(t, { type: 'celebrate_moment', moment_id: m.id, option: 'bday_cafe' }).error).toBeTruthy();
+  });
+  it('anniversary debut tiap 48 minggu', async () => {
+    const { rollFanMoments } = await import('./fanlife');
+    const { s, g } = act();
+    s.week = 49;
+    rollFanMoments(s);
+    expect(s.fan_moments!.some((m) => m.kind === 'anniversary' && m.group_id === g.id && m.years === 1)).toBe(true);
+  });
+  it('fan club: 1× per tahun, memberi pendapatan & memperkuat voting', async () => {
+    const { voteBoost } = await import('./fanlife');
+    const { s, g } = act();
+    const m0 = player(s).money;
+    const t = applyAction(s, { type: 'recruit_fanclub', group_id: g.id, tier: 'basic' }).state;
+    expect(player(t).money).toBeGreaterThan(m0);
+    expect(t.groups[g.id]!.fanclub?.gen).toBe(1);
+    expect(voteBoost(t, t.groups[g.id]!)).toBeGreaterThan(1);
+    expect(applyAction(t, { type: 'recruit_fanclub', group_id: g.id, tier: 'premium' }).error?.key).toBe('err.fanclubYear');
+  });
+  it('StarChat menghasilkan pelanggan & pendapatan; fancam mengurutkan member', async () => {
+    const { runStarchat, memberPopularity } = await import('./fanlife');
+    const { s, g } = act();
+    const id = g.member_ids[0]!;
+    const t = applyAction(s, { type: 'open_starchat', idol_id: id }).state;
+    const rep = { week: t.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] };
+    const m0 = player(t).money;
+    for (let w = 0; w < 4; w++) runStarchat(t, rep);
+    expect(t.idols[id]!.starchat!.subs).toBeGreaterThan(0);
+    expect(player(t).money).toBeGreaterThan(m0);
+    const pop = memberPopularity(t, t.groups[g.id]!);
+    expect(pop.length).toBe(g.member_ids.length);
+    for (let k = 1; k < pop.length; k++) expect(pop[k - 1]!.views).toBeGreaterThanOrEqual(pop[k]!.views);
+  });
+});

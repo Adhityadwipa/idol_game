@@ -9,6 +9,7 @@ import { hasUnlock } from '@/engine/levels';
 import { Card, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { outfitSprite } from '@/engine/style';
 import { PerformanceView } from '@/ui/game/PerformanceView';
+import { FanLifeBlock } from '@/ui/game/FanLife';
 
 function FanAvatar({ seed }: { seed: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -106,6 +107,7 @@ export default function FandomPage() {
                     </ul>
                   );
                 })()}
+                <FanLifeBlock g={g} />
               </Card>
             );
           })}

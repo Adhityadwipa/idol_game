@@ -14,6 +14,7 @@ import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
 import { acceptWish, declineWish } from './wishes';
+import { celebrateMoment, openStarchat, recruitFanclub, skipMoment, startVoteCampaign } from './fanlife';
 import { assertFocusGroup, assertActiveIdol, setFocusGroups } from './focus';
 import { refillStamina, trainSession, takePill } from './training';
 import { acceptBrand, declineBrand } from './brands';
@@ -82,6 +83,11 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('plan_tour'), kind: z.enum(['world', 'agency']), group_ids: z.array(id).min(1).max(12), stops: z.array(z.object({ market: z.enum(MARKETS), venue: z.enum(VENUE_LIST) })).min(1).max(5), ticket_mult: z.number().min(0.5).max(2), idol_share: z.number().min(0).max(0.6) }),
   z.object({ type: z.literal('accept_wish'), wish_id: id }),
   z.object({ type: z.literal('decline_wish'), wish_id: id }),
+  z.object({ type: z.literal('celebrate_moment'), moment_id: id, option: z.string().max(40) }),
+  z.object({ type: z.literal('skip_moment'), moment_id: id }),
+  z.object({ type: z.literal('recruit_fanclub'), group_id: id, tier: z.enum(['basic', 'premium']) }),
+  z.object({ type: z.literal('open_starchat'), idol_id: id }),
+  z.object({ type: z.literal('vote_campaign'), group_id: id }),
   z.object({ type: z.literal('set_gigs'), kind: z.enum(['group', 'solo']), id, gigs: z.array(z.string().max(40)).max(2) }),
   z.object({ type: z.literal('accept_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('respond_award_invite'), attend: z.boolean() }),
@@ -273,6 +279,21 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'decline_wish':
         declineWish(state, action.wish_id);
+        break;
+      case 'celebrate_moment':
+        celebrateMoment(state, action.moment_id, action.option);
+        break;
+      case 'skip_moment':
+        skipMoment(state, action.moment_id);
+        break;
+      case 'recruit_fanclub':
+        recruitFanclub(state, action.group_id, action.tier);
+        break;
+      case 'open_starchat':
+        openStarchat(state, action.idol_id);
+        break;
+      case 'vote_campaign':
+        startVoteCampaign(state, action.group_id);
         break;
       case 'set_focus_groups':
         setFocusGroups(state, action.group_ids);

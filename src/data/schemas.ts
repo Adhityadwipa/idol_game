@@ -182,3 +182,10 @@ export const IdolWishSchema = z.object({
   special: z.enum(['demo']).nullable(),
 });
 export type IdolWishDef = z.infer<typeof IdolWishSchema>;
+
+/** Pilihan perayaan ulang tahun idol / anniversary debut grup (data/fan_celebrations.json). */
+export const FanCelebrationSchema = z.object({
+  id: z.string(), kind: z.enum(['birthday', 'anniversary']), icon: z.string(), cost: z.number(), fame: z.number(), loyalty: z.number(),
+  mood: z.number(), buzz: z.number(), fans: z.number(), backdrop: z.string(), anim: z.string(),
+});
+export type FanCelebration = z.infer<typeof FanCelebrationSchema>;

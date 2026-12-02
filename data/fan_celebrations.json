@@ -1,0 +1,12 @@
+[
+{"id":"bday_live","kind":"birthday","icon":"sns","cost":2000000,"fame":6000,"loyalty":3,"mood":12,"buzz":4,"fans":0.02,"backdrop":"sns","anim":"wave"},
+{"id":"bday_cafe","kind":"birthday","icon":"heart","cost":15000000,"fame":12000,"loyalty":6,"mood":15,"buzz":6,"fans":0.04,"backdrop":"fanmeeting","anim":"celebrate"},
+{"id":"bday_photo","kind":"birthday","icon":"camera","cost":6000000,"fame":9000,"loyalty":4,"mood":10,"buzz":5,"fans":0.03,"backdrop":"photo","anim":"wave"},
+{"id":"bday_song","kind":"birthday","icon":"music","cost":10000000,"fame":10000,"loyalty":5,"mood":14,"buzz":5,"fans":0.03,"backdrop":"studio","anim":"sing"},
+{"id":"bday_subway","kind":"birthday","icon":"star","cost":25000000,"fame":20000,"loyalty":7,"mood":18,"buzz":9,"fans":0.05,"backdrop":"street","anim":"celebrate"},
+{"id":"anni_live","kind":"anniversary","icon":"sns","cost":5000000,"fame":5000,"loyalty":5,"mood":10,"buzz":6,"fans":0.03,"backdrop":"sns","anim":"wave"},
+{"id":"anni_fanmeet","kind":"anniversary","icon":"heart","cost":60000000,"fame":12000,"loyalty":10,"mood":15,"buzz":10,"fans":0.06,"backdrop":"fanmeeting","anim":"celebrate"},
+{"id":"anni_song","kind":"anniversary","icon":"music","cost":40000000,"fame":10000,"loyalty":9,"mood":12,"buzz":9,"fans":0.05,"backdrop":"studio","anim":"sing"},
+{"id":"anni_photobook","kind":"anniversary","icon":"camera","cost":30000000,"fame":8000,"loyalty":7,"mood":10,"buzz":7,"fans":0.04,"backdrop":"photo","anim":"wave"},
+{"id":"anni_stage","kind":"anniversary","icon":"concert","cost":90000000,"fame":15000,"loyalty":12,"mood":16,"buzz":12,"fans":0.08,"backdrop":"concert","anim":"dance-4"}
+]

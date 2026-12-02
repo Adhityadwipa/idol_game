@@ -1,4 +1,5 @@
 // Music show mingguan (SPEC §9.2): pemenang dari skor tertimbang semua grup yang sedang promosi.
+import { voteBoost } from './fanlife';
 import { addLog, avg, balance, clamp, rngFor } from './core';
 import { members } from './group';
 import { hasUnlock, achieve, gainExp } from './levels';
@@ -71,7 +72,7 @@ export function runMusicShows(state: GameState, report: WeekReport): void {
         w.physical * Math.sqrt(lastSales(r.id) / mP) +
         (w.broadcast * broadcast) / 100 +
         (w.sns * g.buzz) / 100 +
-        w.vote * Math.sqrt(g.fans.core / mV);
+        w.vote * Math.sqrt(g.fans.core / mV) * voteBoost(state, g);
       return { release_id: r.id, score: Math.round(s * 100), attends };
     });
     scores.sort((a, b) => b.score - a.score);

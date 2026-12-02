@@ -26,6 +26,7 @@ import { BrandOfferModal } from './BrandOfferCard';
 import { PromoOfferModal } from './PromoOffers';
 import { CollabOfferModal } from './CollabOffer';
 import { IdolWishModal } from './IdolWish';
+import { FanMomentModal } from './FanLife';
 import { AwardInviteModal, AwardShowOverlay, useAwardShow } from './AwardShow';
 import { useWeeklyShow, WeeklyShowOverlay } from './WeeklyShow';
 import { BrandRepModal, useBrandRepArticle } from './BrandRepArticle';
@@ -621,6 +622,7 @@ function BrandGate({ s }: { s: GameState }) {
   const [promoSeen, setPromoSeen] = useState<Record<number, boolean>>({});
   const [collabSeen, setCollabSeen] = useState<Record<number, boolean>>({});
   const [wishSeen, setWishSeen] = useState<Record<number, boolean>>({});
+  const [momentSeen, setMomentSeen] = useState<Record<number, boolean>>({});
   const article = useBrandRepArticle((x) => x.week !== null);
   if (playing) return null;
   if (show) return <AwardShowOverlay s={s} />;
@@ -633,6 +635,7 @@ function BrandGate({ s }: { s: GameState }) {
   if (s.project_end_offer?.idol_ids.length) return <ProjectEndModal s={s} />;
   if (article) return <BrandRepModal s={s} />;
   if (s.offers.some((o) => o.active_until === undefined && o.created === s.week)) return <JobOfferModal s={s} />;
+  if ((s.fan_moments ?? []).some((m) => m.status === 'pending' && m.week === s.week) && !momentSeen[s.week]) return <FanMomentModal s={s} onDone={() => setMomentSeen({ ...momentSeen, [s.week]: true })} />;
   if ((s.idol_wishes ?? []).some((w) => w.created === s.week - 1) && !wishSeen[s.week]) return <IdolWishModal s={s} onDone={() => setWishSeen({ ...wishSeen, [s.week]: true })} />;
   if ((s.collab_offers ?? []).some((o) => o.expires === s.week + 2) && !collabSeen[s.week]) return <CollabOfferModal s={s} onDone={() => setCollabSeen({ ...collabSeen, [s.week]: true })} />;
   if ((s.promo_offers ?? []).some((o) => o.created === s.week) && !promoSeen[s.week]) return <PromoOfferModal s={s} onDone={() => setPromoSeen({ ...promoSeen, [s.week]: true })} />;

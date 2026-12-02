@@ -1,4 +1,5 @@
 'use client';
+import { VOTE_CAMPAIGN_COST } from '@/engine/fanlife';
 import { useState } from 'react';
 import { Credit } from '@/ui/game/Credit';
 import { Logo } from '@/ui/game/assets';
@@ -53,6 +54,15 @@ function GroupPromo({ g }: { g: Group }) {
             );
           })}
           <span className="self-center text-sm text-lilac">{t('promo.showCost', { n: balance.show.stamina })}</span>
+        </div>
+      )}
+      {promoting && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 border-4 border-gold/60 bg-night/60 p-2" data-testid="vote-campaign">
+          <PxIcon name="vote" scale={2} />
+          <span className="min-w-0 flex-1 text-sm">{t('fl.vote', { fandom: g.fandom_name })}<span className="block text-xs text-lilac">{t('fl.voteInfo')}</span></span>
+          {s.vote_campaign?.[g.id] === s.week ? <Tag tone="mint">✓ {t('fl.voteOn')}</Tag> : (
+            <button className="px-btn gold" onClick={() => dispatch({ type: 'vote_campaign', group_id: g.id })}>{t('fl.voteStart')} · {money(VOTE_CAMPAIGN_COST)}</button>
+          )}
         </div>
       )}
       <h3 className="font-bold">{t('promo.activities')}</h3>
