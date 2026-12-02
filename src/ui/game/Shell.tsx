@@ -161,7 +161,7 @@ function ClockControls() {
   );
 }
 
-function Hud({ s }: { s: GameState }) {
+function Hud({ s, compact }: { s: GameState; compact?: boolean }) {
   const { t, money, num, locale } = useGameT();
   const timeMode = useSettings((x) => x.timeMode);
   const pend = pendingProduction(s);
@@ -205,7 +205,7 @@ function Hud({ s }: { s: GameState }) {
           {busy ? '…' : timeMode === 'manual' ? <>▶ {t('hud.run')}</> : '⏭'}
         </button>}
       </div>
-      <div className="flex items-center gap-1 lg:basis-full xl:basis-auto">
+      <div className={`items-center gap-1 lg:flex lg:basis-full xl:basis-auto ${compact ? 'hidden' : 'flex'}`}>
         {local && <span className="bg-gold px-2 text-sm text-[#1b1429]" role="status">{t('mode.local')}</span>}
         <Link href="/game/industry" className="flex min-w-0 items-center gap-1 bg-night/90 px-2 text-sm" data-testid="trend-chip" title={t('trend.title')}>
           <span aria-hidden>🔥</span> <span className="truncate">{t('trend.chip', { c: topTrends(s).concepts[0] ?? '-', g: topTrends(s).genres[0] ?? '-' })}</span>
@@ -215,16 +215,16 @@ function Hud({ s }: { s: GameState }) {
   );
 }
 
-function Toolbar({ s }: { s: GameState }) {
+function Toolbar({ s, hidden }: { s: GameState; hidden?: boolean }) {
   const { t } = useGameT();
   const path = useGamePath();
   const inbox = pendingEvents(s).length + s.offers.filter((o) => o.active_until === undefined).length;
   return (
-    <nav className="z-20 flex gap-1.5 overflow-x-auto bg-plum/80 px-2 pt-0.5 pb-1.5 lg:justify-end lg:py-1.5" aria-label={t('dock.system')}>
+    <nav className={`z-20 grid-cols-8 gap-1 bg-plum/80 px-2 pt-0.5 pb-1.5 lg:flex lg:justify-end lg:gap-1.5 lg:py-1.5 ${hidden ? 'hidden' : 'grid'}`} aria-label={t('dock.system')}>
       {TOOLBAR.map((href) => {
         const n = navOf(href);
         return (
-          <Link key={href} href={href} className="px-tool relative flex h-11 w-11 shrink-0 items-center justify-center" style={{ '--accent': SECTIONS.find((x) => x.routes.includes(href))?.color } as React.CSSProperties} aria-current={path === href ? 'page' : undefined} aria-label={t(n.key)} title={t(n.key)}>
+          <Link key={href} href={href} className="px-tool relative flex h-11 w-full min-w-0 items-center justify-center lg:w-11 lg:shrink-0" style={{ '--accent': SECTIONS.find((x) => x.routes.includes(href))?.color } as React.CSSProperties} aria-current={path === href ? 'page' : undefined} aria-label={t(n.key)} title={t(n.key)}>
             <PxIcon name={n.icon} scale={2} />
             {href === '/game/inbox' && inbox > 0 && <span className="absolute -top-1 -right-1 bg-ruby px-1 text-sm leading-tight text-snow">{inbox}</span>}
           </Link>
@@ -281,7 +281,7 @@ function Sheet({ s, children }: { s: GameState; children: React.ReactNode }) {
               const n = navOf(href);
               const locked = n.unlock && !hasUnlock(s, n.unlock);
               return (
-                <Link key={href} href={href} role="tab" aria-selected={href === path} className={`px-tab flex min-h-11 shrink-0 items-center gap-1 px-2 font-bold whitespace-nowrap ${locked ? 'opacity-60' : ''}`}>
+                <Link key={href} href={href} role="tab" aria-selected={href === path} className={`px-tab flex min-h-11 shrink-0 items-center gap-1 px-1.5 text-sm font-bold whitespace-nowrap sm:px-2 sm:text-base ${locked ? 'opacity-60' : ''}`}>
                   <PxIcon name={locked ? 'lock' : n.icon} /> {t(n.key)}
                 </Link>
               );
@@ -289,7 +289,7 @@ function Sheet({ s, children }: { s: GameState; children: React.ReactNode }) {
           </div>
           <Link href="/game" className="px-btn secondary" aria-label={t('common.close')} data-testid="sheet-close">✕</Link>
         </div>
-        <div className="px-sheet-body min-h-0 flex-1 overflow-y-auto p-3">{children}</div>
+        <div className="px-sheet-body min-h-0 flex-1 overflow-y-auto p-2 sm:p-3">{children}</div>
       </div>
     </div>
   );
@@ -661,8 +661,8 @@ export function GameShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 flex justify-center bg-[#0e0a18]">
       <div className="relative flex h-full w-full max-w-[640px] flex-col overflow-hidden bg-night shadow-[0_0_0_4px_#4b3a6b] md:max-w-none 2xl:max-w-[1800px]">
-        <Hud s={s} />
-        <Toolbar s={s} />
+        <Hud s={s} compact={!home} />
+        <Toolbar s={s} hidden={!home} />
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row-reverse">
         <div className="relative min-h-0 flex-1">
           <BuildingView className="absolute inset-0" />

@@ -17,6 +17,8 @@ function Onboarding() {
     { done: s.week > 4, key: 'tut.week', href: '/game' },
   ];
   const allDone = steps.every((x) => x.done);
+  // panduan selesai & sudah lewat masa awal → tidak menutupi gedung lagi
+  if (allDone && s.week > 6) return null;
   const hide = () => {
     window.localStorage.setItem(`kas-tut-${s.seed}`, '1');
     setHidden(true);

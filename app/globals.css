@@ -397,3 +397,22 @@ canvas.pixelated {
 .flex-col > * {
   max-width: 100%;
 }
+
+/* ---- HP: judul halaman lebih ringkas agar isi lebih luas ---- */
+@media (max-width: 639px) {
+  .px-ribbon {
+    gap: 8px;
+    padding: 3px 8px 3px 3px;
+    margin-bottom: 0.5rem;
+  }
+  .px-ribbon .px-ribbon-badge {
+    width: 36px;
+    height: 36px;
+  }
+  .px-ribbon .px-ribbon-badge canvas {
+    width: 24px !important;
+  }
+  .px-ribbon h1 {
+    font-size: 1.1rem;
+  }
+}
