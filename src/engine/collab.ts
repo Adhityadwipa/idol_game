@@ -4,7 +4,7 @@ import { addLog, addMoney, balance, clamp, player, rngFor, uid } from './core';
 import { collabDefs, overseasArtists } from '@/data/catalog';
 import type { CollabDef } from '@/data/schemas';
 import { addFans, emptyFans } from './fans';
-import { generateIdol, groupFans } from './idol';
+import { addWork, generateIdol, groupFans } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { trendMatch } from './market';
 import { GameError } from './recruit';
@@ -287,6 +287,8 @@ export function progressCollabs(state: GameState, report: WeekReport): void {
     const art = b.overseas_id ? overseasArtists().find((x) => x.id === b.overseas_id) : undefined;
     if (art) a.fans.by_country[art.market as Market] = (a.fans.by_country[art.market as Market] ?? 0) + Math.round(transfer * 1.5);
     for (const sd of sides) if (sd.idol_id && state.idols[sd.idol_id]) state.idols[sd.idol_id]!.personal_fame += Math.round(transfer * 0.2);
+    // karya kolab untuk award (semua penampil dari pihak pemain)
+    for (const sd of sides) for (const m of sidePerformers(state, sd)) if (m.agency_id === state.player_agency_id) { addWork(m, 'collab'); if (art) addWork(m, 'global'); }
     const revenue = Math.round((groupFans(a) + groupFans(b)) * 40 * info.fans * c.profit_split * soloMult);
     addMoney(state, state.player_agency_id, revenue, 'collab');
     const partner = state.agencies[c.partner_agency];

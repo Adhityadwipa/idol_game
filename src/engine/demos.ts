@@ -4,7 +4,7 @@ import { addLog, addMoney, clamp, player, rngFor, uid } from './core';
 import { GameError } from './recruit';
 import { GENRES, type GameState, type Genre, type ID, type WeekReport } from './types';
 
-export interface DemoItem { id: ID; genre: Genre; quality: number; hook: number; composer: string; price: number; week: number; expires?: number }
+export interface DemoItem { id: ID; genre: Genre; quality: number; hook: number; composer: string; price: number; week: number; expires?: number; member_id?: ID }
 
 const COMPOSERS = ['Han Studio', 'Blue Note Lab', 'Moonlit Works', 'SOUNDBAY', 'Ryu Beats', 'Nova Sound', 'Echo Factory', 'Pixel Tone', 'Velvet Keys', 'Aurora Lab', 'Starfall Music', 'Neon Garden'];
 

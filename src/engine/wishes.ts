@@ -3,11 +3,19 @@ import { idolWishDefs } from '@/data/catalog';
 import type { IdolWishDef } from '@/data/schemas';
 import { addLog, addMoney, balance, clamp, player, rngFor, uid } from './core';
 import { isFrozenIdol } from './focus';
-import { hasTrait, idolTag } from './idol';
+import { addWork, hasTrait, idolTag } from './idol';
 import { GameError } from './recruit';
 import { GENRES, type GameState, type ID, type StatKey, type WeekReport } from './types';
 
 export interface IdolWish { id: ID; idol_id: ID; wish: string; created: number; expires: number }
+
+/** Keinginan yang dikabulkan dihitung sebagai karya untuk nominasi award. */
+const WISH_WORK: Record<string, string> = {
+  acting: 'drama', web_drama: 'drama', musical: 'musical', produce_music: 'produce', rap_mixtape: 'produce', compose_ballad: 'produce', producer_mentor: 'produce', dj_set: 'produce',
+  write_lyrics: 'lyrics', instrument: 'produce', choreograph: 'choreo', dance_cover: 'choreo', mc_show: 'mc', radio_dj: 'radio', variety_guest: 'variety', cooking_show: 'variety',
+  sports_variety: 'variety', model_shoot: 'model', fashion_week: 'model', photo_book: 'model', vlog_channel: 'content', live_stream: 'content', fan_letter: 'content',
+  solo_cover: 'cover', busking: 'cover', charity: 'charity', learn_japanese: 'global', learn_english: 'global', learn_chinese: 'global',
+};
 
 export const wishDef = (id: string): IdolWishDef | undefined => idolWishDefs().find((w) => w.id === id);
 
@@ -65,8 +73,10 @@ export function acceptWish(state: GameState, wishId: ID): Partial<Record<StatKey
     const rng = rngFor(state, state.week, `wish-demo|${w.id}`);
     const skill = (i.stats.producing + i.stats.songwriting) / 2;
     const quality = clamp(Math.round(rng.normal(30 + skill * 0.7, 6)), 15, 95);
-    (state.demo_library ??= []).push({ id: uid(state, 'dm'), genre: rng.pick(GENRES), quality, hook: clamp(quality + rng.int(-10, 12), 5, 99), composer: i.stage_name, price: 0, week: state.week });
+    (state.demo_library ??= []).push({ id: uid(state, 'dm'), genre: rng.pick(GENRES), quality, hook: clamp(quality + rng.int(-10, 12), 5, 99), composer: i.stage_name, price: 0, week: state.week, member_id: i.id });
   }
+  const work = WISH_WORK[def.id];
+  if (work) addWork(i, work);
   (i.wish_history ??= []).push(def.id);
   state.idol_wishes = state.idol_wishes!.filter((x) => x.id !== wishId);
   state.last_wish = { idol_id: i.id, wish: def.id, gains, accepted: true };

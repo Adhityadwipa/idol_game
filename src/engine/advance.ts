@@ -3,6 +3,7 @@ import { weeklyAgency } from './agency';
 import { isAllKill, rollChartEvents, updateCharts } from './chart';
 import { advanceProductions } from './comeback';
 import { rollIdolWishes } from './wishes';
+import { autoRefillStamina } from './training';
 import { npcCollabs, progressCollabs, rollCollabOffers } from './collab';
 import { calendar, player } from './core';
 import { expireEvents, rollEvents } from './events';
@@ -101,6 +102,9 @@ export function advanceWeek(state: GameState): WeekReport {
     closeMonth(state, report);
   }
   checkBankruptcy(state, report);
+
+  // stamina otomatis penuh bila ada yang < 50% dan uang cukup
+  autoRefillStamina(state, report);
 
   // 9. pencapaian & unlock
   checkAchievements(state, report);

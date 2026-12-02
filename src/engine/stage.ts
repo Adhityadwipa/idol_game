@@ -244,10 +244,15 @@ export function runConcerts(state: GameState, report: WeekReport): void {
 }
 
 // ---------- Musim award (minggu 41–48) ----------
-export type CeremonyKind = 'music' | 'disc' | 'film' | 'variety' | 'fan';
+export type CeremonyKind = 'music' | 'disc' | 'film' | 'variety' | 'fan' | 'producer' | 'performance' | 'drama' | 'global' | 'creator';
 /** Kalender ajang penghargaan (nama fiktif). */
 export const CEREMONIES = [
+  { id: 'melody_makers', week: 12, kind: 'producer' },
+  { id: 'dance_crown', week: 16, kind: 'performance' },
   { id: 'silver_screen', week: 20, kind: 'film' },
+  { id: 'drama_night', week: 26, kind: 'drama' },
+  { id: 'global_star', week: 34, kind: 'global' },
+  { id: 'creator_awards', week: 38, kind: 'creator' },
   { id: 'global_fan', week: 30, kind: 'fan' },
   { id: 'disc_crown', week: 40, kind: 'disc' },
   { id: 'golden_wave', week: 44, kind: 'music' },
@@ -277,8 +282,9 @@ export function rollAwardInvite(state: GameState, report: WeekReport): void {
   if (!cer) return;
   const me = state.player_agency_id;
   const group_ids = Object.values(state.groups).filter((g) => g.agency_id === me && g.status === 'active' && g.release_ids.length).map((g) => g.id);
-  const idol_ids = cer.kind === 'film' || cer.kind === 'variety' || cer.kind === 'fan'
-    ? Object.values(state.idols).filter((i) => i.agency_id === me && i.status === 'active' && (cer.kind === 'fan' || Object.keys(i.year_works ?? {}).length)).map((i) => i.id)
+  const idolKinds: CeremonyKind[] = ['film', 'variety', 'fan', 'producer', 'performance', 'drama', 'global', 'creator'];
+  const idol_ids = idolKinds.includes(cer.kind)
+    ? Object.values(state.idols).filter((i) => i.agency_id === me && i.status === 'active' && (cer.kind === 'fan' || cer.kind === 'performance' || Object.keys(i.year_works ?? {}).length)).map((i) => i.id)
     : [];
   if (!group_ids.length && !idol_ids.length) return;
   state.award_invite = { ceremony: cer.id, week: state.week, group_ids, idol_ids, status: 'pending' };
@@ -319,10 +325,12 @@ export function runAwards(state: GameState, report: WeekReport): void {
   };
   // kandidat perorangan: idol aktif; idol NPC dianggap punya karya bila statnya menonjol
   const idols = Object.values(state.idols).filter((i) => i.status === 'active' && i.agency_id);
-  const works = (i: Idol, k: Offer['kind']) => {
+  const works = (i: Idol, k: Offer['kind'] | 'produce' | 'lyrics' | 'choreo' | 'content' | 'collab' | 'global' | 'cover' | 'charity') => {
     const w = i.year_works?.[k] ?? 0;
     if (i.agency_id === state.player_agency_id) return w;
-    const stat = k === 'drama' || k === 'musical' ? i.stats.acting : k === 'mc' ? i.stats.mc : k === 'ost' ? i.stats.vocal : k === 'cf' || k === 'model' ? i.stats.visual : i.stats.variety;
+    const s = i.stats;
+    const stat = k === 'drama' || k === 'musical' ? s.acting : k === 'mc' ? s.mc : k === 'ost' || k === 'cover' ? s.vocal : k === 'cf' || k === 'model' ? s.visual
+      : k === 'produce' ? s.producing : k === 'lyrics' ? s.songwriting : k === 'choreo' ? s.dance : k === 'global' ? (s.lang_en + s.lang_ja) / 2 + 10 : k === 'collab' ? (s.vocal + s.charisma) / 2 : s.variety;
     return stat >= 50 ? 1 + Math.floor((stat - 50) / 20) : 0;
   };
   const pickIdol = (cat: string, score: (i: Idol) => number, filter: (i: Idol) => boolean = () => true) => {
@@ -332,6 +340,8 @@ export function runAwards(state: GameState, report: WeekReport): void {
     const w = cands[0]!.i;
     results.push({ year, ceremony: cer.id, category: cat, winner_group: w.group_ids[0] ?? '', winner_idol: w.id, nominees: cands.slice(0, 5).map((c) => c.i.group_ids[0] ?? ''), top: cands.slice(0, 3).map((c) => ({ group: c.i.group_ids[0] ?? '', idol: c.i.id, score: c.s })) });
   };
+  // popularitas pribadi ditimbang akar kuadrat agar karya nyata (drama, produksi, dll.) lebih menentukan
+  const fameScore = (i: Idol) => Math.sqrt(i.personal_fame) * 4;
   const rookie = (g: Group) => g.rookie_year === year;
   const type = (g: Group) => groupType(state, g);
   switch (cer.kind) {
@@ -363,10 +373,10 @@ export function runAwards(state: GameState, report: WeekReport): void {
       pickIdol('fan_male', (i) => i.personal_fame + (i.group_ids[0] ? groupFans(state.groups[i.group_ids[0]]!) / 50 : 0) + i.stats.visual * 100, (i) => i.gender === 'male');
       pickIdol('fan_female', (i) => i.personal_fame + (i.group_ids[0] ? groupFans(state.groups[i.group_ids[0]]!) / 50 : 0) + i.stats.visual * 100, (i) => i.gender === 'female');
       pickGroup('best_fandom', (g) => g.fans.core * (g.fans.loyalty / 50));
-      pickIdol('trend_icon', (i) => i.stats.fashion * 60 + i.stats.visual * 40 + works(i, 'cf') * 800 + works(i, 'model') * 800 + i.personal_fame / 10);
+      pickIdol('trend_icon', (i) => i.stats.fashion * 60 + i.stats.visual * 40 + works(i, 'cf') * 800 + works(i, 'model') * 800 + fameScore(i));
       break;
     case 'film':
-      pickIdol('film_grand', (i) => (works(i, 'drama') ? i.stats.acting * 30 + works(i, 'drama') * 900 + i.personal_fame / 20 : 0));
+      pickIdol('film_grand', (i) => (works(i, 'drama') ? i.stats.acting * 30 + works(i, 'drama') * 900 + fameScore(i) : 0));
       pickIdol('new_actor', (i) => (works(i, 'drama') ? i.stats.acting * 25 + works(i, 'drama') * 500 : 0), (i) => i.gender === 'male');
       pickIdol('new_actress', (i) => (works(i, 'drama') ? i.stats.acting * 25 + works(i, 'drama') * 500 : 0), (i) => i.gender === 'female');
       pickIdol('actor_popularity', (i) => (works(i, 'drama') ? i.personal_fame + i.stats.visual * 200 : 0));
@@ -374,13 +384,49 @@ export function runAwards(state: GameState, report: WeekReport): void {
       pickIdol('best_musical', (i) => (works(i, 'musical') ? i.stats.acting * 20 + i.stats.vocal * 20 + works(i, 'musical') * 600 : 0));
       break;
     case 'variety':
-      pickIdol('variety_grand', (i) => i.stats.variety * 25 + i.stats.mc * 15 + (works(i, 'variety') + works(i, 'mc')) * 700 + i.personal_fame / 30);
+      pickIdol('variety_grand', (i) => i.stats.variety * 25 + i.stats.mc * 15 + (works(i, 'variety') + works(i, 'mc')) * 700 + fameScore(i));
       pickIdol('rookie_entertainer_m', (i) => (works(i, 'variety') || works(i, 'radio') ? i.stats.variety * 30 + works(i, 'variety') * 500 : 0), (i) => i.gender === 'male');
       pickIdol('rookie_entertainer_f', (i) => (works(i, 'variety') || works(i, 'radio') ? i.stats.variety * 30 + works(i, 'variety') * 500 : 0), (i) => i.gender === 'female');
       pickIdol('best_mc', (i) => (works(i, 'mc') ? i.stats.mc * 40 + works(i, 'mc') * 700 : 0));
       pickIdol('best_radio', (i) => (works(i, 'radio') ? i.stats.variety * 20 + works(i, 'radio') * 600 : 0));
       pickIdol('best_cf', (i) => (works(i, 'cf') + works(i, 'model') ? i.stats.visual * 30 + (works(i, 'cf') + works(i, 'model')) * 600 : 0));
       pickGroup('best_variety_group', (g) => avg(members(state, g).map((m) => m.stats.variety)) * 10 + g.buzz * 5);
+      break;
+    case 'producer':
+      // idol yang memproduseri / menulis lagu sendiri (demo buatan idol dipakai di rilisan)
+      pickIdol('best_producer', (i) => (works(i, 'produce') ? i.stats.producing * 30 + works(i, 'produce') * 900 + yearReleases.filter((r) => r.producer_id === i.id).length * 1500 : 0));
+      pickIdol('best_lyricist', (i) => (works(i, 'lyrics') + works(i, 'produce') ? i.stats.songwriting * 30 + works(i, 'lyrics') * 800 : 0));
+      pickIdol('producer_rookie', (i) => (works(i, 'produce') ? i.stats.producing * 25 + works(i, 'produce') * 600 : 0), (i) => i.age <= 22);
+      pickRelease('best_collab_song', (r) => r.streams_total * (1 + r.score.total / 100), (r) => !!r.partner_group_ids?.length || !!r.feat);
+      pickRelease('best_self_produced', (r) => r.streams_total + r.physical_total * 20, (r) => !!r.producer_id);
+      break;
+    case 'performance':
+      pickGroup('best_performance', (g) => avg(members(state, g).map((m) => (m.stats.dance + m.stats.stage) / 2)) * 10 + g.year_points / 40, (g) => g.member_ids.length > 1);
+      pickIdol('best_choreographer', (i) => i.stats.dance * 25 + works(i, 'choreo') * 800 + i.stats.stage * 5);
+      pickIdol('best_stage_solo', (i) => i.stats.stage * 20 + i.stats.charisma * 15 + fameScore(i));
+      pickIdol('best_dance_male', (i) => i.stats.dance * 30 + works(i, 'choreo') * 400, (i) => i.gender === 'male');
+      pickIdol('best_dance_female', (i) => i.stats.dance * 30 + works(i, 'choreo') * 400, (i) => i.gender === 'female');
+      break;
+    case 'drama':
+      pickIdol('best_actor', (i) => (works(i, 'drama') ? i.stats.acting * 30 + works(i, 'drama') * 900 + fameScore(i) : 0), (i) => i.gender === 'male');
+      pickIdol('best_actress', (i) => (works(i, 'drama') ? i.stats.acting * 30 + works(i, 'drama') * 900 + fameScore(i) : 0), (i) => i.gender === 'female');
+      pickIdol('idol_actor', (i) => (works(i, 'drama') && i.group_ids.length ? i.stats.acting * 25 + fameScore(i) : 0));
+      pickIdol('drama_ost', (i) => (works(i, 'ost') ? i.stats.vocal * 35 + works(i, 'ost') * 800 : 0));
+      pickIdol('best_couple', (i) => (works(i, 'drama') ? i.stats.visual * 20 + i.stats.acting * 15 + works(i, 'drama') * 400 : 0));
+      break;
+    case 'global':
+      pickGroup('global_group', (g) => MARKETS.filter((m) => m !== 'KR').reduce((sum, m) => sum + (g.fans.by_country[m] ?? 0), 0), (g) => g.member_ids.length > 1);
+      pickGroup('global_solo', (g) => MARKETS.filter((m) => m !== 'KR').reduce((sum, m) => sum + (g.fans.by_country[m] ?? 0), 0), (g) => g.member_ids.length === 1);
+      pickGroup('japan_artist', (g) => (g.fans.by_country.JP ?? 0) * (g.jp_debut_week ? 1.4 : 1));
+      pickIdol('global_icon', (i) => works(i, 'global') * 1000 + (i.stats.lang_en + i.stats.lang_ja + i.stats.lang_zh) * 10 + fameScore(i));
+      pickIdol('best_global_collab', (i) => (works(i, 'collab') ? works(i, 'collab') * 900 + works(i, 'global') * 900 + fameScore(i) : 0));
+      break;
+    case 'creator':
+      pickIdol('best_creator', (i) => (works(i, 'content') ? works(i, 'content') * 900 + i.stats.variety * 20 + fameScore(i) : 0));
+      pickIdol('best_model', (i) => (works(i, 'model') + works(i, 'cf') ? (works(i, 'model') + works(i, 'cf')) * 700 + i.stats.visual * 25 + i.stats.fashion * 15 : 0));
+      pickIdol('best_cover', (i) => (works(i, 'cover') ? works(i, 'cover') * 800 + i.stats.vocal * 25 : 0));
+      pickIdol('charity_award', (i) => (works(i, 'charity') ? works(i, 'charity') * 1000 + fameScore(i) : 0));
+      pickGroup('best_content_group', (g) => avg(members(state, g).map((m) => m.stats.variety)) * 8 + g.buzz * 6 + g.fans.core / 2000);
       break;
   }
   state.awards.push(...results);

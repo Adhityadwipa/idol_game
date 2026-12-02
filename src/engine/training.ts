@@ -1,5 +1,5 @@
 // Latihan mingguan & kondisi idol (SPEC §6.2–6.4).
-import { addLog, addMoney, balance, clamp, rngFor } from './core';
+import { addLog, addMoney, balance, clamp, player, rngFor } from './core';
 import { assertActiveIdol, isFrozenIdol } from './focus';
 import { pills } from '@/data/catalog';
 import { hasTrait, idolTag } from './idol';
@@ -225,16 +225,42 @@ export function trainSession(state: GameState, idolId: string, room: SessionRoom
 }
 
 /** Pemulihan instan: stamina semua idol & trainee agensi langsung penuh, dengan biaya tetap (< ₩1 jt). */
+function refillList(state: GameState) {
+  return Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && (i.status === 'trainee' || i.status === 'active'));
+}
+
+/** Biaya isi ulang: sebanding total stamina yang kurang dari semua idol & trainee, maks ₩100 jt. */
+export function staminaRefillCost(state: GameState): number {
+  const missing = refillList(state).reduce((n, i) => n + Math.max(0, 100 - i.condition.stamina), 0);
+  const e = balance.economy;
+  return Math.min(e.stamina_refill_max, Math.round((missing * e.stamina_refill_per_point) / 100_000) * 100_000);
+}
+
+/** Pemulihan instan: stamina semua idol & trainee langsung penuh; biaya tergantung stamina yang kurang (maks ₩100 jt). */
 export function refillStamina(state: GameState): number {
   const a = state.agencies[state.player_agency_id]!;
-  const cost = balance.economy.stamina_refill_cost;
-  const list = Object.values(state.idols).filter((i) => i.agency_id === a.id && (i.status === 'trainee' || i.status === 'active'));
+  const list = refillList(state);
   if (!list.some((i) => i.condition.stamina < 100)) throw new GameError('err.staminaFull');
+  const cost = staminaRefillCost(state);
   if (a.money < cost) throw new GameError('err.money');
   addMoney(state, a.id, -cost, 'staff');
   for (const i of list) i.condition.stamina = 100;
   addLog(state, 'log.staminaRefill', { n: list.length });
-  return list.length;
+  return cost;
+}
+
+/** Isi otomatis di akhir minggu: bila ada idol dengan stamina < 50% dan uang cukup (bisa dimatikan). */
+export function autoRefillStamina(state: GameState, report: WeekReport): void {
+  if (state.auto_stamina === false) return;
+  const list = refillList(state);
+  if (!list.some((i) => i.condition.stamina < balance.economy.stamina_auto_below)) return;
+  const cost = staminaRefillCost(state);
+  if (player(state).money < cost) {
+    report.lines.push({ key: 'rep.staminaAutoNoMoney', vars: { fee: cost } });
+    return;
+  }
+  refillStamina(state);
+  report.lines.push({ key: 'rep.staminaAuto', vars: { n: list.length, fee: cost } });
 }
 
 /** Beli & langsung minum pil: poin skill naik seketika (tidak melewati potensi). Tanpa batas & tanpa efek samping. */

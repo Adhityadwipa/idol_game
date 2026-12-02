@@ -1,4 +1,5 @@
 // Produksi comeback (SPEC §8): wizard 8 tahap, skor 0–100, panel "Kenapa?".
+import { addWork } from './idol';
 import { outfits } from '@/data/catalog';
 import { outfitFits, owns } from './style';
 import { titleWords } from '@/data/catalog';
@@ -137,7 +138,7 @@ export function demoOptions(state: GameState, p: Production): DemoOption[] {
     });
   }
   // demo dari koleksi (sudah dibeli di pasar demo) → gratis saat dipakai
-  for (const d of state.demo_library ?? []) out.push({ id: `lib:${d.id}`, genre: d.genre, quality: d.quality, hook: d.hook, price: 0, composer: d.composer, library: true });
+  for (const d of state.demo_library ?? []) out.push({ id: `lib:${d.id}`, genre: d.genre, quality: d.quality, hook: d.hook, price: 0, composer: d.composer, library: true, member_id: d.member_id });
   const g = state.groups[p.group_id];
   if (g) {
     const writer = members(state, g).sort((x, y) => y.stats.songwriting - x.stats.songwriting)[0];
@@ -315,7 +316,7 @@ export function decideStage(state: GameState, productionId: ID, d: StageDecision
       if (!demo) throw new GameError('err.notFound');
       pay(state, p, demo.price);
       if (demo.library) state.demo_library = (state.demo_library ?? []).filter((x) => `lib:${x.id}` !== demo.id);
-      p.demo = { genre: demo.genre, quality: demo.quality, hook: demo.hook, composer: demo.composer, cheap: demo.price > 0 && demo.price <= 3_000_000 };
+      p.demo = { genre: demo.genre, quality: demo.quality, hook: demo.hook, composer: demo.composer, cheap: demo.price > 0 && demo.price <= 3_000_000, member_id: demo.member_id };
       break;
     }
     case 2:
@@ -554,6 +555,14 @@ function releaseProduction(state: GameState, p: Production): Release {
     focus: p.focus,
   });
   if (p.feat) rel.feat = { idol_id: p.feat.idol_id, pop: p.feat.pop };
+  // lagu ciptaan idol sendiri → dihitung untuk award produser/penulis lagu
+  const maker = p.demo?.member_id ? state.idols[p.demo.member_id] : undefined;
+  if (maker) {
+    rel.producer_id = maker.id;
+    addWork(maker, 'produce', 2);
+    addWork(maker, 'lyrics');
+  }
+  if (p.feat && state.idols[p.feat.idol_id]) addWork(state.idols[p.feat.idol_id]!, 'collab');
   // debut Jepang: rilisan format Jepang pertama grup → lonjakan fans Jepang
   if (p.format === 'japanese' && !g.jp_debut_week) {
     g.jp_debut_week = state.week;

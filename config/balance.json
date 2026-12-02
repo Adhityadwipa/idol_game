@@ -18,7 +18,9 @@
     "album_price": 16000,
     "album_agency_cut": 0.65,
     "merch_per_attendee": 25000,
-    "stamina_refill_cost": 800000,
+    "stamina_refill_per_point": 60000,
+    "stamina_refill_max": 100000000,
+    "stamina_auto_below": 50,
     "loan_rate_per_month": 0.01,
     "loan_max": 500000000,
     "bankrupt_negative_weeks": 12

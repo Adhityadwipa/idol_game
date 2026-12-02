@@ -86,6 +86,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('accept_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('respond_award_invite'), attend: z.boolean() }),
   z.object({ type: z.literal('refill_stamina') }),
+  z.object({ type: z.literal('set_auto_stamina'), on: z.boolean() }),
   z.object({ type: z.literal('buy_demo'), offer_id: id }),
   z.object({ type: z.literal('set_merch'), group_id: id, items: z.array(z.string().max(40)).max(10) }),
   z.object({ type: z.literal('sell_demo'), demo_id: id }),
@@ -309,6 +310,9 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'sell_demo':
         sellDemo(state, action.demo_id);
+        break;
+      case 'set_auto_stamina':
+        state.auto_stamina = action.on;
         break;
       case 'refill_stamina':
         refillStamina(state);

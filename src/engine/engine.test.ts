@@ -457,7 +457,7 @@ describe('latihan & kondisi', () => {
 });
 
 describe('stamina penuh instan', () => {
-  it('memulihkan semua idol & trainee ke 100 dengan biaya < 1 juta', () => {
+  it('memulihkan semua idol & trainee ke 100; biaya sesuai stamina yang kurang (maks 100 juta)', () => {
     let s = fresh();
     s = applyAction(s, { type: 'recruit', channel: 'open_audition' }).state;
     for (const c of s.candidates.slice(0, 3)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
@@ -467,7 +467,9 @@ describe('stamina penuh instan', () => {
     const m0 = player(s).money;
     const r = applyAction(s, { type: 'refill_stamina' });
     expect(r.error).toBeUndefined();
-    expect(m0 - player(r.state).money).toBeLessThan(1_000_000);
+    const paid = m0 - player(r.state).money;
+    expect(paid).toBe(mine().length * 80 * 60_000);
+    expect(paid).toBeLessThanOrEqual(100_000_000);
     for (const i of Object.values(r.state.idols).filter((x) => x.agency_id === s.player_agency_id)) expect(i.condition.stamina).toBe(100);
   });
 });
@@ -960,5 +962,43 @@ describe('keinginan idol', () => {
     s.idols[w.idol_id]!.condition.mood = 70;
     const t = applyAction(s, { type: 'decline_wish', wish_id: w.id }).state;
     expect(t.idols[w.idol_id]!.condition.mood).toBeLessThan(70);
+  });
+});
+
+describe('stamina otomatis & award karya idol', () => {
+  it('stamina otomatis terisi di akhir minggu bila < 50% dan uang cukup; bisa dimatikan', async () => {
+    const { autoRefillStamina } = await import('./training');
+    let s = applyAction(fresh(41), { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 2)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    const mine = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id);
+    const rep = { week: s.week, money_delta: 0, fans_delta: 0, lines: [] as { key: string; vars: Record<string, string | number> }[], new_events: [] };
+    mine[0]!.condition.stamina = 30;
+    autoRefillStamina(s, rep);
+    expect(mine.every((i) => s.idols[i.id]!.condition.stamina === 100)).toBe(true);
+    expect(rep.lines.some((l) => l.key === 'rep.staminaAuto')).toBe(true);
+    s.auto_stamina = false;
+    s.idols[mine[0]!.id]!.condition.stamina = 30;
+    autoRefillStamina(s, rep);
+    expect(s.idols[mine[0]!.id]!.condition.stamina).toBe(30);
+  });
+  it('idol kita yang punya karya produser / aktor masuk nominasi ajang barunya', async () => {
+    const { CEREMONIES, runAwards } = await import('./stage');
+    expect(CEREMONIES.length).toBeGreaterThanOrEqual(12);
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    g.status = 'active';
+    const i = s.idols[g.member_ids[0]!]!;
+    i.status = 'active';
+    i.year_works = { produce: 30, drama: 30 };
+    i.stats.producing = 95;
+    i.stats.acting = 95;
+    for (const id of ['melody_makers', 'drama_night'] as const) {
+      const cer = CEREMONIES.find((c) => c.id === id)!;
+      s.week = cer.week;
+      runAwards(s, { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] });
+    }
+    const mineAwards = s.awards.filter((a) => a.top?.some((x) => x.idol === i.id));
+    expect(mineAwards.some((a) => a.category === 'best_producer')).toBe(true);
+    expect(mineAwards.some((a) => a.category === (i.gender === 'male' ? 'best_actor' : 'best_actress'))).toBe(true);
   });
 });

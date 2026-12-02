@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { staminaRefillCost } from '@/engine/training';
 import { calendar, type GameState, type GameEvent, type WeekReport } from '@/engine';
 import { Logo } from './assets';
 import { balance } from '@/engine/core';
@@ -565,20 +566,23 @@ function MonthGate({ s }: { s: GameState }) {
 function StaminaButton({ s }: { s: GameState }) {
   const { t, money } = useGameT();
   const dispatch = useGame((x) => x.dispatch);
-  const cost = balance.economy.stamina_refill_cost;
+  const cost = staminaRefillCost(s);
+  const auto = s.auto_stamina !== false;
   const list = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active'));
   if (!list.length) return null;
   const avgSt = Math.round(list.reduce((n, i) => n + i.condition.stamina, 0) / list.length);
   const full = list.every((i) => i.condition.stamina >= 100);
   if (full)
     return (
-      <span className="absolute top-2 right-2 z-10 flex min-h-9 items-center gap-1 bg-night/85 px-2 text-xs text-mint" data-testid="stamina-refill">
-        <PxIcon name="stamina" /> {t('stm.full')}
+      <span className="absolute top-2 right-2 z-10 flex items-center gap-1">
+        <span className="flex min-h-9 items-center gap-1 bg-night/85 px-2 text-xs text-mint" data-testid="stamina-refill"><PxIcon name="stamina" /> {t('stm.full')}</span>
+        <AutoToggle on={auto} />
       </span>
     );
   return (
+    <span className="absolute top-2 right-2 z-10 flex max-w-[60%] items-start gap-1">
     <button
-      className="px-btn gold absolute top-2 right-2 z-10 flex min-h-11 max-w-[52%] items-center gap-1.5 px-2 shadow-[0_0_10px_#FFC857] disabled:shadow-none"
+      className="px-btn gold flex min-h-11 items-center gap-1.5 px-2 shadow-[0_0_10px_#FFC857] disabled:shadow-none"
       disabled={s.agencies[s.player_agency_id]!.money < cost}
       onClick={() => dispatch({ type: 'refill_stamina' })}
       title={t('stm.hint', { n: list.length })}
@@ -589,6 +593,20 @@ function StaminaButton({ s }: { s: GameState }) {
         <b className="text-sm">{t('stm.btn')}</b>
         <span className="text-xs">{money(cost)} · {avgSt}%</span>
       </span>
+    </button>
+    <AutoToggle on={auto} />
+    </span>
+  );
+}
+
+/** Saklar isi stamina otomatis (akhir minggu, bila ada stamina < 50% & uang cukup). */
+function AutoToggle({ on }: { on: boolean }) {
+  const { t } = useGameT();
+  const dispatch = useGame((x) => x.dispatch);
+  return (
+    <button className={`flex min-h-11 min-w-11 flex-col items-center justify-center px-1 text-[0.65rem] leading-tight font-bold ${on ? 'bg-mint text-[#1b1429]' : 'bg-night/85 text-lilac'}`}
+      onClick={() => dispatch({ type: 'set_auto_stamina', on: !on })} aria-pressed={on} title={t('stm.autoHint')} data-testid="stamina-auto">
+      AUTO<span>{on ? 'ON' : 'OFF'}</span>
     </button>
   );
 }

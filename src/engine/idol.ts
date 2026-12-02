@@ -196,3 +196,9 @@ export function idolTag(state: GameState, i: Idol): string {
   const g = gs.find((x) => x.type === 'group') ?? gs[0];
   return g ? `${i.stage_name} (${g.name})` : i.stage_name;
 }
+
+/** Catat karya idol (untuk nominasi award tahun ini & riwayat karier). */
+export function addWork(i: Idol, kind: string, n = 1): void {
+  i.year_works = { ...i.year_works, [kind]: (i.year_works?.[kind] ?? 0) + n };
+  i.career_works = { ...i.career_works, [kind]: (i.career_works?.[kind] ?? 0) + n };
+}

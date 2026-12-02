@@ -104,7 +104,10 @@ export interface Idol {
   hiatus_weeks: number;
   military_done: boolean;
   /** Jumlah pekerjaan individu tahun ini (drama, OST, MC, …) untuk award film/variety. */
-  year_works?: Partial<Record<Offer['kind'], number>>;
+  /** Karya tahun ini untuk nominasi award: jenis tawaran + 'produce', 'lyrics', 'choreo', 'content', 'collab', 'global', 'cover', 'charity'. */
+  year_works?: Partial<Record<string, number>>;
+  /** Karya sepanjang karier (tidak direset tiap tahun). */
+  career_works?: Partial<Record<string, number>>;
   /** Sesi latihan langsung minggu ini. */
   sessions?: { week: Week; n: number };
   pills_used?: { week: Week; n: number };
@@ -211,6 +214,8 @@ export interface Release {
   partner_group_ids?: ID[];
   /** Idol yang mewakili sisi solo di lagu kolab (kredit memakai nama idol, bukan grup). */
   side_idols?: ID[];
+  /** Idol yang memproduseri lagu (demo buatan sendiri). */
+  producer_id?: ID;
   plagiarism?: boolean;
   revenue: number;
   cover_seed: number;
@@ -238,7 +243,7 @@ export interface Production {
   weeks_in_stage: number;
   started_week: Week;
   title: string;
-  demo?: { genre: Genre; quality: number; hook: number; composer: string; cheap: boolean };
+  demo?: { genre: Genre; quality: number; hook: number; composer: string; cheap: boolean; member_id?: ID };
   concept?: Concept;
   theme?: string;
   line_distribution?: Record<ID, number>;
@@ -494,6 +499,8 @@ export interface GameState {
   /** Tawaran kolaborasi dari agensi NPC / artis luar negeri. */
   collab_offers?: CollabOffer[];
   tours?: Tour[];
+  /** Isi stamina otomatis di akhir minggu (default aktif). */
+  auto_stamina?: boolean;
   idol_wishes?: import('./wishes').IdolWish[];
   last_wish?: { idol_id: ID; wish: string; gains: Partial<Record<StatKey, number>>; accepted: boolean } | null;
   survival_deal?: { group_id: ID; year: number; status: 'pending' | 'managed' | 'external'; years?: number } | null;

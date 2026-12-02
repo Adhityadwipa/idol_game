@@ -2,7 +2,7 @@
 import { addLog, addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans, GENERAL_CAP, saturation } from './fans';
 import { members } from './group';
-import { groupFans, hasTrait, isAvailable, idolTag } from './idol';
+import { addWork, groupFans, hasTrait, isAvailable, idolTag } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { topTrends } from './market';
 import { stressGain } from './training';
@@ -377,7 +377,7 @@ export function progressOffers(state: GameState, report: WeekReport): void {
       }
       // karya untuk award: film & web drama dihitung sebagai drama, DJ radio sebagai radio, majalah/fashion week sebagai model
       const workKind = ({ movie: 'drama', web_drama: 'drama', dj: 'radio', magazine: 'model', fashion_week: 'model', reality: 'variety', voice: 'ost' } as Partial<Record<Offer['kind'], Offer['kind']>>)[o.kind] ?? o.kind;
-      i.year_works = { ...i.year_works, [workKind]: (i.year_works?.[workKind] ?? 0) + 1 };
+      addWork(i, workKind);
       if (o.kind === 'drama' || o.kind === 'musical' || o.kind === 'movie' || o.kind === 'web_drama' || o.kind === 'voice') i.stats.acting = Math.min(i.potential.acting, i.stats.acting + (o.kind === 'movie' ? 5 : 3));
       if (o.kind === 'mc' || o.kind === 'dj') i.stats.mc = Math.min(i.potential.mc, i.stats.mc + 3);
       if (o.kind === 'model' || o.kind === 'cf' || o.kind === 'magazine' || o.kind === 'fashion_week') i.stats.fashion = Math.min(i.potential.fashion, i.stats.fashion + 2);

@@ -9,8 +9,8 @@ import { useGame } from '@/game/store';
 import { Card, PageTitle, Portrait, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 
-const KIND_ICON: Record<CeremonyKind, string> = { music: 'music', disc: 'disc', film: 'film', variety: 'tv', fan: 'heart' };
-const KIND_TONE: Record<CeremonyKind, string> = { music: 'border-pink', disc: 'border-gold', film: 'border-sky', variety: 'border-mint', fan: 'border-tangerine' };
+const KIND_ICON: Record<CeremonyKind, string> = { music: 'music', disc: 'disc', film: 'film', variety: 'tv', fan: 'heart', producer: 'music', performance: 'fans', drama: 'film', global: 'plane', creator: 'camera' };
+const KIND_TONE: Record<CeremonyKind, string> = { music: 'border-pink', disc: 'border-gold', film: 'border-sky', variety: 'border-mint', fan: 'border-tangerine', producer: 'border-gold', performance: 'border-pink', drama: 'border-sky', global: 'border-mint', creator: 'border-tangerine' };
 
 /** Ajang penghargaan: musik, disc, film & drama, variety, pilihan fans. */
 export default function AwardsPage() {
