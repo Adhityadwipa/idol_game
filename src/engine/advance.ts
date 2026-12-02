@@ -4,7 +4,8 @@ import { isAllKill, rollChartEvents, updateCharts } from './chart';
 import { advanceProductions } from './comeback';
 import { rollIdolWishes } from './wishes';
 import { rollFanMoments, runStarchat } from './fanlife';
-import { autoRefillStamina } from './training';
+import { autoRefillStamina, planAutoTraining } from './training';
+import { returnFromHiatus } from './hiatus';
 import { ensureRegionalArtists, npcCollabs, progressCollabs, rollCollabOffers } from './collab';
 import { calendar, player } from './core';
 import { expireEvents, rollEvents } from './events';
@@ -126,6 +127,8 @@ export function advanceWeek(state: GameState): WeekReport {
   if (hadPromo) report.lines.push({ key: 'rep.promoReset', vars: {} });
   rollAwardInvite(state, report);
   rollFanMoments(state);
+  returnFromHiatus(state);
+  planAutoTraining(state);
   rollSurvivalInvite(state, report);
   if (calendar(state.week).weekOfMonth === 1) {
     const rep = computeBrandRep(state);

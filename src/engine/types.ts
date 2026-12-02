@@ -116,6 +116,11 @@ export interface Idol {
   /** Riwayat brand ambassador. */
   /** Keinginan yang pernah disampaikan (hindari berulang). */
   wish_history?: string[];
+  /** Jadwal latihan otomatis berganti tiap minggu (default aktif; mati bila jadwal diatur manual). */
+  auto_train?: boolean;
+  auto_recent?: StatKey[];
+  /** Hiatus atas keputusan agensi (bukan karena cedera/burnout). */
+  hiatus_voluntary?: boolean;
   /** Aplikasi pesan berbayar fiktif StarChat. */
   starchat?: { subs: number; since: Week };
   brand_history?: { brand_id: string; start: Week; end: Week; status: 'active' | 'done' | 'terminated' }[];
@@ -165,6 +170,8 @@ export interface Group {
   rival_ids: ID[];
   /** Artis luar negeri (data/overseas_artists.json) — hanya muncul untuk kolaborasi. */
   overseas_id?: string;
+  /** Hiatus grup sampai minggu ini (keputusan agensi). */
+  hiatus_until?: Week;
   /** Fan club resmi (angkatan terakhir). */
   fanclub?: { gen: number; members: number; week: Week; tier: 'basic' | 'premium' };
   contract_end_week: Week | null;
@@ -530,6 +537,8 @@ export interface GameState {
   auto_stamina?: boolean;
   /** Artis Jepang & global sudah dibuat aktif. */
   regional_v1?: boolean;
+  /** Antrean pop-up berita pengumuman (hiatus, kembali, kontrak grup proyek berakhir). */
+  news_popups?: { id: ID; kind: 'hiatus_start' | 'hiatus_end' | 'project_end'; vars: Record<string, string | number>; group_id?: ID; idol_id?: ID; week: Week }[];
   idol_wishes?: import('./wishes').IdolWish[];
   last_wish?: { idol_id: ID; wish: string; gains: Partial<Record<StatKey, number>>; accepted: boolean } | null;
   survival_deal?: { group_id: ID; year: number; status: 'pending' | 'managed' | 'external'; years?: number } | null;

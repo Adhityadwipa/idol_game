@@ -13,6 +13,7 @@ import { Card, IdolSprite, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/
 import { Lightstick, Logo } from '@/ui/game/assets';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
 import { GROUP_COLORS } from '@/ui/game/palette';
+import { HiatusButton } from '@/ui/game/Hiatus';
 
 const COLORS = GROUP_COLORS;
 const LS = LIGHTSTICK_SHAPES;
@@ -192,6 +193,7 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
         ) : (
           <button className="px-btn secondary" onClick={() => { setPos(g.positions); setEdit(true); }}>{t('grp.positions')}</button>
         )}
+        {(g.status === 'active' || g.status === 'hiatus') && g.type !== 'project' && <HiatusButton s={s} kind="group" id={g.id} />}
         {g.status === 'predebut' &&
           (['cover', 'reality', 'showcase'] as const).map((k) => (
             <button key={k} className="px-btn secondary" disabled={!!g.predebut?.weeks_left} onClick={() => dispatch({ type: 'start_predebut', group_id: g.id, kind: k })}>{t(`predebut.${k}`)}</button>

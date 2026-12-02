@@ -1111,3 +1111,49 @@ describe('kejadian dengan konsekuensi, pre-release, artis regional', () => {
     expect(jp.every((g) => g.status === 'active' && (g.fans.by_country.JP ?? 0) > (g.fans.by_country.KR ?? 0))).toBe(true);
   });
 });
+
+describe('jadwal otomatis, hiatus, berita kontrak proyek', () => {
+  it('jadwal otomatis berganti skill antar minggu (tidak hanya satu skill)', () => {
+    let s = applyAction(fresh(51), { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 2)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    player(s).money = 5e9;
+    const id = Object.values(s.idols).find((i) => i.agency_id === s.player_agency_id)!.id;
+    const acts = new Set<string>();
+    for (let w = 0; w < 8; w++) {
+      s.idols[id]!.condition.stamina = 100;
+      s.idols[id]!.condition.stress = 0;
+      s = applyAction(s, { type: 'advance_week' }).state;
+      acts.add(s.idols[id]!.activity);
+    }
+    expect(acts.size).toBeGreaterThan(1);
+    // atur manual → otomatis mati
+    const t = applyAction(s, { type: 'set_activity', idol_id: id, activity: 'vocal' }).state;
+    expect(t.idols[id]!.auto_train).toBe(false);
+  });
+  it('hiatus grup → berita pengumuman → kembali aktif + berita kembali', () => {
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    g.status = 'active';
+    for (const id of g.member_ids) s.idols[id]!.status = 'active';
+    let t = applyAction(s, { type: 'start_hiatus', kind: 'group', id: g.id, weeks: 2 }).state;
+    expect(t.groups[g.id]!.status).toBe('hiatus');
+    expect(t.news_popups?.some((n) => n.kind === 'hiatus_start')).toBe(true);
+    for (let w = 0; w < 3; w++) t = applyAction(t, { type: 'advance_week' }).state;
+    expect(t.groups[g.id]!.status).toBe('active');
+    expect(t.news_popups?.some((n) => n.kind === 'hiatus_end')).toBe(true);
+    expect(t.idols[g.member_ids[0]!]!.status).toBe('active');
+  });
+  it('kontrak grup proyek berakhir memunculkan berita', async () => {
+    const { formProjectGroup, expireProjectGroups } = await import('./stage');
+    let s = applyAction(fresh(7), { type: 'recruit', channel: 'open_audition' }).state;
+    for (const c of s.candidates.slice(0, 2)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+    const mine = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id).map((i) => i.id);
+    s.survival = { year: 1, registered: mine, contestants: [], round: 4, strategy: 'balanced', gender: 'female' };
+    formProjectGroup(s, mine, { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] });
+    const gid = s.survival_deal!.group_id;
+    const t = applyAction(s, { type: 'survival_external', group_id: gid, years: 1 }).state;
+    t.week += 48;
+    expireProjectGroups(t);
+    expect(t.news_popups?.some((n) => n.kind === 'project_end')).toBe(true);
+  });
+});

@@ -14,9 +14,10 @@ import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { GameError, recruit, signCandidate, dropCandidate } from './recruit';
 import { acceptWish, declineWish } from './wishes';
+import { dismissNews, endHiatus, startHiatus } from './hiatus';
 import { celebrateMoment, openStarchat, recruitFanclub, skipMoment, startVoteCampaign } from './fanlife';
 import { assertFocusGroup, assertActiveIdol, setFocusGroups } from './focus';
-import { refillStamina, trainSession, takePill } from './training';
+import { planAutoTraining, refillStamina, trainSession, takePill } from './training';
 import { acceptBrand, declineBrand } from './brands';
 import { acceptPromoOffer, declinePromoOffer, setGigs } from './gigs';
 import { planTour, closeProjectOffer, declineSurvivalInvite, externalProjectGroup, manageProjectGroup, signProjectMember, planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
@@ -37,6 +38,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('drop_candidate'), idol_id: id }),
   z.object({ type: z.literal('release_idol'), idol_id: id }),
   z.object({ type: z.literal('set_activity'), idol_id: id, activity: z.enum(ACTIVITIES) }),
+  z.object({ type: z.literal('set_auto_train'), idol_ids: z.array(id).max(300), on: z.boolean() }),
   z.object({ type: z.literal('set_activity_all'), idol_ids: z.array(id).max(200), activity: z.enum(ACTIVITIES) }),
   z.object({
     type: z.literal('create_group'),
@@ -88,6 +90,9 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('recruit_fanclub'), group_id: id, tier: z.enum(['basic', 'premium']) }),
   z.object({ type: z.literal('open_starchat'), idol_id: id }),
   z.object({ type: z.literal('vote_campaign'), group_id: id }),
+  z.object({ type: z.literal('start_hiatus'), kind: z.enum(['group', 'idol']), id, weeks: z.number().int() }),
+  z.object({ type: z.literal('end_hiatus'), kind: z.enum(['group', 'idol']), id }),
+  z.object({ type: z.literal('dismiss_news'), news_id: id }),
   z.object({ type: z.literal('set_gigs'), kind: z.enum(['group', 'solo']), id, gigs: z.array(z.string().max(40)).max(2) }),
   z.object({ type: z.literal('accept_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('respond_award_invite'), attend: z.boolean() }),
@@ -157,9 +162,18 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
           const i = state.idols[iid];
           if (!i || i.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
           i.activity = action.activity;
+          i.auto_train = false; // diatur manual → jadwal otomatis dimatikan untuk idol ini
         }
         break;
       }
+      case 'set_auto_train':
+        for (const iid of action.idol_ids) {
+          const i = state.idols[iid];
+          if (!i || i.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
+          i.auto_train = action.on;
+        }
+        if (action.on) planAutoTraining(state);
+        break;
       case 'create_group':
         createGroup(state, { ...action, type: action.unit ? 'unit' : action.solo ? 'solo' : undefined });
         gainExp(state, 30);
@@ -294,6 +308,15 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'vote_campaign':
         startVoteCampaign(state, action.group_id);
+        break;
+      case 'start_hiatus':
+        startHiatus(state, action.kind, action.id, action.weeks);
+        break;
+      case 'end_hiatus':
+        endHiatus(state, action.kind, action.id);
+        break;
+      case 'dismiss_news':
+        dismissNews(state, action.news_id);
         break;
       case 'set_focus_groups':
         setFocusGroups(state, action.group_ids);

@@ -8,6 +8,7 @@ import { emptyFans } from './fans';
 import { stressGain } from './training';
 import { FOCUS_MAX, focusGroupIds } from './focus';
 import { GameError } from './recruit';
+import { pushNews } from './hiatus';
 import { rewardOutfit } from './style';
 import { post } from './fandom';
 import { MARKETS, type Idol, type Offer, type SurvivalContestant, type SurvivalMission, type SurvivalShow, type AwardResult, type Concert, type GameState, type Group, type Tour, type ID, type Market, type VenueId, type WeekReport } from './types';
@@ -801,6 +802,8 @@ export function expireProjectGroups(state: GameState): void {
         if (i.agency_id === state.player_agency_id && !i.group_ids.some((x) => state.groups[x]?.status !== 'disbanded')) i.status = 'trainee';
       }
       if (managed && offer.length) state.project_end_offer = { group_id: g.id, group_name: g.name, idol_ids: offer };
+      const ours = g.member_ids.map((id) => state.idols[id]).filter((i) => i && i.agency_id === state.player_agency_id);
+      if (managed || ours.length) pushNews(state, { kind: 'project_end', vars: { name: g.name, names: ours.map((i) => i!.stage_name).join(', '), managed: managed ? 1 : 0 }, group_id: g.id });
       addLog(state, 'log.projectEnd', { group: g.name });
     }
   void gainExp;

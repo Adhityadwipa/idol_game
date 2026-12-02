@@ -62,8 +62,39 @@ const TRAINABLE_ACTS: Partial<Record<Activity, StatKey>> = {
   variety: 'variety', acting: 'acting', mc: 'mc', lang_ja: 'lang_ja', lang_en: 'lang_en', lang_zh: 'lang_zh',
 };
 
+/** Latihan otomatis: istirahat/konseling bila lelah/stres, selain itu skill dengan celah potensi terbesar
+ *  (sesuai posisi di grup), bergiliran agar tidak satu skill saja. Deterministik per minggu. */
+const AUTO_POOL: StatKey[] = ['vocal', 'dance', 'rap', 'stage', 'songwriting', 'variety', 'acting', 'mc', 'producing', 'lang_ja', 'lang_en'];
+export function autoActivity(state: GameState, i: Idol): Activity {
+  const a = state.agencies[state.player_agency_id]!;
+  if (i.condition.stamina < 35) return 'rest';
+  if (i.condition.stress > 55) return a.facilities.counseling > 0 || a.staff.counselor > 0 ? 'counseling' : 'rest';
+  const pos = i.group_ids.flatMap((gid) => state.groups[gid]?.positions[i.id] ?? []).join(' ');
+  const rng = rngFor(state, state.week, `auto|${i.id}`);
+  const score = (k: StatKey) => {
+    const gap = Math.max(0, i.potential[k] - i.stats[k]);
+    const role = (k === 'vocal' && pos.includes('vocal')) || (k === 'dance' && pos.includes('dancer')) || (k === 'rap' && pos.includes('rapper')) ? 1.5 : 1;
+    const core = ['vocal', 'dance', 'rap', 'stage'].includes(k) ? 1.25 : k.startsWith('lang') ? 0.6 : 0.8;
+    const recent = (i.auto_recent ?? []).includes(k) ? 0.35 : 1; // bergiliran: skill minggu lalu dikurangi
+    return gap * role * core * recent * rng.range(0.85, 1.15);
+  };
+  const best = AUTO_POOL.filter((k) => i.potential[k] - i.stats[k] > 1).sort((x, y) => score(y) - score(x))[0];
+  return (best ?? 'stage') as Activity;
+}
+
+/** Tetapkan aktivitas minggu ini untuk semua idol dengan jadwal otomatis. */
+export function planAutoTraining(state: GameState): void {
+  for (const i of Object.values(state.idols)) {
+    if (i.agency_id !== state.player_agency_id || (i.status !== 'trainee' && i.status !== 'active') || i.auto_train === false || i.activity === 'promo') continue;
+    const act = autoActivity(state, i);
+    if (act !== i.activity && act !== 'rest' && act !== 'counseling') i.auto_recent = [act as StatKey, ...(i.auto_recent ?? [])].slice(0, 2);
+    i.activity = act;
+  }
+}
+
 /** Terapkan jadwal pribadi satu minggu untuk semua idol pemain. */
 export function applyTraining(state: GameState, report: WeekReport): void {
+  planAutoTraining(state);
   const a = state.agencies[state.player_agency_id]!;
   const t = balance.training;
   for (const i of Object.values(state.idols)) {
@@ -125,8 +156,8 @@ export function updateConditions(state: GameState, report: WeekReport): void {
       i.hiatus_weeks -= 1;
       cond.stress -= 12;
       if (i.hiatus_weeks === 0) {
-        if (i.status === 'hiatus') i.status = i.group_ids.length ? 'active' : 'trainee';
-        if (isPlayer) report.lines.push({ key: 'rep.hiatusEnd', vars: { name: idolTag(state, i) } });
+        if (i.status === 'hiatus' && !i.hiatus_voluntary) i.status = i.group_ids.length ? 'active' : 'trainee';
+        if (isPlayer && !i.hiatus_voluntary) report.lines.push({ key: 'rep.hiatusEnd', vars: { name: idolTag(state, i) } });
       }
     }
     cond.stamina = clamp(cond.stamina, 0, 100);
