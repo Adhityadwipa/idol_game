@@ -189,3 +189,15 @@ export const FanCelebrationSchema = z.object({
   mood: z.number(), buzz: z.number(), fans: z.number(), backdrop: z.string(), anim: z.string(),
 });
 export type FanCelebration = z.infer<typeof FanCelebrationSchema>;
+
+/** Efek pilihan kejadian: fans = fraksi total fans grup (negatif = kehilangan fans). */
+const StoryFx = z.object({
+  fans: z.number().optional(), money: z.number().optional(), buzz: z.number().optional(), loyalty: z.number().optional(), fan_mood: z.number().optional(),
+  mood: z.number().optional(), stress: z.number().optional(), fame: z.number().optional(), reputation: z.number().optional(),
+});
+export const StoryEventSchema = z.object({
+  id: z.string(), scope: z.enum(['group', 'idol']), need: z.enum(['active', 'promoting']), weight: z.number(),
+  choices: z.array(StoryFx.extend({ id: z.string(), risk: z.number().optional(), ok: StoryFx.optional(), fail: StoryFx.optional() })),
+});
+export type StoryEventDef = z.infer<typeof StoryEventSchema>;
+export type StoryFxT = z.infer<typeof StoryFx>;

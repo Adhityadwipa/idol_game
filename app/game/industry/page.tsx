@@ -18,7 +18,7 @@ function Industry() {
   const q = useSearchParams();
   const [agencyId, setAgencyId] = useState<string | null>(q.get('agency'));
   const cal = industryCalendar(s);
-  const agencies = Object.values(s.agencies).filter((a) => !a.is_player && a.tier !== 'overseas').sort((a, b) => b.reputation - a.reputation);
+  const agencies = Object.values(s.agencies).filter((a) => !a.is_player && a.tier !== 'overseas' && a.tier !== 'jp').sort((a, b) => b.reputation - a.reputation);
   const rivals = new Set(Object.values(s.groups).filter((g) => g.agency_id === s.player_agency_id).flatMap((g) => g.rival_ids));
   const sel = agencyId ? s.agencies[agencyId] : null;
   return (

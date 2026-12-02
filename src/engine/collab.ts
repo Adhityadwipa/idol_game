@@ -1,7 +1,8 @@
 // Kolaborasi (SPEC §12): proposal → terima/counter/tolak → produksi → hasil.
 // Jenis kolab ada di data/collabs.json; partner bisa grup, solo (satu idol), atau artis luar negeri fiktif.
 import { addLog, addMoney, balance, clamp, player, rngFor, uid } from './core';
-import { collabDefs, overseasArtists } from '@/data/catalog';
+import { collabDefs, jpArtists, overseasArtists } from '@/data/catalog';
+import type { OverseasArtist } from '@/data/schemas';
 import type { CollabDef } from '@/data/schemas';
 import { addFans, emptyFans } from './fans';
 import { addWork, generateIdol, groupFans } from './idol';
@@ -13,7 +14,7 @@ import { isFocusGroup } from './focus';
 import { CONCEPTS, GENRES, RELEASE_FOCUS, type Collab, type CollabOffer, type CollabProd, type CollabType, type ComebackScore, type GameState, type Genre, type Group, type ID, type Idol, type Market, type Release, type WeekReport } from './types';
 import { post } from './fandom';
 import { availableThemes, createRelease, gradeOf, randomTitle, takenTitles } from './comeback';
-import { members } from './group';
+import { autoPositions, members } from './group';
 
 /** Info jenis kolab (dari data). */
 export function collabInfo(type: CollabType): CollabDef {
@@ -45,20 +46,46 @@ export function overseasAgency(state: GameState) {
   return a;
 }
 
-/** Wujudkan artis luar negeri sebagai grup (status hiatus: hanya muncul lewat kolab). */
+/** Semua artis non-Korea fiktif: global (AS/Eropa/Asia) + Jepang. */
+export const foreignArtists = (): OverseasArtist[] => [...overseasArtists(), ...jpArtists()];
+
+/** Agensi penampung artis Jepang (tier 'jp'). */
+export function jpAgency(state: GameState) {
+  let a = Object.values(state.agencies).find((x) => x.tier === 'jp');
+  if (!a) {
+    const base = Object.values(state.agencies).find((x) => !x.is_player)!;
+    a = { ...base, id: uid(state, 'a'), name: 'Sakura Records', tier: 'jp', money: 1e12, reputation: 75, relation: 10, trainee_target: 0, bankrupt: false, negative_weeks: 0, loans: [] };
+    state.agencies[a.id] = a;
+  }
+  return a;
+}
+
+/** Sebaran fans artis per negara: pasar asal dominan, sedikit di Korea. */
+function spreadFans(fans: ReturnType<typeof emptyFans>, art: OverseasArtist): void {
+  const m = art.market as Market;
+  const w: Partial<Record<Market, number>> = m === 'JP' ? { JP: 1, SEA: 0.12, CN: 0.06, US: 0.05, KR: 0.04 }
+    : m === 'US' ? { US: 1, EU: 0.45, SEA: 0.2, JP: 0.12, CN: 0.06, KR: 0.04 }
+    : m === 'EU' ? { EU: 1, US: 0.4, SEA: 0.12, JP: 0.08, KR: 0.03 }
+    : m === 'CN' ? { CN: 1, SEA: 0.3, US: 0.06, KR: 0.04 }
+    : { SEA: 1, US: 0.1, JP: 0.06, KR: 0.04 };
+  for (const [k, v] of Object.entries(w)) fans.by_country[k as Market] = Math.round(art.fans * (v ?? 0));
+}
+
+/** Wujudkan artis non-Korea sebagai grup/solo aktif (merilis lagu di pasarnya, ikut chart & award). */
 export function ensureOverseasGroup(state: GameState, artistId: string): Group {
   const found = Object.values(state.groups).find((g) => g.overseas_id === artistId);
   if (found) return found;
-  const art = overseasArtists().find((x) => x.id === artistId);
+  const art = foreignArtists().find((x) => x.id === artistId);
   if (!art) throw new GameError('err.notFound');
-  const ag = overseasAgency(state);
+  const ag = art.market === 'JP' ? jpAgency(state) : overseasAgency(state);
   const rng = rngFor(state, 0, `overseas|${artistId}`);
-  const size = art.kind === 'solo' ? 1 : rng.int(3, 5);
+  const size = art.kind === 'solo' ? 1 : rng.int(3, 6);
   const ids: ID[] = [];
   for (let k = 0; k < size; k++) {
-    const i = generateIdol(state, rng, { agencyId: ag.id, quality: 0.75, status: 'active', gender: art.gender, nationality: art.market });
+    const i = generateIdol(state, rng, { agencyId: ag.id, quality: 0.8, status: 'active', gender: art.gender, nationality: art.market, ageRange: [19, 27] });
     if (size === 1) i.stage_name = art.name;
-    i.status = 'hiatus';
+    for (const s of ['vocal', 'dance', 'stage', 'charisma', 'visual'] as const) i.stats[s] = Math.min(i.potential[s], i.stats[s] + 25);
+    i.personal_fame = Math.round(art.fans * (size === 1 ? 0.3 : 0.08));
     state.idols[i.id] = i;
     ids.push(i.id);
   }
@@ -66,15 +93,39 @@ export function ensureOverseasGroup(state: GameState, artistId: string): Group {
   fans.core = Math.round(art.fans * 0.08);
   fans.casual = Math.round(art.fans * 0.3);
   fans.general = art.fans;
-  fans.by_country[art.market as Market] = art.fans;
+  spreadFans(fans, art);
   const g: Group = {
-    id: uid(state, 'g'), agency_id: ag.id, name: art.name, type: art.kind === 'solo' ? 'solo' : 'group', member_ids: ids, fandom_name: `${art.name} fans`,
-    official_colors: ['#9BE7FF'], identity_concept: 'Classic', logo_style: 3, lightstick: 'star', debut_week: 0, status: 'hiatus', fans, buzz: 60, trophies: 0,
-    release_ids: [], positions: {}, relations: {}, last_release_week: null, rival_ids: [], contract_end_week: null, year_points: 0, rookie_year: null, overseas_id: art.id,
+    id: uid(state, 'g'), agency_id: ag.id, name: art.name, type: art.kind === 'solo' ? 'solo' : 'group', member_ids: ids, fandom_name: `${art.name.split(' ')[0]} fans`,
+    official_colors: [art.market === 'JP' ? '#FF6FA8' : '#9BE7FF'], identity_concept: art.market === 'JP' ? 'Cute' : 'Classic', logo_style: rng.int(0, 13), lightstick: 'star',
+    debut_week: -rng.int(48, 48 * 6), status: 'active', fans, buzz: 50, trophies: 0,
+    release_ids: [], positions: {}, relations: {}, last_release_week: -rng.int(2, 20), rival_ids: [], contract_end_week: null, year_points: 0, rookie_year: null, overseas_id: art.id,
   };
   for (const id of ids) state.idols[id]!.group_ids.push(g.id);
   state.groups[g.id] = g;
+  autoPositions(state, g);
+  // lagu katalog terbaru agar langsung tampil di chart wilayahnya
+  const total = clamp(Math.round(rng.range(62, 88)), 0, 100);
+  const score: ComebackScore = { song: total, perform: total, visual: total, trend: 60, fandom: 70, buzz: 50, competition: 0, total, grade: gradeOf(total), notes: [] };
+  const genre = (GENRES as readonly string[]).includes(art.genre) ? (art.genre as Genre) : 'Dance-pop';
+  const rel = createRelease(state, g, { title: randomTitle(rng, { taken: takenTitles(state) }), format: 'digital_single', concept: g.identity_concept, theme: availableThemes(state)[0] ?? 'love', genre, score, versions: 1 });
+  rel.market = art.market === 'JP' ? 'JP' : 'GLOBAL';
+  rel.release_week = state.week - rng.int(0, 5);
+  g.last_release_week = rel.release_week;
   return g;
+}
+
+/** Pastikan semua artis Jepang & global ada dan aktif (juga untuk save lama: artis hiatus diaktifkan). */
+export function ensureRegionalArtists(state: GameState): void {
+  if (state.regional_v1) return;
+  for (const art of foreignArtists()) {
+    const g = ensureOverseasGroup(state, art.id);
+    if (g.status === 'hiatus') {
+      g.status = 'active';
+      spreadFans(g.fans, art);
+      for (const id of g.member_ids) if (state.idols[id]?.status === 'hiatus') state.idols[id]!.status = 'active';
+    }
+  }
+  state.regional_v1 = true;
 }
 
 /** Rumus penerimaan NPC (SPEC §12). */
@@ -92,7 +143,7 @@ export function acceptScore(state: GameState, myGroup: ID, theirGroup: ID, profi
 /** Peluang artis luar negeri menerima (tanpa skor relasi agensi; condong ke popularitas global kita). */
 export function overseasAcceptScore(state: GameState, myGroup: ID, artistId: string, profitSplit: number): number {
   const mine = state.groups[myGroup]!;
-  const art = overseasArtists().find((x) => x.id === artistId);
+  const art = foreignArtists().find((x) => x.id === artistId);
   if (!art) return 0;
   const global = Object.entries(mine.fans.by_country).filter(([m]) => m !== 'KR').reduce((n, [, v]) => n + (v ?? 0), 0);
   // fans artis = audiens umum; ditimbang ±¼ agar sebanding dengan groupFans
@@ -243,7 +294,7 @@ export function declineCollabOffer(state: GameState, offerId: ID): void {
 }
 
 export function defaultProd(g: Group): CollabProd {
-  const art = g.overseas_id ? overseasArtists().find((x) => x.id === g.overseas_id) : undefined;
+  const art = g.overseas_id ? foreignArtists().find((x) => x.id === g.overseas_id) : undefined;
   const genre = (art && GENRES.includes(art.genre as Genre) ? art.genre : 'Dance-pop') as Genre;
   return { genre, concept: g.identity_concept, format: 'digital_single', mv: 1, focus: 'balanced', lang: art ? (art.market === 'JP' ? 'ja' : 'en') : 'ko' };
 }
@@ -284,7 +335,7 @@ export function progressCollabs(state: GameState, report: WeekReport): void {
       g.fans.general += transfer * 3;
     }
     // artis luar negeri: fans di pasar mereka ikut mengenal grup kita
-    const art = b.overseas_id ? overseasArtists().find((x) => x.id === b.overseas_id) : undefined;
+    const art = b.overseas_id ? foreignArtists().find((x) => x.id === b.overseas_id) : undefined;
     if (art) a.fans.by_country[art.market as Market] = (a.fans.by_country[art.market as Market] ?? 0) + Math.round(transfer * 1.5);
     for (const sd of sides) if (sd.idol_id && state.idols[sd.idol_id]) state.idols[sd.idol_id]!.personal_fame += Math.round(transfer * 0.2);
     // karya kolab untuk award (semua penampil dari pihak pemain)

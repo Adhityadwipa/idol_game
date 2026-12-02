@@ -8,6 +8,8 @@ import { crisisChoices, pushScandal } from './fandom';
 import { rewardOutfit } from './style';
 import { resolveRomance } from './romance';
 import { GameError } from './recruit';
+import { storyEvents } from '@/data/catalog';
+import type { StoryFxT } from '@/data/schemas';
 import type { GameEvent, GameState, Group, ID, WeekReport } from './types';
 
 function playerGroups(state: GameState): Group[] {
@@ -57,6 +59,15 @@ export function rollEvents(state: GameState, report: WeekReport): void {
     pool.push({ w: 3, run: () => add({ type: 'fancam', key: 'event.fancam', vars: { name: idolTag(state, m), group: g.name }, choices: [{ id: 'promote', key: 'choice.promote' }, { id: 'thanks', key: 'choice.thanks' }], idol_id: m.id, group_id: g.id }) });
     pool.push({ w: 2, run: () => add({ type: 'fan_request', key: 'event.fanRequest', vars: { group: g.name, fandom: g.fandom_name }, choices: [{ id: 'accept', key: 'choice.fulfill' }, { id: 'decline', key: 'choice.decline' }], group_id: g.id }) });
     pool.push({ w: 1.5, run: () => add({ type: 'brand', key: 'event.brand', vars: { name: idolTag(state, m) }, choices: [{ id: 'accept', key: 'choice.accept' }, { id: 'decline', key: 'choice.decline' }], idol_id: m.id, group_id: g.id }) });
+  }
+  // kejadian cerita (data/story_events.json) dengan konsekuensi per pilihan
+  if (g && actives.length) {
+    const promoting = g.last_release_week !== null && state.week - g.last_release_week < 4;
+    for (const d of storyEvents()) {
+      if (d.need === 'promoting' && !promoting) continue;
+      const m = rng.pick(actives);
+      pool.push({ w: d.weight, run: () => add({ type: `story:${d.id}`, key: `sev.${d.id}`, vars: { name: idolTag(state, m), group: g.name, fandom: g.fandom_name }, choices: d.choices.map((c) => ({ id: c.id, key: `sev.${d.id}.${c.id}` })), group_id: g.id, idol_id: d.scope === 'idol' ? m.id : undefined }) });
+    }
   }
   const t = rng.pick(roster);
   pool.push({ w: 2, run: () => add({ type: 'homesick', key: 'event.homesick', vars: { name: idolTag(state, t) }, choices: [{ id: 'vacation', key: 'choice.vacation' }, { id: 'call', key: 'choice.call' }, { id: 'ignore', key: 'choice.ignore' }], idol_id: t.id }) });
@@ -146,6 +157,47 @@ function resolveScandal(state: GameState, e: GameEvent, choice: string, late: bo
   if (!state.unlocked_themes.includes('revenge')) state.unlocked_themes.push('revenge');
 }
 
+/** Terapkan konsekuensi pilihan kejadian cerita; pilihan berisiko bisa berhasil atau gagal. Terlambat menjawab = efek buruk ×1,5. */
+function resolveStory(state: GameState, e: GameEvent, choice: string, rng: ReturnType<typeof rngFor>, late: boolean): void {
+  const def = storyEvents().find((d) => `story:${d.id}` === e.type);
+  const c = def?.choices.find((x) => x.id === choice);
+  if (!def || !c) return;
+  let fx: StoryFxT = c;
+  let ok: boolean | undefined;
+  if (c.risk !== undefined) {
+    ok = rng.chance(c.risk);
+    fx = { ...c, ...(ok ? c.ok : c.fail) };
+  }
+  const a = player(state);
+  const g = e.group_id ? state.groups[e.group_id] : undefined;
+  const idol = e.idol_id ? state.idols[e.idol_id] : undefined;
+  const bad = (v: number) => (late && v < 0 ? v * 1.5 : v);
+  let fansDelta = 0;
+  if (g && fx.fans) {
+    const f = bad(fx.fans);
+    for (const k of ['core', 'casual', 'general'] as const) {
+      const d = Math.round(g.fans[k] * f * (k === 'core' ? 0.5 : 1));
+      g.fans[k] = Math.max(0, g.fans[k] + d);
+      fansDelta += d;
+    }
+  }
+  if (fx.money) addMoney(state, a.id, fx.money, fx.money > 0 ? 'sponsor' : 'promotion');
+  if (g) {
+    if (fx.buzz) g.buzz = clamp(g.buzz + bad(fx.buzz), 0, 100);
+    if (fx.loyalty) g.fans.loyalty = clamp(g.fans.loyalty + bad(fx.loyalty), 0, 100);
+    if (fx.fan_mood) g.fans.mood = clamp(g.fans.mood + bad(fx.fan_mood), 0, 100);
+  }
+  const who = idol ? [idol] : g ? members(state, g) : [];
+  for (const i of who) {
+    if (fx.mood) i.condition.mood = clamp(i.condition.mood + bad(fx.mood), 0, 100);
+    if (fx.stress) i.condition.stress = clamp(i.condition.stress + fx.stress, 0, 100);
+    if (fx.fame) i.personal_fame = Math.max(0, i.personal_fame + fx.fame);
+  }
+  if (fx.reputation) a.reputation = clamp(a.reputation + bad(fx.reputation), 0, 100);
+  e.outcome = { fans: fansDelta, money: fx.money ?? 0, buzz: fx.buzz ?? 0, ok };
+  addLog(state, fansDelta < 0 ? 'log.storyLoss' : 'log.storyGain', { group: g?.name ?? '-', n: Math.abs(fansDelta) });
+}
+
 export function respondEvent(state: GameState, eventId: ID, choice: string, report?: WeekReport, late = false): void {
   const e = state.events.find((x) => x.id === eventId);
   if (!e || e.resolved) throw new GameError('err.notFound');
@@ -155,7 +207,8 @@ export function respondEvent(state: GameState, eventId: ID, choice: string, repo
   const idol = e.idol_id ? state.idols[e.idol_id] : undefined;
   const rng = rngFor(state, state.week, `resp|${e.id}`);
   const SCANDALS = ['dating', 'live_blunder', 'old_post', 'plagiarism', 'leak', 'sasaeng', 'bullying'];
-  if (SCANDALS.includes(e.type)) resolveScandal(state, e, choice, late, report);
+  if (e.type.startsWith('story:')) resolveStory(state, e, choice, rng, late);
+  else if (SCANDALS.includes(e.type)) resolveScandal(state, e, choice, late, report);
   else if (resolveRomance(state, e, choice)) void 0;
   else
     switch (e.type) {

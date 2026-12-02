@@ -26,6 +26,7 @@ import { BrandOfferModal } from './BrandOfferCard';
 import { PromoOfferModal } from './PromoOffers';
 import { CollabOfferModal } from './CollabOffer';
 import { IdolWishModal } from './IdolWish';
+import { storyEvents } from '@/data/catalog';
 import { FanMomentModal } from './FanLife';
 import { AwardInviteModal, AwardShowOverlay, useAwardShow } from './AwardShow';
 import { useWeeklyShow, WeeklyShowOverlay } from './WeeklyShow';
@@ -491,9 +492,26 @@ function EventModal({ s }: { s: GameState }) {
   const report = useGame((x) => x.report);
   const dispatch = useGame((x) => x.dispatch);
   const [skipped, setSkipped] = useState<string[]>([]);
+  const [result, setResult] = useState<string | null>(null);
+  const { money, num } = useGameT();
   const playing = usePlayback((p) => !!p.scenes);
+  const done = result ? s.events.find((x) => x.id === result) : undefined;
+  if (done?.outcome && !playing) {
+    const o = done.outcome;
+    return (
+      <Modal title={t('sev.result')} onClose={() => setResult(null)} actions={<button className="px-btn" onClick={() => setResult(null)} data-testid="story-ok">OK</button>}>
+        {o.ok !== undefined && <p className={`mb-2 text-center text-xl font-bold ${o.ok ? 'text-mint' : 'text-ruby'}`}>{t(o.ok ? 'sev.ok' : 'sev.fail')}</p>}
+        <div className="grid grid-cols-3 gap-1 text-center" data-testid="story-outcome">
+          <div className="border-2 border-violet bg-night/70 p-2"><PxIcon name="fans" scale={2} /><b className={`block text-lg ${o.fans < 0 ? 'text-ruby' : 'text-mint'}`}>{o.fans >= 0 ? '+' : '−'}{num(Math.abs(o.fans))}</b><span className="text-xs text-lilac">{t('hud.fans')}</span></div>
+          <div className="border-2 border-violet bg-night/70 p-2"><PxIcon name="money" scale={2} /><b className={`block text-lg ${o.money < 0 ? 'text-ruby' : 'text-mint'}`}>{o.money ? money(o.money) : '—'}</b><span className="text-xs text-lilac">{t('hud.money')}</span></div>
+          <div className="border-2 border-violet bg-night/70 p-2"><PxIcon name="sns" scale={2} /><b className={`block text-lg ${o.buzz < 0 ? 'text-ruby' : 'text-mint'}`}>{o.buzz ? `${o.buzz > 0 ? '+' : ''}${o.buzz}` : '—'}</b><span className="text-xs text-lilac">Buzz</span></div>
+        </div>
+      </Modal>
+    );
+  }
   const e = pendingEvents(s).find((x) => !skipped.includes(x.id));
   if (report || !e || playing) return null;
+  const story = e.type.startsWith('story:') ? storyEvents().find((d) => `story:${d.id}` === e.type) : undefined;
   const scandal = ['dating', 'live_blunder', 'old_post', 'plagiarism', 'leak', 'sasaeng', 'bullying'].includes(e.type);
   return (
     <Modal title={scandal ? `⚠ ${t('event.scandal')}` : t('hud.inbox')} onClose={() => setSkipped([...skipped, e.id])}>
@@ -512,11 +530,26 @@ function EventModal({ s }: { s: GameState }) {
       <p className="mb-2 text-lg">{t(e.key, e.vars)}</p>
       <p className="mb-3 text-sm text-lilac">{t('event.deadline')}</p>
       <div className="flex flex-wrap gap-2">
-        {e.choices.map((c) => (
-          <button key={c.id} className="px-btn secondary" onClick={() => dispatch({ type: 'respond_event', event_id: e.id, choice: c.id })}>
-            {t(c.key)}
-          </button>
-        ))}
+        {e.choices.map((c) => {
+          const fx = story?.choices.find((x) => x.id === c.id);
+          return (
+            <button key={c.id} className={`px-btn secondary ${story ? 'flex w-full flex-col items-start text-left' : ''}`} data-testid="event-choice"
+              onClick={async () => { if ((await dispatch({ type: 'respond_event', event_id: e.id, choice: c.id })) && story) setResult(e.id); }}>
+              <span>{t(c.key)}</span>
+              {fx && <span className="mt-0.5 flex flex-wrap gap-1 text-xs">
+                {fx.risk !== undefined && <span className="bg-gold px-1 text-[#1b1429]">{t('sev.risk', { p: Math.round(fx.risk * 100) })}</span>}
+                {[fx.risk !== undefined ? fx.ok : fx].map((x) => x && (
+                  <span key="fx" className="flex flex-wrap gap-1">
+                    {x.fans ? <span className={x.fans < 0 ? 'bg-ruby px-1 text-snow' : 'bg-mint px-1 text-[#1b1429]'}>{t('hud.fans')} {x.fans > 0 ? '+' : '−'}{Math.round(Math.abs(x.fans) * 1000) / 10}%</span> : null}
+                    {x.money ? <span className={x.money < 0 ? 'bg-ruby/70 px-1 text-snow' : 'bg-gold px-1 text-[#1b1429]'}>{money(x.money)}</span> : null}
+                    {x.buzz ? <span className="bg-sky px-1 text-[#1b1429]">Buzz {x.buzz > 0 ? '+' : ''}{x.buzz}</span> : null}
+                  </span>
+                ))}
+                {fx.fail?.fans ? <span className="bg-ruby px-1 text-snow">{t('sev.ifFail', { p: Math.round(Math.abs(fx.fail.fans) * 1000) / 10 })}</span> : null}
+              </span>}
+            </button>
+          );
+        })}
       </div>
     </Modal>
   );

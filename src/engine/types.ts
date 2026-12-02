@@ -224,6 +224,8 @@ export interface Release {
   side_idols?: ID[];
   /** Idol yang memproduseri lagu (demo buatan sendiri). */
   producer_id?: ID;
+  /** Single pre-release untuk produksi ini (id produksi). */
+  pre_release_of?: ID;
   /** Pasar rilis (Korea / Jepang / global). */
   market?: ReleaseMarket;
   plagiarism?: boolean;
@@ -270,6 +272,9 @@ export interface Production {
   feat?: { idol_id: ID; fee: number; pop: number };
   /** Pasar rilis: Korea (default), Jepang, atau global (berbahasa Inggris). */
   market?: ReleaseMarket;
+  /** Single pre-release N minggu (1–3) sebelum rilis penuh; 0/undefined = tanpa. */
+  pre_weeks?: number;
+  pre_release_id?: ID;
 }
 
 export const RELEASE_MARKETS = ['KR', 'JP', 'GLOBAL'] as const;
@@ -282,7 +287,7 @@ export interface Agency {
   id: ID;
   is_player: boolean;
   name: string;
-  tier: 'big' | 'mid' | 'small' | 'foreign' | 'player' | 'overseas';
+  tier: 'big' | 'mid' | 'small' | 'foreign' | 'player' | 'overseas' | 'jp';
   personality?: 'aggressive' | 'perfectionist' | 'opportunist' | 'specialist';
   specialty_concepts?: Concept[];
   money: number;
@@ -330,6 +335,8 @@ export interface GameEvent {
   group_id?: ID;
   severity?: number;
   truth?: boolean;
+  /** Hasil kejadian cerita: perubahan fans, uang, dll. (ditampilkan setelah memilih). */
+  outcome?: { fans: number; money: number; buzz: number; ok?: boolean };
 }
 
 export interface Offer {
@@ -521,6 +528,8 @@ export interface GameState {
   vote_campaign?: Record<ID, Week>;
   /** Isi stamina otomatis di akhir minggu (default aktif). */
   auto_stamina?: boolean;
+  /** Artis Jepang & global sudah dibuat aktif. */
+  regional_v1?: boolean;
   idol_wishes?: import('./wishes').IdolWish[];
   last_wish?: { idol_id: ID; wish: string; gains: Partial<Record<StatKey, number>>; accepted: boolean } | null;
   survival_deal?: { group_id: ID; year: number; status: 'pending' | 'managed' | 'external'; years?: number } | null;

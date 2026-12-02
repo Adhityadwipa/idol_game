@@ -557,7 +557,7 @@ function startSurvival(state: GameState, report: WeekReport, year: number): void
   rng.shuffle(npcTrainees);
   for (const i of npcTrainees.slice(0, 50)) ids.push(i.id);
   while (ids.length < 60) {
-    const ag = rng.pick(Object.values(state.agencies).filter((a) => !a.is_player && !a.bankrupt && a.tier !== 'overseas' && a.name !== 'Next Debut Project'));
+    const ag = rng.pick(Object.values(state.agencies).filter((a) => !a.is_player && !a.bankrupt && a.tier !== 'overseas' && a.tier !== 'jp' && a.name !== 'Next Debut Project'));
     const i = generateIdol(state, rng, { agencyId: ag.id, quality: ag.reputation / 110, status: 'trainee', gender });
     state.idols[i.id] = i;
     ids.push(i.id);

@@ -1,0 +1,164 @@
+[
+{
+"id": "jp_sakura_drops",
+"name": "SAKURA DROPS",
+"market": "JP",
+"kind": "group",
+"gender": "female",
+"genre": "Dance-pop",
+"fans": 4200000
+},
+{
+"id": "jp_hoshiboshi",
+"name": "HOSHIBOSHI 9",
+"market": "JP",
+"kind": "group",
+"gender": "female",
+"genre": "Synth-pop",
+"fans": 3500000
+},
+{
+"id": "jp_kumo",
+"name": "KUMO*KUMO",
+"market": "JP",
+"kind": "group",
+"gender": "female",
+"genre": "City pop",
+"fans": 1800000
+},
+{
+"id": "jp_tsubasa",
+"name": "TSUBASA BOYS",
+"market": "JP",
+"kind": "group",
+"gender": "male",
+"genre": "Rock/Band",
+"fans": 3000000
+},
+{
+"id": "jp_raiden",
+"name": "RAIDEN",
+"market": "JP",
+"kind": "group",
+"gender": "male",
+"genre": "Hip-hop",
+"fans": 2400000
+},
+{
+"id": "jp_yume",
+"name": "Yume Aoi",
+"market": "JP",
+"kind": "solo",
+"gender": "female",
+"genre": "Ballad",
+"fans": 2600000
+},
+{
+"id": "jp_kaito",
+"name": "Kaito Mizuno",
+"market": "JP",
+"kind": "solo",
+"gender": "male",
+"genre": "Rock/Band",
+"fans": 2200000
+},
+{
+"id": "jp_hana",
+"name": "Hana Kisaragi",
+"market": "JP",
+"kind": "solo",
+"gender": "female",
+"genre": "City pop",
+"fans": 1500000
+},
+{
+"id": "jp_neon_tokyo",
+"name": "NEON TOKYO",
+"market": "JP",
+"kind": "group",
+"gender": "male",
+"genre": "EDM",
+"fans": 1700000
+},
+{
+"id": "jp_momo",
+"name": "MOMOIRO LABEL",
+"market": "JP",
+"kind": "group",
+"gender": "female",
+"genre": "Dance-pop",
+"fans": 2900000
+},
+{
+"id": "jp_shiro",
+"name": "Shiro Takeda",
+"market": "JP",
+"kind": "solo",
+"gender": "male",
+"genre": "Acoustic",
+"fans": 1100000
+},
+{
+"id": "jp_aozora",
+"name": "AOZORA SEVEN",
+"market": "JP",
+"kind": "group",
+"gender": "male",
+"genre": "Dance-pop",
+"fans": 2000000
+},
+{
+"id": "jp_rin",
+"name": "Rin Hayakawa",
+"market": "JP",
+"kind": "solo",
+"gender": "female",
+"genre": "Synth-pop",
+"fans": 1900000
+},
+{
+"id": "jp_kirameki",
+"name": "KIRAMEKI",
+"market": "JP",
+"kind": "group",
+"gender": "female",
+"genre": "Funk",
+"fans": 1300000
+},
+{
+"id": "jp_ginga",
+"name": "GINGA BEAT",
+"market": "JP",
+"kind": "group",
+"gender": "male",
+"genre": "House",
+"fans": 1400000
+},
+{
+"id": "jp_natsu",
+"name": "Natsu & Fuyu",
+"market": "JP",
+"kind": "group",
+"gender": "female",
+"genre": "Acoustic",
+"fans": 900000
+},
+{
+"id": "jp_ren2",
+"name": "REN-REN",
+"market": "JP",
+"kind": "solo",
+"gender": "male",
+"genre": "Hip-hop",
+"fans": 1200000
+},
+{
+"id": "jp_mirai",
+"name": "MIRAI GIRLS",
+"market": "JP",
+"kind": "group",
+"gender": "female",
+"genre": "Dance-pop",
+"fans": 2300000
+}
+]

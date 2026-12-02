@@ -106,18 +106,24 @@ export default function ChartsPage() {
             const mine = r.agency_id === s.player_agency_id;
             const move = e.prev_rank === null ? 'NEW' : e.prev_rank > e.rank ? `▲${e.prev_rank - e.rank}` : e.prev_rank < e.rank ? `▼${e.rank - e.prev_rank}` : '–';
             return (
-              <li key={e.release_id} data-mine={mine || undefined}
-                className={`grid grid-cols-[2.5rem_auto_1fr_auto] items-center gap-2 p-1 ${mine ? 'border-4 border-gold bg-pink/35 shadow-[0_0_10px_#FF6FA8]' : 'bg-night/60'}`}>
-                <b className="flex h-9 w-9 items-center justify-center text-xl" style={e.rank <= 3 ? { background: MEDAL[e.rank - 1], color: '#1b1429' } : { color: '#FFC857' }}>{e.rank}</b>
+              <li key={e.release_id} data-mine={mine || undefined} data-testid="chart-row"
+                className={`grid grid-cols-[2.25rem_auto_minmax(0,1fr)_auto] items-center gap-2 p-1 ${mine ? 'border-4 border-gold bg-pink/35 shadow-[0_0_10px_#FF6FA8]' : 'bg-night/60'}`}>
+                <b className="flex h-9 w-9 items-center justify-center text-lg" style={e.rank <= 3 ? { background: MEDAL[e.rank - 1], color: '#1b1429' } : { color: '#FFC857' }}>{e.rank}</b>
                 <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={0.5} />
-                <div className="min-w-0">
-                  <b className={mine ? 'text-pink' : ''}>{r.title}</b> <span className="text-lilac">· {artist(r)}</span>
-                  {!!r.partner_group_ids?.length && <span className="ml-1 bg-sky px-1 text-xs font-bold text-[#1b1429]" data-testid="chart-collab">{t('credit.collab')}</span>}
-                  {mine && <span className="ml-1 bg-gold px-1 text-xs font-bold text-[#1b1429]">★ {t('chart.ours')}</span>}
-                  {r.market && r.market !== 'KR' && <span className="ml-1 bg-sky px-1 text-xs font-bold text-[#1b1429]">{t(`mkt.${r.market}`)}</span>}
-                  {evOf(e.release_id) && <span className={`ml-1 px-1 text-xs font-bold ${evOf(e.release_id)!.sign > 0 ? 'bg-mint text-[#1b1429]' : 'bg-ruby text-snow'}`} title={t(`cev.${evOf(e.release_id)!.kind}`)}>{evOf(e.release_id)!.sign > 0 ? '🔥' : '⚠'} {t(`cev.${evOf(e.release_id)!.kind}`)}</span>}
+                {/* judul & artis selalu satu baris (terpotong "…"), label di baris kecil sendiri */}
+                <div className="min-w-0 leading-tight">
+                  <b className={`block truncate ${mine ? 'text-pink' : ''}`}>{r.title}</b>
+                  <span className="block truncate text-sm text-lilac">{artist(r)}</span>
+                  {(mine || r.market !== undefined && r.market !== 'KR' || !!r.partner_group_ids?.length || !!evOf(e.release_id)) && (
+                    <span className="mt-0.5 flex flex-wrap gap-1 text-xs font-bold">
+                      {mine && <span className="bg-gold px-1 text-[#1b1429]">★ {t('chart.ours')}</span>}
+                      {!!r.partner_group_ids?.length && <span className="bg-sky px-1 text-[#1b1429]" data-testid="chart-collab">{t('credit.collab')}</span>}
+                      {r.market && r.market !== 'KR' && <span className="bg-sky px-1 text-[#1b1429]">{t(`mkt.${r.market}`)}</span>}
+                      {evOf(e.release_id) && <span className={`max-w-full truncate px-1 ${evOf(e.release_id)!.sign > 0 ? 'bg-mint text-[#1b1429]' : 'bg-ruby text-snow'}`} title={t(`cev.${evOf(e.release_id)!.kind}`)}>{evOf(e.release_id)!.sign > 0 ? '🔥' : '⚠'} {t(`cev.${evOf(e.release_id)!.kind}`)}</span>}
+                    </span>
+                  )}
                 </div>
-                <div className="text-right text-sm"><span className={move.startsWith('▲') || move === 'NEW' ? 'text-mint' : move.startsWith('▼') ? 'text-ruby' : ''}>{move}</span><div className="text-lilac">{num(e.value)}</div></div>
+                <div className="min-w-12 text-right text-sm leading-tight tabular-nums"><span className={move.startsWith('▲') || move === 'NEW' ? 'text-mint' : move.startsWith('▼') ? 'text-ruby' : ''}>{move}</span><div className="text-xs text-lilac">{num(e.value)}</div></div>
               </li>
             );
           })}

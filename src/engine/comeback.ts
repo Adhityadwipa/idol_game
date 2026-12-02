@@ -174,7 +174,13 @@ export function marketAllowed(state: GameState, g: Group, m: ReleaseMarket): str
   return null;
 }
 
-export function startProduction(state: GameState, groupId: ID, format: ReleaseFormat, title: string, focus: ReleaseFocus = 'balanced', market: ReleaseMarket = 'KR'): Production {
+/** Format yang bisa memakai single pre-release (album & single fisik). */
+export const PRE_RELEASE_FORMATS: ReleaseFormat[] = ['single', 'mini', 'full', 'repackage', 'japanese'];
+export const PRE_RELEASE_COST = 20_000_000;
+/** Tahap produksi saat single pre-release keluar: 3 mgg sebelum → tahap 5, 2 → tahap 6, 1 → tahap 7. */
+const PRE_STAGE: Record<number, number> = { 3: 5, 2: 6, 1: 7 };
+
+export function startProduction(state: GameState, groupId: ID, format: ReleaseFormat, title: string, focus: ReleaseFocus = 'balanced', market: ReleaseMarket = 'KR', preWeeks = 0): Production {
   const g = state.groups[groupId];
   if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
   if (Object.values(state.productions).some((p) => p.group_id === groupId && p.stage < 8)) throw new GameError('err.productionBusy');
@@ -193,6 +199,7 @@ export function startProduction(state: GameState, groupId: ID, format: ReleaseFo
     spent: 0,
     focus,
     market: format === 'japanese' ? 'JP' : market,
+    pre_weeks: PRE_RELEASE_FORMATS.includes(format) && PRE_STAGE[preWeeks] ? preWeeks : 0,
   };
   state.productions[p.id] = p;
   addLog(state, 'log.productionStart', { group: g.name, title: p.title });
@@ -395,6 +402,11 @@ export function advanceProductions(state: GameState): Release[] {
         p.stage = 8;
       } else p.stage++;
       p.weeks_in_stage = 0;
+      // single pre-release keluar N minggu sebelum rilis penuh
+      if (p.pre_weeks && !p.pre_release_id && p.stage === PRE_STAGE[p.pre_weeks]) {
+        const pre = releasePreSingle(state, p);
+        if (pre) out.push(pre);
+      }
     }
   }
   return out;
@@ -538,6 +550,31 @@ export function trackCount(state: GameState, f: ReleaseFormat, seed: string): nu
   return rngFor(state, state.week, seed).int(lo, hi);
 }
 
+/** Single pre-release: digital single dari lagu B-side; skor dari demo, vokal anggota & buzz. Menaikkan hype album utama. */
+function releasePreSingle(state: GameState, p: Production): Release | null {
+  const g = state.groups[p.group_id];
+  const a = player(state);
+  if (!g || a.money < PRE_RELEASE_COST) return null;
+  addMoney(state, a.id, -PRE_RELEASE_COST, 'production');
+  p.spent += PRE_RELEASE_COST;
+  const rng = rngFor(state, state.week, `pre|${p.id}`);
+  const ms = members(state, g);
+  const vocal = avg(ms.map((m) => (m.stats.vocal + m.stats.stage) / 2));
+  const q = p.demo?.quality ?? 55;
+  const total = clamp(Math.round(q * 0.45 + vocal * 0.3 + g.buzz * 0.15 + rng.int(0, 10)), 10, 98);
+  const score: ComebackScore = { song: q, perform: Math.round(vocal), visual: 50, trend: 50, fandom: 50, buzz: Math.round(g.buzz), competition: 0, total, grade: gradeOf(total), notes: [] };
+  const rel = createRelease(state, g, {
+    title: randomTitle(rng, { taken: takenTitles(state) }), format: 'digital_single', concept: p.concept ?? g.identity_concept, theme: p.theme ?? availableThemes(state)[0] ?? 'love',
+    genre: p.demo?.genre ?? 'Dance-pop', score, versions: 1, focus: 'chart',
+  });
+  rel.market = p.market ?? 'KR';
+  rel.pre_release_of = p.id;
+  p.pre_release_id = rel.id;
+  g.buzz = clamp(g.buzz + 8, 0, 100);
+  addLog(state, 'log.preRelease', { group: g.name, title: rel.title, main: p.title });
+  return rel;
+}
+
 function releaseProduction(state: GameState, p: Production): Release {
   const g = state.groups[p.group_id]!;
   const input: ScoreInput = {
@@ -552,6 +589,14 @@ function releaseProduction(state: GameState, p: Production): Release {
   };
   const comp = competitionPenalty(state, state.week, g.id);
   const score = computeScore(state, g, input, comp);
+  // pre-release yang sukses menaikkan hype album utama
+  const pre = p.pre_release_id ? state.releases[p.pre_release_id] : undefined;
+  if (pre) {
+    const bonus = Math.min(6, 1 + pre.score.total / 25 + Math.log10(1 + pre.streams_total / 100_000));
+    score.buzz = Math.min(100, score.buzz + 8);
+    score.total = Math.round(Math.min(100, score.total + bonus) * 10) / 10;
+    score.grade = gradeOf(score.total);
+  }
   // featuring: bonus skor + paparan ke fans artis tamu
   if (p.feat) {
     const bonus = Math.min(8, 1 + Math.log10(1 + p.feat.pop / 10_000) * 2.5);

@@ -30,14 +30,14 @@ describe('waktu & RNG (SPEC §4)', () => {
 });
 
 describe('dunia awal (SPEC §11.1)', () => {
-  it('25–40 agensi NPC dan 90–160 grup (termasuk solo & legenda)', () => {
+  it('25–40 agensi NPC dan 90–220 grup (termasuk solo, legenda, artis Jepang & global)', () => {
     const s = fresh();
     const npc = Object.values(s.agencies).filter((a) => !a.is_player);
     expect(npc.length).toBeGreaterThanOrEqual(25);
     expect(npc.length).toBeLessThanOrEqual(40);
     const groups = Object.values(s.groups);
     expect(groups.length).toBeGreaterThanOrEqual(90);
-    expect(groups.length).toBeLessThanOrEqual(160);
+    expect(groups.length).toBeLessThanOrEqual(220);
     expect(groups.filter((g) => g.type === 'solo').length).toBeGreaterThanOrEqual(10);
     expect(player(s).money).toBe(500_000_000);
   });
@@ -147,7 +147,7 @@ describe('kolaborasi (SPEC §12)', () => {
   it('grup jauh lebih besar enggan menerima', () => {
     const s = setupGroup();
     const mine = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
-    const npc = Object.values(s.groups).filter((g) => g.agency_id !== s.player_agency_id).sort((a, b) => b.fans.core - a.fans.core);
+    const npc = Object.values(s.groups).filter((g) => g.agency_id !== s.player_agency_id && !g.overseas_id).sort((a, b) => b.fans.core - a.fans.core);
     const big = acceptScore(s, mine.id, npc[0]!.id, 0.5);
     const small = acceptScore(s, mine.id, npc[npc.length - 1]!.id, 0.5);
     expect(big).toBeLessThan(small);
@@ -605,7 +605,7 @@ describe('kejadian chart & level ruangan', () => {
     for (let k = 0; k < 6; k++) applyAction(s, { type: 'advance_week' });
     let st = s;
     for (let k = 0; k < 6; k++) st = applyAction(st, { type: 'advance_week' }).state;
-    const r = Object.values(st.releases).find((x) => st.week - x.release_week >= 1)!;
+    const r = Object.values(st.releases).find((x) => st.week - x.release_week >= 1 && st.week - x.release_week <= 8 && (x.market ?? 'KR') === 'KR')!;
     const base = weeklyStreams(st, r);
     st.chart_events = [{ id: 'e', release_id: r.id, kind: 'viral_challenge', mult: 3, weeks_left: 3, start: st.week, sign: 1 }];
     const boosted = weeklyStreams(st, r);
@@ -862,7 +862,7 @@ describe('kolaborasi v2: solo, luar negeri, tawaran NPC', () => {
     const c = Object.values(t.collabs).at(-1)!;
     expect(c.status).toBe('in_production');
     const ov = Object.values(t.groups).find((x) => x.overseas_id === 'ov_luna_rey')!;
-    expect(ov.status).toBe('hiatus');
+    expect(ov.status).toBe('active');
     for (let w = 0; w < 3; w++) t = applyAction(t, { type: 'advance_week' }).state;
     const rel = t.releases[t.collabs[c.id]!.release_id!]!;
     expect(rel.focus).toBe('chart');
@@ -1078,5 +1078,36 @@ describe('budaya fandom: ulang tahun, fan club, StarChat, fancam, voting', () =>
     const pop = memberPopularity(t, t.groups[g.id]!);
     expect(pop.length).toBe(g.member_ids.length);
     for (let k = 1; k < pop.length; k++) expect(pop[k - 1]!.views).toBeGreaterThanOrEqual(pop[k]!.views);
+  });
+});
+
+describe('kejadian dengan konsekuensi, pre-release, artis regional', () => {
+  it('pilihan kejadian mengubah jumlah fans sesuai efek (bisa negatif)', () => {
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    g.status = 'active';
+    g.fans.casual = 100_000; g.fans.core = 20_000; g.fans.general = 300_000;
+    s.events.push({ id: 'ev1', week: s.week, deadline: s.week + 1, type: 'story:attitude', key: 'sev.attitude', vars: {}, choices: [{ id: 'apology_video', key: 'x' }, { id: 'silence', key: 'y' }], group_id: g.id, idol_id: g.member_ids[0] });
+    const t = applyAction(s, { type: 'respond_event', event_id: 'ev1', choice: 'silence' }).state;
+    const e = t.events.find((x) => x.id === 'ev1')!;
+    expect(e.outcome!.fans).toBeLessThan(0);
+    expect(t.groups[g.id]!.fans.casual).toBeLessThan(100_000);
+  });
+  it('pre-release dirilis sebelum album utama', () => {
+    const s = setupGroup();
+    player(s).level = 10;
+    player(s).money = 5e9;
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    const r = applyAction(s, { type: 'start_production', group_id: g.id, format: 'mini', title: 'Main', pre_weeks: 2 });
+    expect(r.error).toBeUndefined();
+    expect(Object.values(r.state.productions).at(-1)!.pre_weeks).toBe(2);
+  });
+  it('artis Jepang & global aktif dengan fans di pasarnya', () => {
+    const s = fresh();
+    const jp = Object.values(s.groups).filter((g) => s.agencies[g.agency_id]?.tier === 'jp');
+    const ov = Object.values(s.groups).filter((g) => s.agencies[g.agency_id]?.tier === 'overseas');
+    expect(jp.length).toBeGreaterThanOrEqual(15);
+    expect(ov.length).toBeGreaterThanOrEqual(25);
+    expect(jp.every((g) => g.status === 'active' && (g.fans.by_country.JP ?? 0) > (g.fans.by_country.KR ?? 0))).toBe(true);
   });
 });

@@ -160,5 +160,131 @@
 "gender": "female",
 "genre": "Afrobeat",
 "fans": 4400000
+},
+{
+"id": "ov_ava_stone",
+"name": "Ava Stone",
+"market": "US",
+"kind": "solo",
+"gender": "female",
+"genre": "Synth-pop",
+"fans": 12000000
+},
+{
+"id": "ov_jaxon",
+"name": "JAXON",
+"market": "US",
+"kind": "solo",
+"gender": "male",
+"genre": "Hip-hop",
+"fans": 10500000
+},
+{
+"id": "ov_the_lanterns",
+"name": "The Lanterns",
+"market": "EU",
+"kind": "group",
+"gender": "male",
+"genre": "Rock/Band",
+"fans": 6000000
+},
+{
+"id": "ov_miko_lane",
+"name": "Miko Lane",
+"market": "US",
+"kind": "solo",
+"gender": "female",
+"genre": "R&B",
+"fans": 7200000
+},
+{
+"id": "ov_rio_blaze",
+"name": "Rio Blaze",
+"market": "US",
+"kind": "solo",
+"gender": "male",
+"genre": "Afrobeat",
+"fans": 5400000
+},
+{
+"id": "ov_nova_kids",
+"name": "NOVA KIDS",
+"market": "US",
+"kind": "group",
+"gender": "male",
+"genre": "Dance-pop",
+"fans": 4600000
+},
+{
+"id": "ov_lila_fox",
+"name": "Lila Fox",
+"market": "EU",
+"kind": "solo",
+"gender": "female",
+"genre": "House",
+"fans": 5000000
+},
+{
+"id": "ov_cherry_bomb_uk",
+"name": "Cherry Club",
+"market": "EU",
+"kind": "group",
+"gender": "female",
+"genre": "Synth-pop",
+"fans": 3900000
+},
+{
+"id": "ov_dante",
+"name": "Dante Rossi",
+"market": "EU",
+"kind": "solo",
+"gender": "male",
+"genre": "Ballad",
+"fans": 4100000
+},
+{
+"id": "ov_bianca",
+"name": "Bianca Moon",
+"market": "US",
+"kind": "solo",
+"gender": "female",
+"genre": "Ballad",
+"fans": 8800000
+},
+{
+"id": "ov_lin_wei",
+"name": "Lin Wei",
+"market": "CN",
+"kind": "solo",
+"gender": "male",
+"genre": "Ballad",
+"fans": 5200000
+},
+{
+"id": "ov_jade_six",
+"name": "JADE SIX",
+"market": "CN",
+"kind": "group",
+"gender": "female",
+"genre": "Dance-pop",
+"fans": 3600000
+},
+{
+"id": "ov_tala",
+"name": "Tala Reyes",
+"market": "SEA",
+"kind": "solo",
+"gender": "female",
+"genre": "R&B",
+"fans": 2100000
+},
+{
+"id": "ov_arjun",
+"name": "Arjun Mehta",
+"market": "SEA",
+"kind": "solo",
+"gender": "male",
+"genre": "EDM",
+"fans": 1800000
 }
 ]

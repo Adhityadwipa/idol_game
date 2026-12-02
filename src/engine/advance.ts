@@ -5,7 +5,7 @@ import { advanceProductions } from './comeback';
 import { rollIdolWishes } from './wishes';
 import { rollFanMoments, runStarchat } from './fanlife';
 import { autoRefillStamina } from './training';
-import { npcCollabs, progressCollabs, rollCollabOffers } from './collab';
+import { ensureRegionalArtists, npcCollabs, progressCollabs, rollCollabOffers } from './collab';
 import { calendar, player } from './core';
 import { expireEvents, rollEvents } from './events';
 import { monthlyEvaluation } from './evaluation';
@@ -31,6 +31,7 @@ export function advanceWeek(state: GameState): WeekReport {
   const a = player(state);
   const moneyBefore = a.money;
   const report: WeekReport = { week: state.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] };
+  ensureRegionalArtists(state);
 
   // 1. aktivitas pemain: latihan, tawaran, promosi, produksi, konser, kolab
   applyTraining(state, report);

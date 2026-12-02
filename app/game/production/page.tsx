@@ -10,7 +10,7 @@ import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, RELEASE_FOCUS, RELEASE_MARKETS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat, type ReleaseMarket } from '@/engine';
 import { unlockLevel } from '@/engine/levels';
-import { MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
+import { PRE_RELEASE_COST, PRE_RELEASE_FORMATS, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
 const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
@@ -338,6 +338,7 @@ function StartProduction({ s }: { s: GameState }) {
   }, [s, seed, isAlbum]);
   const [focus, setFocus] = useState<ReleaseFocus>('balanced');
   const [market, setMarket] = useState<ReleaseMarket>('KR');
+  const [preWeeks, setPreWeeks] = useState(0);
   if (!groups.length) return <p className="text-lilac">{t('prod.noGroup')}</p>;
   return (
     <Card>
@@ -378,6 +379,20 @@ function StartProduction({ s }: { s: GameState }) {
         })}
       </div>
       <p className="mt-1 text-sm text-lilac">{t(`focus.${focus}.d`)}</p>
+      {/* single pre-release beberapa minggu sebelum rilis penuh */}
+      {PRE_RELEASE_FORMATS.includes(format) && (
+        <div className="mt-3" data-testid="pre-release">
+          <div className="mb-1 font-bold">{t('pre.title')}</div>
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" role="radiogroup" aria-label={t('pre.title')}>
+            {[0, 1, 2, 3].map((n) => (
+              <button key={n} role="radio" aria-checked={preWeeks === n} className={`px-btn ${preWeeks === n ? '' : 'secondary'}`} onClick={() => setPreWeeks(n)} data-testid={`pre-${n}`}>
+                {n === 0 ? t('pre.none') : t('pre.weeks', { n })}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-lilac">{t('pre.info', { cost: money(PRE_RELEASE_COST) })}</p>
+        </div>
+      )}
       {/* pasar rilis / debut: Korea, Jepang, atau global */}
       <div className="mt-3">
         <div className="mb-1 font-bold">{g?.status === 'predebut' ? t('mkt.debutTitle') : t('mkt.title')}</div>
@@ -401,7 +416,7 @@ function StartProduction({ s }: { s: GameState }) {
         </div>
       </div>
       <p className="mt-2 text-sm text-lilac">{t('prod.estimate', { min: money(60_000_000 * costMult(format)), max: money(150_000_000 * costMult(format)) })}</p>
-      <button className="px-btn mt-2" disabled={!g || !formatAllowed(s, g, format)} onClick={() => dispatch({ type: 'start_production', group_id: gid, format, title, focus, market: format === 'japanese' ? 'JP' : market })}>{g?.status === 'predebut' ? t('prod.startDebut') : t('prod.start')}</button>
+      <button className="px-btn mt-2" disabled={!g || !formatAllowed(s, g, format)} onClick={() => dispatch({ type: 'start_production', group_id: gid, format, title, focus, market: format === 'japanese' ? 'JP' : market, pre_weeks: PRE_RELEASE_FORMATS.includes(format) ? preWeeks : 0 })}>{g?.status === 'predebut' ? t('prod.startDebut') : t('prod.start')}</button>
     </Card>
   );
 }

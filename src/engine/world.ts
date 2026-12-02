@@ -1,4 +1,5 @@
 // Pembuatan save baru: agensi pemain + dunia NPC (SPEC §11.1).
+import { ensureRegionalArtists } from './collab';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
 import { npcNames } from '@/data/catalog';
 import { balance, makeRng, type Rng, uid } from './core';
@@ -87,6 +88,7 @@ export function newGame(o: NewGameOptions): GameState {
     trainee_target: 0,
   };
   generateNpcWorld(state, makeRng(state.seed ^ 0xa11ce));
+  ensureRegionalArtists(state);
   return state;
 }
 

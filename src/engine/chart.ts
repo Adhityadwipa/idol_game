@@ -82,7 +82,10 @@ export function weeklyStreams(state: GameState, r: Release): { domestic: number;
   const partners = (r.partner_group_ids ?? []).map((id) => state.groups[id]).filter((x) => !!x);
   const fans = g.fans.casual + g.fans.core + partners.reduce((n, p) => n + (p.fans.casual + p.fans.core) * 0.5, 0);
   const publicPool = g.fans.general + partners.reduce((n, p) => n + p.fans.general * 0.3, 0) + balance.chart.general_public * 0.02;
-  const daily = (fans * 0.6 + (publicPool * g.buzz) / 100) * (r.score.total / 100);
+  // porsi fans di Korea: artis Jepang/global hampir tak diputar di chart Korea, idol Korea mendominasi
+  const totalC = Object.values(g.fans.by_country).reduce((n, v) => n + (v ?? 0), 0);
+  const krShare = totalC > 0 ? (g.fans.by_country.KR ?? 0) / totalC : 1;
+  const daily = (fans * 0.6 + (publicPool * g.buzz) / 100) * (r.score.total / 100) * (0.04 + 0.96 * Math.min(1, krShare * 1.4));
   let dec = 0;
   const effAge = revived ? 6 : age;
   for (let d = 0; d < 7; d++) dec += r.decay ** (effAge * 7 + d);
