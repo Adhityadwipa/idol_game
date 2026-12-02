@@ -146,6 +146,10 @@ export interface Group {
   debut_week: Week | null;
   /** Minggu debut Jepang (rilis format Jepang pertama). */
   jp_debut_week?: Week;
+  /** Minggu debut global (rilis pasar global pertama). */
+  global_debut_week?: Week;
+  /** Pasar tempat grup pertama kali debut. */
+  debut_market?: ReleaseMarket;
   status: GroupStatus;
   fans: FanBase;
   buzz: number; // 0–100
@@ -216,6 +220,8 @@ export interface Release {
   side_idols?: ID[];
   /** Idol yang memproduseri lagu (demo buatan sendiri). */
   producer_id?: ID;
+  /** Pasar rilis (Korea / Jepang / global). */
+  market?: ReleaseMarket;
   plagiarism?: boolean;
   revenue: number;
   cover_seed: number;
@@ -223,7 +229,9 @@ export interface Release {
   feat?: { idol_id: ID; pop: number };
 }
 
-export const CHARTS = ['melodyon', 'cirque', 'hansales', 'global', 'hoshizora'] as const;
+export const CHARTS = ['melodyon', 'cirque', 'hansales', 'global', 'hoshizora', 'worldwide'] as const;
+/** Pengelompokan chart per wilayah untuk layar Chart. */
+export const CHART_REGIONS = { KR: ['melodyon', 'cirque', 'hansales'], JP: ['hoshizora'], GLOBAL: ['worldwide', 'global'] } as const;
 export type ChartId = (typeof CHARTS)[number];
 export const SHOWS = ['show_stage', 'champion_hour', 'm_live', 'pop_pulse', 'sat_beat', 'sunday_stage'] as const;
 export type ShowId = (typeof SHOWS)[number];
@@ -256,7 +264,12 @@ export interface Production {
   focus?: ReleaseFocus;
   /** Artis tamu (featuring) dari agensi lain. */
   feat?: { idol_id: ID; fee: number; pop: number };
+  /** Pasar rilis: Korea (default), Jepang, atau global (berbahasa Inggris). */
+  market?: ReleaseMarket;
 }
+
+export const RELEASE_MARKETS = ['KR', 'JP', 'GLOBAL'] as const;
+export type ReleaseMarket = (typeof RELEASE_MARKETS)[number];
 
 export const RELEASE_FOCUS = ['balanced', 'sales', 'mv', 'chart'] as const;
 export type ReleaseFocus = (typeof RELEASE_FOCUS)[number];

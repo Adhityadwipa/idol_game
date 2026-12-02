@@ -8,8 +8,9 @@ import { groupType } from '@/engine/group';
 import { TrendCard } from '@/ui/game/TrendCard';
 import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
-import { CONCEPTS, RELEASE_FOCUS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat } from '@/engine';
-import { availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
+import { CONCEPTS, RELEASE_FOCUS, RELEASE_MARKETS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat, type ReleaseMarket } from '@/engine';
+import { unlockLevel } from '@/engine/levels';
+import { MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
 const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
@@ -336,6 +337,7 @@ function StartProduction({ s }: { s: GameState }) {
     return out;
   }, [s, seed, isAlbum]);
   const [focus, setFocus] = useState<ReleaseFocus>('balanced');
+  const [market, setMarket] = useState<ReleaseMarket>('KR');
   if (!groups.length) return <p className="text-lilac">{t('prod.noGroup')}</p>;
   return (
     <Card>
@@ -376,8 +378,30 @@ function StartProduction({ s }: { s: GameState }) {
         })}
       </div>
       <p className="mt-1 text-sm text-lilac">{t(`focus.${focus}.d`)}</p>
+      {/* pasar rilis / debut: Korea, Jepang, atau global */}
+      <div className="mt-3">
+        <div className="mb-1 font-bold">{g?.status === 'predebut' ? t('mkt.debutTitle') : t('mkt.title')}</div>
+        <div className="grid grid-cols-1 gap-1 sm:grid-cols-3" role="radiogroup" aria-label={t('mkt.title')}>
+          {RELEASE_MARKETS.map((m) => {
+            const why = g ? marketAllowed(s, g, m) : 'err.invalid';
+            const lang = MARKET_LANG[m];
+            const avgLang = g && lang.stat ? Math.round(members(s, g).reduce((n, x) => n + x.stats[lang.stat!], 0) / Math.max(1, g.member_ids.length)) : 0;
+            return (
+              <button key={m} role="radio" aria-checked={market === m} disabled={!!why} onClick={() => setMarket(m)} data-testid={`market-${m}`}
+                className={`flex flex-col items-start gap-0.5 border-4 p-2 text-left ${market === m ? 'border-gold bg-violet' : 'border-night bg-night/70'} ${why ? 'opacity-55' : ''}`}>
+                <span className="flex items-center gap-1 font-bold"><PxIcon name={m === 'GLOBAL' ? 'plane' : m === 'JP' ? 'star' : 'home'} /> {t(`mkt.${m}`)}</span>
+                <span className="text-xs text-lilac">{t(`mkt.${m}.d`)}</span>
+                {lang.stat && <span className={`text-xs ${avgLang >= lang.min ? 'text-mint' : 'text-ruby'}`}>{t(`stat.${lang.stat}`)} {avgLang}/{lang.min}</span>}
+                {why === 'err.marketLocked' && <span className="text-xs text-gold">{t('common.locked', { level: unlockLevel(lang.unlock!) })}</span>}
+                {g && m === 'JP' && !g.jp_debut_week && !why && <span className="text-xs text-gold">★ {t('mkt.firstJp')}</span>}
+                {g && m === 'GLOBAL' && !g.global_debut_week && !why && <span className="text-xs text-gold">★ {t('mkt.firstGlobal')}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <p className="mt-2 text-sm text-lilac">{t('prod.estimate', { min: money(60_000_000 * costMult(format)), max: money(150_000_000 * costMult(format)) })}</p>
-      <button className="px-btn mt-2" disabled={!g || !formatAllowed(s, g, format)} onClick={() => dispatch({ type: 'start_production', group_id: gid, format, title, focus })}>{g?.status === 'predebut' ? t('prod.startDebut') : t('prod.start')}</button>
+      <button className="px-btn mt-2" disabled={!g || !formatAllowed(s, g, format)} onClick={() => dispatch({ type: 'start_production', group_id: gid, format, title, focus, market: format === 'japanese' ? 'JP' : market })}>{g?.status === 'predebut' ? t('prod.startDebut') : t('prod.start')}</button>
     </Card>
   );
 }

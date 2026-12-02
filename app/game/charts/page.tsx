@@ -1,7 +1,7 @@
 'use client';
 import { useArtist } from '@/ui/game/credit';
 import { useState } from 'react';
-import { CHARTS, type ChartId } from '@/engine';
+import { CHARTS, CHART_REGIONS, type ChartId } from '@/engine';
 import { useGame } from '@/game/store';
 import { Card, PageTitle, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 import { AlbumCover } from '@/ui/game/assets';
@@ -14,6 +14,7 @@ export default function ChartsPage() {
   const { t, num } = useGameT();
   const s = useGame((x) => x.state)!;
   const [chart, setChart] = useState<ChartId>('melodyon');
+  const [region, setRegion] = useState<keyof typeof CHART_REGIONS>('KR');
   const [onlyMine, setOnlyMine] = useState(false);
   const data = s.charts[chart];
   const isMine = (rid: string) => s.releases[rid]?.agency_id === s.player_agency_id;
@@ -79,7 +80,20 @@ export default function ChartsPage() {
           </ul>
         </Card>
       )}
-      <div className="flex flex-wrap gap-2">{CHARTS.filter((c) => c !== 'hoshizora' || hasUnlock(s, 'japan')).map((c) => <button key={c} className={`px-btn ${chart === c ? '' : 'secondary'}`} onClick={() => setChart(c)}>{t(`chart.${c}`)}</button>)}</div>
+      {/* wilayah: Korea / Jepang / Global → chart di wilayah itu */}
+      <div className="grid grid-cols-3 gap-1" role="tablist" aria-label={t('chart.region')}>
+        {(Object.keys(CHART_REGIONS) as (keyof typeof CHART_REGIONS)[]).map((rg) => {
+          const locked = rg === 'JP' && !hasUnlock(s, 'japan');
+          return (
+            <button key={rg} role="tab" aria-selected={region === rg} disabled={locked} data-testid={`chart-region-${rg}`}
+              className={`px-btn ${region === rg ? 'gold' : 'secondary'}`} onClick={() => { setRegion(rg); setChart(CHART_REGIONS[rg][0]); }}>
+              {locked ? <PxIcon name="lock" /> : <PxIcon name={rg === 'GLOBAL' ? 'plane' : 'chart'} />} {t(`chart.region.${rg}`)}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-2">{(CHART_REGIONS[region] as readonly ChartId[]).map((c) => <button key={c} className={`px-btn ${chart === c ? '' : 'secondary'}`} onClick={() => setChart(c)} data-testid={`chart-tab-${c}`}>{t(`chart.${c}`)}</button>)}</div>
+      <p className="text-sm text-lilac">{t(`chart.d.${chart}`)}</p>
       <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> {t('chart.onlyMine')}</label>
       {!entries.length ? (
         <p className="text-lilac">{t(onlyMine ? 'chart.noneMine' : 'chart.empty')}</p>
@@ -100,6 +114,7 @@ export default function ChartsPage() {
                   <b className={mine ? 'text-pink' : ''}>{r.title}</b> <span className="text-lilac">· {artist(r)}</span>
                   {!!r.partner_group_ids?.length && <span className="ml-1 bg-sky px-1 text-xs font-bold text-[#1b1429]" data-testid="chart-collab">{t('credit.collab')}</span>}
                   {mine && <span className="ml-1 bg-gold px-1 text-xs font-bold text-[#1b1429]">★ {t('chart.ours')}</span>}
+                  {r.market && r.market !== 'KR' && <span className="ml-1 bg-sky px-1 text-xs font-bold text-[#1b1429]">{t(`mkt.${r.market}`)}</span>}
                   {evOf(e.release_id) && <span className={`ml-1 px-1 text-xs font-bold ${evOf(e.release_id)!.sign > 0 ? 'bg-mint text-[#1b1429]' : 'bg-ruby text-snow'}`} title={t(`cev.${evOf(e.release_id)!.kind}`)}>{evOf(e.release_id)!.sign > 0 ? '🔥' : '⚠'} {t(`cev.${evOf(e.release_id)!.kind}`)}</span>}
                 </div>
                 <div className="text-right text-sm"><span className={move.startsWith('▲') || move === 'NEW' ? 'text-mint' : move.startsWith('▼') ? 'text-ruby' : ''}>{move}</span><div className="text-lilac">{num(e.value)}</div></div>

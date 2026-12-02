@@ -11,8 +11,7 @@ import { GameError } from './recruit';
 import { hasUnlock } from './levels';
 import {
   CONCEPTS, GENRES, type ComebackScore, type Concept, type GameState, type Genre, type Group, type ID, type Idol, type Production,
-  type Release, type ReleaseFocus, type ReleaseFormat, type StatKey,
-} from './types';
+  type Release, type ReleaseFocus, type ReleaseFormat, type StatKey, type ReleaseMarket } from './types';
 
 // ---------- Tema & kecocokan konsep (−2..+2) ----------
 export const THEMES: { id: string; good: Concept[]; bad: Concept[]; unlock?: string }[] = [
@@ -162,12 +161,27 @@ export function focusMult(f: ReleaseFocus | undefined) {
   return balance.release_focus[f ?? 'balanced'];
 }
 
-export function startProduction(state: GameState, groupId: ID, format: ReleaseFormat, title: string, focus: ReleaseFocus = 'balanced'): Production {
+/** Syarat rilis di pasar Jepang / global: unlock agensi + rata-rata bahasa anggota. */
+export const MARKET_LANG: Record<ReleaseMarket, { unlock?: string; stat?: 'lang_ja' | 'lang_en'; min: number }> = {
+  KR: { min: 0 },
+  JP: { unlock: 'japan', stat: 'lang_ja', min: 30 },
+  GLOBAL: { unlock: 'global_debut', stat: 'lang_en', min: 30 },
+};
+export function marketAllowed(state: GameState, g: Group, m: ReleaseMarket): string | null {
+  const c = MARKET_LANG[m];
+  if (c.unlock && !hasUnlock(state, c.unlock)) return 'err.marketLocked';
+  if (c.stat && avg(members(state, g).map((x) => x.stats[c.stat!])) < c.min) return 'err.marketLang';
+  return null;
+}
+
+export function startProduction(state: GameState, groupId: ID, format: ReleaseFormat, title: string, focus: ReleaseFocus = 'balanced', market: ReleaseMarket = 'KR'): Production {
   const g = state.groups[groupId];
   if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
   if (Object.values(state.productions).some((p) => p.group_id === groupId && p.stage < 8)) throw new GameError('err.productionBusy');
   if (g.status === 'predebut' && !hasUnlock(state, 'debut')) throw new GameError('err.locked', { feature: 'debut' });
   if (!formatAllowed(state, g, format)) throw new GameError('err.formatLocked');
+  const mwhy = marketAllowed(state, g, market);
+  if (mwhy) throw new GameError(mwhy, { min: MARKET_LANG[market].min });
   const p: Production = {
     id: uid(state, 'p'),
     group_id: groupId,
@@ -178,6 +192,7 @@ export function startProduction(state: GameState, groupId: ID, format: ReleaseFo
     title: title.trim().slice(0, 40) || 'Untitled',
     spent: 0,
     focus,
+    market: format === 'japanese' ? 'JP' : market,
   };
   state.productions[p.id] = p;
   addLog(state, 'log.productionStart', { group: g.name, title: p.title });
@@ -564,7 +579,11 @@ function releaseProduction(state: GameState, p: Production): Release {
   }
   if (p.feat && state.idols[p.feat.idol_id]) addWork(state.idols[p.feat.idol_id]!, 'collab');
   // debut Jepang: rilisan format Jepang pertama grup → lonjakan fans Jepang
-  if (p.format === 'japanese' && !g.jp_debut_week) {
+  const market: ReleaseMarket = p.format === 'japanese' ? 'JP' : p.market ?? 'KR';
+  rel.market = market;
+  if (g.debut_week === state.week) g.debut_market = market;
+  // debut Jepang / global: rilisan pertama di pasar itu → lonjakan fans di sana (berlaku juga untuk debut pertama grup)
+  if (market === 'JP' && !g.jp_debut_week) {
     g.jp_debut_week = state.week;
     const boost = Math.round(5_000 + g.fans.core * 0.15 + score.total * 300);
     addFans(g.fans, 'casual', boost, 'JP');
@@ -572,6 +591,16 @@ function releaseProduction(state: GameState, p: Production): Release {
     g.buzz = clamp(g.buzz + 10, 0, 100);
     addLog(state, 'log.jpDebut', { group: g.name, title: p.title });
   }
+  if (market === 'GLOBAL' && !g.global_debut_week) {
+    g.global_debut_week = state.week;
+    const boost = Math.round(8_000 + g.fans.core * 0.2 + score.total * 400);
+    for (const [m, w] of [['US', 0.45], ['EU', 0.3], ['SEA', 0.15], ['JP', 0.1]] as const) {
+      addFans(g.fans, 'casual', Math.round(boost * w), m);
+      addFans(g.fans, 'core', Math.round(boost * w * 0.2), m);
+    }
+    g.buzz = clamp(g.buzz + 12, 0, 100);
+    addLog(state, 'log.globalDebut', { group: g.name, title: p.title });
+  } else if (market === 'GLOBAL') for (const m of ['US', 'EU'] as const) addFans(g.fans, 'casual', Math.round(2_000 + score.total * 80), m);
   // outfit hasil styling menjadi outfit panggung anggota selama promosi
   for (const [mid, oid] of Object.entries(p.styling?.outfits ?? {})) {
     const m = state.idols[mid];

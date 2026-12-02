@@ -1002,3 +1002,22 @@ describe('stamina otomatis & award karya idol', () => {
     expect(mineAwards.some((a) => a.category === (i.gender === 'male' ? 'best_actor' : 'best_actress'))).toBe(true);
   });
 });
+
+describe('debut Jepang / global & chart wilayah', () => {
+  it('syarat bahasa; grup pradebut bisa debut global → lonjakan fans AS/Eropa & masuk chart Skyline Global', () => {
+    const s = setupGroup();
+    player(s).level = 12;
+    player(s).money = 5e9;
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    expect(applyAction(s, { type: 'start_production', group_id: g.id, format: 'digital_single', title: 'X', market: 'GLOBAL' }).error?.key).toBe('err.marketLang');
+    for (const id of g.member_ids) s.idols[id]!.stats.lang_en = 60;
+    const r = applyAction(s, { type: 'start_production', group_id: g.id, format: 'digital_single', title: 'Hello World', market: 'GLOBAL' });
+    expect(r.error).toBeUndefined();
+    expect(Object.values(r.state.productions).at(-1)!.market).toBe('GLOBAL');
+  });
+  it('chart Skyline Global terisi tiap minggu dan rilisan global NPC ada', () => {
+    const s = runBot(fresh(7), 20).state;
+    expect(s.charts.worldwide?.entries.length).toBeGreaterThan(10);
+    expect(Object.values(s.releases).some((r) => r.market === 'GLOBAL' || r.market === 'JP')).toBe(true);
+  });
+});

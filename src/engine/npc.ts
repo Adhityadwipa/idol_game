@@ -71,6 +71,9 @@ function releaseNpc(state: GameState, plan: GameState['npc_plans'][number], repo
   );
   const format = rng.pick(g.release_ids.length % 3 === 2 ? (['full', 'mini'] as const) : (['mini', 'single', 'digital_single'] as const));
   const r = createRelease(state, g, { title: randomTitle(rng, { album: format === 'mini' || format === 'full', taken: takenTitles(state) }), format, concept: plan.concept, theme, genre: plan.genre, score, versions: a.tier === 'big' ? 3 : 1 });
+  // agensi asing & besar sesekali rilis untuk pasar Jepang / global
+  const roll = rng();
+  r.market = a.tier === 'foreign' ? (roll < 0.35 ? 'JP' : roll < 0.6 ? 'GLOBAL' : 'KR') : a.tier === 'big' ? (roll < 0.12 ? 'JP' : roll < 0.24 ? 'GLOBAL' : 'KR') : roll < 0.05 ? 'JP' : 'KR';
   const cost = (a.tier === 'big' ? 800 : a.tier === 'small' ? 60 : 250) * 1_000_000;
   addMoney(state, a.id, -cost, 'production');
   g.buzz = clamp(g.buzz + 15, 0, 100);

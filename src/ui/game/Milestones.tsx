@@ -8,7 +8,7 @@ import { outfitSprite } from '@/engine/style';
 import { AlbumCover, Logo } from './assets';
 import { IdolSprite, PxIcon, useGameT } from './kit';
 
-export type MilestoneKind = 'pak' | 'first_no1' | 'first_win' | 'million' | 'debut' | 'solo_debut' | 'jp_debut' | 'collab';
+export type MilestoneKind = 'pak' | 'first_no1' | 'first_win' | 'million' | 'debut' | 'solo_debut' | 'jp_debut' | 'global_debut' | 'collab';
 export interface Milestone { kind: MilestoneKind; group_id: string; release_id?: string; collab_id?: string }
 
 export const useMilestones = create<{ queue: Milestone[]; push: (m: Milestone[]) => void; next: () => void }>((set) => ({
@@ -34,6 +34,7 @@ export function detectMilestones(before: GameState, after: GameState): Milestone
     const pg = before.groups[g.id];
     if (pg?.status === 'predebut' && g.status === 'active') out.push({ kind: g.type === 'solo' ? 'solo_debut' : 'debut', group_id: g.id, release_id: g.release_ids[g.release_ids.length - 1] });
     if (g.jp_debut_week && !pg?.jp_debut_week) out.push({ kind: 'jp_debut', group_id: g.id, release_id: g.release_ids[g.release_ids.length - 1] });
+    if (g.global_debut_week && !pg?.global_debut_week) out.push({ kind: 'global_debut', group_id: g.id, release_id: g.release_ids[g.release_ids.length - 1] });
     if (g.trophies > 0 && (pg?.trophies ?? 0) === 0) out.push({ kind: 'first_win', group_id: g.id, release_id: g.release_ids[g.release_ids.length - 1] });
   }
   // kolab selesai minggu ini → pop-up hasil seperti selesai produksi
@@ -54,6 +55,7 @@ const STYLE: Record<MilestoneKind, { bg: string; ray: string; icon: string; bord
   debut: { bg: 'linear-gradient(160deg,#1B1429,#7A5FA3 50%,#FF6FA8)', ray: '#FFC857', icon: 'star', border: '#B39DDB' },
   solo_debut: { bg: 'linear-gradient(160deg,#1B1429,#4FA3FF 50%,#B39DDB)', ray: '#9BE7FF', icon: 'user', border: '#4FA3FF' },
   jp_debut: { bg: 'linear-gradient(160deg,#2A0E18,#E0475B 45%,#F4EEFF)', ray: '#FFD6DC', icon: 'plane', border: '#E0475B' },
+  global_debut: { bg: 'linear-gradient(160deg,#0E1A3A,#2B5FD9 45%,#9BE7FF)', ray: '#CDEBFF', icon: 'plane', border: '#4FA3FF' },
   collab: { bg: 'linear-gradient(160deg,#0E1A2E,#4FA3FF 45%,#FF6FA8)', ray: '#F4EEFF', icon: 'collab', border: '#4FA3FF' },
 };
 

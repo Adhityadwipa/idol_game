@@ -21,7 +21,7 @@ import { acceptPromoOffer, declinePromoOffer, setGigs } from './gigs';
 import { planTour, closeProjectOffer, declineSurvivalInvite, externalProjectGroup, manageProjectGroup, signProjectMember, planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
 import { applyGroupOutfit, buyItem, gachaPull, equipHair, equipMakeup, equipOutfit, setStyleSlot } from './style';
 import {
-  ACTIVITIES, CONCEPTS, GENRES, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, STYLE_SLOTS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
+  ACTIVITIES, CONCEPTS, GENRES, RELEASE_MARKETS, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, STYLE_SLOTS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
 } from './types';
 
 const id = z.string().min(1).max(40);
@@ -52,7 +52,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('set_positions'), group_id: id, positions: z.record(z.string(), z.array(z.enum(POSITIONS))) }),
   z.object({ type: z.literal('update_group'), group_id: id, fandom_name: z.string().max(24).optional(), colors: z.array(hex).max(2).optional(), logo_style: z.number().int().min(0).max(LOGO_STYLES - 1).optional(), lightstick: lightstick.optional() }),
   z.object({ type: z.literal('start_predebut'), group_id: id, kind: z.enum(['cover', 'reality', 'showcase']) }),
-  z.object({ type: z.literal('start_production'), group_id: id, format: z.enum(['digital_single', 'single', 'mini', 'full', 'repackage', 'ost', 'japanese']), title: z.string().max(40), focus: z.enum(RELEASE_FOCUS).optional() }),
+  z.object({ type: z.literal('start_production'), group_id: id, format: z.enum(['digital_single', 'single', 'mini', 'full', 'repackage', 'ost', 'japanese']), title: z.string().max(40), focus: z.enum(RELEASE_FOCUS).optional() , market: z.enum(RELEASE_MARKETS).optional() }),
   z.object({ type: z.literal('decide_stage'), production_id: id, decision: z.record(z.string(), z.unknown()) }),
   z.object({ type: z.literal('set_shows'), group_id: id, shows: z.array(z.enum(SHOWS)).max(6) }),
   z.object({ type: z.literal('set_promo'), group_id: id, kinds: z.array(z.enum(['busking', 'live', 'challenge', 'radio', 'content', 'magazine', 'variety', 'fansign', 'festival', 'fanmeeting'])).max(10) }),
@@ -174,7 +174,7 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'start_production':
         assertFocusGroup(state, action.group_id);
-        startProduction(state, action.group_id, action.format, action.title, action.focus);
+        startProduction(state, action.group_id, action.format, action.title, action.focus, action.market);
         break;
       case 'decide_stage':
         decideStage(state, action.production_id, action.decision as unknown as StageDecision);
