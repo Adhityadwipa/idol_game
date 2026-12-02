@@ -11,6 +11,7 @@ import pillsRaw from '@data/pills.json';
 import chartEventsRaw from '@data/chart_events.json';
 import merchRaw from '@data/merch.json';
 import workTitlesRaw from '@data/work_titles.json';
+import staffRaw from '@data/production_staff.json';
 import titlesRaw from '@data/titles.json';
 import collabsRaw from '@data/collabs.json';
 import overseasRaw from '@data/overseas_artists.json';
@@ -53,3 +54,10 @@ export const jpArtists = lazy((): OverseasArtist[] => z.array(OverseasArtistSche
 export const comboFitTable = lazy(() => z.record(z.string(), z.object({ great: z.array(z.string()), good: z.array(z.string()), poor: z.array(z.string()), bad: z.array(z.string()) })).parse(comboRaw));
 /** Nama fiktif majalah, drama, film, musikal, acara (data/work_titles.json). */
 export const workTitles = lazy(() => z.record(z.string(), z.array(z.string())).parse(workTitlesRaw));
+const StaffSchema = z.object({ id: z.string(), name: z.string(), tier: z.number(), pop: z.number(), quality: z.number(), fee: z.number(), styles: z.array(z.string()) });
+/** Sutradara MV, koreografer & set MV fiktif (data/production_staff.json). */
+export const productionStaff = lazy(() => z.object({
+  directors: z.array(StaffSchema),
+  choreographers: z.array(StaffSchema),
+  sets: z.array(z.object({ id: z.string(), cost: z.number(), bonus: z.number(), fits: z.array(z.string()), backdrop: z.string() })),
+}).parse(staffRaw));

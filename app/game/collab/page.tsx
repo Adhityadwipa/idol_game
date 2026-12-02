@@ -1,4 +1,5 @@
 'use client';
+import { ArtistGradeBadge } from '@/ui/game/rank';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, GENRES, RELEASE_FOCUS, type CollabProd, type GameState, type Group, type Idol } from '@/engine';
 import { foreignArtists, acceptScore, collabCost, collabSides, COLLAB_TYPES, defaultProd, MV_TIER_COST, overseasAcceptScore, sideName } from '@/engine/collab';
@@ -213,19 +214,19 @@ function GroupCard({ s, g, onClick, extra }: { s: GameState; g: Group; onClick: 
       <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} />
       <b className="w-full truncate">{g.name}</b>
       <span className="w-full truncate text-xs text-lilac">{s.agencies[g.agency_id]?.name} · {num(groupFans(g))}</span>
+      <ArtistGradeBadge s={s} g={g} small />
       {extra}
     </button>
   );
 }
 
 function IdolCard({ s, i, g, onClick, extra }: { s: GameState; i: Idol; g: Group; onClick: () => void; extra?: React.ReactNode }) {
-  void s;
   return (
     <button className="flex flex-col items-center gap-1 border-4 border-night bg-night/70 p-2 text-center hover:border-gold" onClick={onClick} data-testid="pick-card">
       <Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />
       <b className="w-full truncate">{i.stage_name}</b>
       <span className="flex items-center gap-1 text-xs text-lilac">Lv {idolLevel(i)} <RankBadge rank={skillRank(i)} small /></span>
-      <span className="w-full truncate text-xs text-lilac">{g.name}</span>
+      <span className="flex w-full min-w-0 items-center justify-center gap-1 text-xs text-lilac"><span className="truncate">{g.name}</span> <ArtistGradeBadge s={s} g={g} small /></span>
       {extra}
     </button>
   );

@@ -1224,3 +1224,34 @@ describe('hasil kegiatan & kehadiran award', () => {
     expect(att2.groups).toEqual([g.id]);
   });
 });
+
+describe('grade artis, award solo & staf produksi', () => {
+  it('grade artis F–SS naik seiring fans & hasil rilisan', async () => {
+    const { artistGradeInfo, ARTIST_GRADES } = await import('./grade');
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    const low = artistGradeInfo(s, g);
+    expect(ARTIST_GRADES).toContain(low.grade);
+    g.fans.core = 5_000_000; g.fans.casual = 20_000_000; g.trophies = 30;
+    const high = artistGradeInfo(s, g);
+    expect(high.score).toBeGreaterThan(low.score);
+    expect(['B', 'A', 'S', 'SS']).toContain(high.grade); // tanpa rilisan maksimal sekitar B
+  });
+  it('award musik punya kategori penyanyi solo', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, 'stage.ts'), 'utf8') as string;
+    for (const c of ['best_male_solo', 'best_female_solo', 'solo_rookie', 'best_solo_vocal', 'best_solo_song', 'disc_solo']) expect(src).toContain(`'${c}'`);
+  });
+  it('koreografer & sutradara populer: biaya lebih mahal, skor performa/visual lebih tinggi', async () => {
+    const { stageCost } = await import('./comeback');
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    const base = { demo: { quality: 70, hook: 70, genre: 'Dance-pop' as const }, concept: 'Dark' as const, theme: 'love', lines: Object.fromEntries(g.member_ids.map((id) => [id, 100 / g.member_ids.length])), difficulty: 3, styling: 60, mvTier: 1, prerelease: { teaser: true, medley: false, challenge: false } };
+    const plain = computeScore(s, g, base, 0);
+    const pro = computeScore(s, g, { ...base, choreographer: 'c_atelier_move', director: 'd_lee_hwan', mvSet: 'old_church' }, 0);
+    expect(pro.perform).toBeGreaterThan(plain.perform);
+    expect(pro.visual).toBeGreaterThan(plain.visual);
+    const p = { format: 'single' } as never;
+    expect(stageCost(s, p, { stage: 6, tier: 5, location: 'palace', director: 'd_lee_hwan' })).toBeGreaterThan(stageCost(s, p, { stage: 6, tier: 1, location: 'studio', director: 'd_film_kid' }));
+    expect(stageCost(s, p, { stage: 4, difficulty: 2, choreographer: 'c_rhee_dahn' })).toBeGreaterThan(stageCost(s, p, { stage: 4, difficulty: 2 }));
+  });
+});

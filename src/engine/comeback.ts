@@ -1,6 +1,6 @@
 // Produksi comeback (SPEC §8): wizard 8 tahap, skor 0–100, panel "Kenapa?".
 import { addWork } from './idol';
-import { comboFitTable } from '@/data/catalog';
+import { productionStaff, comboFitTable } from '@/data/catalog';
 import { outfits } from '@/data/catalog';
 import { outfitFits, owns } from './style';
 import { titleWords } from '@/data/catalog';
@@ -228,13 +228,19 @@ function pay(state: GameState, p: Production, amount: number): void {
   p.spent += amount;
 }
 
+export const directorById = (id?: string) => (id ? productionStaff().directors.find((x) => x.id === id) : undefined);
+export const choreographerById = (id?: string) => (id ? productionStaff().choreographers.find((x) => x.id === id) : undefined);
+export const mvSetById = (id?: string) => (id ? productionStaff().sets.find((x) => x.id === id) : undefined);
+/** Staf produksi yang cocok dengan konsep (bonus). */
+export const staffFits = (styles: readonly string[], concept?: Concept) => !!concept && styles.includes(concept);
+
 export type StageDecision =
   | { stage: 1; demo_id: string }
   | { stage: 2; concept: Concept; theme: string; genre?: Genre }
   | { stage: 3; lines: Record<ID, number>; feat?: ID | null }
-  | { stage: 4; difficulty: number }
+  | { stage: 4; difficulty: number; choreographer?: string }
   | { stage: 5; stylist_tier: number; versions: number; outfit_id?: string; outfits?: Record<ID, string> }
-  | { stage: 6; tier: number; location: string }
+  | { stage: 6; tier: number; location: string; director?: string }
   | { stage: 7; teaser: boolean; medley: boolean; challenge: boolean };
 
 export function stageDecided(p: Production): boolean {
@@ -341,9 +347,9 @@ export function stageCost(state: GameState, p: Production, d: StageDecision): nu
     case 1: return demoOptions(state, p).find((x) => x.id === d.demo_id)?.price ?? 0;
     case 2: return d.genre && p.demo && d.genre !== p.demo.genre ? REARRANGE_COST : 0;
     case 3: return Math.round(c.recording_cost * m) + (d.feat ? featOptions(state, p).find((f) => f.idol_id === d.feat)?.fee ?? 0 : 0);
-    case 4: return Math.round((c.choreo_cost[d.difficulty - 1] ?? 0) * m * (1 - 0.1 * player(state).staff.choreographer));
+    case 4: return Math.round((c.choreo_cost[d.difficulty - 1] ?? 0) * m * (1 - 0.1 * player(state).staff.choreographer)) + Math.round((choreographerById(d.choreographer)?.fee ?? 0) * m);
     case 5: return Math.round((c.styling_cost[d.stylist_tier] ?? 0) * m + (d.versions - 1) * 2_000_000);
-    case 6: return c.mv_cost[d.tier - 1] ?? 0;
+    case 6: return (directorById(d.director)?.fee ?? c.mv_cost[d.tier - 1] ?? 0) + (mvSetById(d.location)?.cost ?? 0);
     case 7: return (d.teaser ? c.prerelease_cost.teaser : 0) + (d.medley ? c.prerelease_cost.medley : 0) + (d.challenge ? c.prerelease_cost.challenge : 0);
   }
 }
@@ -388,7 +394,9 @@ export function decideStage(state: GameState, productionId: ID, d: StageDecision
     case 4:
       if (d.difficulty < 1 || d.difficulty > 5) throw new GameError('err.invalid');
       pay(state, p, stageCost(state, p, d));
+      if (d.choreographer && !choreographerById(d.choreographer)) throw new GameError('err.notFound');
       p.choreo_difficulty = Math.round(d.difficulty);
+      if (d.choreographer) p.choreographer = d.choreographer;
       break;
     case 5:
       if (d.stylist_tier < 0 || d.stylist_tier > 3 || d.versions < 1 || d.versions > 4) throw new GameError('err.invalid');
@@ -402,9 +410,10 @@ export function decideStage(state: GameState, productionId: ID, d: StageDecision
       p.styling = { stylist_tier: d.stylist_tier, versions: p.format === 'digital_single' ? 1 : d.versions, outfit_id: d.outfit_id, ...(d.outfits && Object.keys(d.outfits).length ? { outfits: d.outfits } : {}) };
       break;
     case 6:
-      if (d.tier < 1 || d.tier > 5) throw new GameError('err.invalid');
+      if (d.tier < 1 || d.tier > 5 || !mvSetById(d.location)) throw new GameError('err.invalid');
+      if (d.director && !directorById(d.director)) throw new GameError('err.notFound');
       pay(state, p, stageCost(state, p, d));
-      p.mv = { tier: d.tier, location: d.location };
+      p.mv = { tier: directorById(d.director)?.tier ?? d.tier, location: d.location, ...(d.director ? { director: d.director } : {}) };
       break;
     case 7:
       pay(state, p, stageCost(state, p, d));
@@ -491,6 +500,10 @@ export interface ScoreInput {
   styling: number;
   mvTier: number;
   prerelease: { teaser: boolean; medley: boolean; challenge: boolean };
+  /** Koreografer, sutradara MV & set MV (opsional). */
+  choreographer?: string;
+  director?: string;
+  mvSet?: string;
 }
 
 export function computeScore(state: GameState, g: Group, s: ScoreInput, competition: number): ComebackScore {
@@ -505,7 +518,12 @@ export function computeScore(state: GameState, g: Group, s: ScoreInput, competit
   const tooHard = Math.max(0, s.difficulty * 15 - avg(ms.map((m) => m.stats.dance)));
   // posisi yang cocok (main vocal = vokal terbaik, dst.) menambah performa; salah orang mengurangi
   const harmony = positionHarmony(state, g);
-  const perform = clamp(danceAvg * diffMult + chem - tooHard * 0.35 + Math.max(-6, harmony.avg * 0.25) + (harmony.avg > -2 ? 2 : 0), 0, 100);
+  const ch = choreographerById(s.choreographer);
+  const chFit = ch ? staffFits(ch.styles, s.concept) : false;
+  // koreografer bagus membuat koreo sulit lebih mudah dikuasai & tampil lebih rapi
+  const choreoBonus = ch ? (ch.quality - 50) / 8 + (chFit ? 3 : 0) : 0;
+  if (chFit) notes.push({ key: 'why.choreoFit', vars: { name: ch!.name } });
+  const perform = clamp(choreoBonus + danceAvg * diffMult + chem - Math.max(0, tooHard - (ch ? ch.tier * 2 : 0)) * 0.35 + Math.max(-6, harmony.avg * 0.25) + (harmony.avg > -2 ? 2 : 0), 0, 100);
   if (harmony.worst) notes.push({ key: 'why.positionMismatch', vars: { name: state.idols[harmony.worst.idol]?.stage_name ?? '?', pos: harmony.worst.pos, best: state.idols[harmony.worst.best]?.stage_name ?? '?' } });
   if (tooHard > 5) notes.push({ key: 'why.choreoHard', vars: { d: s.difficulty } });
   const gap = lineGap(lines);
@@ -513,7 +531,13 @@ export function computeScore(state: GameState, g: Group, s: ScoreInput, competit
   if (chem < -2) notes.push({ key: 'why.chemistry', vars: { v: Math.round(chem) } });
   const fit = themeFit(s.concept, s.theme);
   const conceptFit = clamp(35 + 0.3 * avg(ms.map((m) => (m.stats.visual + m.stats.charisma) / 2)) + (g.identity_concept === s.concept ? 15 : 0) + fit * 6, 0, 100);
-  const mvQuality = [30, 45, 60, 75, 90][s.mvTier - 1] ?? 20;
+  const dir = directorById(s.director);
+  const set = mvSetById(s.mvSet);
+  const dirFit = dir ? staffFits(dir.styles, s.concept) : false;
+  const setFit = set ? staffFits(set.fits, s.concept) : false;
+  if (dirFit) notes.push({ key: 'why.directorFit', vars: { name: dir!.name } });
+  if (setFit) notes.push({ key: 'why.setFit', vars: {} });
+  const mvQuality = clamp((dir ? dir.quality : [30, 45, 60, 75, 90][s.mvTier - 1] ?? 20) + (dirFit ? 5 : 0) + (set ? set.bonus : 0) + (setFit ? 4 : 0), 0, 100);
   const visual = 0.35 * conceptFit + 0.35 * s.styling + 0.3 * mvQuality;
   if (fit <= -2) notes.push({ key: 'why.themeBad', vars: {} });
   const tm = trendMatch(state, s.concept, s.demo.genre, 'KR');
@@ -526,7 +550,8 @@ export function computeScore(state: GameState, g: Group, s: ScoreInput, competit
   const fandom = 100 * (1 - Math.exp(-g.fans.core / 50_000));
   if (fandom < 20) notes.push({ key: 'why.fandomSmall', vars: {} });
   const pre = (s.prerelease.teaser ? 5 : 0) + (s.prerelease.medley ? 5 : 0) + (s.prerelease.challenge ? 10 : 0);
-  const buzz = clamp(g.buzz + pre, 0, 100);
+  // nama besar (sutradara / koreografer populer) menambah hype
+  const buzz = clamp(g.buzz + pre + (dir ? dir.pop * 2 : 0) + (ch ? ch.pop : 0), 0, 100);
   if (!pre) notes.push({ key: 'why.noPrerelease', vars: {} });
   if (competition >= 8) notes.push({ key: 'why.competition', vars: { v: Math.round(competition) } });
   const total = clamp(comboFit(s.concept, s.demo.genre) * 2.5 + 0.25 * song + 0.2 * perform + 0.15 * visual + 0.15 * trend + 0.15 * fandom + 0.1 * buzz - competition, 0, 100);
@@ -617,6 +642,9 @@ function releaseProduction(state: GameState, p: Production): Release {
     styling: stylingScore(state, g, p.concept!, p.styling?.stylist_tier ?? 0, p.styling?.outfit_id, p.styling?.outfits),
     mvTier: p.mv?.tier ?? 1,
     prerelease: p.prerelease ?? { teaser: false, medley: false, challenge: false },
+    choreographer: p.choreographer,
+    director: p.mv?.director,
+    mvSet: p.mv?.location,
   };
   const comp = competitionPenalty(state, state.week, g.id);
   const score = computeScore(state, g, input, comp);

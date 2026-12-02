@@ -36,3 +36,4 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - 2026-12-02: "Chart billboard global" dibuat dengan nama fiktif "Skyline Global 200" (tidak memakai merek chart nyata, sesuai aturan proyek).
 - 2026-12-02: Kolab internal (agensi sendiri) selalu diterima dan tidak dibagi hasil; featuring internal ber-fee simbolis ₩1 jt agar tetap ada keputusan tapi tidak menjadi pilihan gratis tanpa batas.
 - 2026-12-02: Hasil kegiatan memakai metrik berbeda per media (eksemplar, rating %, penonton, penayangan, pendengar, penjualan) agar terasa nyata; tingkat hasil memengaruhi fame (×0,6–×1,8) sehingga skill & mood berarti. Nama majalah/drama/film/acara semuanya fiktif.
+- 2026-12-02: Grade artis memakai huruf F, D, C, B, A, S, SS (tanpa E/SSS, sesuai permintaan) dan sengaja menahan grup tanpa rilisan di sekitar B agar hasil rilisan tetap penting.

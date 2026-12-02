@@ -1,4 +1,6 @@
 'use client';
+import { ArtistGradeBadge } from '@/ui/game/rank';
+import { artistGradeInfo } from '@/engine/grade';
 import { useState } from 'react';
 import { CONCEPTS, POSITIONS, type Concept, type Group, type Position } from '@/engine';
 import { chemistry, members, relation, groupType } from '@/engine/group';
@@ -166,7 +168,9 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
             <Tag tone="pink">{g.fandom_name}</Tag>
             <Tag tone="sky">{t('hud.fans')} {num(groupFans(g))}</Tag>
             <Tag tone="gold">🏆 {g.trophies}</Tag>
+            <ArtistGradeBadge s={s} g={g} />
           </div>
+          <div className="mt-1 text-xs text-lilac">{t('grade.hint', { score: artistGradeInfo(s, g).score, pop: artistGradeInfo(s, g).pop, works: artistGradeInfo(s, g).works })}</div>
           <div className="mt-1 flex flex-wrap gap-1 text-sm">
             {([['collab', t('grp.chemistry'), `${chem >= 0 ? '+' : ''}${chem.toFixed(1)}`], ['heart', t('fan.core'), num(g.fans.core)], ['fans', t('fan.casual'), num(g.fans.casual)], ['sns', 'Buzz', String(Math.round(g.buzz))]] as const).map(([ic, label, v]) => (
               <span key={label} className="flex items-center gap-1 border border-violet bg-night/70 px-1.5 py-0.5" title={label}><PxIcon name={ic} /> <span className="text-lilac">{label}</span> <b>{v}</b></span>

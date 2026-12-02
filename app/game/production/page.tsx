@@ -1,4 +1,5 @@
 'use client';
+import { productionStaff } from '@/data/catalog';
 import { isFocusGroup } from '@/engine/focus';
 import Link from 'next/link';
 import { demoGrade } from '@/engine/demos';
@@ -10,7 +11,7 @@ import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, GENRES, type Genre, RELEASE_FOCUS, RELEASE_MARKETS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat, type ReleaseMarket } from '@/engine';
 import { unlockLevel } from '@/engine/levels';
-import { COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
+import { staffFits, COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
 const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
@@ -109,6 +110,20 @@ function ComboPopup({ v, concept, genre, onClose }: { v: number; concept: string
   );
 }
 
+const POP_TONE = ['#8a8a9a', '#5ed6a0', '#4fa3ff', '#a06cff', '#ffc857'];
+/** Kartu pilihan staf produksi (koreografer / sutradara MV): popularitas, kualitas, honor, kecocokan konsep. */
+function StaffCard({ name, pop, quality, fee, fit, sel, disabled, onClick, money, t, styles }: { name: string; pop: number; quality: number | null; fee: number; fit: boolean; sel: boolean; disabled?: boolean; onClick: () => void; money: (n: number) => string; t: (k: string, v?: Record<string, string | number>) => string; styles?: string[] }) {
+  return (
+    <button className={`flex min-h-11 flex-col items-start gap-0.5 border-4 p-1 text-left text-sm ${sel ? 'border-gold bg-violet' : 'border-night bg-night/70'} ${disabled ? 'opacity-50' : ''}`} onClick={onClick} disabled={disabled} aria-pressed={sel} title={styles?.join(', ')}>
+      <b className="w-full truncate">{name}</b>
+      {pop >= 0 && <span className="px-1 text-xs font-bold text-[#1b1429]" style={{ background: POP_TONE[pop] }}>{t(`staff.pop.${pop}`)}</span>}
+      {quality !== null && <span className="flex w-full items-center gap-1 text-xs"><span className="h-2 flex-1 bg-night"><span className="block h-2 bg-pink" style={{ width: `${quality}%` }} /></span>{quality}</span>}
+      <span className="text-xs text-lilac">{fee ? money(fee) : t('prod.free')}</span>
+      {fit && <span className="bg-mint px-1 text-xs font-bold text-[#1b1429]">★ {t('staff.fit')}</span>}
+    </button>
+  );
+}
+
 function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Production; onCombo: (c: { v: number; concept: string; genre: string }) => void }) {
   const { t, money, num } = useGameT();
   const dispatch = useGame((x) => x.dispatch);
@@ -126,8 +141,9 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
   const [versions, setVersions] = useState(2);
   const [outfitId, setOutfitId] = useState<string>('');
   const [memberFits, setMemberFits] = useState<Record<string, string>>(() => Object.fromEntries(g.member_ids.map((id) => [id, s.idols[id]?.style_slots?.stage ?? s.idols[id]?.equipped_outfit_id ?? '']).filter(([, o]) => o)));
-  const [mvTier, setMvTier] = useState(2);
   const [loc, setLoc] = useState('studio');
+  const [choreo, setChoreo] = useState('');
+  const [dirId, setDirId] = useState(productionStaff().directors[2]!.id);
   const [pre, setPre] = useState({ teaser: true, medley: false, challenge: false });
   const total = Object.values(lines).reduce((x, y) => x + y, 0);
   const cost = (d: StageDecision) => money(stageCost(s, p, d));
@@ -233,14 +249,23 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
         </div>
       );
     }
-    case 4:
+    case 4: {
+      const chs = productionStaff().choreographers;
       return (
-        <div className="flex flex-wrap items-center gap-2">
-          {[1, 2, 3, 4, 5].map((d) => <button key={d} className={`px-btn ${diff === d ? '' : 'secondary'}`} onClick={() => setDiff(d)}>{'★'.repeat(d)}<span className="block text-xs font-normal">{cost({ stage: 4, difficulty: d })}</span></button>)}
-          <span className="text-sm text-lilac">{t('prod.choreoHint')}</span>
-          <button className="px-btn ml-auto" onClick={() => decide({ stage: 4, difficulty: diff })}>{t('common.save')} · {cost({ stage: 4, difficulty: diff })}</button>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {[1, 2, 3, 4, 5].map((d) => <button key={d} className={`px-btn ${diff === d ? '' : 'secondary'}`} onClick={() => setDiff(d)}>{'★'.repeat(d)}<span className="block text-xs font-normal">{money(stageCost(s, p, { stage: 4, difficulty: d }))}</span></button>)}
+            <span className="text-sm text-lilac">{t('prod.choreoHint')}</span>
+          </div>
+          <div className="font-bold text-gold">{t('prod.choreographer')}</div>
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3" data-testid="choreo-pick">
+            <StaffCard name={t('prod.inhouse')} pop={-1} quality={null} fee={0} fit={false} sel={!choreo} onClick={() => setChoreo('')} money={money} t={t} />
+            {chs.map((c) => <StaffCard key={c.id} name={c.name} pop={c.pop} quality={c.quality} fee={Math.round(c.fee * costMult(p.format))} fit={staffFits(c.styles, p.concept)} sel={choreo === c.id} disabled={a.money < stageCost(s, p, { stage: 4, difficulty: diff, choreographer: c.id })} onClick={() => setChoreo(c.id)} money={money} t={t} styles={c.styles} />)}
+          </div>
+          <button className="px-btn" onClick={() => decide({ stage: 4, difficulty: diff, choreographer: choreo || undefined })} data-testid="stage4-save">{t('common.save')} · {cost({ stage: 4, difficulty: diff, choreographer: choreo || undefined })}</button>
         </div>
       );
+    }
     case 5: {
       const gt = groupType(s, g);
       // outfit panggung sesuai lini grup: girl group = feminin/unisex, boy group = maskulin/unisex, campuran = unisex
@@ -301,16 +326,33 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
         </div>
       );
     }
-    case 6:
+    case 6: {
+      const st = productionStaff();
+      const dir = st.directors.find((x) => x.id === dirId) ?? st.directors[0]!;
+      const d6 = { stage: 6 as const, tier: dir.tier, location: loc, director: dir.id };
       return (
-        <div className="flex flex-wrap items-center gap-2">
-          {[1, 2, 3, 4, 5].map((k) => <button key={k} className={`px-btn ${mvTier === k ? '' : 'secondary'}`} onClick={() => setMvTier(k)}>{t('prod.director', { tier: k })}<span className="block text-xs font-normal">{cost({ stage: 6, tier: k, location: loc })}</span></button>)}
-          <select className="px-input" value={loc} onChange={(e) => setLoc(e.target.value)} aria-label={t('prod.location')}>
-            {['studio', 'city', 'nature', 'overseas'].map((l) => <option key={l} value={l}>{t(`prod.loc.${l}`)}</option>)}
-          </select>
-          <button className="px-btn ml-auto" onClick={() => decide({ stage: 6, tier: mvTier, location: loc })}>{t('common.save')} · {cost({ stage: 6, tier: mvTier, location: loc })}</button>
+        <div className="flex flex-col gap-2">
+          <div className="font-bold text-gold">{t('prod.directorPick')}</div>
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3" data-testid="director-pick">
+            {st.directors.map((d) => <StaffCard key={d.id} name={d.name} pop={d.pop} quality={d.quality} fee={d.fee} fit={staffFits(d.styles, p.concept)} sel={dir.id === d.id} disabled={a.money < d.fee} onClick={() => setDirId(d.id)} money={money} t={t} styles={d.styles} />)}
+          </div>
+          <div className="font-bold text-gold">{t('prod.location')}</div>
+          <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" data-testid="set-pick">
+            {st.sets.map((x) => {
+              const fit = staffFits(x.fits, p.concept);
+              return (
+                <button key={x.id} className={`flex min-h-11 flex-col items-start border-4 p-1 text-left text-sm ${loc === x.id ? 'border-gold bg-violet' : 'border-night bg-night/70'}`} onClick={() => setLoc(x.id)} aria-pressed={loc === x.id}>
+                  <b className="w-full truncate">{t(`prod.loc.${x.id}`)}</b>
+                  <span className="text-xs text-lilac">{x.cost ? money(x.cost) : t('prod.free')} · +{x.bonus}</span>
+                  {fit && <span className="bg-mint px-1 text-xs font-bold text-[#1b1429]">★ {t('staff.fit')}</span>}
+                </button>
+              );
+            })}
+          </div>
+          <button className="px-btn" disabled={a.money < stageCost(s, p, d6)} onClick={() => decide(d6)} data-testid="stage6-save">{t('common.save')} · {cost(d6)}</button>
         </div>
       );
+    }
     case 7:
       return (
         <div className="flex flex-wrap items-center gap-3">

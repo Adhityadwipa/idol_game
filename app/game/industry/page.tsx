@@ -1,4 +1,5 @@
 'use client';
+import { ArtistGradeBadge } from '@/ui/game/rank';
 import { TrendCard } from '@/ui/game/TrendCard';
 import { BrandRepBody } from '@/ui/game/BrandRepArticle';
 import { useSearchParams } from 'next/navigation';
@@ -72,6 +73,7 @@ function Industry() {
                   <Tag>{g.identity_concept}</Tag>
                   <Tag tone="sky">{num(groupFans(g))} · {t(`fame.${fameRank(groupFans(g), sel.reputation)}`)}</Tag>
                   <Tag tone="gold">🏆 {g.trophies}</Tag>
+                  <ArtistGradeBadge s={s} g={g} />
                   {rivals.has(g.id) && <Tag tone="pink">{t('ind.rival')}</Tag>}
                 </div>
                 <div className="mt-2 flex flex-wrap gap-2">

@@ -271,8 +271,10 @@ export interface Production {
   theme?: string;
   line_distribution?: Record<ID, number>;
   choreo_difficulty?: number;
+  /** Koreografer yang dipilih (data/production_staff.json). */
+  choreographer?: string;
   styling?: { stylist_tier: number; versions: number; outfit_id?: string; outfits?: Record<ID, string> };
-  mv?: { tier: number; location: string };
+  mv?: { tier: number; location: string; director?: string };
   prerelease?: { teaser: boolean; medley: boolean; challenge: boolean };
   spent: number;
   /** Fokus hasil rilis: penjualan album, views MV, atau peringkat chart (streaming). */

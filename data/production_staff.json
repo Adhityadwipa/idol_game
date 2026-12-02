@@ -1,0 +1,472 @@
+{
+ "directors": [
+  {
+   "id": "d_film_kid",
+   "name": "Film Kid Lab",
+   "tier": 1,
+   "pop": 0,
+   "quality": 32,
+   "fee": 5000000,
+   "styles": [
+    "Cute",
+    "Fresh",
+    "Teen"
+   ]
+  },
+  {
+   "id": "d_jung_minseo",
+   "name": "Jung Minseo",
+   "tier": 1,
+   "pop": 0,
+   "quality": 38,
+   "fee": 7000000,
+   "styles": [
+    "Healing",
+    "Pure",
+    "Summer"
+   ]
+  },
+  {
+   "id": "d_grainhouse",
+   "name": "Grainhouse",
+   "tier": 2,
+   "pop": 1,
+   "quality": 46,
+   "fee": 13000000,
+   "styles": [
+    "Retro",
+    "Vintage",
+    "Street",
+    "Y2K",
+    "Classic"
+   ]
+  },
+  {
+   "id": "d_hong_ara",
+   "name": "Hong Ara",
+   "tier": 2,
+   "pop": 1,
+   "quality": 50,
+   "fee": 17000000,
+   "styles": [
+    "Dreamy",
+    "Pure",
+    "Healing"
+   ]
+  },
+  {
+   "id": "d_bluefilter",
+   "name": "Bluefilter Visual",
+   "tier": 3,
+   "pop": 2,
+   "quality": 58,
+   "fee": 26000000,
+   "styles": [
+    "Girl Crush",
+    "Boy Crush",
+    "Street",
+    "Hip-hop"
+   ]
+  },
+  {
+   "id": "d_seo_dojin",
+   "name": "Seo Dojin",
+   "tier": 3,
+   "pop": 2,
+   "quality": 62,
+   "fee": 33000000,
+   "styles": [
+    "Dark",
+    "Mystic",
+    "Horror"
+   ]
+  },
+  {
+   "id": "d_moonframe",
+   "name": "Moonframe",
+   "tier": 4,
+   "pop": 3,
+   "quality": 72,
+   "fee": 52000000,
+   "styles": [
+    "Elegant",
+    "Royal",
+    "Sexy",
+    "Fantasy"
+   ]
+  },
+  {
+   "id": "d_kang_yeri",
+   "name": "Kang Yeri",
+   "tier": 4,
+   "pop": 3,
+   "quality": 76,
+   "fee": 65000000,
+   "styles": [
+    "Futuristic",
+    "Cyberpunk",
+    "Dark"
+   ]
+  },
+  {
+   "id": "d_prism_works",
+   "name": "PRISM WORKS",
+   "tier": 5,
+   "pop": 4,
+   "quality": 86,
+   "fee": 105000000,
+   "styles": [
+    "Fresh",
+    "Summer",
+    "Cute",
+    "Dreamy"
+   ]
+  },
+  {
+   "id": "d_lee_hwan",
+   "name": "Lee Hwan",
+   "tier": 5,
+   "pop": 4,
+   "quality": 92,
+   "fee": 140000000,
+   "styles": [
+    "Dark",
+    "Girl Crush",
+    "Boy Crush",
+    "Elegant",
+    "Royal"
+   ]
+  }
+ ],
+ "choreographers": [
+  {
+   "id": "c_step_kids",
+   "name": "Step Kids Crew",
+   "tier": 1,
+   "pop": 0,
+   "quality": 34,
+   "fee": 1000000,
+   "styles": [
+    "Cute",
+    "Teen",
+    "Fresh"
+   ]
+  },
+  {
+   "id": "c_ha_seul",
+   "name": "Ha Seul",
+   "tier": 1,
+   "pop": 0,
+   "quality": 40,
+   "fee": 1800000,
+   "styles": [
+    "Pure",
+    "Healing",
+    "Dreamy"
+   ]
+  },
+  {
+   "id": "c_groove_unit",
+   "name": "Groove Unit",
+   "tier": 2,
+   "pop": 1,
+   "quality": 48,
+   "fee": 3500000,
+   "styles": [
+    "Street",
+    "Hip-hop",
+    "Retro"
+   ]
+  },
+  {
+   "id": "c_yoon_jiho",
+   "name": "Yoon Jiho",
+   "tier": 2,
+   "pop": 1,
+   "quality": 52,
+   "fee": 4500000,
+   "styles": [
+    "Summer",
+    "Fresh",
+    "Vintage",
+    "Sporty",
+    "Y2K"
+   ]
+  },
+  {
+   "id": "c_flexline",
+   "name": "FLEXLINE",
+   "tier": 3,
+   "pop": 2,
+   "quality": 60,
+   "fee": 7500000,
+   "styles": [
+    "Girl Crush",
+    "Boy Crush",
+    "Street",
+    "Cyberpunk"
+   ]
+  },
+  {
+   "id": "c_baek_sora",
+   "name": "Baek Sora",
+   "tier": 3,
+   "pop": 2,
+   "quality": 64,
+   "fee": 9000000,
+   "styles": [
+    "Sexy",
+    "Elegant",
+    "Mystic"
+   ]
+  },
+  {
+   "id": "c_crown_motion",
+   "name": "Crown Motion",
+   "tier": 4,
+   "pop": 3,
+   "quality": 74,
+   "fee": 15000000,
+   "styles": [
+    "Royal",
+    "Dark",
+    "Futuristic",
+    "Fantasy",
+    "Rock"
+   ]
+  },
+  {
+   "id": "c_nam_yujin",
+   "name": "Nam Yujin",
+   "tier": 4,
+   "pop": 3,
+   "quality": 78,
+   "fee": 19000000,
+   "styles": [
+    "Girl Crush",
+    "Boy Crush",
+    "Sexy",
+    "Horror"
+   ]
+  },
+  {
+   "id": "c_atelier_move",
+   "name": "Atelier MOVE",
+   "tier": 5,
+   "pop": 4,
+   "quality": 88,
+   "fee": 30000000,
+   "styles": [
+    "Dark",
+    "Elegant",
+    "Futuristic",
+    "Girl Crush",
+    "Boy Crush"
+   ]
+  },
+  {
+   "id": "c_rhee_dahn",
+   "name": "Rhee Dahn",
+   "tier": 5,
+   "pop": 4,
+   "quality": 94,
+   "fee": 40000000,
+   "styles": [
+    "Fresh",
+    "Cute",
+    "Summer",
+    "Teen",
+    "Dreamy"
+   ]
+  }
+ ],
+ "sets": [
+  {
+   "id": "studio",
+   "cost": 0,
+   "bonus": 0,
+   "fits": [],
+   "backdrop": "studio"
+  },
+  {
+   "id": "city",
+   "cost": 1500000,
+   "bonus": 2,
+   "fits": [
+    "Street",
+    "Hip-hop",
+    "Fresh"
+   ],
+   "backdrop": "street"
+  },
+  {
+   "id": "nature",
+   "cost": 2000000,
+   "bonus": 2,
+   "fits": [
+    "Pure",
+    "Healing",
+    "Dreamy"
+   ],
+   "backdrop": "park"
+  },
+  {
+   "id": "rooftop",
+   "cost": 2500000,
+   "bonus": 3,
+   "fits": [
+    "Fresh",
+    "Teen",
+    "Street",
+    "Rock",
+    "Sporty"
+   ],
+   "backdrop": "street"
+  },
+  {
+   "id": "school",
+   "cost": 2500000,
+   "bonus": 3,
+   "fits": [
+    "Teen",
+    "Cute",
+    "Fresh"
+   ],
+   "backdrop": "studio"
+  },
+  {
+   "id": "neon_alley",
+   "cost": 4000000,
+   "bonus": 4,
+   "fits": [
+    "Cyberpunk",
+    "Futuristic",
+    "Girl Crush",
+    "Boy Crush",
+    "Street"
+   ],
+   "backdrop": "street"
+  },
+  {
+   "id": "beach",
+   "cost": 6000000,
+   "bonus": 4,
+   "fits": [
+    "Summer",
+    "Fresh",
+    "Healing"
+   ],
+   "backdrop": "park"
+  },
+  {
+   "id": "flower_field",
+   "cost": 5000000,
+   "bonus": 4,
+   "fits": [
+    "Pure",
+    "Dreamy",
+    "Cute"
+   ],
+   "backdrop": "park"
+  },
+  {
+   "id": "retro_diner",
+   "cost": 4500000,
+   "bonus": 4,
+   "fits": [
+    "Retro",
+    "Vintage",
+    "Cute",
+    "Y2K",
+    "Classic",
+    "Trot"
+   ],
+   "backdrop": "studio"
+  },
+  {
+   "id": "warehouse",
+   "cost": 3500000,
+   "bonus": 3,
+   "fits": [
+    "Dark",
+    "Girl Crush",
+    "Boy Crush",
+    "Hip-hop",
+    "Horror"
+   ],
+   "backdrop": "studio"
+  },
+  {
+   "id": "old_church",
+   "cost": 7000000,
+   "bonus": 5,
+   "fits": [
+    "Mystic",
+    "Dark",
+    "Horror",
+    "Elegant"
+   ],
+   "backdrop": "studio"
+  },
+  {
+   "id": "palace",
+   "cost": 10000000,
+   "bonus": 6,
+   "fits": [
+    "Royal",
+    "Elegant",
+    "Mystic",
+    "Fantasy",
+    "Classic"
+   ],
+   "backdrop": "studio"
+  },
+  {
+   "id": "snow_field",
+   "cost": 9000000,
+   "bonus": 5,
+   "fits": [
+    "Dreamy",
+    "Pure",
+    "Elegant"
+   ],
+   "backdrop": "park"
+  },
+  {
+   "id": "desert",
+   "cost": 12000000,
+   "bonus": 6,
+   "fits": [
+    "Girl Crush",
+    "Boy Crush",
+    "Sexy",
+    "Dark"
+   ],
+   "backdrop": "park"
+  },
+  {
+   "id": "cgi_space",
+   "cost": 18000000,
+   "bonus": 7,
+   "fits": [
+    "Futuristic",
+    "Cyberpunk",
+    "Dreamy",
+    "Mystic"
+   ],
+   "backdrop": "studio"
+  },
+  {
+   "id": "overseas",
+   "cost": 25000000,
+   "bonus": 8,
+   "fits": [
+    "Elegant",
+    "Sexy",
+    "Royal",
+    "Summer"
+   ],
+   "backdrop": "street"
+  }
+ ]
+}

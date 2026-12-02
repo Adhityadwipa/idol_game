@@ -373,6 +373,7 @@ export function runAwards(state: GameState, report: WeekReport): void {
   // popularitas pribadi ditimbang akar kuadrat agar karya nyata (drama, produksi, dll.) lebih menentukan
   const fameScore = (i: Idol) => Math.sqrt(i.personal_fame) * 4;
   const rookie = (g: Group) => g.rookie_year === year;
+  const soloGender = (g: Group) => state.idols[g.member_ids[0] ?? '']?.gender;
   const type = (g: Group) => groupType(state, g);
   switch (cer.kind) {
     case 'music':
@@ -381,6 +382,12 @@ export function runAwards(state: GameState, report: WeekReport): void {
       pickGroup('best_male_group', (g) => g.year_points, (g) => g.member_ids.length > 1 && type(g) === 'boy');
       pickGroup('best_female_group', (g) => g.year_points, (g) => g.member_ids.length > 1 && type(g) !== 'boy');
       pickGroup('best_solo', (g) => g.year_points, (g) => g.member_ids.length === 1);
+      // kategori penyanyi solo
+      pickGroup('best_male_solo', (g) => g.year_points + groupFans(g) / 2000, (g) => g.member_ids.length === 1 && soloGender(g) === 'male');
+      pickGroup('best_female_solo', (g) => g.year_points + groupFans(g) / 2000, (g) => g.member_ids.length === 1 && soloGender(g) === 'female');
+      pickGroup('solo_rookie', (g) => g.year_points + groupFans(g) / 1000, (g) => g.member_ids.length === 1 && rookie(g));
+      pickGroup('best_solo_vocal', (g) => avg(members(state, g).map((m) => m.stats.vocal)) * 12 + g.year_points / 60, (g) => g.member_ids.length === 1);
+      pickRelease('best_solo_song', (r) => r.streams_total * (1 + r.score.total / 100), (r) => state.groups[r.group_id]?.member_ids.length === 1);
       pickGroup('best_dance', (g) => avg(members(state, g).map((m) => m.stats.dance)) * 10 + g.year_points / 50);
       pickGroup('best_vocal', (g) => avg(members(state, g).map((m) => m.stats.vocal)) * 10 + g.year_points / 50);
       pickRelease('best_mv', (r) => r.mv_views);
@@ -397,6 +404,7 @@ export function runAwards(state: GameState, report: WeekReport): void {
       pickRelease('digital_daesang', (r) => r.streams_total);
       pickRelease('disc_bonsang', (r) => r.physical_total * r.score.total, (r) => r.format !== 'digital_single');
       pickRelease('digital_bonsang', (r) => r.streams_total * r.score.total);
+      pickRelease('disc_solo', (r) => r.physical_total + r.streams_total / 40, (r) => state.groups[r.group_id]?.member_ids.length === 1);
       pickRelease('disc_rookie', (r) => r.physical_total + r.streams_total / 50, (r) => state.groups[r.group_id]?.rookie_year === year);
       break;
     case 'fan':

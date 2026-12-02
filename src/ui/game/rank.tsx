@@ -1,5 +1,6 @@
 'use client';
 import { rankOf, SKILL_RANKS, type SkillRank } from '@/engine/idol';
+import { artistGradeInfo } from '@/engine/grade';
 
 /** Warna tiap rank (F → SSS) agar mudah dibedakan di profil & kartu. */
 export const RANK_STYLE: Record<SkillRank, { bg: string; fg: string; hex: string }> = {
@@ -51,5 +52,17 @@ export function RankLegend() {
     <div className="flex flex-wrap gap-0.5" aria-hidden>
       {SKILL_RANKS.map((r) => <RankBadge key={r} rank={r} small />)}
     </div>
+  );
+}
+
+/** Grade artis F–SS (popularitas + hasil rilisan), berbingkai agar beda dari rank skill. */
+export function ArtistGradeBadge({ s, g, small }: { s: import('@/engine').GameState; g: import('@/engine').Group; small?: boolean }) {
+  const info = artistGradeInfo(s, g);
+  const st = RANK_STYLE[info.grade];
+  return (
+    <span className={`inline-flex items-center gap-0.5 border-2 border-snow/80 font-bold ${small ? 'px-1 text-xs' : 'px-1.5 text-sm'}`} style={{ background: st.bg, color: st.fg }}
+      title={`Grade ${info.grade} · ${info.score}/100`} data-testid="artist-grade">
+      <span aria-hidden>★</span>{info.grade}
+    </span>
   );
 }

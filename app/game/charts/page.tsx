@@ -1,4 +1,5 @@
 'use client';
+import { ArtistGradeBadge } from '@/ui/game/rank';
 import { useArtist } from '@/ui/game/credit';
 import { useState } from 'react';
 import { CHARTS, CHART_REGIONS, type ChartId } from '@/engine';
@@ -113,7 +114,7 @@ export default function ChartsPage() {
                 {/* judul & artis selalu satu baris (terpotong "…"), label di baris kecil sendiri */}
                 <div className="min-w-0 leading-tight">
                   <b className={`block truncate ${mine ? 'text-pink' : ''}`}>{r.title}</b>
-                  <span className="block truncate text-sm text-lilac">{artist(r)}</span>
+                  <span className="block truncate text-sm text-lilac"><ArtistGradeBadge s={s} g={g} small /> {artist(r)}</span>
                   {(mine || r.market !== undefined && r.market !== 'KR' || !!r.partner_group_ids?.length || !!evOf(e.release_id)) && (
                     <span className="mt-0.5 flex flex-wrap gap-1 text-xs font-bold">
                       {mine && <span className="bg-gold px-1 text-[#1b1429]">★ {t('chart.ours')}</span>}
