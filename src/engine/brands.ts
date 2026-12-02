@@ -1,5 +1,6 @@
 // Brand ambassador: brand fiktif menawarkan kontrak ke idol pemain berdasarkan daya tarik idol.
 import { brands } from '@/data/catalog';
+import { GRADE_MULT, recordWork } from './works';
 import type { Brand } from '@/data/schemas';
 import { addLog, addMoney, clamp, rngFor, uid } from './core';
 import { groupFans, idolTag } from './idol';
@@ -113,6 +114,10 @@ export function runBrands(state: GameState, report: WeekReport): void {
     i.stats.fashion = Math.min(i.potential.fashion, i.stats.fashion + 0.08 * b.tier);
     const g = i.group_ids.map((id) => state.groups[id]).find(Boolean);
     if (g) g.buzz = clamp(g.buzz + 0.3 * b.tier, 0, 100);
+    if (state.week - d.start === 4 || state.week >= d.end) {
+      const w = recordWork(state, report, { kind: b.category, idols: [i], stat: b.category === 'street' || b.category === 'luxury' || b.category === 'bag' || b.category === 'shoes' ? 'fashion' : 'visual', fee: d.fee_week * (state.week >= d.end ? d.end - d.start : 4), brand: { id: b.id, name: b.name, tier: b.tier }, brandPhase: state.week >= d.end ? 'final' : 'launch' });
+      if (w) i.personal_fame += Math.round(1500 * b.tier * (GRADE_MULT[w.grade] - 0.6));
+    }
     if (state.week >= d.end) {
       closeHistory(i, d, 'done', d.end);
       report.lines.push({ key: 'rep.brandDone', vars: { name: idolTag(state, i), brand: b.name } });

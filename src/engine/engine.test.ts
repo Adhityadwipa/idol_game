@@ -1191,3 +1191,36 @@ describe('perpaduan konsep × genre, featuring & kolab internal', () => {
     expect(Object.values(c.state.collabs).at(-1)!.status).toBe('in_production');
   });
 });
+
+describe('hasil kegiatan & kehadiran award', () => {
+  it('tawaran majalah/drama selesai → hasil tercatat (eksemplar / rating) & pop-up', async () => {
+    const { progressOffers } = await import('./fandom');
+    const { idolWorks } = await import('./works');
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    const [a, b] = g.member_ids.map((id) => s.idols[id]!);
+    s.offers.push({ id: 'o1', idol_id: a!.id, kind: 'magazine', fee: 1e7, weeks: 1, fame: 500, expires_week: s.week + 2, created: s.week, active_until: s.week });
+    s.offers.push({ id: 'o2', idol_id: b!.id, kind: 'drama', fee: 4e7, weeks: 8, fame: 5000, expires_week: s.week + 2, created: s.week, active_until: s.week });
+    progressOffers(s, { week: s.week, lines: [] } as never);
+    const ma = idolWorks(s, a!.id)[0]!;
+    expect(ma.metric).toBe('copies');
+    expect(ma.value).toBeGreaterThan(0);
+    expect(ma.title.length).toBeGreaterThan(0);
+    const db = idolWorks(s, b!.id)[0]!;
+    expect(db.metric).toBe('rating');
+    expect(db.value2).toBeGreaterThan(0);
+    expect(s.work_popups).toHaveLength(2);
+    expect(applyAction(s, { type: 'dismiss_work_results' }).state.work_popups).toHaveLength(0);
+  });
+  it('award perorangan: hanya idol yang dinominasikan yang hadir, bukan satu grup', async () => {
+    const { awardAttendees } = await import('./stage');
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    const actor = g.member_ids[1]!;
+    const att = awardAttendees(s, [{ year: 1, ceremony: 'drama_night', category: 'best_actor', winner_group: 'npc', winner_idol: 'npc_i', nominees: [g.id], nominee_idols: ['npc_i', actor] }], { group_ids: [g.id], idol_ids: g.member_ids });
+    expect(att.idols).toEqual([actor]);
+    expect(att.groups).toEqual([]);
+    const att2 = awardAttendees(s, [{ year: 1, ceremony: 'golden_wave', category: 'best_dance', winner_group: g.id, nominees: [g.id] }], { group_ids: [g.id], idol_ids: [] });
+    expect(att2.groups).toEqual([g.id]);
+  });
+});

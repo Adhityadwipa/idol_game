@@ -432,6 +432,26 @@ export interface Tour {
 export const VENUE_LIST = ['cafe_live', 'rooftop', 'club', 'hall', 'univ_festival', 'theater', 'jp_hall', 'gymnasium', 'eu_hall', 'open_air', 'arena', 'us_arena', 'dome', 'jp_dome', 'stadium', 'online', 'asia_tour', 'world_tour', 'cn_arena', 'cn_stadium', 'sea_stadium', 'us_theater', 'eu_arena', 'eu_stadium'] as const;
 export type VenueId = (typeof VENUE_LIST)[number];
 
+export type WorkMetric = 'copies' | 'rating' | 'views' | 'audience' | 'streams' | 'listeners' | 'sales' | 'impressions';
+export type WorkGrade = 'flop' | 'normal' | 'good' | 'hit';
+export interface WorkResult {
+  id: ID;
+  week: Week;
+  /** Jenis kegiatan: kind tawaran, id gig, atau 'brand_launch' / 'brand_final'. */
+  kind: string;
+  title: string;
+  idol_ids: ID[];
+  group_id?: ID;
+  brand_id?: string;
+  metric: WorkMetric;
+  value: number;
+  /** Metrik kedua (mis. penayangan online untuk drama, kenaikan penjualan % untuk brand). */
+  value2?: number;
+  metric2?: WorkMetric | 'lift';
+  grade: WorkGrade;
+  fee: number;
+}
+
 export interface AwardResult {
   year: number;
   ceremony: string;
@@ -441,6 +461,8 @@ export interface AwardResult {
   /** Pemenang perorangan (award film/variety/fans). */
   winner_idol?: ID;
   nominees: ID[];
+  /** Nominasi perorangan (kategori idol). */
+  nominee_idols?: ID[];
   /** 3 besar nominasi beserta skor (untuk scene upacara). */
   top?: { group: ID; idol?: ID; release?: ID; score: number }[];
 }
@@ -550,7 +572,11 @@ export interface GameState {
   celebs?: import('./reputation').Celeb[];
   brand_rep?: import('./reputation').BrandRep | null;
   /** Undangan upacara award minggu ini: hadir atau tidak. */
-  award_invite?: { ceremony: string; week: number; group_ids: ID[]; idol_ids: ID[]; status: 'pending' | 'accepted' | 'declined' } | null;
+  award_invite?: { ceremony: string; week: number; group_ids: ID[]; idol_ids: ID[]; status: 'pending' | 'accepted' | 'declined'; attend_groups?: ID[]; attend_idols?: ID[] } | null;
+  /** Hasil kegiatan individu/grup (penjualan majalah, rating drama, penonton film, penjualan brand, dll.). */
+  work_results?: WorkResult[];
+  /** ID hasil kegiatan yang belum dilihat (pop-up). */
+  work_popups?: ID[];
   survival: SurvivalShow | null;
   /** Unit merch terjual di toko agensi, 8 minggu terakhir. */
   shop_sales?: number[];

@@ -10,6 +10,7 @@ import { groupFans, isAvailable } from './idol';
 import { GameError } from './recruit';
 import { stressGain } from './training';
 import type { GameState, ID, Idol, StatKey, WeekReport } from './types';
+import { GRADE_MULT, recordWork } from './works';
 
 export const MAX_GROUP_GIGS = 2;
 export const MAX_SOLO_GIGS = 1;
@@ -100,8 +101,10 @@ export function runGigs(state: GameState, report: WeekReport): void {
           const k = gig.stat as StatKey;
           p.stats[k] = Math.min(p.potential[k], p.stats[k] + 0.15);
         }
+        const work = recordWork(state, report, { kind: gid, idols: ps, group_id: kind === 'group' ? id : undefined, stat: gig.stat as StatKey, fee });
+        const wm = work ? GRADE_MULT[work.grade] : 1;
         const g = kind === 'group' ? state.groups[id] : state.idols[id]!.group_ids.map((x) => state.groups[x]).find(Boolean);
-        if (g) addFans(g.fans, 'casual', gig.fans * (great ? 1.5 : 1));
+        if (g) addFans(g.fans, 'casual', gig.fans * (great ? 1.5 : 1) * wm);
         const name = kind === 'group' ? state.groups[id]!.name : state.idols[id]!.stage_name;
         report.lines.push({ key: great ? 'rep.gigGreat' : 'rep.gig', vars: { name, gig: gid, fee } });
         log.push({ week: state.week, kind, id, gig: gid, fee, great });

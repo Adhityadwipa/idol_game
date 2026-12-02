@@ -14,6 +14,8 @@ import { Lightstick, Logo } from '@/ui/game/assets';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
 import { GROUP_COLORS } from '@/ui/game/palette';
 import { HiatusButton } from '@/ui/game/Hiatus';
+import { WorkLog } from '@/ui/game/WorkResults';
+import { groupWorks } from '@/engine/works';
 
 const COLORS = GROUP_COLORS;
 const LS = LIGHTSTICK_SHAPES;
@@ -201,6 +203,10 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
       </div>
       {g.predebut && g.predebut.weeks_left > 0 && <p className="mt-1 text-gold">{t(`predebut.${g.predebut.kind}`)} · {t('common.weeks', { n: g.predebut.weeks_left })}</p>}
       {g.status === 'predebut' && <p className="mt-1 text-sm text-lilac">{t('grp.debutHint', { level: unlockLevel('debut') })}</p>}
+      <details className="mt-2" data-testid="group-works">
+        <summary className="cursor-pointer text-lilac">{t('work.log')} ({groupWorks(s, g.id).length})</summary>
+        <div className="mt-1"><WorkLog s={s} list={groupWorks(s, g.id)} noTitle /></div>
+      </details>
       {ms.length > 1 && (
         <details className="mt-2">
           <summary className="cursor-pointer text-lilac">{t('grp.relations')}</summary>

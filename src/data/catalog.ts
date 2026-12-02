@@ -10,6 +10,7 @@ import gigsRaw from '@data/gigs.json';
 import pillsRaw from '@data/pills.json';
 import chartEventsRaw from '@data/chart_events.json';
 import merchRaw from '@data/merch.json';
+import workTitlesRaw from '@data/work_titles.json';
 import titlesRaw from '@data/titles.json';
 import collabsRaw from '@data/collabs.json';
 import overseasRaw from '@data/overseas_artists.json';
@@ -50,3 +51,5 @@ export const storyEvents = lazy((): StoryEventDef[] => z.array(StoryEventSchema)
 export const jpArtists = lazy((): OverseasArtist[] => z.array(OverseasArtistSchema).parse(jpRaw));
 /** Perpaduan konsep × genre (data/combo_fit.json). */
 export const comboFitTable = lazy(() => z.record(z.string(), z.object({ great: z.array(z.string()), good: z.array(z.string()), poor: z.array(z.string()), bad: z.array(z.string()) })).parse(comboRaw));
+/** Nama fiktif majalah, drama, film, musikal, acara (data/work_titles.json). */
+export const workTitles = lazy(() => z.record(z.string(), z.array(z.string())).parse(workTitlesRaw));

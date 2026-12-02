@@ -1,5 +1,6 @@
 // Fandom berlapis, promosi grup, feed SNS, event fans, tawaran individu (SPEC §9.3–9.4, §10.1–10.3).
 import { addLog, addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
+import { GRADE_MULT, recordWork } from './works';
 import { addFans, GENERAL_CAP, saturation } from './fans';
 import { members } from './group';
 import { addWork, groupFans, hasTrait, isAvailable, idolTag } from './idol';
@@ -7,7 +8,7 @@ import { achieve, gainExp, hasUnlock } from './levels';
 import { topTrends } from './market';
 import { stressGain } from './training';
 import { GameError } from './recruit';
-import type { FeedPost, GameState, Group, ID, Offer, WeekReport } from './types';
+import type { FeedPost, GameState, Group, ID, Offer, StatKey, WeekReport } from './types';
 
 function hadContent(state: GameState, g: Group): boolean {
   if (g.last_release_week !== null && state.week - g.last_release_week <= 6) return true;
@@ -369,11 +370,15 @@ export function progressOffers(state: GameState, report: WeekReport): void {
     i.condition.stress += stressGain(i, 2);
     if (state.week >= o.active_until) {
       addMoney(state, state.player_agency_id, o.fee, 'individual');
-      i.personal_fame += o.fame;
+      // hasil kegiatan (rating, penonton, eksemplar…) menentukan seberapa besar fame yang didapat
+      const rule = OFFER_RULES.find((r) => r.kind === o.kind);
+      const work = recordWork(state, report, { kind: o.kind, idols: [i], stat: (rule?.stat ?? 'visual') as StatKey, fee: o.fee });
+      const fame = Math.round(o.fame * (work ? GRADE_MULT[work.grade] : 1));
+      i.personal_fame += fame;
       const g = i.group_ids.map((id) => state.groups[id]).find(Boolean);
       if (g) {
-        g.fans.general += o.fame * 4;
-        addFans(g.fans, 'casual', o.fame * 0.3);
+        g.fans.general += fame * 4;
+        addFans(g.fans, 'casual', fame * 0.3);
       }
       // karya untuk award: film & web drama dihitung sebagai drama, DJ radio sebagai radio, majalah/fashion week sebagai model
       const workKind = ({ movie: 'drama', web_drama: 'drama', dj: 'radio', magazine: 'model', fashion_week: 'model', reality: 'variety', voice: 'ost' } as Partial<Record<Offer['kind'], Offer['kind']>>)[o.kind] ?? o.kind;

@@ -1,0 +1,9 @@
+{
+  "magazines": ["MODE LUMIÈRE", "Seoul Glow", "PIXEL MODE", "Starlight Weekly", "ÉCLAT Korea", "Velvet Issue", "NOVA Style", "Hanbit Fashion", "CHROMA", "Moonlit Mag", "Urban Bloom", "Silk & Steel"],
+  "drama_a": ["Bulan", "Musim", "Hujan", "Bintang", "Kota", "Rahasia", "Surat", "Jam", "Laut", "Pagi", "Mimpi", "Jalan"],
+  "drama_b": ["Terakhir", "Musim Semi", "Tengah Malam", "yang Hilang", "Kedua", "Biru", "di Seoul", "untuk Kita", "Tanpa Nama", "Pertama", "Abadi", "di Ujung Jalan"],
+  "movie": ["Garis Fajar", "Operasi Senja", "Hantu Gedung 7", "Seribu Langkah", "Pulau Kaca", "Detektif Hujan", "Kode Merah Muda", "Lintas Waktu", "Penjaga Bintang", "Malam Panjang"],
+  "musical": ["Starlight Opera", "Pangeran Kertas", "Gadis Lentera", "Dream Avenue", "Sang Penari Bulan", "Lagu Laut"],
+  "variety": ["Rumah Tawa", "Kuis Bintang", "Weekend Run", "Dapur Idol", "Idol Camp", "Night Talk", "Game Hari Ini", "Lari & Tawa"],
+  "radio": ["Moonlight Radio", "Seoul Night FM", "Morning Beat", "Starry Talk"]
+}

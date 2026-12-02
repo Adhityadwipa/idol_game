@@ -1,4 +1,5 @@
 'use client';
+import { WorkResultsModal } from './WorkResults';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -68,8 +69,10 @@ async function advanceWeek(auto: boolean) {
   const inv = before.award_invite;
   if (inv && inv.week === before.week && inv.status !== 'declined') {
     const year = calendar(before.week).year;
-    if (st.state.awards.some((a) => a.ceremony === inv.ceremony && a.year === year))
-      useAwardShow.getState().push({ ceremony: inv.ceremony, year, groups: inv.group_ids, idols: inv.idol_ids, stage: Object.keys(before.award_stage ?? {}).filter((g) => before.award_stage[g] && before.groups[g]?.agency_id === before.player_agency_id) });
+    if (st.state.awards.some((a) => a.ceremony === inv.ceremony && a.year === year)) {
+      const done = st.state.award_invite?.week === before.week ? st.state.award_invite : inv;
+      useAwardShow.getState().push({ ceremony: inv.ceremony, year, groups: done.attend_groups ?? inv.group_ids, idols: done.attend_idols ?? inv.idol_ids, stage: Object.keys(before.award_stage ?? {}).filter((g) => before.award_stage[g] && before.groups[g]?.agency_id === before.player_agency_id) });
+    }
   }
   if (auto && r) {
     st.closeReport();
@@ -667,6 +670,7 @@ function BrandGate({ s }: { s: GameState }) {
   if (s.survival_invite?.status === 'pending') return <SurvivalInviteModal s={s} />;
   if (s.survival_deal?.status === 'pending' && s.groups[s.survival_deal.group_id]) return <SurvivalDealModal key={s.survival_deal.group_id} s={s} />;
   if ((s.news_popups ?? []).length) return <NewsPopup s={s} />;
+  if ((s.work_popups ?? []).length) return <WorkResultsModal s={s} />;
   if (s.project_end_offer?.idol_ids.length) return <ProjectEndModal s={s} />;
   if (article) return <BrandRepModal s={s} />;
   if (s.offers.some((o) => o.active_until === undefined && o.created === s.week)) return <JobOfferModal s={s} />;

@@ -1,4 +1,6 @@
 'use client';
+import { WorkLog } from './WorkResults';
+import { idolWorks } from '@/engine/works';
 import { useState } from 'react';
 import { idolTag } from '@/engine/idol';
 import { ACTIVITY_GROUPS, ACTIVITY_ICON } from './iconMap';
@@ -301,6 +303,11 @@ export function IdolPanel({ s, id }: { s: GameState; id: string }) {
       {idol.status !== 'candidate' && (
         <div className="mt-3">
           <BrandHistoryList idol={idol} />
+        </div>
+      )}
+      {idol.status !== 'candidate' && (
+        <div className="mt-3">
+          <WorkLog s={s} list={idolWorks(s, idol.id)} />
         </div>
       )}
       {mine && idol.status !== 'candidate' && (

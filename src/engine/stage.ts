@@ -282,14 +282,43 @@ export function rollAwardInvite(state: GameState, report: WeekReport): void {
   const cer = CEREMONIES.find((c) => c.week === weekOfYear);
   if (!cer) return;
   const me = state.player_agency_id;
-  const group_ids = Object.values(state.groups).filter((g) => g.agency_id === me && g.status === 'active' && g.release_ids.length).map((g) => g.id);
-  const idolKinds: CeremonyKind[] = ['film', 'variety', 'fan', 'producer', 'performance', 'drama', 'global', 'creator'];
-  const idol_ids = idolKinds.includes(cer.kind)
-    ? Object.values(state.idols).filter((i) => i.agency_id === me && i.status === 'active' && (cer.kind === 'fan' || cer.kind === 'performance' || Object.keys(i.year_works ?? {}).length)).map((i) => i.id)
-    : [];
+  // hanya yang relevan diundang: award aktor → idol yang bermain drama/film, award produser → idol yang memproduseri, dst.
+  const groupKinds: CeremonyKind[] = ['music', 'disc', 'fan', 'variety', 'performance', 'global', 'creator', 'producer'];
+  const group_ids = groupKinds.includes(cer.kind) ? Object.values(state.groups).filter((g) => g.agency_id === me && g.status === 'active' && g.release_ids.length).map((g) => g.id) : [];
+  const relevant: Partial<Record<CeremonyKind, string[]>> = {
+    film: ['drama', 'ost', 'musical'], drama: ['drama', 'ost'], variety: ['variety', 'mc', 'radio', 'cf', 'model'],
+    producer: ['produce', 'lyrics'], creator: ['content', 'model', 'cf', 'cover', 'charity'], global: ['global', 'collab'],
+  };
+  const idol_ids = cer.kind === 'music' || cer.kind === 'disc' ? [] : Object.values(state.idols)
+    .filter((i) => i.agency_id === me && i.status === 'active' && (cer.kind === 'fan' || cer.kind === 'performance' || (relevant[cer.kind] ?? []).some((k) => (i.year_works?.[k] ?? 0) > 0)))
+    .map((i) => i.id);
   if (!group_ids.length && !idol_ids.length) return;
   state.award_invite = { ceremony: cer.id, week: state.week, group_ids, idol_ids, status: 'pending' };
   report.lines.push({ key: 'rep.awardInvite', vars: { ceremony: cer.id } });
+}
+
+/** Siapa dari agensi kita yang hadir: grup yang dinominasikan di kategori grup/rilisan + idol yang dinominasikan di kategori perorangan. */
+export function awardAttendees(state: GameState, results: AwardResult[], inv: { group_ids: ID[]; idol_ids: ID[] }): { groups: ID[]; idols: ID[] } {
+  const me = state.player_agency_id;
+  const groups = new Set<ID>();
+  const idols = new Set<ID>();
+  for (const r of results) {
+    if (r.nominee_idols || r.winner_idol) {
+      for (const id of [...(r.nominee_idols ?? []), r.winner_idol ?? '']) if (state.idols[id]?.agency_id === me) idols.add(id);
+    } else {
+      for (const gid of [...r.nominees, r.winner_group]) if (state.groups[gid]?.agency_id === me) groups.add(gid);
+    }
+  }
+  // grup yang tampil di special stage juga hadir
+  for (const gid of Object.keys(state.award_stage ?? {})) if (state.award_stage[gid] && state.groups[gid]?.agency_id === me) groups.add(gid);
+  // tidak ada nominasi sama sekali: hadir sebagai tamu (perwakilan paling populer saja)
+  if (!groups.size && !idols.size) {
+    if (inv.group_ids[0]) groups.add(inv.group_ids[0]);
+    else if (inv.idol_ids.length) idols.add([...inv.idol_ids].sort((a, b) => (state.idols[b]?.personal_fame ?? 0) - (state.idols[a]?.personal_fame ?? 0))[0]!);
+  }
+  // idol yang grupnya sudah hadir tidak dihitung dua kali
+  for (const gid of groups) for (const id of state.groups[gid]?.member_ids ?? []) idols.delete(id);
+  return { groups: [...groups], idols: [...idols] };
 }
 
 export function respondAwardInvite(state: GameState, attend: boolean): void {
@@ -339,7 +368,7 @@ export function runAwards(state: GameState, report: WeekReport): void {
     const cands = idols.filter((i) => filter(i) && eligible(i.agency_id, daesang)).map((i) => ({ i, s: score(i) * rng.range(0.92, 1.08) * presence(i.agency_id) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
     if (!cands.length) return;
     const w = cands[0]!.i;
-    results.push({ year, ceremony: cer.id, category: cat, winner_group: w.group_ids[0] ?? '', winner_idol: w.id, nominees: cands.slice(0, 5).map((c) => c.i.group_ids[0] ?? ''), top: cands.slice(0, 3).map((c) => ({ group: c.i.group_ids[0] ?? '', idol: c.i.id, score: c.s })) });
+    results.push({ year, ceremony: cer.id, category: cat, winner_group: w.group_ids[0] ?? '', winner_idol: w.id, nominees: cands.slice(0, 5).map((c) => c.i.group_ids[0] ?? ''), nominee_idols: cands.slice(0, 5).map((c) => c.i.id), top: cands.slice(0, 3).map((c) => ({ group: c.i.group_ids[0] ?? '', idol: c.i.id, score: c.s })) });
   };
   // popularitas pribadi ditimbang akar kuadrat agar karya nyata (drama, produksi, dll.) lebih menentukan
   const fameScore = (i: Idol) => Math.sqrt(i.personal_fame) * 4;
@@ -432,8 +461,12 @@ export function runAwards(state: GameState, report: WeekReport): void {
   }
   state.awards.push(...results);
   if (inv?.status !== 'declined' && inv) {
+    // yang hadir hanya yang masuk nominasi (mis. award aktor → hanya idol aktornya, bukan satu grup)
+    const att = awardAttendees(state, results, inv);
+    inv.attend_groups = att.groups;
+    inv.attend_idols = att.idols;
     // hadir di upacara: tampil di karpet merah → fans & mood naik, stamina turun
-    for (const gid of inv.group_ids) {
+    for (const gid of att.groups) {
       const g = state.groups[gid];
       if (!g) continue;
       g.fans.general += 8000;
@@ -442,9 +475,13 @@ export function runAwards(state: GameState, report: WeekReport): void {
         m.condition.mood = clamp(m.condition.mood + 6, 0, 100);
       }
     }
-    for (const id of inv.idol_ids) {
+    for (const id of att.idols) {
       const i = state.idols[id];
-      if (i) i.personal_fame += 2000;
+      if (i) {
+        i.personal_fame += 2000;
+        i.condition.stamina = clamp(i.condition.stamina - 6, 0, 100);
+        i.condition.mood = clamp(i.condition.mood + 6, 0, 100);
+      }
     }
     report.lines.push({ key: 'rep.awardAttend', vars: { ceremony: cer.id } });
   }

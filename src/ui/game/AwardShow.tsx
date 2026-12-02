@@ -63,6 +63,7 @@ export function AwardInviteModal({ s }: { s: GameState }) {
           {inv.group_ids.map((id) => { const g = s.groups[id]; return g ? <span key={id} className="flex items-center gap-1 bg-night/70 px-2 py-1"><Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} /> {g.name}</span> : null; })}
           {inv.idol_ids.slice(0, 6).map((id) => { const i = s.idols[id]; return i ? <span key={id} className="flex flex-col items-center text-xs"><Portrait app={i.appearance} outfit={outfitSprite(i)} scale={1} />{idolTag(s, i)}</span> : null; })}
         </div>
+        <p className="text-xs text-lilac">{t('awi.onlyNominees')}</p>
         <ul className="w-full text-left text-sm">
           <li className="text-mint">✓ {t('awi.attendFx')}</li>
           <li className="text-ruby">✗ {t('awi.declineFx')}</li>
