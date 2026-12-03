@@ -1,5 +1,6 @@
 // Aksi pemain: divalidasi Zod, diterapkan oleh reducer murni (server otoritatif, SPEC §18.4).
 import { dismissWorkResults } from './works';
+import { declineRenewal, finalizeRenewal, respondRenewal, snoozeRenewal, startRenewal } from './renewal';
 import { z } from 'zod';
 import { createGroup, releaseIdol, setPositions, setStaff, updateGroupInfo } from './agency';
 import { advanceWeek } from './advance';
@@ -95,6 +96,11 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('end_hiatus'), kind: z.enum(['group', 'idol']), id }),
   z.object({ type: z.literal('dismiss_news'), news_id: id }),
   z.object({ type: z.literal('dismiss_work_results') }),
+  z.object({ type: z.literal('renewal_start'), years: z.number().int() }),
+  z.object({ type: z.literal('renewal_respond'), agency_id: id, choice: z.enum(['accept', 'counter', 'persuade', 'release']) }),
+  z.object({ type: z.literal('renewal_finalize') }),
+  z.object({ type: z.literal('renewal_decline') }),
+  z.object({ type: z.literal('renewal_snooze'), on: z.boolean() }),
   z.object({ type: z.literal('set_gigs'), kind: z.enum(['group', 'solo']), id, gigs: z.array(z.string().max(40)).max(2) }),
   z.object({ type: z.literal('accept_promo_offer'), offer_id: id }),
   z.object({ type: z.literal('respond_award_invite'), attend: z.boolean() }),
@@ -322,6 +328,21 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'dismiss_work_results':
         dismissWorkResults(state);
+        break;
+      case 'renewal_start':
+        startRenewal(state, action.years);
+        break;
+      case 'renewal_respond':
+        respondRenewal(state, action.agency_id, action.choice);
+        break;
+      case 'renewal_finalize':
+        finalizeRenewal(state);
+        break;
+      case 'renewal_decline':
+        declineRenewal(state);
+        break;
+      case 'renewal_snooze':
+        snoozeRenewal(state, action.on);
         break;
       case 'set_focus_groups':
         setFocusGroups(state, action.group_ids);

@@ -35,6 +35,7 @@ import { useWeeklyShow, WeeklyShowOverlay } from './WeeklyShow';
 import { BrandRepModal, useBrandRepArticle } from './BrandRepArticle';
 import { SurvivalInviteModal } from './SurvivalInvite';
 import { ProjectEndModal, SurvivalDealModal } from './SurvivalDeal';
+import { RenewalModal } from './Renewal';
 import { JobOfferModal } from './JobOfferModal';
 import { detectMilestones, MilestoneModal, useMilestones } from './Milestones';
 import { buildWeekScenes } from './weekScenes';
@@ -672,6 +673,7 @@ function BrandGate({ s }: { s: GameState }) {
   if ((s.news_popups ?? []).length) return <NewsPopup s={s} />;
   if ((s.work_popups ?? []).length) return <WorkResultsModal s={s} />;
   if (s.project_end_offer?.idol_ids.length) return <ProjectEndModal s={s} />;
+  if (s.project_renewal && s.project_renewal.snoozed_week !== s.week && s.groups[s.project_renewal.group_id]) return <RenewalModal key={s.project_renewal.group_id} s={s} />;
   if (article) return <BrandRepModal s={s} />;
   if (s.offers.some((o) => o.active_until === undefined && o.created === s.week)) return <JobOfferModal s={s} />;
   if ((s.fan_moments ?? []).some((m) => m.status === 'pending' && m.week === s.week) && !momentSeen[s.week]) return <FanMomentModal s={s} onDone={() => setMomentSeen({ ...momentSeen, [s.week]: true })} />;

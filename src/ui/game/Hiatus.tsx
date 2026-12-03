@@ -52,7 +52,7 @@ export function NewsPopup({ s }: { s: GameState }) {
   const i = n.idol_id ? s.idols[n.idol_id] : undefined;
   const cast = i ? [i] : g ? members(s, g).slice(0, 6) : [];
   const c = calendar(n.week);
-  const anim = n.kind === 'hiatus_start' ? 'sad' : n.kind === 'hiatus_end' ? 'celebrate' : 'wave';
+  const anim = n.kind === 'hiatus_start' ? 'sad' : n.kind === 'hiatus_end' || n.kind === 'project_renew' ? 'celebrate' : 'wave';
   return (
     <Overlay label={t(`news.${n.kind}.title`)} testid="news-popup">
       <article className="flex max-h-[90dvh] w-full max-w-md flex-col gap-2 overflow-y-auto border-4 border-night bg-[#F4EEFF] p-3 text-[#1b1429] shadow-[6px_6px_0_#1b1429]" style={{ animation: 'px-pop .35s both' }}>
@@ -66,7 +66,7 @@ export function NewsPopup({ s }: { s: GameState }) {
           {g && <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} />}
           {cast.map((x) => <IdolSprite key={x.id} app={x.appearance} outfit={outfitSprite(x)} anim={anim} scale={2} />)}
         </div>
-        <p className="text-base leading-snug">{t(`news.${n.kind}.body`, { ...n.vars, managed: n.vars.managed ? t('news.project_end.managed') : t('news.project_end.external') })}</p>
+        <p className="text-base leading-snug">{t(`news.${n.kind}.body`, { ...n.vars, managed: n.vars.managed ? t('news.project_end.managed') : t('news.project_end.external'), leftLine: n.vars.n ? t('news.project_renew.left', { left: n.vars.left ?? '' }) : t('news.project_renew.all') })}</p>
         <button className="px-btn self-end" onClick={() => dispatch({ type: 'dismiss_news', news_id: n.id })} data-testid="news-ok">OK</button>
       </article>
     </Overlay>

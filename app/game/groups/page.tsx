@@ -178,6 +178,13 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
           </div>
         </div>
       </div>
+      {s.project_renewal?.group_id === g.id && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 border-4 border-gold bg-night/70 p-2" data-testid="renew-reminder">
+          <PxIcon name="contract" />
+          <span className="min-w-0 flex-1 text-sm">{t('rnw.reminder', { n: Math.max(0, (g.contract_end_week ?? s.week) - s.week) })}</span>
+          <button className="px-btn gold" onClick={() => dispatch({ type: 'renewal_snooze', on: false })}>{t('rnw.open')}</button>
+        </div>
+      )}
       <div className="mt-3 flex flex-wrap gap-3">
         {ms.map((m) => (
           <div key={m.id} className="flex flex-col items-center gap-1 bg-night/60 p-2">

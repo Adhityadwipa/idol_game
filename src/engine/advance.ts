@@ -17,6 +17,7 @@ import { shiftTrends } from './market';
 import { runMusicShows } from './musicshow';
 import { simulateNpcs } from './npc';
 import { expireCandidates } from './recruit';
+import { rollProjectRenewals } from './renewal';
 import { expireProjectGroups, rollAwardInvite, rollSurvivalInvite, runAwards, runConcerts, runSurvival } from './stage';
 import { rewardOutfit } from './style';
 import { applyTraining, updateConditions } from './training';
@@ -94,6 +95,7 @@ export function advanceWeek(state: GameState): WeekReport {
   runSurvival(state, report);
   runAwards(state, report);
   expireProjectGroups(state);
+  rollProjectRenewals(state);
   weeklyAgency(state, report);
   for (const m of shiftTrends(state)) report.lines.push({ key: 'rep.trendShift', vars: { market: m } });
 

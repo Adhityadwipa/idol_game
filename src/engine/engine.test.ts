@@ -776,6 +776,52 @@ describe('grup proyek survival & grup fokus', () => {
     expect(u.idols[npc[0]!]!.status).toBe('trainee');
     expect(u.project_end_offer?.idol_ids).not.toContain(npc[0]);
   });
+  it('perpanjangan kontrak grup proyek: pop-up 4 minggu sebelum habis, negosiasi tiap agensi, anggota dilepas kembali', async () => {
+    const { formProjectGroup } = await import('./stage');
+    const { rollProjectRenewals } = await import('./renewal');
+    const { s, mine, npc } = withProject();
+    formProjectGroup(s, [...mine, ...npc], { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] });
+    const gid = s.survival_deal!.group_id;
+    let t = applyAction(s, { type: 'survival_manage', group_id: gid, years: 1, name: 'ZQRENEW', fandom_name: 'R', colors: ['#FF6FA8'], concept: 'Fresh', logo_style: 0, lightstick: 'star' }).state;
+    const end = t.groups[gid]!.contract_end_week!;
+    t.week = end - 10;
+    rollProjectRenewals(t);
+    expect(t.project_renewal ?? null).toBeNull();
+    t.week = end - 3;
+    rollProjectRenewals(t);
+    expect(t.project_renewal?.group_id).toBe(gid);
+    expect(t.project_renewal?.status).toBe('offer');
+    t = applyAction(t, { type: 'renewal_start', years: 2 }).state;
+    const talks = t.project_renewal!.talks;
+    const agencies = new Set(npc.map((id) => s.idols[id]!.agency_id));
+    expect(talks.length).toBe(agencies.size);
+    expect(applyAction(t, { type: 'renewal_finalize' }).error?.key).toBe('err.renewPending');
+    // agensi pertama dilepas, sisanya diterima / dibujuk
+    const first = talks[0]!;
+    t = applyAction(t, { type: 'renewal_respond', agency_id: first.agency_id, choice: 'release' }).state;
+    for (const tk of t.project_renewal!.talks.slice(1)) {
+      let k = 0;
+      while (t.project_renewal!.talks.find((x) => x.agency_id === tk.agency_id)!.result === 'pending' && k++ < 5) {
+        const cur = t.project_renewal!.talks.find((x) => x.agency_id === tk.agency_id)!;
+        const choice = cur.stance === 'refuse' ? (cur.counters < 2 ? 'persuade' : 'release') : 'accept';
+        t = applyAction(t, { type: 'renewal_respond', agency_id: tk.agency_id, choice }).state;
+      }
+    }
+    player(t).money = 5e9;
+    const before = t.groups[gid]!.contract_end_week!;
+    const r = applyAction(t, { type: 'renewal_finalize' });
+    expect(r.error).toBeUndefined();
+    const u = r.state;
+    expect(u.project_renewal ?? null).toBeNull();
+    expect(u.groups[gid]!.contract_end_week).toBeGreaterThanOrEqual(before + 48);
+    for (const id of first.idol_ids) {
+      expect(u.groups[gid]!.member_ids).not.toContain(id);
+      expect(u.idols[id]!.agency_id).toBe(first.agency_id);
+    }
+    expect(u.news_popups?.some((n) => n.kind === 'project_renew')).toBe(true);
+    const sum = Object.values(u.groups[gid]!.project_shares ?? {}).reduce((a, b) => a + b, 0);
+    expect(sum).toBeCloseTo(1, 5);
+  });
   it('tidak mengelola: hanya lama kontrak; trainee kembali setelahnya, tanpa tawaran kontrak', async () => {
     const { formProjectGroup, expireProjectGroups } = await import('./stage');
     const { s, mine, npc } = withProject();
