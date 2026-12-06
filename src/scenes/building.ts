@@ -304,7 +304,7 @@ export class BuildingScene {
     this.state = state;
     const rooms = roomsFor(state);
     const a = state.agencies[state.player_agency_id]!;
-    const key = rooms.map((r) => `${r}${r === 'lobby' || r === 'office' ? a.facilities.building : a.facilities[r as FacilityId]}`).join(',') + `|${Math.min(10, state.counters.trophies_total)}|${a.color}|${state.shop_sales?.[state.shop_sales.length - 1] ?? 0}`;
+    const key = rooms.map((r) => `${r}${r === 'lobby' || r === 'office' ? a.facilities.building : a.facilities[r as FacilityId]}`).join(',') + `|${Math.min(10, state.counters.trophies_total)}|${a.color}|${Math.floor(a.level / 2)}|${state.shop_sales?.[state.shop_sales.length - 1] ?? 0}`;
     if (key !== this.roomsKey) {
       this.roomsKey = key;
       this.buildRooms(state, rooms);
@@ -344,23 +344,40 @@ export class BuildingScene {
     this.world.y = -this.scrollY;
     // langit & atap
     const sky = new Graphics();
-    // langit malam bergradasi (pita-pita pixel: biru tua → ungu → magenta di cakrawala)
-    const SKY = [0x141029, 0x1b1433, 0x23173d, 0x2c1a47, 0x381c50, 0x461e57, 0x55215c, 0x642660];
-    const skyAll = Math.max(totalH, this.h);
-    SKY.forEach((c, k) => sky.rect(0, Math.floor((skyAll * k) / SKY.length), W, Math.ceil(skyAll / SKY.length) + 1).fill(c));
-    for (let i = 0; i < 40; i++) sky.rect((i * 97) % W, (i * 53) % 24, 1, 1).fill(0xb39ddb);
-    // siluet kota di kejauhan
     const skyH = Math.max(totalH, this.h);
-    for (let bx = 0, k = 0; bx < W; k++) {
-      const bw = 18 + ((k * 37) % 26);
-      const bh = 40 + ((k * 53) % 90);
-      sky.rect(bx, skyH - bh, bw, bh).fill(k % 2 ? 0x241a36 : 0x2a1f3f);
-      for (let wy = skyH - bh + 6; wy < skyH - 6; wy += 9)
-        for (let wx = bx + 3; wx < bx + bw - 3; wx += 6) if ((wx * 7 + wy * 3 + k) % 5 === 0) sky.rect(wx, wy, 2, 3).fill({ color: 0xffc857, alpha: 0.5 });
-      bx += bw + 2;
-    }
-    this.roomLayer.addChild(sky);
     const roofY = Math.max(0, this.h - totalH) + 4;
+    // pemandangan senja: langit bergradasi → bulan & awan → dua lapis pegunungan → siluet kota berlampu
+    const horizon = Math.max(60, Math.min(skyH - 30, roofY + 10));
+    const SKY = [0x1a1740, 0x22205a, 0x2f2a72, 0x4a3388, 0x6c3d94, 0x9a4a98, 0xc85a8e, 0xf07c7c, 0xffa86b];
+    SKY.forEach((c, k) => sky.rect(0, Math.floor((horizon * k) / SKY.length), W, Math.ceil(horizon / SKY.length) + 1).fill(c));
+    for (let i = 0; i < 60; i++) sky.rect((i * 97 + 13) % W, (i * 53) % Math.max(20, horizon * 0.45), 1, 1).fill({ color: 0xffffff, alpha: 0.4 + (i % 3) * 0.2 });
+    const mx = W * 0.82;
+    const my = Math.max(14, horizon * 0.22);
+    sky.circle(mx, my, 22).fill({ color: 0xfff1c7, alpha: 0.12 }).circle(mx, my, 15).fill({ color: 0xfff1c7, alpha: 0.18 }).circle(mx, my, 9).fill(0xfff4d6).circle(mx + 3, my - 2, 2).fill(0xf0dcb0);
+    for (let k = 0; k < 6; k++) {
+      const cx = ((k * 211 + 40) % (W + 80)) - 40;
+      const cy = horizon * (0.3 + (k % 3) * 0.12);
+      for (let j = 0; j < 4; j++) sky.rect(cx + j * 9 - (j % 2) * 4, cy - (j % 2) * 4, 22 - (j % 2) * 6, 6 + (j % 2) * 3).fill({ color: 0xffd6e8, alpha: 0.18 });
+    }
+    const ridge = (base: number, amp: number, freq: number, phase: number, color: number) => {
+      for (let x = 0; x < W; x += 2) {
+        const h = Math.round(amp * (0.55 + 0.3 * Math.sin(x * freq + phase) + 0.15 * Math.sin(x * freq * 3.1 + phase * 2)));
+        sky.rect(x, base - h, 2, skyH - base + h).fill(color);
+      }
+    };
+    ridge(horizon, 46, 0.018, 1.3, 0x4b3770);
+    ridge(horizon + 10, 30, 0.031, 4.1, 0x342655);
+    for (let bx = 0, k = 0; bx < W; k++) {
+      const bw = 14 + ((k * 37) % 22);
+      const bh = 16 + ((k * 53) % 46);
+      sky.rect(bx, horizon + 22 - bh, bw, skyH).fill(k % 2 ? 0x221a3a : 0x2a2046);
+      for (let wy = horizon + 26 - bh; wy < horizon + 18; wy += 6)
+        for (let wx = bx + 2; wx < bx + bw - 2; wx += 4) if ((wx * 7 + wy * 3 + k) % 4 === 0) sky.rect(wx, wy, 2, 2).fill({ color: (wx + wy) % 3 ? 0xffc857 : 0x8ec9ff, alpha: 0.75 });
+      bx += bw + 1;
+    }
+    sky.rect(0, horizon + 22, W, skyH).fill(0x1c1630);
+    this.roomLayer.addChild(sky);
+    const tier = Math.floor(state.agencies[state.player_agency_id]!.level / 2);
     const roof = new Graphics();
     roof.rect(8, roofY + 8, W - 16, 14).fill(0x2e2244);
     roof.rect(8, roofY + 8, W - 16, 2).fill(0x7a5fa3);
@@ -368,6 +385,13 @@ export class BuildingScene {
     roof.rect(W / 2 - 40, roofY, 80, 10).fill(accent);
     roof.rect(W / 2 - 38, roofY + 2, 76, 6).fill(0xf4eeff);
     roof.rect(W / 2 - 30, roofY + 4, 60, 2).fill(accent);
+    // atap naik kelas tiap 2 level: lampu atap → taman atap → neon → lampu sorot
+    if (tier >= 1) for (let lx = 16; lx < W - 16; lx += 24) roof.rect(lx, roofY + 8, 2, 2).fill(0xffe8a0);
+    if (tier >= 2) for (let px = 24; px < W - 24; px += 52) roof.rect(px, roofY + 2, 10, 6).fill(0x3fa86a).rect(px + 2, roofY - 2, 6, 4).fill(0x5ed6a0);
+    if (tier >= 3) roof.rect(W / 2 - 44, roofY - 2, 88, 14).stroke({ color: accent, width: 2, alpha: 0.9 });
+    if (tier >= 4) roof.rect(8, roofY + 8, W - 16, 1).fill({ color: 0xffc857, alpha: 0.9 });
+    if (tier >= 5)
+      for (const sx of [W * 0.2, W * 0.8]) roof.poly([sx - 2, roofY + 8, sx + 2, roofY + 8, sx + 40, Math.max(0, roofY - 90), sx - 40, Math.max(0, roofY - 90)]).fill({ color: 0xfff1c7, alpha: 0.08 });
     this.roomLayer.addChild(roof);
     const top = roofY + 22;
     this.top = top;
@@ -390,6 +414,17 @@ export class BuildingScene {
         light.rect(x, y, w, 1).fill({ color: 0xffffff, alpha: 0.25 });
         for (let k = 0; k < 4; k++) light.rect(x, y + H - 14 + k * 3, w, 3).fill({ color: 0x000000, alpha: 0.05 + k * 0.04 });
         light.rect(x, y, 3, H).fill({ color: 0x000000, alpha: 0.18 });
+        // tampilan interior naik kelas tiap 2 level agensi
+        const fy = y + H - 12;
+        if (tier >= 1) light.rect(x, fy - 3, w, 3).fill({ color: 0x1b1429, alpha: 0.35 }).rect(x, fy - 3, w, 1).fill({ color: 0xffffff, alpha: 0.2 });
+        if (tier >= 2) {
+          light.rect(x, y + 1, w, 3).fill({ color: 0xffffff, alpha: 0.12 });
+          for (let px = x + 10; px < x + w - 14; px += 26) light.rect(px, y + 14, 18, fy - y - 22).stroke({ color: 0xffffff, alpha: 0.08, width: 1 });
+        }
+        if (tier >= 3) for (let px = x; px < x + w; px += 8) light.rect(px, fy, 4, 4).fill({ color: 0xffffff, alpha: ((px - x) / 8) % 2 ? 0.05 : 0.14 });
+        if (tier >= 4) light.rect(x, y + 4, w, 1).fill({ color: 0xffc857, alpha: 0.6 }).rect(x, fy - 4, w, 1).fill({ color: 0xffc857, alpha: 0.5 });
+        if (tier >= 5)
+          for (let px = x + 24; px < x + w - 8; px += 64) light.circle(px, y + 18, 6).fill({ color: 0xfff1c7, alpha: 0.12 }).rect(px - 1, y + 16, 3, 4).fill(0xffe8a0);
         this.roomLayer.addChild(light);
         const bar = new Graphics();
         this.roomLayer.addChild(bar);
@@ -401,7 +436,7 @@ export class BuildingScene {
         for (let k = list.length; k < perFloor; k++) {
           const w = widths[0]!;
           const g = new Graphics();
-          g.rect(x, y, w, H - 4).fill(0x241a36);
+          g.rect(x, y, w, H - 4).fill({ color: 0x241a36, alpha: 0.6 });
           for (let dx = 0; dx < w; dx += 8) g.rect(x + dx, y, 4, 2).fill(0x4b3a6b).rect(x + dx, y + H - 6, 4, 2).fill(0x4b3a6b);
           g.rect(x, y + H - 4, w, 4).fill(0x2e2244);
           g.rect(x + w / 2 - 1, y + H / 2 - 9, 2, 14).fill(0x7a5fa3).rect(x + w / 2 - 7, y + H / 2 - 3, 14, 2).fill(0x7a5fa3);

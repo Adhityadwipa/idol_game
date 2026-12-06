@@ -417,16 +417,28 @@ canvas.pixelated {
   }
 }
 
-/* ===== Lapisan "hidup": gradasi, kilap, dan cahaya agar UI tidak terasa datar ===== */
+/* ===== Lapisan "hidup": latar pemandangan senja (langit, bintang, bulan, bukit, kota berlampu) ===== */
 body {
-  background-color: var(--ui-bg);
+  background-color: #1a1740;
   background-image:
-    radial-gradient(60rem 30rem at 15% -10%, color-mix(in srgb, var(--color-pink) 22%, transparent), transparent 70%),
-    radial-gradient(50rem 30rem at 100% 0%, color-mix(in srgb, var(--color-sky) 16%, transparent), transparent 70%),
-    radial-gradient(40rem 30rem at 50% 110%, color-mix(in srgb, var(--color-amethyst) 30%, transparent), transparent 70%),
-    radial-gradient(color-mix(in srgb, var(--color-lilac) 14%, transparent) 1px, transparent 1.5px);
-  background-size: auto, auto, auto, 16px 16px;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='120' viewBox='0 0 480 120' shape-rendering='crispEdges'%3E%3Cpath fill='%234b3770' d='M0 60h20v-8h20v-8h20v-6h20v6h20v8h20v6h20v-4h20v-10h20v-8h20v8h20v12h20v6h20v-6h20v-8h20v-6h20v6h20v10h20v8h20v-4h20v-6h20v4h20V120H0z'/%3E%3Cpath fill='%23342655' d='M0 84h16v-6h24v-8h20v6h24v8h16v-10h20v-6h24v8h20v10h20v-4h24v-8h20v6h24v8h16v-6h24v-6h20v8h24v6h20v-4h28v6h16V120H0z'/%3E%3Cpath fill='%23221a3a' d='M0 96h14V74h18v14h10V64h20v32h12V80h16v16h14V70h22v26h10V84h18v12h16V60h20v36h14V78h16v18h12V72h20v24h14V86h16v10h18V66h18v30h12V80h20v16h14V74h18v22h12V84h22v12z'/%3E%3Cpath fill='%23ffc857' d='M18 80h2v2h-2zM48 70h2v2h-2zM50 78h2v2h-2zM88 76h2v2h-2zM120 80h2v2h-2zM160 66h2v2h-2zM164 74h2v2h-2zM200 82h2v2h-2zM230 78h2v2h-2zM262 70h2v2h-2zM300 74h2v2h-2zM330 88h2v2h-2zM352 72h2v2h-2zM356 80h2v2h-2zM392 78h2v2h-2zM430 80h2v2h-2zM460 88h2v2h-2z'/%3E%3Cpath fill='%231c1630' d='M0 96h480v24H0z'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 86% 24%, #fff4d6 0 18px, rgba(255, 241, 199, 0.25) 19px 30px, transparent 31px),
+    radial-gradient(rgba(255, 255, 255, 0.5) 1px, transparent 1.5px),
+    radial-gradient(rgba(255, 230, 250, 0.35) 1px, transparent 1.5px),
+    linear-gradient(180deg, #1a1740 0%, #2f2a72 35%, #6c3d94 62%, #c85a8e 80%, #ffa86b 100%);
+  background-size: 960px 240px, auto, 97px 61px, 53px 89px, auto;
+  background-repeat: repeat-x, no-repeat, repeat, repeat, no-repeat;
+  background-position: bottom left, 0 0, 11px 7px, 31px 43px, 0 0;
   background-attachment: fixed;
+  image-rendering: pixelated;
+}
+:root[data-theme='light'] body {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='120' viewBox='0 0 480 120' shape-rendering='crispEdges'%3E%3Cpath fill='%234b3770' d='M0 60h20v-8h20v-8h20v-6h20v6h20v8h20v6h20v-4h20v-10h20v-8h20v8h20v12h20v6h20v-6h20v-8h20v-6h20v6h20v10h20v8h20v-4h20v-6h20v4h20V120H0z'/%3E%3Cpath fill='%23342655' d='M0 84h16v-6h24v-8h20v6h24v8h16v-10h20v-6h24v8h20v10h20v-4h24v-8h20v6h24v8h16v-6h24v-6h20v8h24v6h20v-4h28v6h16V120H0z'/%3E%3Cpath fill='%23221a3a' d='M0 96h14V74h18v14h10V64h20v32h12V80h16v16h14V70h22v26h10V84h18v12h16V60h20v36h14V78h16v18h12V72h20v24h14V86h16v10h18V66h18v30h12V80h20v16h14V74h18v22h12V84h22v12z'/%3E%3Cpath fill='%23ffc857' d='M18 80h2v2h-2zM48 70h2v2h-2zM50 78h2v2h-2zM88 76h2v2h-2zM120 80h2v2h-2zM160 66h2v2h-2zM164 74h2v2h-2zM200 82h2v2h-2zM230 78h2v2h-2zM262 70h2v2h-2zM300 74h2v2h-2zM330 88h2v2h-2zM352 72h2v2h-2zM356 80h2v2h-2zM392 78h2v2h-2zM430 80h2v2h-2zM460 88h2v2h-2z'/%3E%3Cpath fill='%231c1630' d='M0 96h480v24H0z'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #8ec9ff 0%, #c9e6ff 50%, #ffe1ee 100%);
+  background-size: 960px 240px, auto;
+  background-repeat: repeat-x, no-repeat;
+  background-position: bottom left, 0 0;
 }
 /* Kilap atas + bayangan bawah di atas warna dasar tombol (warna tetap dari kelas masing-masing) */
 .px-btn,
