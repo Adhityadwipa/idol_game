@@ -11,7 +11,7 @@ import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, GENRES, type Genre, RELEASE_FOCUS, RELEASE_MARKETS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat, type ReleaseMarket } from '@/engine';
 import { unlockLevel } from '@/engine/levels';
-import { staffFits, COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, STAGE_WEEKS, themeFit, type StageDecision } from '@/engine/comeback';
+import { staffFits, COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, productionWeeks, stageWeeks, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
 const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
@@ -397,7 +397,7 @@ function ActiveProduction({ s, p }: { s: GameState; p: Production }) {
       {p.stage < 8 && <SongNeedsCard s={s} g={g} p={p} />}
       <div className="mt-3">
         {p.stage < 8 && (decided ? (
-          <p className="text-mint">{t('prod.waiting', { weeks: Math.max(1, STAGE_WEEKS[p.stage]! - p.weeks_in_stage) })}</p>
+          <p className="text-mint">{t('prod.waiting', { weeks: Math.max(1, stageWeeks(p.format, p.stage) - p.weeks_in_stage) })}</p>
         ) : (
           <StageDecide s={s} g={g} p={p} onCombo={setCombo} />
         ))}

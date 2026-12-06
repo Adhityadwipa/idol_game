@@ -238,7 +238,7 @@ export interface Release {
   /** Single pre-release untuk produksi ini (id produksi). */
   pre_release_of?: ID;
   /** Pasar rilis (Korea / Jepang / global). */
-  market?: ReleaseMarket;
+  market?: ReleaseMarket | 'CN';
   plagiarism?: boolean;
   revenue: number;
   cover_seed: number;
@@ -246,9 +246,9 @@ export interface Release {
   feat?: { idol_id: ID; pop: number };
 }
 
-export const CHARTS = ['melodyon', 'cirque', 'hansales', 'global', 'hoshizora', 'worldwide'] as const;
+export const CHARTS = ['melodyon', 'cirque', 'hansales', 'global', 'hoshizora', 'qinyue', 'worldwide'] as const;
 /** Pengelompokan chart per wilayah untuk layar Chart. */
-export const CHART_REGIONS = { KR: ['melodyon', 'cirque', 'hansales'], JP: ['hoshizora'], GLOBAL: ['worldwide', 'global'] } as const;
+export const CHART_REGIONS = { KR: ['melodyon', 'cirque', 'hansales'], JP: ['hoshizora'], CN: ['qinyue'], GLOBAL: ['worldwide', 'global'] } as const;
 export type ChartId = (typeof CHARTS)[number];
 export const SHOWS = ['show_stage', 'champion_hour', 'm_live', 'pop_pulse', 'sat_beat', 'sunday_stage'] as const;
 export type ShowId = (typeof SHOWS)[number];
@@ -316,6 +316,8 @@ export interface Agency {
   loans: { id: ID; principal: number; rate: number }[];
   relation: number; // relasi dengan agensi pemain (−100..100)
   trainee_target: number;
+  /** Pasar asal agensi luar negeri (mis. 'CN' untuk agensi C-pop). */
+  home?: Market;
 }
 
 export interface FeedPost {
@@ -587,6 +589,7 @@ export interface GameState {
   auto_stamina?: boolean;
   /** Artis Jepang & global sudah dibuat aktif. */
   regional_v1?: boolean;
+  cn_v1?: boolean;
   /** Antrean pop-up berita pengumuman (hiatus, kembali, kontrak grup proyek berakhir). */
   news_popups?: { id: ID; kind: 'hiatus_start' | 'hiatus_end' | 'project_end' | 'project_renew'; vars: Record<string, string | number>; group_id?: ID; idol_id?: ID; week: Week }[];
   idol_wishes?: import('./wishes').IdolWish[];

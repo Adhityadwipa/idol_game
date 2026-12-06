@@ -39,3 +39,5 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - 2026-12-02: Grade artis memakai huruf F, D, C, B, A, S, SS (tanpa E/SSS, sesuai permintaan) dan sengaja menahan grup tanpa rilisan di sekitar B agar hasil rilisan tetap penting.
 - 2026-12-03: Negosiasi perpanjangan grup proyek bersifat deterministik (RNG seed per minggu/agensi/percobaan) dan dibatasi 2 tawaran balik per agensi agar tidak bisa di-'spam' sampai berhasil.
 - Baju default idol tanpa outfit kini dipilih dari hash penampilan (practiceOutfit), bukan satu seragam per gender, agar trainee tidak tampak kembar. Murni visual; tidak menyentuh save.
+- Kesulitan dinaikkan lewat dua pengali khusus pemain (player_income_mult, player_gain_mult) agar NPC tetap tumbuh normal → persaingan lebih ketat tanpa mengubah dunia NPC. Uji bot 2 tahun: fans ±200–370rb (sebelumnya 500–670rb), uang ±0,45 M (sebelumnya 1,3 M).
+- Agensi C-pop memakai tier 'foreign' + field baru Agency.home='CN' (bukan tier baru) agar semua logika tier lama tetap berlaku.

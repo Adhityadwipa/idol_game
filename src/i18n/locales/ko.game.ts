@@ -1600,4 +1600,8 @@ export const koGame: Record<string, string> = {
   "news.project_renew.all": "전원 잔류 — 팬들 환호!",
   "news.project_renew.left": "하지만 {left}은(는) 원래 소속사로 돌아가요. 팬들이 작별 인사를 보냈어요.",
   "log.projectRenewed": "{group} {years}년 계약 연장",
+  "chart.qinyue": "친위에 차트",
+  "chart.region.CN": "중국",
+  "chart.d.qinyue": "중국 차트: 중국 팬 스트리밍 + C-pop 음반 판매. 중국 팬 없이 한국 곡은 진입이 어렵다.",
+  "mkt.CN": "중국",
 };

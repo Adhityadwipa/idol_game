@@ -116,6 +116,19 @@ export function gapOk(state: GameState, g: Group, f: ReleaseFormat): boolean {
 
 // ---------- Tahap ----------
 export const STAGE_WEEKS = [0, 1, 1, 1, 2, 1, 1, 1, 4];
+/** Lama tiap tahap menurut format: single digital paling singkat, full album paling lama (rekaman & koreo banyak lagu). */
+const FORMAT_STAGE_WEEKS: Partial<Record<ReleaseFormat, number[]>> = {
+  digital_single: [0, 1, 1, 1, 1, 1, 1, 1, 4],
+  ost: [0, 1, 1, 1, 1, 1, 1, 1, 4],
+  single: [0, 1, 1, 1, 1, 1, 1, 1, 4],
+  repackage: [0, 1, 1, 2, 1, 1, 1, 1, 4],
+  mini: [0, 1, 1, 2, 2, 1, 1, 1, 4],
+  japanese: [0, 1, 1, 3, 2, 1, 1, 1, 4],
+  full: [0, 2, 1, 4, 3, 2, 2, 1, 4],
+};
+export const stageWeeks = (format: ReleaseFormat, stage: number) => (FORMAT_STAGE_WEEKS[format] ?? STAGE_WEEKS)[stage] ?? 1;
+/** Total minggu produksi sebelum rilis. */
+export const productionWeeks = (format: ReleaseFormat) => [1, 2, 3, 4, 5, 6, 7].reduce((n, st) => n + stageWeeks(format, st), 0);
 export const STAGES = ['', 'ar', 'concept', 'recording', 'choreo', 'visual', 'mv', 'prerelease', 'promo'] as const;
 
 export interface DemoOption {
@@ -433,7 +446,7 @@ export function advanceProductions(state: GameState): Release[] {
     }
     if (!stageDecided(p)) continue; // menunggu keputusan pemain
     p.weeks_in_stage++;
-    if (p.weeks_in_stage >= STAGE_WEEKS[p.stage]!) {
+    if (p.weeks_in_stage >= stageWeeks(p.format, p.stage)) {
       if (p.stage === 7) {
         out.push(releaseProduction(state, p));
         p.stage = 8;

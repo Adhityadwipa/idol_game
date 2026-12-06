@@ -82,6 +82,8 @@ export function addLog(state: GameState, key: string, vars: Record<string, strin
 export function addMoney(state: GameState, agencyId: ID, amount: number, category: string): void {
   const a = state.agencies[agencyId];
   if (!a) return;
+  // pemain: pemasukan dipangkas agar uang tidak terlalu mudah (pinjaman dikecualikan)
+  if (a.is_player && amount > 0 && category !== 'loan') amount *= balance.economy.player_income_mult;
   a.money += Math.round(amount);
   if (a.is_player) {
     const bucket = amount >= 0 ? state.month_income : state.month_expense;

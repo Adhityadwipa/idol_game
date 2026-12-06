@@ -334,7 +334,7 @@ export function generateOffers(state: GameState, report: WeekReport): void {
     for (const r of OFFER_RULES) {
       if (!hasUnlock(state, r.unlock) || i.stats[r.stat] < r.min) continue;
       const fameBoost = Math.min(1, Math.log10(1 + i.personal_fame) / 6);
-      const p = 0.04 + fameBoost * 0.1 + (i.stats[r.stat] - r.min) / 400 + a.staff.manager * 0.01;
+      const p = 0.004 + fameBoost ** 2 * 0.07 + (i.stats[r.stat] - r.min) / 900 + a.staff.manager * 0.005;
       if (!rng.chance(p)) continue;
       const fee = Math.round((r.fee * (0.6 + fameBoost * 2) * (0.8 + a.reputation / 250)) / 100_000) * 100_000;
       state.offers.push({ id: uid(state, 'o'), idol_id: i.id, kind: r.kind, fee, weeks: r.weeks, fame: Math.round(fee / 2000), expires_week: state.week + 2, created: state.week });

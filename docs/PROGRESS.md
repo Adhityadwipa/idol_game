@@ -291,3 +291,10 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 
 - [x] Polish UI/UX & karakter: baju latihan default bervariasi per idol (deterministik dari penampilan: kaus/hoodie/jaket track/rompi, celana jogger/track/cargo/biker shorts, 8 palet warna); kartu idol: ikon peran pindah ke samping nama (tidak lagi menutupi sprite), bar stamina/stres diberi ikon + label aksesibel (role="meter"). Screenshot: docs/screenshots/v46-idol-cards.png
 - [x] UI lebih "hidup": latar halaman bergradasi + cahaya radial, tombol/dok/ikon dengan kilap atas & bayangan bawah, tombol emas dengan kilau bergerak (mati saat "kurangi gerakan"), panel bergradasi dengan tepi terang di atas, HUD kaca bergradasi; gedung: langit malam bergradasi, sorot lampu plafon + bayangan lantai per ruangan, label nama bergradasi dengan outline. Screenshot: docs/screenshots/v47-living-*.png
+- [x] MI update (dokumen pemilik) batch 1:
+  - Chart & artis Tiongkok: chart Qinyue (wilayah CN), 4 agensi C-pop (data/cn_names.json) dengan ±18 grup & solois, rilisan pasar CN; ditambahkan juga ke save lama (cn_v1). C-pop tidak dinominasikan di ajang Korea.
+  - Chart negara lain sulit dimasuki tanpa fans di negara itu (gerbang fans JP 60rb / CN 80rb / luar negeri 250rb); pendengar umum luar negeri hampir tak ikut untuk rilisan Korea.
+  - Lonjakan/jatuh chart: aturan sama untuk pemain & NPC, peluang per lagu kecil dan naik dengan popularitas (maks 3/minggu).
+  - Lebih kompetitif: pemasukan pemain ×0.75, pertumbuhan fans grup pemain ×0.6 per minggu (balance.json); brand reputasi: bobot buzz dibatasi ukuran fandom (rookie tidak langsung masuk).
+  - Tawaran brand, individu, dan promosi jauh lebih jarang untuk artis yang belum populer, makin sering seiring popularitas.
+  - Durasi produksi per format: single digital 7 minggu, mini 9, full album 15 (+promo).

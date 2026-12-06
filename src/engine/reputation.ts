@@ -47,7 +47,7 @@ export function computeBrandRep(state: GameState): BrandRep {
     .filter((g) => g.status === 'active' && g.member_ids.length > 1)
     .map((g) => {
       const recent = g.last_release_week !== null && state.week - g.last_release_week <= 8 ? 1.25 : 1;
-      const pts = (g.fans.general * 0.03 + g.fans.casual * 0.9 + g.fans.core * 2.2 + g.buzz * 25_000 + (chartPts.get(g.id) ?? 0) + g.trophies * 4000) * recent * rng.range(0.9, 1.1);
+      const pts = (g.fans.general * 0.03 + g.fans.casual * 0.9 + g.fans.core * 2.2 + g.buzz * Math.min(25_000, (g.fans.core + g.fans.casual) * 0.04) + (chartPts.get(g.id) ?? 0) + g.trophies * 4000) * recent * rng.range(0.9, 1.1);
       return { id: g.id, line: groupType(state, g), pts: Math.round(pts), prev: prevG.get(g.id) ?? null };
     })
     .sort((a, b) => b.pts - a.pts)
@@ -57,7 +57,7 @@ export function computeBrandRep(state: GameState): BrandRep {
     .filter((i) => i.status === 'active' && i.agency_id)
     .map((i) => {
       const gpts = Math.max(0, ...i.group_ids.map((id) => gp.get(id) ?? 0));
-      const pts = (i.personal_fame * 18 + gpts * 0.22 + i.stats.visual * 9000 + i.stats.variety * 3000) * rng.range(0.88, 1.12);
+      const pts = (i.personal_fame * 18 + gpts * 0.22 + i.stats.visual * 2500 + i.stats.variety * 800) * rng.range(0.88, 1.12);
       return { id: i.id, kind: 'idol' as const, gender: i.gender, pts: Math.round(pts), prev: prevP.get(i.id) ?? null };
     });
   const celebs: RepPerson[] = ensureCelebs(state).map((c) => {

@@ -82,7 +82,7 @@ export default function ChartsPage() {
         </Card>
       )}
       {/* wilayah: Korea / Jepang / Global → chart di wilayah itu */}
-      <div className="grid grid-cols-3 gap-1" role="tablist" aria-label={t('chart.region')}>
+      <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" role="tablist" aria-label={t('chart.region')}>
         {(Object.keys(CHART_REGIONS) as (keyof typeof CHART_REGIONS)[]).map((rg) => {
           const locked = rg === 'JP' && !hasUnlock(s, 'japan');
           return (

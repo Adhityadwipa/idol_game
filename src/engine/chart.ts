@@ -46,19 +46,16 @@ export function rollChartEvents(state: GameState, report: WeekReport): void {
     if (r.agency_id === state.player_agency_id)
       report.lines.push({ key: sign > 0 ? (old ? 'rep.chartRevive' : 'rep.chartSurge') : 'rep.chartDrop', vars: { title: r.title, group: g.name, ev: def.id }, group_id: g.id });
   };
-  // lagu pemain: ±1 kejadian per minggu (naik lebih sering daripada jatuh)
-  const mine = releases.filter((r) => r.agency_id === state.player_agency_id);
-  if (mine.length && rng.chance(0.22)) {
-    const r = rng.pick(mine);
-    const canDrop = charting.has(r.id);
-    fire(r.id, canDrop && rng.chance(0.35) ? -1 : 1);
-  }
-  // dunia NPC: 1–2 kejadian per minggu
-  const npc = releases.filter((r) => r.agency_id !== state.player_agency_id);
-  for (let k = 0; k < (rng.chance(0.5) ? 2 : 1) && npc.length; k++) {
-    const r = rng.pick(npc);
-    if (state.chart_events.some((e) => e.release_id === r.id)) continue;
+  // aturan sama untuk semua entitas (pemain & NPC): peluang per lagu kecil, naik sedikit dengan popularitas
+  // grup; lagu di chart bisa jatuh, lagu tanpa fans hampir tak pernah viral. Maks 3 kejadian per minggu.
+  let fired = 0;
+  for (const r of rng.shuffle(releases)) {
+    if (fired >= 3) break;
+    const g = state.groups[r.group_id]!;
+    const pop = Math.log10(1 + (g.fans.core + g.fans.casual) / 20_000);
+    if (!rng.chance(clamp(0.004 + pop * 0.006, 0.002, 0.03))) continue;
     fire(r.id, charting.has(r.id) && rng.chance(0.4) ? -1 : 1);
+    fired++;
   }
 }
 
@@ -96,9 +93,11 @@ export function weeklyStreams(state: GameState, r: Release): { domestic: number;
   const fs = balance.release_focus[r.focus ?? 'balanced'].streams * (r.feat ? 1 + Math.min(0.35, r.feat.pop / 2_000_000) : 1);
   // pasar rilis: lagu Jepang/global lebih sedikit diputar di Korea, jauh lebih banyak di luar negeri
   const mk = r.market ?? (r.format === 'japanese' ? 'JP' : 'KR');
-  const dm = mk === 'KR' ? 1 : mk === 'JP' ? 0.35 : 0.45;
-  const gm = mk === 'KR' ? 1 : mk === 'JP' ? 1.3 : 2.2;
-  return { domestic: Math.round(daily * dec * mf.domestic * noise * fs * dm), global: Math.round(((mf.global * 0.6 + publicPool * 0.05) * (r.score.total / 100)) * dec * noise * fs * gm) };
+  const dm = mk === 'KR' ? 1 : mk === 'JP' ? 0.35 : mk === 'CN' ? 0.2 : 0.45;
+  const gm = mk === 'KR' ? 1 : mk === 'JP' ? 1.3 : mk === 'CN' ? 1.2 : 2.2;
+  // pendengar umum luar negeri hanya ikut bila lagu memang dirilis untuk luar negeri
+  const publicAbroad = publicPool * 0.05 * (mk === 'KR' ? 0.15 : 1);
+  return { domestic: Math.round(daily * dec * mf.domestic * noise * fs * dm), global: Math.round(((mf.global * 0.6 + publicAbroad) * (r.score.total / 100)) * dec * noise * fs * gm) };
 }
 
 function rank(state: GameState, chart: ChartId, values: { release_id: string; value: number }[]): void {
@@ -124,6 +123,9 @@ export function updateCharts(state: GameState, report: WeekReport): void {
   const first: { release_id: string; value: number }[] = [];
   const jp: { release_id: string; value: number }[] = [];
   const ww: { release_id: string; value: number }[] = [];
+  const cn: { release_id: string; value: number }[] = [];
+  // masuk chart negara lain sulit tanpa basis fans di negara itu (0 → hampir mustahil, ≥ full → normal)
+  const gate = (fans: number, full: number) => Math.min(1, fans / full) ** 0.7;
   for (const r of Object.values(state.releases)) {
     const age = state.week - r.release_week;
     if (age < 0 || (age > ACTIVE_WEEKS && chartEventMult(state, r.id) <= 1)) continue;
@@ -151,11 +153,15 @@ export function updateCharts(state: GameState, report: WeekReport): void {
     const jpShare = (g.fans.by_country.JP ?? 0) / Math.max(1, globalFans);
     const isJp = r.format === 'japanese' || r.market === 'JP';
     const weekSales = r.weekly_sales[r.weekly_sales.length - 1] ?? (age === 0 ? r.first_week_sales : 0);
-    const jpVal = s.global * jpShare * (isJp ? 4 : 0.6) + (isJp ? weekSales * 3 : 0);
+    const jpVal = (s.global * jpShare * (isJp ? 4 : 0.6) + (isJp ? weekSales * 3 : 0)) * (isJp ? 1 : gate(g.fans.by_country.JP ?? 0, 60_000));
     if (jpVal > 0) jp.push({ release_id: r.id, value: Math.round(jpVal) });
     // chart global gabungan: streaming luar negeri + penjualan album (bagian luar negeri) + views MV
     const abroad = r.market === 'GLOBAL' ? 1 : r.market === 'JP' ? 0.6 : 0.3;
-    const wwVal = s.global + weekSales * 12 * abroad + mvAdd * 0.15 * abroad;
+    const isCn = r.market === 'CN';
+    const cnShare = (g.fans.by_country.CN ?? 0) / Math.max(1, globalFans);
+    const cnVal = (s.global * cnShare * (isCn ? 4 : 0.5) + (isCn ? weekSales * 3 : 0)) * (isCn ? 1 : gate(g.fans.by_country.CN ?? 0, 80_000));
+    if (cnVal > 0) cn.push({ release_id: r.id, value: Math.round(cnVal) });
+    const wwVal = (s.global + weekSales * 12 * abroad + mvAdd * 0.15 * abroad) * (r.market === 'KR' || !r.market ? gate(globalFans, 250_000) : 1);
     if (wwVal > 0) ww.push({ release_id: r.id, value: Math.round(wwVal) });
     const streamRev = (s.domestic + s.global) * balance.economy.stream_value;
     const share = g.project_shares;
@@ -169,6 +175,7 @@ export function updateCharts(state: GameState, report: WeekReport): void {
   rank(state, 'cirque', phys);
   rank(state, 'hansales', first);
   rank(state, 'hoshizora', jp);
+  rank(state, 'qinyue', cn);
   rank(state, 'worldwide', ww);
   // poin tahunan untuk award: peringkat MelodyOn & Global
   for (const c of ['melodyon', 'global'] as const)

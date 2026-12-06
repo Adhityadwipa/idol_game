@@ -2010,4 +2010,8 @@ export const idGame: Record<string, string> = {
   "news.project_renew.all": "Seluruh anggota bertahan — fans bersorak!",
   "news.project_renew.left": "Namun {left} kembali ke agensi asal; fans mengirim pesan perpisahan.",
   "log.projectRenewed": "{group} memperpanjang kontrak {years} tahun",
+  "chart.qinyue": "Qinyue Chart (Tiongkok)",
+  "chart.region.CN": "Tiongkok",
+  "chart.d.qinyue": "Chart Tiongkok: streaming fans Tiongkok + penjualan rilisan C-pop. Lagu Korea sulit masuk tanpa fans di Tiongkok.",
+  "mkt.CN": "Tiongkok",
 };

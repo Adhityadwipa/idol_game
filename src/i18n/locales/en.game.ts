@@ -1757,4 +1757,8 @@ export const enGame: Record<string, string> = {
   "news.project_renew.all": "Every member stays — fans are cheering!",
   "news.project_renew.left": "But {left} returns to their home agency; fans send farewell messages.",
   "log.projectRenewed": "{group} renewed for {years} years",
+  "chart.qinyue": "Qinyue Chart (China)",
+  "chart.region.CN": "China",
+  "chart.d.qinyue": "China chart: Chinese fans' streams + C-pop sales. Korean songs rarely enter without fans in China.",
+  "mkt.CN": "China",
 };

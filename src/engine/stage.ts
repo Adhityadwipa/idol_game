@@ -339,7 +339,8 @@ export function runAwards(state: GameState, report: WeekReport): void {
   const groups = Object.values(state.groups).filter((g) => g.status === 'active' && g.release_ids.length);
   const yearReleases = Object.values(state.releases).filter((r) => calendar(Math.max(1, r.release_week)).year === year && r.release_week >= 1);
   const playerBig = hasUnlock(state, 'big_awards');
-  const eligible = (agencyId: ID | null | undefined, daesang: boolean) => agencyId !== state.player_agency_id || !daesang || playerBig;
+  // ajang Korea: agensi C-pop (home CN) tidak dinominasikan
+  const eligible = (agencyId: ID | null | undefined, daesang: boolean) => !state.agencies[agencyId ?? '']?.home && (agencyId !== state.player_agency_id || !daesang || playerBig);
   const bonus = (g: Group) => (cer.kind === 'music' && state.award_stage[g.id] ? 1.08 : 1) * rng.range(0.93, 1.07);
   const results: AwardResult[] = [];
   const pickGroup = (cat: string, score: (g: Group) => number, filter: (g: Group) => boolean = () => true) => {

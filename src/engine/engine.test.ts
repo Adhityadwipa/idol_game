@@ -1035,7 +1035,7 @@ describe('stamina otomatis & award karya idol', () => {
     g.status = 'active';
     const i = s.idols[g.member_ids[0]!]!;
     i.status = 'active';
-    i.year_works = { produce: 30, drama: 30 };
+    i.year_works = { produce: 30, drama: 60 };
     i.stats.producing = 95;
     i.stats.acting = 95;
     for (const id of ['melody_makers', 'drama_night'] as const) {
@@ -1299,5 +1299,23 @@ describe('grade artis, award solo & staf produksi', () => {
     const p = { format: 'single' } as never;
     expect(stageCost(s, p, { stage: 6, tier: 5, location: 'palace', director: 'd_lee_hwan' })).toBeGreaterThan(stageCost(s, p, { stage: 6, tier: 1, location: 'studio', director: 'd_film_kid' }));
     expect(stageCost(s, p, { stage: 4, difficulty: 2, choreographer: 'c_rhee_dahn' })).toBeGreaterThan(stageCost(s, p, { stage: 4, difficulty: 2 }));
+  });
+});
+
+describe('C-pop, chart Tiongkok & durasi produksi', () => {
+  it('ada agensi C-pop; chart Qinyue didominasi grup C-pop; full album lebih lama dari single digital', async () => {
+    const { productionWeeks } = await import('./comeback');
+    const s0 = fresh(11);
+    const cn = Object.values(s0.agencies).filter((a) => a.home === 'CN');
+    expect(cn.length).toBe(4);
+    expect(Object.values(s0.groups).filter((g) => cn.some((a) => a.id === g.agency_id)).length).toBeGreaterThanOrEqual(14);
+    const s = runBot(s0, 12).state;
+    const entries = s.charts.qinyue?.entries ?? [];
+    expect(entries.length).toBeGreaterThan(5);
+    // hanya artis dengan basis fans di Tiongkok yang masuk (C-pop & artis global berfans Tiongkok)
+    const withCn = entries.filter((e) => (s.groups[s.releases[e.release_id]!.group_id]?.fans.by_country.CN ?? 0) >= 50_000).length / entries.length;
+    expect(withCn).toBeGreaterThan(0.8);
+    expect(entries.some((e) => s.agencies[s.releases[e.release_id]!.agency_id]?.home === 'CN')).toBe(true);
+    expect(productionWeeks('full')).toBeGreaterThanOrEqual(productionWeeks('digital_single') * 2);
   });
 });

@@ -41,7 +41,8 @@ export function rollBrandOffers(state: GameState, report: WeekReport): void {
   // hanya idol debut; peluang tawaran naik seiring popularitas idol paling populer
   const idols = Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && i.status === 'active');
   const best = Math.max(0, ...idols.map((i) => appeal(state, i)));
-  if (!rng.chance(clamp(0.08 + 0.32 * (best / 600_000), 0.08, 0.4))) return;
+  // sangat jarang untuk idol yang belum populer, makin sering seiring popularitas
+  if (!rng.chance(clamp(0.01 + 0.34 * Math.min(1, best / 800_000) ** 0.8, 0.01, 0.35))) return;
   const options: { i: Idol; b: Brand; w: number }[] = [];
   for (const i of idols) {
     const ap = appeal(state, i);

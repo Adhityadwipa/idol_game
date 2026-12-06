@@ -136,7 +136,10 @@ export function rollPromoOffers(state: GameState, report: WeekReport): void {
   const rng = rngFor(state, state.week, 'promo-offers');
   const groups = Object.values(state.groups).filter((g) => g.agency_id === me && g.status === 'active');
   const idols = Object.values(state.idols).filter((i) => i.agency_id === me && (i.status === 'active' || i.status === 'trainee') && isAvailable(i));
-  const n = rng.chance(0.75) ? (rng.chance(0.4) ? 2 : 1) : 0;
+  // frekuensi tawaran mengikuti popularitas grup/idol terpopuler
+  const topFans = Math.max(0, ...groups.map((g) => g.fans.core + g.fans.casual), ...idols.map((i) => i.personal_fame));
+  const pOffer = Math.min(0.75, 0.12 + Math.log10(1 + topFans / 5000) * 0.22);
+  const n = rng.chance(pOffer) ? (rng.chance(pOffer * 0.5) ? 2 : 1) : 0;
   for (let k = 0; k < n; k++) {
     const options: { kind: 'promo' | 'gig'; ref: string; target: 'group' | 'solo'; id: ID; w: number }[] = [];
     for (const g of groups) {

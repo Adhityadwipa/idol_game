@@ -19,6 +19,7 @@ import wishesRaw from '@data/idol_wishes.json';
 import celebRaw from '@data/fan_celebrations.json';
 import storyRaw from '@data/story_events.json';
 import jpRaw from '@data/jp_artists.json';
+import cnRaw from '@data/cn_names.json';
 import comboRaw from '@data/combo_fit.json';
 import { StoryEventSchema, type StoryEventDef } from './schemas';
 import { CollabDefSchema, FanCelebrationSchema, type FanCelebration, IdolWishSchema, OverseasArtistSchema, type CollabDef, type IdolWishDef, type OverseasArtist } from './schemas';
@@ -49,6 +50,7 @@ export const idolWishDefs = lazy((): IdolWishDef[] => z.array(IdolWishSchema).pa
 export const fanCelebrations = lazy((): FanCelebration[] => z.array(FanCelebrationSchema).parse(celebRaw));
 export const storyEvents = lazy((): StoryEventDef[] => z.array(StoryEventSchema).parse(storyRaw));
 /** Artis Jepang fiktif (idol & solo) yang aktif merilis lagu di pasar Jepang. */
+export const cnNames = lazy(() => z.object({ agencies: z.array(z.string()), groups: z.array(z.string()) }).parse(cnRaw));
 export const jpArtists = lazy((): OverseasArtist[] => z.array(OverseasArtistSchema).parse(jpRaw));
 /** Perpaduan konsep × genre (data/combo_fit.json). */
 export const comboFitTable = lazy(() => z.record(z.string(), z.object({ great: z.array(z.string()), good: z.array(z.string()), poor: z.array(z.string()), bad: z.array(z.string()) })).parse(comboRaw));

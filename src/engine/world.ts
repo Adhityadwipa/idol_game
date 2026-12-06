@@ -1,7 +1,7 @@
 // Pembuatan save baru: agensi pemain + dunia NPC (SPEC §11.1).
 import { ensureRegionalArtists } from './collab';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
-import { npcNames } from '@/data/catalog';
+import { cnNames, npcNames } from '@/data/catalog';
 import { balance, makeRng, type Rng, uid } from './core';
 import { addFans, emptyFans } from './fans';
 import { generateIdol } from './idol';
@@ -89,6 +89,7 @@ export function newGame(o: NewGameOptions): GameState {
   };
   generateNpcWorld(state, makeRng(state.seed ^ 0xa11ce));
   ensureRegionalArtists(state);
+  ensureCnWorld(state);
   return state;
 }
 
@@ -168,7 +169,7 @@ export function createNpcGroup(state: GameState, rng: Rng, a: Agency, name: stri
     const idol = generateIdol(state, rng, {
       agencyId: a.id,
       gender,
-      nationality: a.tier === 'foreign' ? rng.pick(['JP', 'CN', 'US'] as const) : undefined,
+      nationality: a.home ?? (a.tier === 'foreign' ? rng.pick(['JP', 'CN', 'US'] as const) : undefined),
       quality: Math.min(1, quality + yearsActive * 0.05),
       profile: rng.pick(['balanced', 'vocal', 'dance', 'rap', 'visual'] as const),
       status: 'active',
@@ -186,11 +187,15 @@ export function createNpcGroup(state: GameState, rng: Rng, a: Agency, name: stri
   if (!name) name = state.idols[members[0]!]!.stage_name;
   const id = uid(state, 'g');
   const fans = emptyFans();
-  const scale = 10 ** (2.4 + quality * 2.8 + Math.min(yearsActive, 6) * 0.18) * rng.range(0.5, 1.5);
+  const scale = 10 ** (2.4 + quality * 2.8 + Math.min(yearsActive, 6) * 0.18) * rng.range(0.5, 1.5) * (a.home === 'CN' ? 4 : 1);
   addFans(fans, 'core', Math.round(scale * 0.25));
   addFans(fans, 'casual', Math.round(scale * 0.75));
   fans.general = Math.round(scale * 3);
-  if (a.tier === 'foreign') {
+  if (a.home === 'CN') {
+    // grup C-pop: fandom terutama di Tiongkok, sedikit di Korea
+    fans.by_country.CN += Math.round(scale * 0.85);
+    fans.by_country.KR = Math.round(fans.by_country.KR * 0.15);
+  } else if (a.tier === 'foreign') {
     fans.by_country.JP += Math.round(scale * 0.3);
     fans.by_country.US += Math.round(scale * 0.2);
   }
@@ -225,4 +230,28 @@ export function createNpcGroup(state: GameState, rng: Rng, a: Agency, name: stri
   state.groups[id] = g;
   autoPositions(state, g);
   return g;
+}
+
+/** Industri C-pop: 4 agensi Tiongkok dengan banyak grup & solois (juga ditambahkan ke save lama). */
+export function ensureCnWorld(state: GameState): void {
+  if (state.cn_v1) return;
+  state.cn_v1 = true;
+  const rng = makeRng(state.seed ^ 0xc4a1);
+  const names = cnNames();
+  const groups = rng.shuffle([...names.groups]);
+  let gi = 0;
+  for (const name of rng.shuffle([...names.agencies]).slice(0, 4)) {
+    const id = uid(state, 'a');
+    const big = gi === 0;
+    const a: Agency = {
+      id, is_player: false, name, tier: 'foreign', home: 'CN', personality: 'opportunist',
+      specialty_concepts: rng.shuffle([...CONCEPTS]).slice(0, 2) as Concept[],
+      money: Math.round(rng.range(10e9, 60e9)), reputation: rng.int(55, 80), level: 9, exp: 0,
+      facilities: facilities(3), staff: staff(3), color: rng.pick(AGENCY_COLORS), bankrupt: false, negative_weeks: 0,
+      founded_week: -rng.int(48 * 3, 48 * 15), loans: [], relation: rng.int(-5, 10), trainee_target: 0,
+    };
+    state.agencies[id] = a;
+    for (let g = 0, n = big ? 5 : rng.int(3, 4); g < n; g++) createNpcGroup(state, rng, a, groups[gi++ % groups.length]!, big ? 0.85 : 0.68, rng.int(0, 6));
+    for (let k = 0; k < (big ? 2 : 1); k++) createNpcGroup(state, rng, a, '', 0.72, rng.int(1, 6), 1);
+  }
 }
