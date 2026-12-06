@@ -5,7 +5,7 @@
 import { ANIMATIONS, type AnimationId } from './body/anchors';
 import { SKIN_TONES } from './body/head';
 import { PixelBuffer } from './buffer';
-import { channels, darken, hashString, hexToRgba, lighten, luminance, OUTLINE_DARK, type RGBA } from './color';
+import { channels, darken, hashString, hexToRgba, lighten, luminance, mix, OUTLINE_DARK, type RGBA } from './color';
 import { getOverride, overrideIds } from './overrides';
 import type { OutfitSprite } from '@/data/schemas';
 
@@ -17,6 +17,7 @@ interface Info {
   bottom: number;
   hair: Uint8Array; // 1 = piksel rambut
   skin: Uint8Array; // 1 = piksel kulit
+  blush: Uint8Array; // 1 = pipi/mulut merah muda di wajah
   hairMid: number;
   skinMid: number;
   cloth: RGBA;
@@ -30,7 +31,8 @@ const dist = (a: RGBA, b: RGBA) => {
 };
 const isSkinish = (c: RGBA) => {
   const [r, g, b] = channels(c);
-  return luminance(c) > 0.55 && r >= g && g >= b && r - b > 20 && r - b < 110;
+  // r-b > 12: highlight kulit paling terang (#FAEEE7) ikut; kaus putih netral (r≈b) tidak
+  return luminance(c) > 0.55 && r >= g && g >= b && r - b > 12 && r - b < 110;
 };
 
 const N4 = (x: number, y: number) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const;
@@ -69,6 +71,11 @@ export function analyze(buf: PixelBuffer, loose = false): Info {
   // warna jauh lebih gelap dari warna rambut utama (gaun hitam yang menyambung ke rambut) bukan rambut
   const mainLum = freq.length ? luminance(freq[0]![0]) : 0;
   const hairCols = new Set(freq.filter(([c]) => luminance(c) >= mainLum * 0.4).map(([c]) => c));
+  // sprite base (satu palet marun dari sheet pemilik): marun gelap di dalam massa rambut = garis helai
+  const maroon = (c: RGBA) => {
+    const [r, g, b] = channels(c);
+    return r > g + 8 && r >= b - 6 && luminance(c) < 0.5 && !isSkinish(c);
+  };
   const isHairCol = (k: number) => hairCols.has(buf.data[k]!);
   const hair = new Uint8Array(buf.w * buf.h);
   const seen = new Uint8Array(buf.w * buf.h);
@@ -91,6 +98,8 @@ export function analyze(buf: PixelBuffer, loose = false): Info {
     if (n >= 4) y0 = y;
   }
   const skinPx = new Uint8Array(buf.w * buf.h);
+  const eye = new Uint8Array(buf.w * buf.h);
+  const blush = new Uint8Array(buf.w * buf.h);
   const skin = new Set<RGBA>();
   if (y0 >= 0) {
     // wajah = komponen kulit terbesar yang menyentuh baris kulit pertama
@@ -108,23 +117,58 @@ export function analyze(buf: PixelBuffer, loose = false): Info {
     for (const c of comps)
       if (c !== face && c.filter((j) => buf.data[j] === mainSkin).length >= Math.max(2, c.length * 0.3))
         for (const j of c) { skinPx[j] = 1; skin.add(buf.data[j]!); }
-    // mata: hanya warna rambut tergelap di pita mata yang dikecualikan (poni tetap ikut diwarnai)
+    // pipi/mulut merah muda yang menempel ke wajah: ikut gelap-terang kulit agar tidak jadi bercak terang
+    for (let i = 0; i < buf.data.length; i++) {
+      const c = buf.data[i]!;
+      if (!c || skinPx[i]) continue;
+      const [r, g, b] = channels(c);
+      if (luminance(c) > 0.45 && r - g >= 55 && r > b && N4(i % buf.w, (i / buf.w) | 0).some(([nx, ny]) => buf.inside(nx, ny) && skinPx[ny * buf.w + nx])) blush[i] = 1;
+    }
     const xs = face.map((j) => j % buf.w);
     const fx0 = Math.min(...xs), fx1 = Math.max(...xs);
-    for (let y = y0; y < y0 + 10; y++)
-      for (let x = fx0 + 1; x < fx1; x++) if (luminance(buf.get(x, y)) < mainLum * 0.75) hair[y * buf.w + x] = 0;
+    if (loose) {
+      // mata: kotak di bawah garis bulu mata (deret >=3 piksel outline di dalam wajah); iris sewarna rambut
+      for (let y = y0; y < y0 + 12; y++)
+        for (let x = fx0; x <= fx1; x++) {
+          let e = x;
+          while (e <= fx1 && dist(buf.get(e, y), OUTLINE_DARK) < 18 && buf.opaque(e, y - 1) && buf.opaque(e, y + 1)) e++;
+          // mata asli punya kilau putih (spec: highlight 1–2 px) di bawah garis bulu mata
+          const shine = () => {
+            for (let yy = y + 1; yy < y + 6; yy++)
+              for (let xx = x - 1; xx <= e; xx++) {
+                const [r, g, b] = channels(buf.get(xx, yy));
+                if (buf.opaque(xx, yy) && Math.min(r, g, b) > 215 && Math.max(r, g, b) - Math.min(r, g, b) < 20) return true;
+              }
+            return false;
+          };
+          if (e - x >= 3 && shine()) {
+            for (let yy = y; yy < y + 6; yy++) for (let xx = x - 1; xx <= e; xx++) if (buf.inside(xx, yy)) eye[yy * buf.w + xx] = 1;
+            x = e;
+          }
+        }
+    } else {
+      // mata: warna rambut tergelap di pita mata
+      for (let y = y0; y < y0 + 10; y++)
+        for (let x = fx0 + 1; x < fx1; x++) if (luminance(buf.get(x, y)) < mainLum * 0.75) eye[y * buf.w + x] = 1;
+    }
   }
   // helai gelap di dalam massa rambut ikut rambut (outline tepi tidak)
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < (loose ? 5 : 3); pass++) {
     const add: number[] = [];
     for (let i = 0; i < hair.length; i++) {
-      if (hair[i] || !buf.data[i] || skinPx[i] || dist(buf.data[i]!, OUTLINE_DARK) < 18) continue;
+      if (hair[i] || eye[i] || !buf.data[i] || skinPx[i]) continue;
+      const x = i % buf.w, y = (i / buf.w) | 0;
+      // garis outline di dalam rambut (dikelilingi piksel) = garis helai; outline tepi tetap
+      const line = dist(buf.data[i]!, OUTLINE_DARK) < 18;
+      if (line && !(loose && N4(x, y).every(([nx, ny]) => buf.opaque(nx, ny)))) continue;
       let n = 0;
       for (const [nx, ny] of N4(i % buf.w, (i / buf.w) | 0)) if (buf.inside(nx, ny) && hair[ny * buf.w + nx]) n++;
-      if (n >= (pass ? 2 : 3)) add.push(i);
+      // helai marun/garis: cukup 2 tetangga rambut; warna lain (titik kulit di sela poni) butuh 3 agar tidak merembet ke pakaian
+      if (loose && (line || maroon(buf.data[i]!)) ? n >= 2 : n >= (loose ? 3 : pass ? 2 : 3)) add.push(i);
     }
     for (const i of add) hair[i] = 1;
   }
+  for (let i = 0; i < hair.length; i++) if (eye[i]) hair[i] = 0;
   const avg = (cs: RGBA[]) => (cs.length ? cs.reduce((s, c) => s + luminance(c), 0) / cs.length : 0.5);
   const hairList: RGBA[] = [];
   hair.forEach((v, i) => v && hairList.push(buf.data[i]!));
@@ -137,7 +181,7 @@ export function analyze(buf: PixelBuffer, loose = false): Info {
       cloth.set(c, (cloth.get(c) ?? 0) + 1);
     }
   const clothTop = [...cloth].sort((a, b) => b[1] - a[1])[0]?.[0] ?? OUTLINE_DARK;
-  return { top, bottom, hair, skin: skinPx, hairMid: avg(hairList), skinMid: avg([...skin]), cloth: clothTop };
+  return { top, bottom, hair, skin: skinPx, blush, hairMid: avg(hairList), skinMid: avg([...skin]), cloth: clothTop };
 }
 
 function info(id: string): Info | null {
@@ -199,6 +243,7 @@ export function recolored(id: string, look: PngLook): PixelBuffer | null {
       const c = src.data[i]!;
       if (inf.hair[i]) out.data[i] = shade(y < split ? hairA : hairB, luminance(c) - inf.hairMid);
       else if (inf.skin[i]) out.data[i] = shade(skinT, luminance(c) - inf.skinMid);
+      else if (inf.blush[i]) out.data[i] = mix(shade(skinT, luminance(c) - inf.skinMid), c, 0.45);
     }
   return out;
 }
