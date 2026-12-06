@@ -9,7 +9,13 @@ import { BOTTOM_IDS } from './clothing/bottoms';
 import { PATTERNS } from './clothing/garment';
 import { SHOE_IDS } from './clothing/shoes';
 import { TOP_IDS } from './clothing/tops';
-import { hexToRgba } from './color';
+import { channels, hexToRgba, type RGBA } from './color';
+
+const colorDist = (a: RGBA, b: RGBA) => {
+  const [r1, g1, b1] = channels(a);
+  const [r2, g2, b2] = channels(b);
+  return Math.hypot(r1 - r2, g1 - g2, b1 - b2);
+};
 import { EMOTES, EMOTE_IDS } from './emotes';
 import { HAIR_STYLE_IDS, hairTemplates } from './hair';
 import { ICON_IDS, iconTemplate } from './icons';
@@ -125,19 +131,22 @@ describe('komposisi karakter', () => {
       expect(buf.checksum(), o).not.toBe(base);
     }
   });
-  it('override pakaian dari artist menggantikan layer prosedural', () => {
+  it('PNG bagian dari pemilik (chibi/top/<id>) menggantikan lapisan kode & diwarnai warna outfit', () => {
     const o = outfits()[0]!.sprite;
-    const sheet = new PixelBuffer(FRAME_W, FRAME_H);
-    sheet.rect(0, 0, 3, 3, hexToRgba('#00FF00'));
-    registerOverride(`top-${o.top}`, sheet);
-    const buf = composeCharacter(DEFAULT_APPEARANCE, o, 'idle', 0, {
-      overrideLayer: (piece, id) => (piece === 'top' && id === o.top ? sheet : null),
-    });
-    expect(buf.get(1, 1)).toBe(hexToRgba('#00FF00'));
+    const part = new PixelBuffer(48, 64);
+    part.rect(20, 34, 27, 40, hexToRgba('#9E9E9E')); // abu netral → diwarnai primary
+    part.rect(0, 0, 1, 1, hexToRgba('#00FF00')); // berwarna → apa adanya
+    registerOverride(`chibi/top/${o.top}`, part);
+    const buf = composeCharacter(DEFAULT_APPEARANCE, o, 'idle', 0);
+    expect(buf.get(0, 0)).toBe(hexToRgba('#00FF00'));
+    // abu netral diwarnai ke arah warna primary outfit
+    const tinted = buf.get(23, 37);
+    expect(tinted).not.toBe(hexToRgba('#9E9E9E'));
+    expect(colorDist(tinted, hexToRgba(o.primary))).toBeLessThan(colorDist(hexToRgba('#9E9E9E'), hexToRgba(o.primary)) + 1);
   });
   it('potret 32×32', () => {
     const p = composePortrait(DEFAULT_APPEARANCE, null);
-    expect([p.w, p.h]).toEqual([32, 32]);
+    expect([p.w / p.res, p.h / p.res]).toEqual([32, 32]);
     expect(p.countOpaque()).toBeGreaterThan(600);
   });
 });
@@ -155,27 +164,24 @@ describe('practiceOutfit', () => {
   });
 });
 
-describe('karakter PNG (override pemilik)', () => {
-  it('rambut & kulit diwarnai ulang, mata tidak; fallback prosedural tanpa PNG', async () => {
-    const { registerOverride } = await import('./overrides');
-    const { pngCharacter } = await import('./pngChar');
-    const { hexToRgba } = await import('./color');
-    expect(pngCharacter({ feminine: true, skin: 3, hairColor: '#E8C27A' }, null, 'idle', 0)).toBeNull();
-    // sprite sintetis 48×64: rambut di atas, wajah kulit dengan mata kecil gelap
-    const b = new PixelBuffer(48, 64);
-    const hair = hexToRgba('#4A2E2A');
-    const skin = hexToRgba('#FCD9C4');
-    b.rect(14, 4, 33, 18, hair);
-    b.rect(16, 19, 31, 34, skin);
-    const eye = hexToRgba('#24161A'); // mata lebih gelap dari rambut, seperti sheet pemilik
-    b.rect(19, 24, 20, 26, eye);
-    b.rect(18, 35, 29, 62, hexToRgba('#2B4B8C'));
-    registerOverride('girl/base/girl-base-front', b);
-    const out = pngCharacter({ feminine: true, skin: 3, hairColor: '#E8C27A' }, null, 'idle', 0)!;
-    expect(out.res).toBe(2);
-    expect(out.get(20, 8)).not.toBe(hair);
-    expect(out.get(25, 30)).not.toBe(skin);
-    expect(out.get(19, 25)).toBe(eye);
-    expect(composePortrait({ ...DEFAULT_APPEARANCE, feminine: true }, null).res).toBe(2);
+describe('karakter chibi berlapis', () => {
+  it('ganti warna rambut hanya mengubah piksel rambut (tanpa bercak di wajah/badan)', async () => {
+    const { chibiCharacter } = await import('./chibi');
+    const o = outfits()[3]!.sprite;
+    const look = { feminine: true, skin: 2, hairColor: '#3B2418', hairStyle: 'long-straight', eyeShape: 'round', eyeColor: 1 };
+    const a = chibiCharacter(look, o, 'idle', 0);
+    const b = chibiCharacter({ ...look, hairColor: '#EEEEEE' }, o, 'idle', 0);
+    expect(a.res).toBe(2);
+    // wajah (pipi, mata) & badan tidak berubah
+    for (const [x, y] of [[18, 23], [29, 23], [24, 27], [24, 38], [20, 52]] as const) expect(b.get(x, y), `${x},${y}`).toBe(a.get(x, y));
+    // puncak kepala berubah
+    expect(b.get(24, 6)).not.toBe(a.get(24, 6));
+  });
+  it('semua gaya rambut katalog punya bentuk chibi & menghasilkan siluet berbeda', async () => {
+    const { CHIBI_HAIR, chibiCharacter } = await import('./chibi');
+    const styles = [...new Set(hair().map((h) => h.sprite.style))];
+    for (const st of styles) expect(CHIBI_HAIR[st], st).toBeDefined();
+    const sums = new Set(Object.keys(CHIBI_HAIR).map((st) => chibiCharacter({ ...DEFAULT_APPEARANCE, hairStyle: st }, outfits()[0]!.sprite, 'idle', 0).checksum()));
+    expect(sums.size).toBeGreaterThan(30);
   });
 });

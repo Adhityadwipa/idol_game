@@ -13,7 +13,7 @@ import { hairTemplates } from './hair';
 import { browStyleFrom, drawMakeup, type MakeupLayer } from './makeup';
 import { rasterizeTemplate } from './template';
 import type { OutfitSprite } from '@/data/schemas';
-import { pngCharacter } from './pngChar';
+import { chibiCharacter } from './chibi';
 
 export const FRAME_W = 24;
 export const FRAME_H = 32;
@@ -32,6 +32,8 @@ export interface Appearance {
 
 export interface RenderOptions {
   injured?: boolean;
+  /** Sprite prosedural 24×32 lama (dev/test). */
+  legacy?: boolean;
   /** Override sprite pakaian dari artist (layer 24×32 per frame). */
   overrideLayer?: (piece: 'top' | 'bottom' | 'shoes' | 'accessory', id: string, anim: AnimationId, frame: number) => PixelBuffer | null;
 }
@@ -191,9 +193,8 @@ export function composeCharacter(
   frameIndex: number,
   opts: RenderOptions = {},
 ): PixelBuffer {
-  // PNG buatan pemilik bila sudah dimuat; prosedural hanya cadangan
-  const png = pngCharacter(app, outfitIn, anim, frameIndex);
-  if (png) return png;
+  // karakter chibi berlapis 48×64 (rambut/wajah/badan/atasan/bawahan/sepatu terpisah); prosedural 24×32 lama hanya via legacy
+  if (!opts.legacy) return chibiCharacter(app, outfitIn ?? practiceOutfit(app), anim, frameIndex);
   const def = ANIMATIONS[anim];
   const frame = ((frameIndex % def.frames.length) + def.frames.length) % def.frames.length;
   const pose = buildPose(def.frames[frame]!, app.height);

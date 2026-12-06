@@ -46,3 +46,6 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - Pemilik meminta karakter persis seperti sheet referensinya; VISUAL_ASSET_SPEC melarang menggambar ulang. Sprite dipotong dari sheet (bukan digambar) dan dipakai apa adanya.
 - Ukuran: 48×64 piksel dengan `PixelBuffer.res = 2` sehingga ukuran logis 24×32 (tata letak adegan tidak berubah). PixiJS dirender di resolution 2 agar detail 2× terlihat. Spec menyebut 32×48; karakter di sheet ±50 px tinggi, jadi 60 px tinggi menjaga detail tanpa smoothing.
 - Variasi idol: warna rambut & kulit dipetakan per piksel (luminans relatif) — bentuk, outline, pakaian tidak diubah. Gaya rambut, bentuk mata, makeup, aksesori, ekspresi belum dari PNG (sheet layer terpisah belum bisa dipotong andal).
+
+## Karakter berlapis chibi 48×64 (menggantikan PNG karakter-utuh)
+Pemilik melihat bercak/warna jelek karena PNG karakter utuh harus ditebak mana rambut/kulit saat diwarnai ulang. Atas permintaan pemilik, karakter kini disusun dari lapisan terpisah (rambut, wajah/mata, badan/kulit, atasan, bawahan, sepatu). Pilihan pemilik: "keduanya" — set awal digambar lewat kode bergaya sheet-19, dan PNG per bagian dari pemilik otomatis menggantikannya (abu-abu netral diwarnai otomatis). Prosedural 24×32 lama tetap ada via `legacy` (dev/test).
