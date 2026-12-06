@@ -94,7 +94,9 @@ export function weeklyStreams(state: GameState, r: Release): { domestic: number;
   // pasar rilis: lagu Jepang/global lebih sedikit diputar di Korea, jauh lebih banyak di luar negeri
   const mk = r.market ?? (r.format === 'japanese' ? 'JP' : 'KR');
   const dm = mk === 'KR' ? 1 : mk === 'JP' ? 0.35 : mk === 'CN' ? 0.2 : 0.45;
-  const gm = mk === 'KR' ? 1 : mk === 'JP' ? 1.3 : mk === 'CN' ? 1.2 : 2.2;
+  // staf marketing pemain: jangkauan pasar luar negeri +10%/level
+  const mkt = r.agency_id === state.player_agency_id ? 1 + (state.agencies[r.agency_id]?.staff.marketing ?? 0) * 0.1 : 1;
+  const gm = (mk === 'KR' ? 1 : mk === 'JP' ? 1.3 : mk === 'CN' ? 1.2 : 2.2) * mkt;
   // pendengar umum luar negeri hanya ikut bila lagu memang dirilis untuk luar negeri
   const publicAbroad = publicPool * 0.05 * (mk === 'KR' ? 0.15 : 1);
   return { domestic: Math.round(daily * dec * mf.domestic * noise * fs * dm), global: Math.round(((mf.global * 0.6 + publicAbroad) * (r.score.total / 100)) * dec * noise * fs * gm) };

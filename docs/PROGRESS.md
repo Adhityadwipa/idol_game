@@ -298,3 +298,4 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
   - Lebih kompetitif: pemasukan pemain ×0.75, pertumbuhan fans grup pemain ×0.6 per minggu (balance.json); brand reputasi: bobot buzz dibatasi ukuran fandom (rookie tidak langsung masuk).
   - Tawaran brand, individu, dan promosi jauh lebih jarang untuk artis yang belum populer, makin sering seiring popularitas.
   - Durasi produksi per format: single digital 7 minggu, mini 9, full album 15 (+promo).
+- [x] MI update batch 2: merch toko 16 → 36 jenis (badge, akrilik stand, lomo card, polaroid, LP, kaset, DVD konser, piyama, parfum kolaborasi, dll.; dipilih per grup di Toko → Merch). Staf: semua peran kini berpengaruh — A&R (demo genre tren +12%/level, hook +2/level) dan Marketing (streaming luar negeri +10%/level) ditambahkan; deskripsi efek tampil di halaman Agensi.

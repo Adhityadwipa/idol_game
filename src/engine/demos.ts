@@ -2,6 +2,7 @@
 // disimpan di koleksi, lalu dipakai di tahap 1 produksi tanpa biaya tambahan.
 import { addLog, addMoney, clamp, player, rngFor, uid } from './core';
 import { GameError } from './recruit';
+import { topTrends } from './market';
 import { GENRES, type GameState, type Genre, type ID, type WeekReport } from './types';
 
 export interface DemoItem { id: ID; genre: Genre; quality: number; hook: number; composer: string; price: number; week: number; expires?: number; member_id?: ID }
@@ -25,9 +26,11 @@ export function rollDemoOffers(state: GameState, report: WeekReport): void {
     // sesekali muncul demo hit dari komposer top
     const tier = rng.chance(0.08) ? 4 : rng.chance(0.2) ? 3 : rng.int(0, 2);
     const quality = clamp(Math.round(rng.normal(38 + tier * 13 + a.staff.producer * 2, 6)), 15, 99);
-    const hook = clamp(Math.round(rng.normal(35 + tier * 13, 10)), 10, 99);
+    const hook = clamp(Math.round(rng.normal(35 + tier * 13 + a.staff.ar * 2, 10)), 10, 99);
+    // A&R: makin tinggi levelnya, makin sering demo yang datang sesuai genre yang sedang tren
+    const genre = rng.chance(a.staff.ar * 0.12) ? (topTrends(state).genres[0] as Genre) : rng.pick(GENRES);
     const price = Math.round(((2 + tier * tier * 4) * 1_000_000 * rng.range(0.85, 1.2)) / 100_000) * 100_000;
-    state.demo_offers.push({ id: uid(state, 'dm'), genre: rng.pick(GENRES), quality, hook, composer: rng.pick(COMPOSERS), price, week: state.week, expires: state.week + 4 });
+    state.demo_offers.push({ id: uid(state, 'dm'), genre, quality, hook, composer: rng.pick(COMPOSERS), price, week: state.week, expires: state.week + 4 });
     if (tier >= 3) report.lines.push({ key: 'rep.demoHit', vars: { composer: state.demo_offers[state.demo_offers.length - 1]!.composer } });
   }
 }

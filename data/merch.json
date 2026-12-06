@@ -1,18 +1,290 @@
 [
-  { "id": "photocard", "price": 8000, "cost": 2000, "appeal": 3.0, "icon": "camera", "core": 0.9 },
-  { "id": "poster", "price": 12000, "cost": 3000, "appeal": 1.6, "icon": "news", "core": 0.6 },
-  { "id": "keyring", "price": 15000, "cost": 5000, "appeal": 1.8, "icon": "star", "core": 0.5 },
-  { "id": "sticker_pack", "price": 6000, "cost": 1500, "appeal": 2.2, "icon": "heart", "core": 0.3 },
-  { "id": "slogan_towel", "price": 25000, "cost": 9000, "appeal": 1.1, "icon": "ticket", "core": 0.8 },
-  { "id": "tshirt", "price": 39000, "cost": 15000, "appeal": 1.0, "icon": "outfit", "core": 0.5 },
-  { "id": "hoodie", "price": 79000, "cost": 32000, "appeal": 0.6, "icon": "outfit", "core": 0.7 },
-  { "id": "cap", "price": 35000, "cost": 13000, "appeal": 0.7, "icon": "user", "core": 0.4 },
-  { "id": "phone_case", "price": 28000, "cost": 9000, "appeal": 1.0, "icon": "sns", "core": 0.4 },
-  { "id": "tumbler", "price": 32000, "cost": 12000, "appeal": 0.8, "icon": "star", "core": 0.4 },
-  { "id": "plush_doll", "price": 45000, "cost": 16000, "appeal": 1.2, "icon": "heart", "core": 0.8 },
-  { "id": "lightstick_official", "price": 55000, "cost": 22000, "appeal": 0.9, "icon": "lightstick", "core": 1.0 },
-  { "id": "season_greeting", "price": 49000, "cost": 18000, "appeal": 0.8, "icon": "calendar", "core": 0.9 },
-  { "id": "photobook", "price": 42000, "cost": 15000, "appeal": 0.9, "icon": "album", "core": 0.8 },
-  { "id": "fan_kit", "price": 60000, "cost": 24000, "appeal": 0.7, "icon": "gift", "core": 1.0 },
-  { "id": "limited_box", "price": 150000, "cost": 60000, "appeal": 0.25, "icon": "crown", "core": 1.0 }
+  {
+    "id": "photocard",
+    "price": 8000,
+    "cost": 2000,
+    "appeal": 3.0,
+    "icon": "camera",
+    "core": 0.9
+  },
+  {
+    "id": "poster",
+    "price": 12000,
+    "cost": 3000,
+    "appeal": 1.6,
+    "icon": "news",
+    "core": 0.6
+  },
+  {
+    "id": "keyring",
+    "price": 15000,
+    "cost": 5000,
+    "appeal": 1.8,
+    "icon": "star",
+    "core": 0.5
+  },
+  {
+    "id": "sticker_pack",
+    "price": 6000,
+    "cost": 1500,
+    "appeal": 2.2,
+    "icon": "heart",
+    "core": 0.3
+  },
+  {
+    "id": "slogan_towel",
+    "price": 25000,
+    "cost": 9000,
+    "appeal": 1.1,
+    "icon": "ticket",
+    "core": 0.8
+  },
+  {
+    "id": "tshirt",
+    "price": 39000,
+    "cost": 15000,
+    "appeal": 1.0,
+    "icon": "outfit",
+    "core": 0.5
+  },
+  {
+    "id": "hoodie",
+    "price": 79000,
+    "cost": 32000,
+    "appeal": 0.6,
+    "icon": "outfit",
+    "core": 0.7
+  },
+  {
+    "id": "cap",
+    "price": 35000,
+    "cost": 13000,
+    "appeal": 0.7,
+    "icon": "user",
+    "core": 0.4
+  },
+  {
+    "id": "phone_case",
+    "price": 28000,
+    "cost": 9000,
+    "appeal": 1.0,
+    "icon": "sns",
+    "core": 0.4
+  },
+  {
+    "id": "tumbler",
+    "price": 32000,
+    "cost": 12000,
+    "appeal": 0.8,
+    "icon": "star",
+    "core": 0.4
+  },
+  {
+    "id": "plush_doll",
+    "price": 45000,
+    "cost": 16000,
+    "appeal": 1.2,
+    "icon": "heart",
+    "core": 0.8
+  },
+  {
+    "id": "lightstick_official",
+    "price": 55000,
+    "cost": 22000,
+    "appeal": 0.9,
+    "icon": "lightstick",
+    "core": 1.0
+  },
+  {
+    "id": "season_greeting",
+    "price": 49000,
+    "cost": 18000,
+    "appeal": 0.8,
+    "icon": "calendar",
+    "core": 0.9
+  },
+  {
+    "id": "photobook",
+    "price": 42000,
+    "cost": 15000,
+    "appeal": 0.9,
+    "icon": "album",
+    "core": 0.8
+  },
+  {
+    "id": "fan_kit",
+    "price": 60000,
+    "cost": 24000,
+    "appeal": 0.7,
+    "icon": "gift",
+    "core": 1.0
+  },
+  {
+    "id": "limited_box",
+    "price": 150000,
+    "cost": 60000,
+    "appeal": 0.25,
+    "icon": "crown",
+    "core": 1.0
+  },
+  {
+    "id": "badge_set",
+    "price": 9000,
+    "cost": 2500,
+    "appeal": 2.2,
+    "icon": "star",
+    "core": 0.7
+  },
+  {
+    "id": "acrylic_stand",
+    "price": 22000,
+    "cost": 7000,
+    "appeal": 1.4,
+    "icon": "user",
+    "core": 0.85
+  },
+  {
+    "id": "lomo_cards",
+    "price": 12000,
+    "cost": 3000,
+    "appeal": 2,
+    "icon": "camera",
+    "core": 0.85
+  },
+  {
+    "id": "polaroid",
+    "price": 15000,
+    "cost": 4000,
+    "appeal": 1.6,
+    "icon": "camera",
+    "core": 0.9
+  },
+  {
+    "id": "bag_charm",
+    "price": 18000,
+    "cost": 5500,
+    "appeal": 1.5,
+    "icon": "heart",
+    "core": 0.8
+  },
+  {
+    "id": "tote_bag",
+    "price": 28000,
+    "cost": 9000,
+    "appeal": 1.1,
+    "icon": "gift",
+    "core": 0.6
+  },
+  {
+    "id": "socks",
+    "price": 10000,
+    "cost": 2500,
+    "appeal": 1.7,
+    "icon": "outfit",
+    "core": 0.5
+  },
+  {
+    "id": "pajamas",
+    "price": 55000,
+    "cost": 20000,
+    "appeal": 0.5,
+    "icon": "outfit",
+    "core": 0.7
+  },
+  {
+    "id": "blanket",
+    "price": 45000,
+    "cost": 15000,
+    "appeal": 0.6,
+    "icon": "heart",
+    "core": 0.75
+  },
+  {
+    "id": "mug",
+    "price": 20000,
+    "cost": 6000,
+    "appeal": 1.1,
+    "icon": "gift",
+    "core": 0.6
+  },
+  {
+    "id": "calendar",
+    "price": 25000,
+    "cost": 8000,
+    "appeal": 1,
+    "icon": "calendar",
+    "core": 0.7
+  },
+  {
+    "id": "diary",
+    "price": 22000,
+    "cost": 7000,
+    "appeal": 0.9,
+    "icon": "news",
+    "core": 0.7
+  },
+  {
+    "id": "vinyl_lp",
+    "price": 65000,
+    "cost": 25000,
+    "appeal": 0.4,
+    "icon": "disc",
+    "core": 0.9
+  },
+  {
+    "id": "cassette",
+    "price": 25000,
+    "cost": 8000,
+    "appeal": 0.8,
+    "icon": "music",
+    "core": 0.85
+  },
+  {
+    "id": "dvd_concert",
+    "price": 48000,
+    "cost": 15000,
+    "appeal": 0.6,
+    "icon": "film",
+    "core": 0.95
+  },
+  {
+    "id": "ticket_holder",
+    "price": 14000,
+    "cost": 4000,
+    "appeal": 1.2,
+    "icon": "ticket",
+    "core": 0.8
+  },
+  {
+    "id": "fan_banner",
+    "price": 16000,
+    "cost": 4500,
+    "appeal": 1.4,
+    "icon": "lightstick",
+    "core": 0.9
+  },
+  {
+    "id": "magazine_special",
+    "price": 18000,
+    "cost": 6000,
+    "appeal": 1.2,
+    "icon": "news",
+    "core": 0.6
+  },
+  {
+    "id": "perfume",
+    "price": 70000,
+    "cost": 22000,
+    "appeal": 0.35,
+    "icon": "makeup",
+    "core": 0.5
+  },
+  {
+    "id": "gaming_pad",
+    "price": 30000,
+    "cost": 9000,
+    "appeal": 0.7,
+    "icon": "settings",
+    "core": 0.4
+  }
 ]
