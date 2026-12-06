@@ -16,7 +16,7 @@ interface Info {
   top: number;
   bottom: number;
   hair: Uint8Array; // 1 = piksel rambut
-  skin: Set<RGBA>;
+  skin: Uint8Array; // 1 = piksel kulit
   hairMid: number;
   skinMid: number;
   cloth: RGBA;
@@ -33,8 +33,27 @@ const isSkinish = (c: RGBA) => {
   return luminance(c) > 0.55 && r >= g && g >= b && r - b > 20 && r - b < 110;
 };
 
-/** Kenali piksel rambut, warna kulit, dan warna pakaian dominan satu sprite. */
-export function analyze(buf: PixelBuffer): Info {
+const N4 = (x: number, y: number) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const;
+
+/** Komponen tersambung (4-arah) piksel yang lolos `ok`, mulai dari indeks i. */
+function flood(buf: PixelBuffer, i: number, ok: (k: number) => boolean, seen: Uint8Array): number[] {
+  const comp: number[] = [];
+  const stack = [i];
+  seen[i] = 1;
+  while (stack.length) {
+    const j = stack.pop()!;
+    comp.push(j);
+    for (const [nx, ny] of N4(j % buf.w, (j / buf.w) | 0)) {
+      const k = ny * buf.w + nx;
+      if (buf.inside(nx, ny) && !seen[k] && ok(k)) { seen[k] = 1; stack.push(k); }
+    }
+  }
+  return comp;
+}
+
+/** Kenali piksel rambut, warna kulit, dan warna pakaian dominan satu sprite.
+ *  loose (sprite base tanpa outfit): helai rambut yang terpotong lengan ikut, asal di atas celana. */
+export function analyze(buf: PixelBuffer, loose = false): Info {
   let top = buf.h, bottom = 0;
   for (let y = 0; y < buf.h; y++) for (let x = 0; x < buf.w; x++) if (buf.opaque(x, y)) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
   const H = bottom - top + 1;
@@ -50,58 +69,61 @@ export function analyze(buf: PixelBuffer): Info {
   // warna jauh lebih gelap dari warna rambut utama (gaun hitam yang menyambung ke rambut) bukan rambut
   const mainLum = freq.length ? luminance(freq[0]![0]) : 0;
   const hairCols = new Set(freq.filter(([c]) => luminance(c) >= mainLum * 0.4).map(([c]) => c));
+  const isHairCol = (k: number) => hairCols.has(buf.data[k]!);
   const hair = new Uint8Array(buf.w * buf.h);
   const seen = new Uint8Array(buf.w * buf.h);
-  // hanya massa yang tersambung ke puncak kepala (celana/jaket gelap sewarna tidak ikut)
+  // massa yang tersambung ke puncak kepala (celana/jaket gelap sewarna tidak ikut)
   const seedEnd = Math.round(top + H * 0.16) * buf.w;
-  for (let i = 0; i < seedEnd; i++) {
-    if (seen[i] || !hairCols.has(buf.data[i]!)) continue;
-    const comp: number[] = [];
-    const stack = [i];
-    seen[i] = 1;
-    while (stack.length) {
-      const j = stack.pop()!;
-      comp.push(j);
-      const x = j % buf.w, y = (j / buf.w) | 0;
-      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
-        const k = ny * buf.w + nx;
-        if (buf.inside(nx, ny) && !seen[k] && hairCols.has(buf.data[k]!)) { seen[k] = 1; stack.push(k); }
-      }
-    }
-    if (comp.length >= 25) for (const j of comp) hair[j] = 1;
+  for (let i = 0; i < buf.data.length; i++) {
+    if (seen[i] || !isHairCol(i)) continue;
+    const comp = flood(buf, i, isHairCol, seen);
+    const fromTop = i < seedEnd && comp.length >= 25;
+    // helai terpisah harus didominasi warna rambut gelap (abu hoodie = highlight rambut, jangan ikut)
+    const strand = loose && comp.length >= 6 && ((i / buf.w) | 0) < top + H * 0.6 && comp.filter((j) => luminance(buf.data[j]!) <= mainLum * 1.2).length * 2 >= comp.length;
+    if (fromTop || strand) for (const j of comp) hair[j] = 1;
   }
-  // mata: piksel "rambut" di dalam kotak wajah (rentang kulit gabungan, pita mata) bukan rambut
-  const skinRows: [number, number, number][] = [];
-  for (let y = top; y < top + H * 0.7; y++) {
-    let x0 = buf.w, x1 = -1, n = 0;
-    for (let x = 0; x < buf.w; x++) if (buf.opaque(x, y) && isSkinish(buf.get(x, y))) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); n++; }
-    if (n >= 4) skinRows.push([y, x0, x1]);
-  }
-  if (skinRows.length) {
-    const y0 = skinRows[0]![0];
-    const span = skinRows.filter(([y]) => y < y0 + 14);
-    const fx0 = Math.min(...span.map((r) => r[1])), fx1 = Math.max(...span.map((r) => r[2]));
-    for (let y = y0; y < y0 + 10; y++) for (let x = fx0 + 1; x < fx1; x++) hair[y * buf.w + x] = 0;
-  }
-  // helai gelap di dalam massa rambut ikut rambut (bukan outline tepi)
-  const add: number[] = [];
-  for (let i = 0; i < hair.length; i++) {
-    if (hair[i] || !buf.data[i] || isSkinish(buf.data[i]!)) continue;
-    const x = i % buf.w, y = (i / buf.w) | 0;
+  // kulit: piksel mirip kulit, tidak merah muda (mulut/pipi tetap)
+  const skinish = (k: number) => buf.data[k] !== 0 && isSkinish(buf.data[k]!) && channels(buf.data[k]!)[0] - channels(buf.data[k]!)[1] < 55;
+  let y0 = -1;
+  for (let y = top; y < top + H * 0.7 && y0 < 0; y++) {
     let n = 0;
-    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) if (buf.inside(nx, ny) && hair[ny * buf.w + nx]) n++;
-    if (n >= 3) add.push(i);
+    for (let x = 0; x < buf.w; x++) if (skinish(y * buf.w + x)) n++;
+    if (n >= 4) y0 = y;
   }
-  for (const i of add) hair[i] = 1;
-  // warna kulit: semua warna mirip kulit di kotak wajah (bayangan pipi & leher ikut)
+  const skinPx = new Uint8Array(buf.w * buf.h);
   const skin = new Set<RGBA>();
-  if (skinRows.length) {
-    const y0 = skinRows[0]![0];
-    for (const [y, x0, x1] of skinRows.filter(([y]) => y < y0 + 18))
-      for (let x = x0; x <= x1; x++) {
-        const c = buf.get(x, y);
-        if (buf.opaque(x, y) && !hair[y * buf.w + x] && isSkinish(c)) skin.add(c);
-      }
+  if (y0 >= 0) {
+    // wajah = komponen kulit terbesar yang menyentuh baris kulit pertama
+    const sSeen = new Uint8Array(buf.w * buf.h);
+    const comps: number[][] = [];
+    for (let i = 0; i < buf.data.length; i++) if (!sSeen[i] && skinish(i)) comps.push(flood(buf, i, skinish, sSeen));
+    const face = comps.filter((c) => c.some((j) => ((j / buf.w) | 0) === y0)).sort((a, b) => b.length - a.length)[0] ?? [];
+    const tally = new Map<RGBA, number>();
+    for (const j of face) tally.set(buf.data[j]!, (tally.get(buf.data[j]!) ?? 0) + 1);
+    const mainSkin = [...tally].sort((a, b) => b[1] - a[1])[0]?.[0];
+    // tangan/kaki: komponen lain yang memuat warna kulit utama; kaus putih (hanya highlight) tidak
+    // leher yang menyambung ke kaus putih dipotong di dagu (kira-kira setengah tinggi sprite)
+    const chin = top + H * 0.52;
+    for (const j of face) if (((j / buf.w) | 0) < chin) { skinPx[j] = 1; skin.add(buf.data[j]!); }
+    for (const c of comps)
+      if (c !== face && c.filter((j) => buf.data[j] === mainSkin).length >= Math.max(2, c.length * 0.3))
+        for (const j of c) { skinPx[j] = 1; skin.add(buf.data[j]!); }
+    // mata: hanya warna rambut tergelap di pita mata yang dikecualikan (poni tetap ikut diwarnai)
+    const xs = face.map((j) => j % buf.w);
+    const fx0 = Math.min(...xs), fx1 = Math.max(...xs);
+    for (let y = y0; y < y0 + 10; y++)
+      for (let x = fx0 + 1; x < fx1; x++) if (luminance(buf.get(x, y)) < mainLum * 0.75) hair[y * buf.w + x] = 0;
+  }
+  // helai gelap di dalam massa rambut ikut rambut (outline tepi tidak)
+  for (let pass = 0; pass < 3; pass++) {
+    const add: number[] = [];
+    for (let i = 0; i < hair.length; i++) {
+      if (hair[i] || !buf.data[i] || skinPx[i] || dist(buf.data[i]!, OUTLINE_DARK) < 18) continue;
+      let n = 0;
+      for (const [nx, ny] of N4(i % buf.w, (i / buf.w) | 0)) if (buf.inside(nx, ny) && hair[ny * buf.w + nx]) n++;
+      if (n >= (pass ? 2 : 3)) add.push(i);
+    }
+    for (const i of add) hair[i] = 1;
   }
   const avg = (cs: RGBA[]) => (cs.length ? cs.reduce((s, c) => s + luminance(c), 0) / cs.length : 0.5);
   const hairList: RGBA[] = [];
@@ -111,11 +133,11 @@ export function analyze(buf: PixelBuffer): Info {
   for (let y = Math.round(top + H * 0.55); y < top + H * 0.9; y++)
     for (let x = 0; x < buf.w; x++) {
       const c = buf.get(x, y);
-      if (!buf.opaque(x, y) || hair[y * buf.w + x] || skin.has(c) || dist(c, OUTLINE_DARK) < 30) continue;
+      if (!buf.opaque(x, y) || hair[y * buf.w + x] || skinPx[y * buf.w + x] || dist(c, OUTLINE_DARK) < 30) continue;
       cloth.set(c, (cloth.get(c) ?? 0) + 1);
     }
   const clothTop = [...cloth].sort((a, b) => b[1] - a[1])[0]?.[0] ?? OUTLINE_DARK;
-  return { top, bottom, hair, skin, hairMid: avg(hairList), skinMid: avg([...skin]), cloth: clothTop };
+  return { top, bottom, hair, skin: skinPx, hairMid: avg(hairList), skinMid: avg([...skin]), cloth: clothTop };
 }
 
 function info(id: string): Info | null {
@@ -123,7 +145,7 @@ function info(id: string): Info | null {
   if (hit) return hit;
   const b = getOverride(id);
   if (!b) return null;
-  const i = analyze(b);
+  const i = analyze(b, id.includes('/base/'));
   infoCache.set(id, i);
   return i;
 }
@@ -139,11 +161,17 @@ export interface PngLook {
   hairColor: string;
 }
 
+// pose base per animasi (sheet karakter pemilik); sisanya tampak depan
+const POSE: Partial<Record<AnimationId, string>> = { walk: 'side-right', wave: 'wave', celebrate: 'wave', sad: 'front-alt', rap: 'think' };
+
 /** Id PNG yang dipakai untuk penampilan + outfit ini. Outfit katalog → sprite dengan warna pakaian terdekat. */
-export function pickSprite(look: PngLook, outfit: OutfitSprite | null): string | null {
+export function pickSprite(look: PngLook, outfit: OutfitSprite | null, anim: AnimationId = 'idle'): string | null {
   const g = look.feminine ? 'girl' : 'boy';
   const base = `${g}/base/${g}-base-front`;
-  if (!outfit) return getOverride(base) ? base : null;
+  if (!outfit) {
+    const pose = `${g}/base/${g}-base-${POSE[anim] ?? 'front'}`;
+    return getOverride(pose) ? pose : getOverride(base) ? base : null;
+  }
   const pool = overrideIds().filter((id) => id.startsWith(`${g}/full/`)).sort();
   if (!pool.length) return getOverride(base) ? base : null;
   const want = hexToRgba(outfit.primary);
@@ -170,7 +198,7 @@ export function recolored(id: string, look: PngLook): PixelBuffer | null {
       const i = y * out.w + x;
       const c = src.data[i]!;
       if (inf.hair[i]) out.data[i] = shade(y < split ? hairA : hairB, luminance(c) - inf.hairMid);
-      else if (inf.skin.has(c)) out.data[i] = shade(skinT, luminance(c) - inf.skinMid);
+      else if (inf.skin[i]) out.data[i] = shade(skinT, luminance(c) - inf.skinMid);
     }
   return out;
 }
@@ -190,7 +218,7 @@ function motion(anim: AnimationId, f: number): [number, number, boolean] {
 
 /** Satu frame karakter dari PNG, atau null bila PNG belum tersedia. */
 export function pngCharacter(look: PngLook, outfit: OutfitSprite | null, anim: AnimationId, frame: number): PixelBuffer | null {
-  const id = pickSprite(look, outfit);
+  const id = pickSprite(look, outfit, anim);
   const spr = id ? recolored(id, look) : null;
   if (!spr) return null;
   const out = new PixelBuffer(PNG_W, PNG_H);

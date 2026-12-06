@@ -161,20 +161,21 @@ describe('karakter PNG (override pemilik)', () => {
     const { pngCharacter } = await import('./pngChar');
     const { hexToRgba } = await import('./color');
     expect(pngCharacter({ feminine: true, skin: 3, hairColor: '#E8C27A' }, null, 'idle', 0)).toBeNull();
-    // sprite sintetis 48×64: rambut di atas, wajah kulit dengan mata kecil sewarna rambut
+    // sprite sintetis 48×64: rambut di atas, wajah kulit dengan mata kecil gelap
     const b = new PixelBuffer(48, 64);
     const hair = hexToRgba('#4A2E2A');
     const skin = hexToRgba('#FCD9C4');
     b.rect(14, 4, 33, 18, hair);
     b.rect(16, 19, 31, 34, skin);
-    b.rect(19, 24, 20, 26, hair); // mata
+    const eye = hexToRgba('#24161A'); // mata lebih gelap dari rambut, seperti sheet pemilik
+    b.rect(19, 24, 20, 26, eye);
     b.rect(18, 35, 29, 62, hexToRgba('#2B4B8C'));
     registerOverride('girl/base/girl-base-front', b);
     const out = pngCharacter({ feminine: true, skin: 3, hairColor: '#E8C27A' }, null, 'idle', 0)!;
     expect(out.res).toBe(2);
     expect(out.get(20, 8)).not.toBe(hair);
     expect(out.get(25, 30)).not.toBe(skin);
-    expect(out.get(19, 25)).toBe(hair);
+    expect(out.get(19, 25)).toBe(eye);
     expect(composePortrait({ ...DEFAULT_APPEARANCE, feminine: true }, null).res).toBe(2);
   });
 });

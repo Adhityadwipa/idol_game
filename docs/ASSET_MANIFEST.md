@@ -5,8 +5,10 @@ Sumber: `art/incoming/sheet-14.webp` (dari pemilik). Dipotong dengan `scripts/im
 
 | Folder | Isi | Jumlah | Status |
 |---|---|---|---|
-| `public/sprites/overrides/girl/base` | front, side-right, back, wave | 4 | needs_review |
-| `public/sprites/overrides/boy/base` | front, side-right, back, wave | 4 | needs_review |
+| `public/sprites/overrides/girl/base` | front, side-right, back, front-alt, wave, think (sheet-19) | 6 | needs_review |
+| `public/sprites/overrides/girl/expressions` | neutral, happy, surprised, angry, crying, dizzy, sleepy, confused (sheet-19) | 8 | needs_review |
+| `public/sprites/overrides/boy/base` | front, side-right, back, front-alt, wave, think (sheet-19) | 6 | needs_review |
+| `public/sprites/overrides/boy/expressions` | neutral, happy, surprised, angry, crying, dizzy, sleepy, confused (sheet-19) | 8 | needs_review |
 | `public/sprites/overrides/girl/full` | karakter girl berpakaian lengkap | 18 | needs_review |
 | `public/sprites/overrides/boy/full` | karakter boy berpakaian lengkap | 18 | needs_review |
 
