@@ -15,7 +15,7 @@ test('beranda menampilkan kanvas pixel dan banner mode lokal', async ({ page }) 
 
 test('galeri sprite memuat semua bagian', async ({ page }) => {
   await page.goto('/dev/sprites');
-  for (const s of ['Gaya rambut (30)', 'Atasan (30)', 'Bawahan (30)', 'Sepatu (15)', 'Aksesori (25)', 'Ikon UI (49)']) {
+  for (const s of ['Gaya rambut (40)', 'Atasan (44)', 'Bawahan (42)', 'Sepatu (15)', 'Aksesori (25)', 'Ikon UI (49)']) {
     await expect(page.getByRole('heading', { name: s })).toBeVisible();
   }
 });
@@ -23,9 +23,9 @@ test('galeri sprite memuat semua bagian', async ({ page }) => {
 test('galeri outfit: paginasi 50 per halaman dan filter', async ({ page }) => {
   await page.goto('/dev/outfits');
   await expect(page.getByTestId('outfit-card')).toHaveCount(50);
-  await expect(page.getByText('Halaman 1 / 32').first()).toBeVisible();
+  await expect(page.getByText('Halaman 1 / 40').first()).toBeVisible();
   await page.getByRole('button', { name: /Berikutnya/ }).first().click();
-  await expect(page.getByText('Halaman 2 / 32').first()).toBeVisible();
+  await expect(page.getByText('Halaman 2 / 40').first()).toBeVisible();
   await page.getByLabel('Kelangkaan').selectOption('Legendary');
   const n = await page.getByTestId('outfit-card').count();
   expect(n).toBeGreaterThan(0);
