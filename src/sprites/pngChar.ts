@@ -46,7 +46,10 @@ export function analyze(buf: PixelBuffer): Info {
       if (!buf.opaque(x, y) || dist(c, OUTLINE_DARK) < 18 || isSkinish(c)) continue;
       count.set(c, (count.get(c) ?? 0) + 1);
     }
-  const hairCols = new Set([...count].filter(([, n]) => n >= 2).map(([c]) => c));
+  const freq = [...count].filter(([, n]) => n >= 2).sort((x, y) => y[1] - x[1]);
+  // warna jauh lebih gelap dari warna rambut utama (gaun hitam yang menyambung ke rambut) bukan rambut
+  const mainLum = freq.length ? luminance(freq[0]![0]) : 0;
+  const hairCols = new Set(freq.filter(([c]) => luminance(c) >= mainLum * 0.4).map(([c]) => c));
   const hair = new Uint8Array(buf.w * buf.h);
   const seen = new Uint8Array(buf.w * buf.h);
   // hanya massa yang tersambung ke puncak kepala (celana/jaket gelap sewarna tidak ikut)

@@ -13,3 +13,5 @@ Sumber: `art/incoming/sheet-14.webp` (dari pemilik). Dipotong dengan `scripts/im
 Katalog: `data/outfits_girl.json`, `data/outfits_boy.json` (hanya file yang ada).
 Belum diimpor: layer terpisah (rambut, outfit tanpa badan, aksesori, ekspresi) dari sheet 15–18 —
 grid-nya tidak seragam dan sebagian berisi warna hijau (perlu latar #FF00FF).
+| `public/sprites/overrides/girl/hair` | lapisan rambut cewek (sheet-16, lubang wajah) | 7 | needs_review — belum dipakai di game |
+| `public/sprites/overrides/boy/hair` | rambut cowok diekstrak dari kepala (sheet-16) | 7 | needs_review — belum dipakai di game |

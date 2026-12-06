@@ -1,6 +1,10 @@
 """Potong sheet sprite berlatar hijau menjadi PNG per sel (VISUAL_ASSET_SPEC §13).
 
 python3 scripts/import_sheet.py <sheet> <x0,y0,x1,y1> <prefix> [--preview out.png] [--write dir]
+  [--grid N]      bagi tiap sel yang menempel menjadi N kolom sama lebar (mis. baris ekspresi)
+  [--scale S]     skala tetap (default: sel tertinggi = tinggi karakter)
+  [--hair]        lapisan rambut: buang wajah/kulit, skala agar lebar kepala = kepala base, simpan rapat (tanpa bingkai)
+  [--tight]       simpan rapat tanpa bingkai 48x64 (aksesori, ekspresi)
 Tanpa --write hanya membuat pratinjau bernomor; file ditulis setelah pratinjau dicek.
 Sel dideteksi dari komponen tersambung non-hijau (bukan tebakan grid), lalu diperkecil
 nearest-neighbor ke tinggi karakter tetap dan palet dikunci (<=32 warna, tanpa dithering).
@@ -64,13 +68,61 @@ def cut(im, r, scale):
     q.putalpha(alpha)
     return q
 
+def is_skinish(p):
+    r, g, b = p[:3]
+    lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+    return lum > 0.55 and r >= g and r - b > 15 and r - b < 120
+
+def hair_only(spr):
+    """Sisakan rambut: buang kulit/pipi/putih mata, lalu hanya massa yang tersambung ke puncak."""
+    w, h = spr.size
+    o = spr.load()
+    for y in range(h):
+        for x in range(w):
+            p = o[x, y]
+            if p[3] and (is_skinish(p) or min(p[:3]) > 200):
+                o[x, y] = (0, 0, 0, 0)
+    top = next(y for y in range(h) if any(o[x, y][3] for x in range(w)))
+    keep, q = set(), deque((x, y) for y in range(top, top + 3) for x in range(w) if o[x, y][3])
+    keep.update(q)
+    while q:
+        x, y = q.popleft()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= nx < w and 0 <= ny < h and (nx, ny) not in keep and o[nx, ny][3]:
+                keep.add((nx, ny)); q.append((nx, ny))
+    for y in range(h):
+        for x in range(w):
+            if (x, y) not in keep:
+                o[x, y] = (0, 0, 0, 0)
+    return spr.crop(spr.getchannel('A').getbbox())
+
+def head_scale(im, r):
+    """Skala agar lebar rambut di kedalaman 12 px = 34 px (seperti kepala sprite base)."""
+    x0, y0, x1, y1 = r
+    px = im.load()
+    for d in range(4, y1 - y0):
+        xs = [x for x in range(x0, x1) if not is_key(px[x, y0 + d])]
+        # lewati jambul/ujung runcing di puncak: ukur saat rambut sudah selebar kepala
+        if xs and max(xs) - min(xs) + 1 >= 0.6 * (x1 - x0) and (max(xs) - min(xs) + 1) / d <= 34 / 12:
+            return d / 12
+    return (y1 - y0) / 40
+
+def grid_split(rects, n):
+    out = []
+    for x0, y0, x1, y1 in rects:
+        w = (x1 - x0) / n
+        out += [(round(x0 + k * w), y0, round(x0 + (k + 1) * w), y1) for k in range(n)]
+    return out
+
 def main():
     sheet, box, prefix = sys.argv[1], tuple(map(int, sys.argv[2].split(','))), sys.argv[3]
     args = sys.argv[4:]
     im = Image.open(sheet).convert('RGB')
     rects = components(im, box)
+    if '--grid' in args:
+        rects = grid_split(rects, int(args[args.index('--grid') + 1]))
     tallest = max(r[3] - r[1] for r in rects)
-    scale = tallest / CHAR_H  # skala sama untuk semua sel di area ini
+    scale = float(args[args.index('--scale') + 1]) if '--scale' in args else tallest / CHAR_H
     if '--preview' in args:
         pv = im.copy(); d = ImageDraw.Draw(pv)
         for k, r in enumerate(rects):
@@ -81,12 +133,18 @@ def main():
         out = args[args.index('--write') + 1]
         os.makedirs(out, exist_ok=True)
         for k, r in enumerate(rects):
-            spr = cut(im, r, scale)
-            frame = Image.new('RGBA', (FRAME_W, FRAME_H))
-            frame.paste(spr, ((FRAME_W - spr.width) // 2, FRAME_H - 1 - spr.height), spr)  # kaki di baseline bawah
             path = os.path.join(out, f'{prefix}-{k + 1:02d}.png')
             if os.path.exists(path) and '--force' not in args:
                 print('lewati (sudah ada):', path); continue
+            if '--hair' in args:
+                hair_only(cut(im, r, head_scale(im, r))).save(path)
+                continue
+            spr = cut(im, r, scale)
+            if '--tight' in args:
+                spr.crop(spr.getchannel('A').getbbox()).save(path)
+                continue
+            frame = Image.new('RGBA', (FRAME_W, FRAME_H))
+            frame.paste(spr, ((FRAME_W - spr.width) // 2, FRAME_H - 1 - spr.height), spr)  # kaki di baseline bawah
             frame.save(path)
         print('ditulis ke', out)
 
