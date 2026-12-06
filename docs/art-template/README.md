@@ -35,3 +35,12 @@ bagian, PNG itu **otomatis menggantikan** versi kode, tanpa perlu mengubah kode.
 
 Catatan: versi PNG saat ini satu gambar untuk semua animasi (gerak = geser/lompat/balik sprite). Lengan terangkat
 (lambai/selebrasi) hanya ada di versi kode.
+
+## Lapisan dari gaya sheet pemilik (sheet-20)
+
+Panduan ukuran/posisi: `ref-sheet20-48x64-8x.png` (karakter pemilik di bingkai 48×64, kisi 8 px).
+Kirim satu sheet per bagian, semua menghadap depan, ukuran & posisi kepala sama dengan panduan, latar hijau polos:
+1. **Badan dasar** girl & boy: kulit + wajah (mata, mulut), tanpa rambut, hanya pakaian dalam polos.
+2. **Rambut saja** (tanpa wajah/badan), satu gaya per kotak, diletakkan di posisi kepala panduan.
+3. **Atasan saja**, 4. **bawahan saja**, 5. **sepatu saja**, masing-masing di posisi tubuh panduan.
+Karena tiap bagian digambar utuh, tidak ada area yang tertutup/bolong saat digabung, jadi tidak ada bercak.
