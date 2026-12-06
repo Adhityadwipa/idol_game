@@ -10,18 +10,23 @@ import { iconColors, iconTemplate } from '@/sprites/icons';
 import { bufferTexture, characterTexture, renderTemplate } from '@/sprites/render';
 import { drawText, textWidth } from '@/sprites/assets';
 import { PixelBuffer } from '@/sprites/buffer';
-import { hexToRgba } from '@/sprites/color';
+import { darken, hexToRgba, mix } from '@/sprites/color';
+const darkenHexTag = (h: string) => darken(hexToRgba(h), 0.35);
 
 /** Label nama kecil di atas kepala idol (label dekoratif, VISUAL_SPEC §2). */
 function nameTagTexture(name: string, debuted: boolean) {
   return bufferTexture(`tag|${name}|${debuted}`, () => {
     const text = name.slice(0, 9);
-    const w = textWidth(text) + 4;
-    const b = new PixelBuffer(w, 10);
-    const bg = hexToRgba(debuted ? '#FF3E7F' : '#4B3A6B', 220);
-    b.rect(1, 0, w - 2, 9, bg);
-    b.rect(0, 1, w - 1, 8, bg);
-    drawText(b, text, 2, 1, hexToRgba('#FFFFFF'));
+    const w = textWidth(text) + 6;
+    const b = new PixelBuffer(w, 11);
+    const [top, bot] = debuted ? ['#FFA3C8', '#FF3E7F'] : ['#9C84C8', '#5A4680'];
+    const edge = hexToRgba('#1b1429');
+    b.rect(1, 0, w - 2, 11, edge);
+    b.rect(0, 1, w, 9, edge);
+    // gradasi vertikal + garis kilap di atas
+    for (let y = 1; y < 10; y++) b.rect(y === 1 || y === 9 ? 2 : 1, y, y === 1 || y === 9 ? w - 4 : w - 2, 1, mix(hexToRgba(top), hexToRgba(bot), (y - 1) / 8));
+    b.rect(2, 1, w - 4, 1, mix(hexToRgba(top), hexToRgba('#FFFFFF'), 0.5));
+    drawText(b, text, 3, 2, hexToRgba('#FFFFFF'), 1, darkenHexTag(bot));
     return b;
   });
 }
@@ -339,7 +344,10 @@ export class BuildingScene {
     this.world.y = -this.scrollY;
     // langit & atap
     const sky = new Graphics();
-    sky.rect(0, 0, W, Math.max(totalH, this.h)).fill(0x1b1429);
+    // langit malam bergradasi (pita-pita pixel: biru tua → ungu → magenta di cakrawala)
+    const SKY = [0x141029, 0x1b1433, 0x23173d, 0x2c1a47, 0x381c50, 0x461e57, 0x55215c, 0x642660];
+    const skyAll = Math.max(totalH, this.h);
+    SKY.forEach((c, k) => sky.rect(0, Math.floor((skyAll * k) / SKY.length), W, Math.ceil(skyAll / SKY.length) + 1).fill(c));
     for (let i = 0; i < 40; i++) sky.rect((i * 97) % W, (i * 53) % 24, 1, 1).fill(0xb39ddb);
     // siluet kota di kejauhan
     const skyH = Math.max(totalH, this.h);
@@ -376,6 +384,13 @@ export class BuildingScene {
         const w = widths[k]!;
         this.layouts.push({ room: r, x, y, w, h: H, floor: f });
         this.roomLayer.addChild(this.drawRoom(state, r, x, y, w, H));
+        // pencahayaan ruangan: sorot lampu hangat dari plafon + bayangan lembut di lantai
+        const light = new Graphics();
+        for (let k = 0; k < 6; k++) light.rect(x + w * (0.2 - k * 0.03), y + 2 + k * 6, w * (0.6 + k * 0.06), 6).fill({ color: 0xfff1c7, alpha: 0.07 - k * 0.01 });
+        light.rect(x, y, w, 1).fill({ color: 0xffffff, alpha: 0.25 });
+        for (let k = 0; k < 4; k++) light.rect(x, y + H - 14 + k * 3, w, 3).fill({ color: 0x000000, alpha: 0.05 + k * 0.04 });
+        light.rect(x, y, 3, H).fill({ color: 0x000000, alpha: 0.18 });
+        this.roomLayer.addChild(light);
         const bar = new Graphics();
         this.roomLayer.addChild(bar);
         this.bars.push({ g: bar, x: x + w - 34, y: y + 4, w: 30, room: r });
@@ -932,7 +947,7 @@ export class BuildingScene {
       // lebih dari 3 label bertumpuk: sembunyikan sisanya agar tidak jadi tumpukan tak terbaca
       if (lvl < 0) { tag.visible = false; continue; }
       rights[lvl] = tag.x + half;
-      tag.y -= lvl * 10;
+      tag.y -= lvl * 11;
     }
     for (const ag of this.agents.values()) {
       ag.sprite.zIndex = ag.sprite.y;

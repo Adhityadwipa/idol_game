@@ -416,3 +416,72 @@ canvas.pixelated {
     font-size: 1.1rem;
   }
 }
+
+/* ===== Lapisan "hidup": gradasi, kilap, dan cahaya agar UI tidak terasa datar ===== */
+body {
+  background-color: var(--ui-bg);
+  background-image:
+    radial-gradient(60rem 30rem at 15% -10%, color-mix(in srgb, var(--color-pink) 22%, transparent), transparent 70%),
+    radial-gradient(50rem 30rem at 100% 0%, color-mix(in srgb, var(--color-sky) 16%, transparent), transparent 70%),
+    radial-gradient(40rem 30rem at 50% 110%, color-mix(in srgb, var(--color-amethyst) 30%, transparent), transparent 70%),
+    radial-gradient(color-mix(in srgb, var(--color-lilac) 14%, transparent) 1px, transparent 1.5px);
+  background-size: auto, auto, auto, 16px 16px;
+  background-attachment: fixed;
+}
+/* Kilap atas + bayangan bawah di atas warna dasar tombol (warna tetap dari kelas masing-masing) */
+.px-btn,
+.px-btn.secondary,
+.px-btn.gold,
+.px-btn.mint,
+.px-dock,
+.px-tool,
+.px-ribbon {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0, rgba(255, 255, 255, 0.12) 45%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.16) 100%);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+}
+.px-btn.gold,
+.px-btn.mint,
+.px-dock,
+.px-tool,
+.px-ribbon {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.px-btn.gold {
+  box-shadow: 0 4px 0 0 #a8761c, 0 0 14px rgba(255, 200, 87, 0.35);
+}
+.px-btn:not(.secondary):not(.gold):not(.mint) {
+  box-shadow: 0 4px 0 0 #a3214f, 0 0 14px rgba(255, 62, 127, 0.3);
+}
+/* Panel: isi bergradasi lembut + garis cahaya di atas */
+.px-panel {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ui-panel) 82%, var(--color-amethyst)) 0, var(--ui-panel) 60%);
+  background-clip: padding-box;
+  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' shape-rendering='crispEdges'%3E%3Cpath fill='%237A5FA3' d='M4 0h10v2H4zM0 4h2v10H0zM16 4h2v10h-2zM2 2h2v2H2zM14 2h2v2h-2z'/%3E%3Cpath fill='%234B3A6B' d='M4 16h10v2H4zM2 14h2v2H2zM14 14h2v2h-2z'/%3E%3C/svg%3E")
+    6 / 6px stretch;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+:root[data-theme='light'] .px-panel {
+  background: linear-gradient(180deg, #faf6ff 0, #ffffff 60%);
+  background-clip: padding-box;
+}
+/* HUD: kapsul kaca gelap dengan kilap */
+.px-pill {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 50%),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 28%, #1b1429), rgba(27, 20, 41, 0.92) 70%);
+}
+/* Kilap bergerak pelan di tombol utama (dimatikan oleh "kurangi gerakan") */
+.px-btn.gold {
+  background-image:
+    linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.55) 45%, transparent 55%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0, rgba(255, 255, 255, 0.12) 45%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.16) 100%);
+  background-size: 250% 100%, auto;
+  animation: px-sweep 3.5s ease-in-out infinite;
+}
+@keyframes px-sweep {
+  0%, 60% { background-position: 120% 0, 0 0; }
+  100% { background-position: -120% 0, 0 0; }
+}
+:root[data-reduce-motion='true'] .px-btn.gold { animation: none; }
+@media (prefers-reduced-motion: reduce) { .px-btn.gold { animation: none; } }
