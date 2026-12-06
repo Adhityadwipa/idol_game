@@ -928,8 +928,9 @@ export class BuildingScene {
         prevFloor = ag.floor;
       }
       const half = tag.width / 2;
-      let lvl = rights.findIndex((r) => tag.x - half > r + 1);
-      if (lvl < 0) lvl = 2;
+      const lvl = rights.findIndex((r) => tag.x - half > r + 1);
+      // lebih dari 3 label bertumpuk: sembunyikan sisanya agar tidak jadi tumpukan tak terbaca
+      if (lvl < 0) { tag.visible = false; continue; }
       rights[lvl] = tag.x + half;
       tag.y -= lvl * 10;
     }
