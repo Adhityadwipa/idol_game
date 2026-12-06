@@ -7,7 +7,7 @@ describe('katalog data', () => {
     expect(hair()).toHaveLength(180);
     expect(makeup()).toHaveLength(69);
     expect(npcNames().group_names.length).toBeGreaterThan(20);
-    expect(spriteIndex().tops).toHaveLength(30);
+    expect(spriteIndex().tops).toHaveLength(44);
   });
 
   it('id outfit unik', () => {
