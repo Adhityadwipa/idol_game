@@ -8,7 +8,7 @@ import { BOTTOMS, paintBottomHips, paintBottomLeg, paintBottomOverTop } from './
 import { applySleeveTrim, applyTrim, Garment, type GarmentStyle, type TopGeom } from './clothing/garment';
 import { paintShoe, SHOES } from './clothing/shoes';
 import { paintSleeve, paintTopTorso, TOPS } from './clothing/tops';
-import { darken, hashString, hexToRgba, luminance, mix, OUTLINE_DARK, type RGBA } from './color';
+import { darken, hashString, hexToRgba, lighten, luminance, mix, OUTLINE_DARK, type RGBA } from './color';
 import { hairTemplates } from './hair';
 import { browStyleFrom, drawMakeup, type MakeupLayer } from './makeup';
 import { rasterizeTemplate } from './template';
@@ -76,7 +76,8 @@ export const DEFAULT_APPEARANCE: Appearance = {
 };
 
 function outlineColor(neighbor: RGBA, tag: Tag): RGBA {
-  if (tag === Tag.Skin || tag === Tag.Hair || tag === Tag.Outline) return OUTLINE_DARK;
+  if (tag === Tag.Outline) return OUTLINE_DARK;
+  if (tag === Tag.Skin || tag === Tag.Hair) return mix(darken(neighbor, 0.62), OUTLINE_DARK, 0.45);
   const d = darken(neighbor, 0.55);
   return luminance(d) > 0.35 ? mix(d, OUTLINE_DARK, 0.5) : d;
 }
@@ -109,7 +110,13 @@ function drawHair(main: PixelBuffer, which: 'front' | 'back', app: Appearance, p
       const src = y < split ? top : bottom;
       const c = src.get(x, y);
       if ((c & 255) === 0) continue;
-      main.set(x + dx, y + dy, c, src.getTag(x, y) === Tag.Outline ? Tag.Outline : Tag.Hair);
+      const ol = src.getTag(x, y) === Tag.Outline;
+      // kilau rambut: pita terang di baris ke-2 dari atas tiap kolom, bayangan di ujung bawah
+      const above = y > 0 && (src.get(x, y - 1) & 255) && src.getTag(x, y - 1) !== Tag.Outline;
+      const above2 = y > 1 && (src.get(x, y - 2) & 255) && src.getTag(x, y - 2) !== Tag.Outline;
+      const below = y + 1 < t.h && (src.get(x, y + 1) & 255) && src.getTag(x, y + 1) !== Tag.Outline;
+      const shade = ol ? c : !below ? darken(c, 0.18) : above && !above2 && which === 'front' && x % 4 !== 0 ? lighten(c, 0.3) : c;
+      main.set(x + dx, y + dy, shade, ol ? Tag.Outline : Tag.Hair);
     }
 }
 

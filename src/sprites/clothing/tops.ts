@@ -51,6 +51,20 @@ export const TOPS: Record<string, TopDef> = {
   'utility-jacket': { sleeve: 'long', length: 'hip', neck: 'collar', open: true, details: ['pockets', 'zip'] },
   'varsity-jacket': { sleeve: 'long', sleeveW: 3, length: 'hip', neck: 'crew', sleeveTone: 's', details: ['ribbing', 'cuffs', 'graphic'] },
   windbreaker: { sleeve: 'long', sleeveW: 3, length: 'hip', neck: 'hood', wide: true, details: ['zip', 'colorblock'] },
+  'sailor-blouse': { sleeve: 'short', length: 'waist', neck: 'collar', details: ['stripes', 'ruffle'] },
+  'tube-top': { sleeve: 'none', length: 'crop', neck: 'strapless' },
+  'peplum-top': { sleeve: 'elbow', length: 'hip', neck: 'v', details: ['ruffle', 'belt'] },
+  'cami-top': { sleeve: 'none', length: 'waist', neck: 'halter', details: ['laces'] },
+  'tweed-jacket': { sleeve: 'long', length: 'waist', neck: 'crew', details: ['buttons', 'pockets', 'cuffs'] },
+  'cropped-knit': { sleeve: 'long', sleeveW: 3, length: 'crop', neck: 'crew', details: ['ribbing'] },
+  'oversized-tee': { sleeve: 'elbow', sleeveW: 3, length: 'thigh', neck: 'crew', wide: true, details: ['graphic'] },
+  'mandarin-shirt': { sleeve: 'long', length: 'hip', neck: 'turtle', details: ['buttons'] },
+  'military-jacket': { sleeve: 'long', length: 'hip', neck: 'collar', details: ['buttons', 'pockets', 'belt'] },
+  'tank-top': { sleeve: 'none', length: 'hip', neck: 'crew' },
+  'suit-vest': { sleeve: 'long', length: 'waist', neck: 'v', sleeveTone: 's', details: ['buttons', 'belt'] },
+  'school-blazer': { sleeve: 'long', length: 'hip', neck: 'lapel', open: true, details: ['pockets', 'buttons'] },
+  'puffer-jacket': { sleeve: 'long', sleeveW: 3, length: 'hip', neck: 'turtle', wide: true, details: ['zip', 'stripes'] },
+  'flannel-shirt': { sleeve: 'long', length: 'hip', neck: 'collar', open: true, details: ['stripes', 'buttons'] },
 };
 
 /** Satu langkah dari `to` menuju `from` (agar lengan panjang berhenti sebelum tangan). */

@@ -100,7 +100,8 @@ function stampEye(buf: PixelBuffer, x: number, y: number, rows: string[], mirror
   rows.forEach((row, ry) => {
     for (let rx = 0; rx < 3; rx++) {
       const ch = row[mirror ? 2 - rx : rx];
-      const c = ch === 'n' ? dark : ch === 'e' ? eye : ch === 'w' ? white : 0;
+      // iris bergradasi: makin terang ke bawah agar mata tampak berkilau (gaya chibi)
+      const c = ch === 'n' ? dark : ch === 'e' ? (ry >= 3 ? lighten(eye, 0.45) : ry === 2 ? lighten(eye, 0.22) : eye) : ch === 'w' ? white : 0;
       if (c) buf.set(x + rx, y + ry, c, Tag.Other);
     }
   });

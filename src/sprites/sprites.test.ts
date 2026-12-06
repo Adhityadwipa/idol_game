@@ -21,7 +21,7 @@ import { rasterizeTemplate, validateTemplate } from './template';
 const idx = spriteIndex();
 
 describe('cakupan template sesuai sprite_templates_index.json', () => {
-  it('30 atasan, 30 bawahan, 15 sepatu, 25 aksesori, 30 rambut', () => {
+  it('semua template atasan, bawahan, sepatu, aksesori, rambut terdaftar', () => {
     expect(TOP_IDS.sort()).toEqual([...idx.tops].sort());
     expect(BOTTOM_IDS.sort()).toEqual([...idx.bottoms].sort());
     expect(SHOE_IDS.sort()).toEqual([...idx.shoes].sort());

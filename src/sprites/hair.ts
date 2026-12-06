@@ -80,6 +80,16 @@ export const HAIR_STYLES: Record<string, HairDef> = {
   'two-block': { bangs: 'comma', volume: 1, side: 9, back: 12, shaved: true },
   undercut: { bangs: 'none', volume: 1, side: 8, back: 11, shaved: true },
   'wolf-cut': { bangs: 'spiky', volume: 0, side: 15, back: 16, texture: 'spiky' },
+  'side-ponytail': { bangs: 'side', volume: 0, side: 12, back: 0, extras: [bun(18, 5, 2), tail(18, 20, 7, 19)] },
+  'long-layered': { bangs: 'curtain', volume: 0, side: 21, back: 26, texture: 'wavy', backWidth: 1 },
+  'twin-braids': { bangs: 'full', volume: 0, side: 0, back: 0, texture: 'braids', extras: [tail(3, 5, 9, 23), tail(18, 20, 9, 23)] },
+  'princess-half-up': { bangs: 'full', volume: 0, side: 18, back: 25, extras: [bun(6, 3, 1.6), bun(17, 3, 1.6)] },
+  'see-through-bangs': { bangs: 'wispy', volume: 0, side: 11, back: 13 },
+  'messy-fringe': { bangs: 'spiky', volume: 1, side: 11, back: 12, texture: 'spiky' },
+  'dandy-cut': { bangs: 'full', volume: 0, side: 10, back: 12 },
+  'hush-cut': { bangs: 'wispy', volume: 0, side: 15, back: 17, texture: 'spiky' },
+  'tied-back-long': { bangs: 'sidepart', volume: 0, side: 10, back: 0, extras: [tail(17, 18, 12, 20)] },
+  'shoulder-perm': { bangs: 'curtain', volume: 1, side: 14, back: 16, texture: 'curly' },
 };
 
 export const HAIR_STYLE_IDS = Object.keys(HAIR_STYLES);

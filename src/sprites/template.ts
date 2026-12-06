@@ -1,6 +1,6 @@
 // Template sprite berbentuk grid karakter + palet (VISUAL_SPEC §3.1).
 import { PixelBuffer, Tag } from './buffer';
-import { darken, hexToRgba, lighten, OUTLINE_DARK, type RGBA } from './color';
+import { darken, hexToRgba, lighten, mix, OUTLINE_DARK, type RGBA } from './color';
 
 export interface SpriteTemplate {
   id: string;
@@ -50,7 +50,8 @@ export function paletteFor(t: Pick<SpriteTemplate, 'kind'>, colors: TemplateColo
   const S = hexToRgba(c.secondary);
   const K = hexToRgba(c.skin);
   const R = hexToRgba(c.hair);
-  const outline = t.kind === 'skin' || t.kind === 'hair' ? OUTLINE_DARK : darken(P, 0.55);
+  // garis luar cokelat hangat mengikuti warna dasar (bukan hitam rata)
+  const outline = t.kind === 'skin' ? mix(darken(K, 0.62), OUTLINE_DARK, 0.45) : t.kind === 'hair' ? mix(darken(R, 0.6), OUTLINE_DARK, 0.4) : darken(P, 0.55);
   const cloth = t.kind === 'ui' ? Tag.Other : Tag.Cloth;
   return {
     o: { c: outline, tag: Tag.Outline },

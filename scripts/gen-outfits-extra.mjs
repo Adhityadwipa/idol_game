@@ -44,7 +44,9 @@ const PRICE = { Common: [5, 20, 10_000], Rare: [31, 90, 10_000], Epic: [101, 299
 
 const seen = new Set(base.map((o) => JSON.stringify(o.sprite)));
 const extra = [];
-for (let n = 1001; extra.length < COUNT; n++) {
+function gen(n0, count, topsOf, bottomsOf) {
+const start = extra.length;
+for (let n = n0; extra.length - start < count; n++) {
   const sil = pick(['feminine', 'masculine', 'unisex', 'feminine', 'masculine']);
   const p = pieces[sil];
   const [pname, primary, secondary] = pick(palettes);
@@ -57,7 +59,7 @@ for (let n = 1001; extra.length < COUNT; n++) {
   let r = rnd(), rarity = 'Common';
   for (const [k, w] of RARITY) { if (r < w) { rarity = k; break; } r -= w; }
   const acc = pick([...p.accessory.keys()]);
-  const sprite = { top: pick([...p.top]), bottom: pick([...p.bottom]), shoes: pick([...p.shoes]), accessory: acc, primary, secondary, material: material.toLowerCase().replace(/ /g, '-'), motif: motif.toLowerCase().replace(/ /g, '-'), motif_render: renderOf(motif) };
+  const sprite = { top: pick(topsOf(sil, p)), bottom: pick(bottomsOf(sil, p)), shoes: pick([...p.shoes]), accessory: acc, primary, secondary, material: material.toLowerCase().replace(/ /g, '-'), motif: motif.toLowerCase().replace(/ /g, '-'), motif_render: renderOf(motif) };
   const key = JSON.stringify(sprite);
   if (seen.has(key)) continue;
   seen.add(key);
@@ -80,6 +82,15 @@ for (let n = 1001; extra.length < COUNT; n++) {
     sprite,
   });
 }
+}
+gen(1001, COUNT, (_s, p) => [...p.top], (_s, p) => [...p.bottom]);
+// v3: potongan baru per lini (cewek/cowok/unisex) — atasan selalu memakai atasan atau bawahan baru bawahan dari potongan baru
+const NEW = {
+  feminine: { top: ['sailor-blouse', 'tube-top', 'peplum-top', 'cami-top', 'tweed-jacket', 'cropped-knit', 'puffer-jacket', 'flannel-shirt'], bottom: ['tiered-skirt', 'pencil-skirt', 'bubble-skirt', 'denim-mini-skirt', 'plaid-skirt', 'wide-cargo-pants', 'cropped-trousers'] },
+  masculine: { top: ['oversized-tee', 'mandarin-shirt', 'military-jacket', 'tank-top', 'suit-vest', 'school-blazer', 'puffer-jacket', 'flannel-shirt'], bottom: ['slim-chinos', 'carpenter-pants', 'tapered-slacks', 'sweatpants', 'denim-shorts', 'wide-cargo-pants', 'cropped-trousers'] },
+  unisex: { top: ['puffer-jacket', 'flannel-shirt', 'oversized-tee', 'cropped-knit', 'military-jacket'], bottom: ['wide-cargo-pants', 'cropped-trousers', 'sweatpants', 'carpenter-pants'] },
+};
+gen(1601, 400, (s) => NEW[s].top, (s) => NEW[s].bottom);
 // format sama dengan file asli: satu item per baris, gaya json.dumps Python
 const line = (o) => JSON.stringify(o).replace(/":/g, '": ').replace(/,"/g, ', "').replace(/,(?=[\[{"#\d-])/g, ', ').replace(/, ,/g, ',,');
 writeFileSync(FILE, '[\n' + [...base, ...extra].map(line).join(',\n') + '\n]\n');

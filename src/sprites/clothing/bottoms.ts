@@ -45,6 +45,18 @@ export const BOTTOMS: Record<string, BottomDef> = {
   'tulle-skirt': { kind: 'skirt', length: 5, flare: 3, material: 'organza', details: ['tulle'] },
   'wide-jeans': { kind: 'pants', length: 'ankle', width: 5, material: 'denim' },
   'wide-slacks': { kind: 'pants', length: 'ankle', width: 5, details: ['belt'] },
+  'tiered-skirt': { kind: 'skirt', length: 5, flare: 2, details: ['ruffle'] },
+  'pencil-skirt': { kind: 'skirt', length: 5, flare: -1, details: ['split'] },
+  'bubble-skirt': { kind: 'skirt', length: 3, flare: 3 },
+  'denim-mini-skirt': { kind: 'skirt', length: 3, flare: 1, material: 'denim', details: ['pockets'] },
+  'plaid-skirt': { kind: 'skirt', length: 4, flare: 2, material: 'pleated', details: ['belt'] },
+  'slim-chinos': { kind: 'pants', length: 'ankle', width: 3, details: ['pockets'] },
+  'carpenter-pants': { kind: 'pants', length: 'ankle', width: 4, material: 'denim', details: ['pockets', 'stripe'] },
+  'tapered-slacks': { kind: 'pants', length: 'ankle', width: 3, details: ['pleats'] },
+  'sweatpants': { kind: 'pants', length: 'ankle', width: 4, details: ['drawstring', 'cuff'] },
+  'denim-shorts': { kind: 'shorts', length: 0.8, width: 4, material: 'denim', details: ['rips'] },
+  'wide-cargo-pants': { kind: 'pants', length: 'ankle', width: 5, details: ['pockets', 'belt'] },
+  'cropped-trousers': { kind: 'pants', length: 'calf', width: 4, details: ['pleats'] },
 };
 
 const lerp = (a: Pt, b: Pt, t: number): Pt => [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t)];
