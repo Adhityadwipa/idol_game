@@ -47,8 +47,6 @@ export const DEFAULT_OUTFIT: OutfitSprite = {
   motif_render: 'trim',
 };
 
-/** Baju latihan default trainee pria: kaus gelap + celana jogger biru tua. */
-export const DEFAULT_OUTFIT_M: OutfitSprite = { ...DEFAULT_OUTFIT, primary: '#2E2E3A', secondary: '#2B5FD9' };
 
 const PRACTICE_TOPS = ['graphic-tee', 'graphic-tee', 'hoodie', 'track-jacket', 'sleeveless-vest'];
 const PRACTICE_TOPS_F = [...PRACTICE_TOPS, 'cropped-hoodie'];

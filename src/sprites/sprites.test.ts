@@ -141,3 +141,16 @@ describe('komposisi karakter', () => {
     expect(p.countOpaque()).toBeGreaterThan(600);
   });
 });
+
+describe('practiceOutfit', () => {
+  it('deterministik, bervariasi, dan memakai potongan yang ada', async () => {
+    const { practiceOutfit, DEFAULT_APPEARANCE } = await import('./character');
+    const { TOPS } = await import('./clothing/tops');
+    const { BOTTOMS } = await import('./clothing/bottoms');
+    const apps = ['bob', 'long-straight', 'twin-tails', 'short-crop'].flatMap((h) => [0, 1, 2, 3].map((skin) => ({ ...DEFAULT_APPEARANCE, hairStyle: h, skin })));
+    const outs = apps.map(practiceOutfit);
+    expect(practiceOutfit(apps[0]!)).toEqual(outs[0]);
+    expect(new Set(outs.map((o) => JSON.stringify(o))).size).toBeGreaterThan(4);
+    for (const o of outs) { expect(TOPS[o.top]).toBeDefined(); expect(BOTTOMS[o.bottom]).toBeDefined(); }
+  });
+});
