@@ -38,3 +38,4 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - 2026-12-02: Hasil kegiatan memakai metrik berbeda per media (eksemplar, rating %, penonton, penayangan, pendengar, penjualan) agar terasa nyata; tingkat hasil memengaruhi fame (×0,6–×1,8) sehingga skill & mood berarti. Nama majalah/drama/film/acara semuanya fiktif.
 - 2026-12-02: Grade artis memakai huruf F, D, C, B, A, S, SS (tanpa E/SSS, sesuai permintaan) dan sengaja menahan grup tanpa rilisan di sekitar B agar hasil rilisan tetap penting.
 - 2026-12-03: Negosiasi perpanjangan grup proyek bersifat deterministik (RNG seed per minggu/agensi/percobaan) dan dibatasi 2 tawaran balik per agensi agar tidak bisa di-'spam' sampai berhasil.
+- Baju default idol tanpa outfit kini dipilih dari hash penampilan (practiceOutfit), bukan satu seragam per gender, agar trainee tidak tampak kembar. Murni visual; tidak menyentuh save.

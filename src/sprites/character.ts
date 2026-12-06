@@ -8,7 +8,7 @@ import { BOTTOMS, paintBottomHips, paintBottomLeg, paintBottomOverTop } from './
 import { applySleeveTrim, applyTrim, Garment, type GarmentStyle, type TopGeom } from './clothing/garment';
 import { paintShoe, SHOES } from './clothing/shoes';
 import { paintSleeve, paintTopTorso, TOPS } from './clothing/tops';
-import { darken, hexToRgba, luminance, mix, OUTLINE_DARK, type RGBA } from './color';
+import { darken, hashString, hexToRgba, luminance, mix, OUTLINE_DARK, type RGBA } from './color';
 import { hairTemplates } from './hair';
 import { browStyleFrom, drawMakeup, type MakeupLayer } from './makeup';
 import { rasterizeTemplate } from './template';
@@ -49,6 +49,23 @@ export const DEFAULT_OUTFIT: OutfitSprite = {
 
 /** Baju latihan default trainee pria: kaus gelap + celana jogger biru tua. */
 export const DEFAULT_OUTFIT_M: OutfitSprite = { ...DEFAULT_OUTFIT, primary: '#2E2E3A', secondary: '#2B5FD9' };
+
+const PRACTICE_TOPS = ['graphic-tee', 'graphic-tee', 'hoodie', 'track-jacket', 'sleeveless-vest'];
+const PRACTICE_TOPS_F = [...PRACTICE_TOPS, 'cropped-hoodie'];
+const PRACTICE_BOTTOMS = ['jogger-pants', 'track-pants', 'cargo-pants'];
+const PRACTICE_BOTTOMS_F = [...PRACTICE_BOTTOMS, 'biker-shorts'];
+const PRACTICE_COLORS: [string, string][] = [
+  ['#F4EEFF', '#4B3A6B'], ['#2E2E3A', '#2B5FD9'], ['#FF7EB0', '#2E2E3A'], ['#5FD3A0', '#1F2E4A'],
+  ['#FFC857', '#3B2A5A'], ['#8EC9FF', '#2E2E3A'], ['#B9A6E0', '#F4EEFF'], ['#E04F5F', '#1b1429'],
+];
+
+/** Baju latihan default yang berbeda tiap idol (deterministik dari penampilan) agar trainee tidak kembar. */
+export function practiceOutfit(app: Appearance): OutfitSprite {
+  const h = hashString(`${app.hairStyle}|${app.hairColor}|${app.skin}|${app.eyeShape}|${app.eyeColor}|${app.height}`);
+  const pick = <T,>(a: T[], k: number) => a[Math.floor(h / k) % a.length]!;
+  const [primary, secondary] = pick(PRACTICE_COLORS, 1);
+  return { ...DEFAULT_OUTFIT, top: pick(app.feminine ? PRACTICE_TOPS_F : PRACTICE_TOPS, 8), bottom: pick(app.feminine ? PRACTICE_BOTTOMS_F : PRACTICE_BOTTOMS, 64), primary, secondary };
+}
 
 export const DEFAULT_APPEARANCE: Appearance = {
   skin: 1,
@@ -171,7 +188,7 @@ export function composeCharacter(
   const def = ANIMATIONS[anim];
   const frame = ((frameIndex % def.frames.length) + def.frames.length) % def.frames.length;
   const pose = buildPose(def.frames[frame]!, app.height);
-  const o = outfitIn ?? (app.feminine ? DEFAULT_OUTFIT : DEFAULT_OUTFIT_M);
+  const o = outfitIn ?? practiceOutfit(app);
   const skinHex = SKIN_TONES[app.skin] ?? SKIN_TONES[1];
   const K = hexToRgba(skinHex);
   const eyeHex = EYE_COLORS[app.eyeColor]?.hex ?? EYE_COLORS[1].hex;

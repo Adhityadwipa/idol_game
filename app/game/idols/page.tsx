@@ -28,13 +28,15 @@ function IdolCard({ i, onClick }: { i: Idol; onClick: () => void }) {
   return (
     <button className="px-panel relative flex flex-col items-center p-1 pt-2 text-center" style={{ boxShadow: `inset 0 0 0 3px ${RANK_STYLE[rank].hex}` }} onClick={onClick} data-testid="idol-card">
       <span className="absolute top-1 left-1"><RankBadge rank={rank} small title={t('rank.skill')} /></span>
-      <span className="absolute top-1 right-1 bg-night/80 p-0.5" title={t(`role.${role}`)}><PxIcon name={ROLE_ICON[role]} /></span>
       <span className={`absolute top-8 left-1 px-1 text-sm font-bold ${i.gender === 'male' ? 'bg-sky text-[#1b1429]' : 'bg-pink text-snow'}`} title={t(`gender.${i.gender}`)}>{i.gender === 'male' ? '♂' : '♀'}</span>
       <IdolSprite app={i.appearance} outfit={outfitSprite(i)} scale={3} injured={i.condition.injury_weeks > 0} />
-      <span className="w-full truncate font-bold text-pink">{idolTag(s, i)}</span>
+      <span className="flex w-full items-center justify-center gap-1 font-bold text-pink"><span className="shrink-0" title={t(`role.${role}`)}><PxIcon name={ROLE_ICON[role]} scale={1} /></span><span className="truncate">{idolTag(s, i)}</span></span>
       <span className="w-full truncate text-sm text-lilac">{t(`act.${i.activity}`)}</span>
-      <span className="mt-0.5 h-1.5 w-full bg-night" aria-hidden><span className="block h-full bg-mint" style={{ width: `${i.condition.stamina}%` }} /></span>
-      <span className="mt-0.5 h-1.5 w-full bg-night" aria-hidden><span className="block h-full bg-tangerine" style={{ width: `${i.condition.stress}%` }} /></span>
+      {([['stamina', 'bg-mint', '⚡'], ['stress', 'bg-tangerine', '💢']] as const).map(([k, c, ic]) => (
+        <span key={k} className="mt-0.5 flex w-full items-center gap-1 text-xs" role="meter" aria-label={t(`cond.${k}`)} aria-valuenow={Math.round(i.condition[k])} aria-valuemin={0} aria-valuemax={100} title={`${t(`cond.${k}`)} ${Math.round(i.condition[k])}`}>
+          <span aria-hidden>{ic}</span><span className="h-1.5 flex-1 bg-night"><span className={`block h-full ${c}`} style={{ width: `${i.condition[k]}%` }} /></span>
+        </span>
+      ))}
     </button>
   );
 }
