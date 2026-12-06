@@ -88,6 +88,10 @@ export function AwardCeremony({ s, q }: { s: GameState; q: AwardShowItem }) {
   const [i, setI] = useState(0);
   const cats = showCategories(s, q.ceremony, q.year);
   const cast = attendeesOf(s, q);
+  // artis lain yang hadir (nominasi dari agensi lain): satu perwakilan per grup agar aula terasa ramai
+  const others = [...new Set(cats.flatMap((c) => [...c.nominees, ...(c.nominee_idols ?? [])]))]
+    .map((id) => s.groups[id]?.member_ids[0] ?? id).map((id) => s.idols[id]).filter((x): x is Idol => !!x && x.agency_id !== s.player_agency_id && !cast.includes(x)).slice(0, 6);
+  const crowdCast = [...cast.slice(0, 5), ...others].slice(0, 10);
   const ourGroups = q.groups.map((id) => s.groups[id]).filter((g): g is NonNullable<typeof g> => !!g);
   const lead = ourGroups[0];
   const fandom = lead?.fandom_name ?? 'fans';
@@ -116,7 +120,7 @@ export function AwardCeremony({ s, q }: { s: GameState; q: AwardShowItem }) {
   switch (st.kind) {
     case 'carpet':
       return (
-        <SceneStep key="carpet" {...common} title={`${cerName} · ${t('cer.carpet')}`} icon="camera" backdrop="red_carpet" anim="walk" walkIn cast={cast} speaker={t('cer.reporter')} accent={lead?.official_colors[0]}
+        <SceneStep key="carpet" {...common} title={`${cerName} · ${t('cer.carpet')}`} icon="camera" backdrop="red_carpet" anim="walk" walkIn cast={crowdCast} speaker={t('cer.reporter')} accent={lead?.official_colors[0]}
           text={t('cer.carpetLine', { group: lead?.name ?? star?.stage_name ?? agency, ceremony: cerName })}>
           <div className="flex flex-wrap gap-1">{ourGroups.map((g) => <span key={g.id} className="bg-night/70 px-1"><Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} /></span>)}<Tag tone="pink">{t('cer.flash')}</Tag></div>
         </SceneStep>
@@ -128,7 +132,7 @@ export function AwardCeremony({ s, q }: { s: GameState; q: AwardShowItem }) {
       );
     case 'opening':
       return (
-        <SceneStep key="opening" {...common} title={`${cerName} · ${t('cer.opening')}`} icon="star" backdrop="award_hall" anim="sit" cast={cast} speaker={mc}
+        <SceneStep key="opening" {...common} title={`${cerName} · ${t('cer.opening')}`} icon="star" backdrop="award_hall" anim="sit" cast={crowdCast} speaker={mc}
           text={t('cer.openLine', { ceremony: cerName, y: q.year, kind: cer ? t(`aw.kind.${cer.kind}`) : '' , n: cats.length })} />
       );
     case 'stage': {
@@ -157,7 +161,7 @@ export function AwardCeremony({ s, q }: { s: GameState; q: AwardShowItem }) {
     }
     case 'ending':
       return (
-        <SceneStep key="ending" {...common} title={`${cerName} · ${t('cer.ending')}`} icon="camera" backdrop="award" anim="wave" cast={cast} speaker={mc} confetti={wins.length > 0}
+        <SceneStep key="ending" {...common} title={`${cerName} · ${t('cer.ending')}`} icon="camera" backdrop="award" anim="wave" cast={crowdCast} speaker={mc} confetti={wins.length > 0}
           text={wins.length ? t('cer.endWin', { n: wins.length, agency }) : t('cer.endNoWin', { agency })}>
           <div className="flex flex-col gap-1 bg-night/70 p-2" data-testid="ceremony-summary">
             <b className="text-gold">{t('cer.summary')}</b>

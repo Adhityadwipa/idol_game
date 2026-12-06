@@ -1,4 +1,5 @@
 'use client';
+import { lineupGuests } from '@/ui/game/guests';
 import { VOTE_CAMPAIGN_COST } from '@/engine/fanlife';
 import { useState } from 'react';
 import { Credit } from '@/ui/game/Credit';
@@ -35,7 +36,7 @@ function GroupPromo({ g }: { g: Group }) {
       {promoting && rel?.partner_group_ids?.length ? <p className="mb-2 text-sm text-sky">♪ “{rel.title}” · {releaseArtist(s, rel)}</p> : null}
       {promoting && rel && (
         <PerformanceView
-          options={{ backdrop: 'music_show', anim: `dance-${Math.min(5, Math.max(1, Math.ceil(members(s, g).reduce((a, m) => a + m.stats.dance, 0) / members(s, g).length / 20)))}` as 'dance-1', members: (rel.partner_group_ids?.length ? releasePerformers(s, rel, 8) : members(s, g)).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m, 'stage') })), crowd: studioCrowd(g), lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], lines: g.member_ids, closeups: true }}
+          options={{ backdrop: 'music_show', anim: `dance-${Math.min(5, Math.max(1, Math.ceil(members(s, g).reduce((a, m) => a + m.stats.dance, 0) / members(s, g).length / 20)))}` as 'dance-1', members: (rel.partner_group_ids?.length ? releasePerformers(s, rel, 8) : members(s, g)).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m, 'stage') })), crowd: studioCrowd(g), lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], lines: g.member_ids, closeups: true, guests: lineupGuests(s, [g.id, ...(rel.partner_group_ids ?? [])]) }}
           className="mb-3 aspect-video max-h-[40dvh] w-full"
         />
       )}

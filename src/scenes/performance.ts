@@ -37,6 +37,8 @@ export interface PerfOptions {
   walkIn?: boolean;
   /** Venue konser: desain panggung & jumlah baris penonton berbeda. */
   venue?: string;
+  /** Artis lain di sisi panggung (menonton / melambai), mis. lineup music show lain. */
+  guests?: PerfMember[];
 }
 
 const MV_SETS: Record<string, [number, number, number]> = {
@@ -158,6 +160,20 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
     if (!o.reduceMotion) s.gotoAndPlay((i * 2) % tex.length);
     perf.addChild(s);
     sprites.push({ s, home: p, id: m.id });
+  });
+  // tamu: berdiri di kiri & kanan panggung, sedikit di belakang
+  (o.guests ?? []).slice(0, 6).forEach((m, i) => {
+    const a: AnimationId = i % 2 ? 'wave' : 'idle';
+    const s = new AnimatedSprite(ANIMATIONS[a].frames.map((_, f) => characterTexture(m.app, m.outfit, a, f)));
+    s.anchor.set(0.5, 1);
+    s.animationSpeed = ANIMATIONS[a].fps / 60;
+    s.scale.set(1);
+    const side = i % 2 ? 1 : -1;
+    s.x = w / 2 + side * (w / 2 - 14 - Math.floor(i / 2) * 16);
+    s.y = floorY - 6;
+    s.alpha = 0.9;
+    if (!o.reduceMotion) s.gotoAndPlay(i % s.totalFrames);
+    perf.addChild(s);
   });
   perf.children.sort((a, b) => a.y - b.y);
   const spot = new Graphics();
