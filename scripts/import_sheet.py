@@ -5,6 +5,7 @@ python3 scripts/import_sheet.py <sheet> <x0,y0,x1,y1> <prefix> [--preview out.pn
   [--scale S]     skala tetap (default: sel tertinggi = tinggi karakter)
   [--hair]        lapisan rambut: buang wajah/kulit, skala agar lebar kepala = kepala base, simpan rapat (tanpa bingkai)
   [--alpha]       sheet berlatar transparan (bukan hijau)
+  [--boxed]       sheet hijau dengan kotak & nomor sel abu-abu: garis kotak dan nomor dibuang
   [--spec]        perbaiki ke spec: outline #2B1E2F, sepatu putih (pose)
   [--tight]       simpan rapat tanpa bingkai 48x64 (aksesori, ekspresi)
 Tanpa --write hanya membuat pratinjau bernomor; file ditulis setelah pratinjau dicek.
@@ -25,6 +26,46 @@ def is_key(p):
 
 def alpha_mask(im):
     return bytearray(int(v < 128) for v in im.getchannel('A').tobytes()), im.width
+
+def boxed_mask(im):
+    """Latar hijau + garis kotak/pemisah abu-abu tipis (sheet bernomor) dianggap latar."""
+    W, H = im.size
+    px = im.load()
+    key = bytearray(int(is_key(px[x, y])) for y in range(H) for x in range(W))
+    k = lambda x, y: 0 <= x < W and 0 <= y < H and key[y * W + x]
+    m = bytearray(key)
+    for y in range(H):
+        for x in range(W):
+            if key[y * W + x]:
+                continue
+            r, g, b = px[x, y][:3]
+            if max(r, g, b) - min(r, g, b) < 60 or g > r + 40:  # abu-abu atau tepi kehijauan
+                for d in (2, 3):
+                    if (k(x - d, y) and k(x + d, y)) or (k(x, y - d) and k(x, y + d)):
+                        m[y * W + x] = 1
+                        break
+    return m, W
+
+def drop_specks(spr, n=10):
+    """Buang gumpalan kecil terpisah (nomor sel, sisa garis kotak)."""
+    w, h = spr.size
+    o = spr.load()
+    seen = set()
+    for y in range(h):
+        for x in range(w):
+            if not o[x, y][3] or (x, y) in seen:
+                continue
+            comp, q = [], deque([(x, y)])
+            seen.add((x, y))
+            while q:
+                a, b = q.popleft(); comp.append((a, b))
+                for c, d in ((a + 1, b), (a - 1, b), (a, b + 1), (a, b - 1), (a + 1, b + 1), (a - 1, b - 1), (a + 1, b - 1), (a - 1, b + 1)):
+                    if 0 <= c < w and 0 <= d < h and (c, d) not in seen and o[c, d][3]:
+                        seen.add((c, d)); q.append((c, d))
+            if len(comp) < n:
+                for a, b in comp:
+                    o[a, b] = (0, 0, 0, 0)
+    return spr
 
 def key_at(px, x, y):
     return BG[0][y * BG[1] + x] if BG else is_key(px[x, y])
@@ -70,9 +111,10 @@ def cut(im, r, scale):
     for y in range(h):
         for x in range(w):
             r_, g, b, a = o[x, y]
-            if a and g > r_ + 25 and g > b + 25 and g > 110:
+            if a and g > r_ + 15 and g > b + 15:
                 if any(not (0 <= x + dx < w and 0 <= y + dy < h) or o[x + dx, y + dy][3] == 0 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-                    o[x, y] = (0, 0, 0, 0)
+                    # tepi terang kehijauan = sisa latar → buang; tepi gelap kehijauan = outline tercampur hijau → buang rona hijaunya
+                    o[x, y] = (0, 0, 0, 0) if g > 110 else (r_, max(r_, b), b, 255)
     return quantize(out)
 
 def quantize(out, n=24):
@@ -166,6 +208,8 @@ def main():
     global BG
     if '--alpha' in args:
         BG = alpha_mask(im)
+    if '--boxed' in args:
+        BG = boxed_mask(im)
     rects = components(im, box)
     if '--grid' in args:
         rects = grid_split(rects, int(args[args.index('--grid') + 1]))
@@ -188,6 +232,8 @@ def main():
                 hair_only(cut(im, r, head_scale(im, r))).save(path)
                 continue
             spr = cut(im, r, scale)
+            if '--boxed' in args:
+                drop_specks(spr)
             if '--spec' in args:
                 spec_fix(spr, feet='--tight' not in args)
             if '--tight' in args:

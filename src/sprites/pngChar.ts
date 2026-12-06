@@ -225,26 +225,12 @@ export function pickSprite(look: PngLook, outfit: OutfitSprite | null, anim: Ani
   return near[hashString(JSON.stringify(outfit)) % near.length]!.id;
 }
 
-/** Sprite PNG yang sudah diwarnai ulang (rambut & kulit), belum dianimasikan. */
-export function recolored(id: string, look: PngLook): PixelBuffer | null {
+/** Sprite PNG apa adanya: pemilik minta karakter tidak diubah (tanpa ganti warna rambut/kulit). */
+export function recolored(id: string, _look?: PngLook): PixelBuffer | null {
   const src = getOverride(id);
-  const inf = info(id);
-  if (!src || !inf) return null;
+  if (!src) return null;
   const out = src.clone();
   out.res = 2;
-  const [h1, h2] = look.hairColor.split('/');
-  const hairA = hexToRgba(h1!);
-  const hairB = hexToRgba(h2 ?? h1!);
-  const split = inf.top + (inf.bottom - inf.top) * 0.3;
-  const skinT = hexToRgba(SKIN_TONES[look.skin] ?? SKIN_TONES[1]);
-  for (let y = 0; y < out.h; y++)
-    for (let x = 0; x < out.w; x++) {
-      const i = y * out.w + x;
-      const c = src.data[i]!;
-      if (inf.hair[i]) out.data[i] = shade(y < split ? hairA : hairB, luminance(c) - inf.hairMid);
-      else if (inf.skin[i]) out.data[i] = shade(skinT, luminance(c) - inf.skinMid);
-      else if (inf.blush[i]) out.data[i] = mix(shade(skinT, luminance(c) - inf.skinMid), c, 0.45);
-    }
   return out;
 }
 

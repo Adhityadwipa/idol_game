@@ -173,8 +173,9 @@ describe('karakter PNG (override pemilik)', () => {
     registerOverride('girl/base/girl-base-front', b);
     const out = pngCharacter({ feminine: true, skin: 3, hairColor: '#E8C27A' }, null, 'idle', 0)!;
     expect(out.res).toBe(2);
-    expect(out.get(20, 8)).not.toBe(hair);
-    expect(out.get(25, 30)).not.toBe(skin);
+    // dipakai apa adanya (permintaan pemilik)
+    expect(out.get(20, 8)).toBe(hair);
+    expect(out.get(25, 30)).toBe(skin);
     expect(out.get(19, 25)).toBe(eye);
     expect(composePortrait({ ...DEFAULT_APPEARANCE, feminine: true }, null).res).toBe(2);
   });
