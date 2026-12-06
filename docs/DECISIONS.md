@@ -41,3 +41,8 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - Baju default idol tanpa outfit kini dipilih dari hash penampilan (practiceOutfit), bukan satu seragam per gender, agar trainee tidak tampak kembar. Murni visual; tidak menyentuh save.
 - Kesulitan dinaikkan lewat dua pengali khusus pemain (player_income_mult, player_gain_mult) agar NPC tetap tumbuh normal → persaingan lebih ketat tanpa mengubah dunia NPC. Uji bot 2 tahun: fans ±200–370rb (sebelumnya 500–670rb), uang ±0,45 M (sebelumnya 1,3 M).
 - Agensi C-pop memakai tier 'foreign' + field baru Agency.home='CN' (bukan tier baru) agar semua logika tier lama tetap berlaku.
+
+## Karakter PNG pemilik menggantikan sprite prosedural (Des 2026)
+- Pemilik meminta karakter persis seperti sheet referensinya; VISUAL_ASSET_SPEC melarang menggambar ulang. Sprite dipotong dari sheet (bukan digambar) dan dipakai apa adanya.
+- Ukuran: 48×64 piksel dengan `PixelBuffer.res = 2` sehingga ukuran logis 24×32 (tata letak adegan tidak berubah). PixiJS dirender di resolution 2 agar detail 2× terlihat. Spec menyebut 32×48; karakter di sheet ±50 px tinggi, jadi 60 px tinggi menjaga detail tanpa smoothing.
+- Variasi idol: warna rambut & kulit dipetakan per piksel (luminans relatif) — bentuk, outline, pakaian tidak diubah. Gaya rambut, bentuk mata, makeup, aksesori, ekspresi belum dari PNG (sheet layer terpisah belum bisa dipotong andal).

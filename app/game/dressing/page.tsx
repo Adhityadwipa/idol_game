@@ -219,7 +219,7 @@ export default function DressingPage() {
                 const own = owns(s, h.id);
                 return (
                   <div key={h.id} className={`flex flex-col items-center gap-1 bg-night/60 p-2 text-center ${idol.equipped_hair_id === h.id ? 'outline outline-4 outline-pink' : ''}`}>
-                    <SpriteCanvas cacheKey={`hr|${h.id}|${idol.appearance.skin}`} frames={() => [composeCharacter({ ...idol.appearance, hairStyle: h.sprite.style, hairColor: h.sprite.color }, look, 'idle', 0).crop(2, 0, 20, 22)]} scale={3} />
+                    <SpriteCanvas cacheKey={`hr|${h.id}|${idol.appearance.skin}`} frames={() => [composeCharacter({ ...idol.appearance, hairStyle: h.sprite.style, hairColor: h.sprite.color }, look, 'idle', 0).cropLogical(2, 0, 20, 22)]} scale={3} />
                     <div className="text-sm">{h.style}</div>
                     <div className="flex items-center gap-1 text-xs">
                       {h.sprite.color.split('/').map((c) => <span key={c} className="inline-block h-3 w-3 border border-night" style={{ background: c }} />)} {h.color.name}
@@ -241,7 +241,7 @@ export default function DressingPage() {
                 const next = on ? (idol.equipped_makeup_ids ?? []).filter((x) => x !== m.id) : [...(idol.equipped_makeup_ids ?? []), m.id];
                 return (
                   <div key={m.id} className={`flex flex-col items-center gap-1 bg-night/60 p-2 text-center ${on ? 'outline outline-4 outline-pink' : ''}`}>
-                    <SpriteCanvas cacheKey={`mk|${m.id}|${idol.id}`} frames={() => [composeCharacter({ ...idol.appearance, makeup: makeupLayers([m.id]) }, look, 'idle', 0).crop(4, 2, 16, 14)]} scale={4} />
+                    <SpriteCanvas cacheKey={`mk|${m.id}|${idol.id}`} frames={() => [composeCharacter({ ...idol.appearance, makeup: makeupLayers([m.id]) }, look, 'idle', 0).cropLogical(4, 2, 16, 14)]} scale={4} />
                     <div className="text-sm">{m.type} · {m.style}</div>
                     <div className="text-xs">{m.color_label}</div>
                     {own ? (

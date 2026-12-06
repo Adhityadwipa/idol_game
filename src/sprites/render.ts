@@ -1,5 +1,5 @@
 // Rendering ke tekstur PixiJS + cache (VISUAL_SPEC §3.1, §10).
-import { Texture } from 'pixi.js';
+import { CanvasSource, Texture } from 'pixi.js';
 import type { AnimationId } from './body/anchors';
 import { ANIMATION_IDS } from './body/anchors';
 import { PixelBuffer } from './buffer';
@@ -42,8 +42,9 @@ function cached(key: string, make: () => PixelBuffer): Texture {
       if (texCache.size < MAX_TEXTURES / 2) break;
     }
   }
-  const tex = Texture.from(bufferToCanvas(make()));
-  tex.source.scaleMode = 'nearest';
+  const buf = make();
+  // res 2 (sprite PNG): tekstur detail dengan ukuran logis tetap, posisi adegan tidak berubah
+  const tex = new Texture({ source: new CanvasSource({ resource: bufferToCanvas(buf), resolution: buf.res, scaleMode: 'nearest' }) });
   texCache.set(key, tex);
   return tex;
 }

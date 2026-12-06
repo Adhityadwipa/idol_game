@@ -73,6 +73,7 @@ export function SpriteCanvas({ cacheKey, frames, fps = 4, scale = 3, title, clas
   const first = list?.[0];
   const w = first?.w ?? 24;
   const h = first?.h ?? 32;
+  const res = first?.res ?? 1;
   return (
     <canvas
       ref={ref}
@@ -82,7 +83,7 @@ export function SpriteCanvas({ cacheKey, frames, fps = 4, scale = 3, title, clas
       aria-label={title}
       role="img"
       className={`pixelated ${className ?? ''}`}
-      style={{ width: w * scale, height: h * scale }}
+      style={{ width: (w / res) * scale, height: (h / res) * scale }}
     />
   );
 }

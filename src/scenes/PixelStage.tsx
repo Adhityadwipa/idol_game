@@ -76,7 +76,8 @@ export function PixelStage({ onLayout, mode = 'auto', background = 0x1b1429, cla
         height: size.h,
         background,
         antialias: false,
-        resolution: 1,
+        // 2×: sprite karakter PNG (detail 2×) tetap tajam
+        resolution: 2,
         roundPixels: true,
         autoDensity: false,
       })

@@ -8,6 +8,8 @@ export type Tag = (typeof Tag)[keyof typeof Tag];
 export class PixelBuffer {
   readonly data: Uint32Array;
   readonly tag: Uint8Array;
+  /** Piksel per unit logis (2 = sprite PNG detail; ukuran tampil = w / res). */
+  res = 1;
 
   constructor(
     readonly w: number,
@@ -90,18 +92,43 @@ export class PixelBuffer {
     const b = new PixelBuffer(this.w, this.h);
     b.data.set(this.data);
     b.tag.set(this.tag);
+    b.res = this.res;
     return b;
   }
 
   flipped(): PixelBuffer {
     const b = new PixelBuffer(this.w, this.h);
     b.draw(this, 0, 0, true);
+    b.res = this.res;
     return b;
   }
 
   crop(x0: number, y0: number, w: number, h: number): PixelBuffer {
     const b = new PixelBuffer(w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) b.set(x, y, this.get(x0 + x, y0 + y), this.getTag(x0 + x, y0 + y));
+    b.res = this.res;
+    return b;
+  }
+
+  /** Crop dengan koordinat logis (dikali res). */
+  cropLogical(x0: number, y0: number, w: number, h: number): PixelBuffer {
+    return this.crop(x0 * this.res, y0 * this.res, w * this.res, h * this.res);
+  }
+
+  /** Versi 1 piksel per unit logis (untuk komposisi kecil seperti cover album). */
+  toLogical(): PixelBuffer {
+    if (this.res === 1) return this;
+    const r = this.res;
+    const b = new PixelBuffer(Math.floor(this.w / r), Math.floor(this.h / r));
+    for (let y = 0; y < b.h; y++)
+      for (let x = 0; x < b.w; x++)
+        for (let k = 0; k < r * r; k++) {
+          const sx = x * r + (k % r), sy = y * r + Math.floor(k / r);
+          if (this.opaque(sx, sy)) {
+            b.set(x, y, this.get(sx, sy), this.getTag(sx, sy));
+            break;
+          }
+        }
     return b;
   }
 

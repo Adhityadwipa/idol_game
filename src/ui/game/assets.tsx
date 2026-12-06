@@ -20,7 +20,7 @@ function Canvas({ make, k, scale, label }: { make: () => PixelBuffer; k: string;
     const ctx = ref.current?.getContext('2d');
     if (ctx) ctx.putImageData(new ImageData(b.toBytes() as Uint8ClampedArray<ArrayBuffer>, b.w, b.h), 0, 0);
   }, [b]);
-  return <canvas ref={ref} width={b.w} height={b.h} className="pixelated shrink-0" style={{ width: b.w * scale, height: b.h * scale }} role="img" aria-label={label} />;
+  return <canvas ref={ref} width={b.w} height={b.h} className="pixelated shrink-0" style={{ width: (b.w / b.res) * scale, height: (b.h / b.res) * scale }} role="img" aria-label={label} />;
 }
 
 export function Logo({ name, color, style, scale = 2 }: { name: string; color: string; style: number; scale?: number }) {

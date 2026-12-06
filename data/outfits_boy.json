@@ -1,0 +1,222 @@
+[
+ {
+  "id": "boy-base-back",
+  "name": "Base Back",
+  "gender": "boy",
+  "category": "base",
+  "concept": null,
+  "image": "/sprites/overrides/boy/base/boy-base-back.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-base-front",
+  "name": "Base Front",
+  "gender": "boy",
+  "category": "base",
+  "concept": null,
+  "image": "/sprites/overrides/boy/base/boy-base-front.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-base-side-right",
+  "name": "Base Side Right",
+  "gender": "boy",
+  "category": "base",
+  "concept": null,
+  "image": "/sprites/overrides/boy/base/boy-base-side-right.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-base-wave",
+  "name": "Base Wave",
+  "gender": "boy",
+  "category": "base",
+  "concept": null,
+  "image": "/sprites/overrides/boy/base/boy-base-wave.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-01",
+  "name": "Full 01",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-01.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-02",
+  "name": "Full 02",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-02.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-03",
+  "name": "Full 03",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-03.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-04",
+  "name": "Full 04",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-04.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-05",
+  "name": "Full 05",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-05.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-06",
+  "name": "Full 06",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-06.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-07",
+  "name": "Full 07",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-07.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-08",
+  "name": "Full 08",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-08.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-09",
+  "name": "Full 09",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-09.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-10",
+  "name": "Full 10",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-10.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-11",
+  "name": "Full 11",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-11.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-12",
+  "name": "Full 12",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-12.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-13",
+  "name": "Full 13",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-13.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-14",
+  "name": "Full 14",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-14.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-15",
+  "name": "Full 15",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-15.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-16",
+  "name": "Full 16",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-16.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-17",
+  "name": "Full 17",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-17.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ },
+ {
+  "id": "boy-full-18",
+  "name": "Full 18",
+  "gender": "boy",
+  "category": "full",
+  "concept": null,
+  "image": "/sprites/overrides/boy/full/boy-full-18.png",
+  "layer": "full-body",
+  "status": "needs_review"
+ }
+]

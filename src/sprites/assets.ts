@@ -205,7 +205,7 @@ export function composeAlbumCover(o: { title: string; group: string; concept: st
   // siluet anggota
   const ms = o.members.slice(0, 5);
   ms.forEach((m, i) => {
-    const body = composeCharacter(m.app, m.outfit, 'idle', 0);
+    const body = composeCharacter(m.app, m.outfit, 'idle', 0).toLogical();
     const spread = ms.length === 1 ? 0 : (i - (ms.length - 1) / 2) * Math.min(12, 48 / ms.length);
     const sil = false;
     for (let y = 0; y < 32; y++)
@@ -237,7 +237,7 @@ export function composePhotocard(app: Appearance, outfit: OutfitSprite | null, c
   for (let y = 0; y < 48; y++) for (let x = 0; x < 32; x++) b.set(x, y, mix(lighten(C, 0.4), C, y / 47 + ((x + y) % 2 ? 0.03 : 0)), Tag.Other);
   for (let k = 0; k < 10; k++) b.set(Math.floor(r() * 32), Math.floor(r() * 20), hexToRgba('#FFFFFF'), Tag.Other);
   const pose = r() < 0.5 ? 'wave' : 'idle';
-  const body = composeCharacter(app, outfit, pose, 1);
+  const body = composeCharacter(app, outfit, pose, 1).toLogical();
   b.draw(body.crop(0, 0, 24, 30), 4, 16);
   b.rect(0, 0, 31, 0, hexToRgba('#FFFFFF'));
   b.rect(0, 47, 31, 47, hexToRgba('#FFFFFF'));

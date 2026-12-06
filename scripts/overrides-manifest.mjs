@@ -2,9 +2,9 @@
 import { readdirSync, writeFileSync } from 'node:fs';
 
 const dir = new URL('../public/sprites/overrides/', import.meta.url);
-const ids = readdirSync(dir)
+const ids = readdirSync(dir, { recursive: true })
   .filter((f) => f.endsWith('.png'))
-  .map((f) => f.slice(0, -4))
+  .map((f) => f.slice(0, -4).split('\\').join('/'))
   .sort();
 writeFileSync(new URL('manifest.json', dir), JSON.stringify({ ids }, null, 2) + '\n');
 console.log(`[overrides] ${ids.length} sprite override(s)`);

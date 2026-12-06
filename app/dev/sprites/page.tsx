@@ -180,7 +180,7 @@ export default function DevSprites() {
       <Section title={t('dev.sprites.shoes')} count={SHOE_IDS.length}>
         {SHOE_IDS.map((id) => (
           <Cell key={id} label={id + ov(`shoes-${id}`)}>
-            <SpriteCanvas cacheKey={`shoe-${id}`} frames={() => [composeCharacter(mannequin, { ...BASE, bottom: 'hot-pants', secondary: '#9A4F2B', shoes: id }, 'idle', 0).crop(4, 18, 16, 14)]} scale={scale + 1} />
+            <SpriteCanvas cacheKey={`shoe-${id}`} frames={() => [composeCharacter(mannequin, { ...BASE, bottom: 'hot-pants', secondary: '#9A4F2B', shoes: id }, 'idle', 0).cropLogical(4, 18, 16, 14)]} scale={scale + 1} />
           </Cell>
         ))}
       </Section>
@@ -257,7 +257,7 @@ export default function DevSprites() {
 }
 
 function faceCrop(b: PixelBuffer): PixelBuffer {
-  const c = b.crop(3, 1, 18, 16);
+  const c = b.cropLogical(3, 1, 18, 16);
   return c;
 }
 

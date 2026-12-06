@@ -13,6 +13,7 @@ import { hairTemplates } from './hair';
 import { browStyleFrom, drawMakeup, type MakeupLayer } from './makeup';
 import { rasterizeTemplate } from './template';
 import type { OutfitSprite } from '@/data/schemas';
+import { pngCharacter } from './pngChar';
 
 export const FRAME_W = 24;
 export const FRAME_H = 32;
@@ -190,6 +191,9 @@ export function composeCharacter(
   frameIndex: number,
   opts: RenderOptions = {},
 ): PixelBuffer {
+  // PNG buatan pemilik bila sudah dimuat; prosedural hanya cadangan
+  const png = pngCharacter(app, outfitIn, anim, frameIndex);
+  if (png) return png;
   const def = ANIMATIONS[anim];
   const frame = ((frameIndex % def.frames.length) + def.frames.length) % def.frames.length;
   const pose = buildPose(def.frames[frame]!, app.height);

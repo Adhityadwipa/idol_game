@@ -33,7 +33,7 @@ function BufferCanvas({ buf, scale, title }: { buf: PixelBuffer; scale: number; 
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.putImageData(new ImageData(buf.toBytes() as Uint8ClampedArray<ArrayBuffer>, buf.w, buf.h), 0, 0);
   }, [buf]);
-  return <canvas ref={ref} width={buf.w} height={buf.h} className="pixelated inline-block shrink-0" style={{ width: buf.w * scale, height: buf.h * scale }} role="img" aria-label={title} title={title} />;
+  return <canvas ref={ref} width={buf.w} height={buf.h} className="pixelated inline-block shrink-0" style={{ width: (buf.w / buf.res) * scale, height: (buf.h / buf.res) * scale }} role="img" aria-label={title} title={title} />;
 }
 
 const iconCache = new Map<string, PixelBuffer>();
