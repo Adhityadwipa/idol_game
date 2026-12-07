@@ -1,6 +1,7 @@
 // Pembuatan idol & trainee, rank skill/fame (SPEC §6).
 import { hair as hairCatalog, npcNames } from '@/data/catalog';
-import { EYE_SHAPE_IDS } from '@/sprites/body/head';
+import { EYE_COLORS, EYE_SHAPE_IDS } from '@/sprites/body/head';
+import { HAIR_STYLE_IDS, hairForGirl } from '@/sprites/hair';
 import { clamp, type Rng, uid } from './core';
 import {
   STAT_KEYS, TRAITS, type Idol, type ID, type Market, type StatKey, type Stats, type TraitId, type GameState, type Group,
@@ -8,8 +9,8 @@ import {
 
 export type Profile = 'balanced' | 'visual' | 'vocal' | 'dance' | 'rap' | 'global' | 'trained';
 
-export const FEMALE_STYLES = ['long-straight', 'long-wavy', 'bob', 'lob', 'hime-cut', 'high-ponytail', 'twin-tails', 'curtain-bangs', 'half-up-half-down', 'ice-cream-waves', 'space-buns', 'messy-bun', 'braided-crown', 'box-braids', 'bubble-ponytail', 'low-ponytail', 'shag', 'pixie', 'middle-part', 'perm-curls', 'afro-puff'];
-export const MALE_STYLES = ['two-block', 'comma-hair', 'side-part', 'slicked-back', 'wolf-cut', 'undercut', 'mullet', 'buzz-cut', 'bowl-cut', 'middle-part', 'curtain-bangs', 'shag', 'perm-curls', 'pixie'];
+export const FEMALE_STYLES = HAIR_STYLE_IDS.filter(hairForGirl);
+export const MALE_STYLES = HAIR_STYLE_IDS.filter((s) => !hairForGirl(s));
 
 /** Gaya rambut cocok untuk gender idol (gaya unisex muncul di keduanya). */
 export function hairFits(style: string, feminine: boolean): boolean {
@@ -19,6 +20,8 @@ export function hairFits(style: string, feminine: boolean): boolean {
 export function emptyStats(v = 0): Stats {
   return Object.fromEntries(STAT_KEYS.map((k) => [k, v])) as Stats;
 }
+
+const eyeIdx = (r: number) => (r < 12 ? r % 3 : r - 12);
 
 export function makeAppearance(rng: Rng, gender: 'female' | 'male', nationality: Market) {
   const styles = gender === 'female' ? FEMALE_STYLES : MALE_STYLES;
@@ -31,7 +34,7 @@ export function makeAppearance(rng: Rng, gender: 'female' | 'male', nationality:
     skin: rng.int(skinBias[0]!, skinBias[1]!),
     height: rng.int(0, 2) as 0 | 1 | 2,
     eyeShape: rng.pick(EYE_SHAPE_IDS),
-    eyeColor: rng.int(0, 2),
+    eyeColor: eyeIdx(rng.int(0, EYE_COLORS.length + 11)), // satu tarikan RNG; 12/30 ekstra ke warna gelap alami
     hairStyle: style,
     hairColor: color,
     feminine: gender === 'female',

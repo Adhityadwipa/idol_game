@@ -308,3 +308,4 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [ ] (PREVIEW, belum dipakai) Karakter berlapis chibi 48×64 (`src/sprites/chibi.ts`): rambut belakang → badan/kulit → bawahan → sepatu → atasan → wajah → rambut depan; 40 gaya rambut, 8 bentuk mata, pakaian katalog dipetakan. Tinjau di /preview/chibi; template PNG per bagian di docs/art-template/. Menunggu persetujuan pemilik sebelum menggantikan karakter game.
 - [x] Karakter = sheet-20 pemilik apa adanya (tanpa ganti warna rambut/kulit); 4 pose dasar + 18 outfit per gender. Sheet-19 dipindah ke art/imported/sheet-19.
 - [x] Karakter dikembalikan ke karakter asli game (prosedural) atas permintaan pemilik; PNG sheet dipindah ke art/imported/live-overrides (tidak dihapus).
+- [x] 35 gaya rambut baru (dipisah cewek/cowok) + 12 warna mata baru dipakai idol baru; katalog rambut 285 item; sistem chibi berlapis dihapus.

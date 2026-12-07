@@ -92,9 +92,7 @@ export const HAIR_STYLES: Record<string, HairDef> = {
   'shoulder-perm': { bangs: 'curtain', volume: 1, side: 14, back: 16, texture: 'curly' },
 };
 
-export const HAIR_STYLE_IDS = Object.keys(HAIR_STYLES);
-
-// ---- gaya baru: pratinjau dulu (/preview/hair), belum dipakai idol di game ----
+// ---- gaya baru (ditandai BARU di /preview/hair) ----
 /** Kepang/ekor di lapisan depan (menjuntai di depan bahu). */
 const frontTail = (x0: number, x1: number, y0: number, y1: number, braided = true) => (f: CharGrid) => {
   for (let y = y0; y <= y1; y++) {
@@ -159,7 +157,9 @@ export const PREVIEW_HAIR_STYLES: Record<string, HairDef> = {
   'afro-short': { bangs: 'none', volume: 1, side: 9, back: 12, texture: 'curly' },
 };
 export const PREVIEW_HAIR_STYLE_IDS = Object.keys(PREVIEW_HAIR_STYLES);
-/** Pembagian gaya rambut cewek/cowok (pratinjau). Gaya yang tidak terdaftar di sini = cowok. */
+Object.assign(HAIR_STYLES, PREVIEW_HAIR_STYLES);
+export const HAIR_STYLE_IDS = Object.keys(HAIR_STYLES);
+/** Pembagian gaya rambut cewek/cowok. Gaya yang tidak terdaftar di sini = cowok. */
 export const GIRL_HAIR = new Set([
   'long-straight', 'long-wavy', 'bob', 'lob', 'hime-cut', 'high-ponytail', 'twin-tails', 'curtain-bangs', 'half-up-half-down', 'ice-cream-waves', 'space-buns', 'messy-bun', 'braided-crown', 'box-braids', 'bubble-ponytail', 'low-ponytail', 'pixie', 'perm-curls', 'afro-puff', 'long-layered', 'twin-braids', 'princess-half-up', 'see-through-bangs', 'shoulder-perm', 'side-ponytail', 'baby-bangs-bob', 'wavy-bob', 'curly-bob', 'asym-bob', 'very-long-straight', 'long-curly', 'swept-long', 'baby-bangs-long', 'low-pigtails', 'long-twintails', 'drill-twintails', 'twin-buns-tails', 'side-braid', 'side-pony-front', 'low-bun', 'cat-ear-buns', 'choppy-layers',
 ]);
@@ -295,7 +295,7 @@ const cache = new Map<string, { front: SpriteTemplate; back: SpriteTemplate }>()
 export function hairTemplates(style: string): { front: SpriteTemplate; back: SpriteTemplate } {
   const hit = cache.get(style);
   if (hit) return hit;
-  const d = HAIR_STYLES[style] ?? PREVIEW_HAIR_STYLES[style] ?? HAIR_STYLES.bob!;
+  const d = HAIR_STYLES[style] ?? HAIR_STYLES.bob!;
   const front = buildFront(d);
   const back = buildBack(d);
   for (const ex of d.extras ?? []) ex(front, back);

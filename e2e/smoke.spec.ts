@@ -15,7 +15,7 @@ test('beranda menampilkan kanvas pixel dan banner mode lokal', async ({ page }) 
 
 test('galeri sprite memuat semua bagian', async ({ page }) => {
   await page.goto('/dev/sprites');
-  for (const s of ['Gaya rambut (40)', 'Atasan (44)', 'Bawahan (42)', 'Sepatu (15)', 'Aksesori (25)', 'Ikon UI (49)']) {
+  for (const s of ['Gaya rambut (75)', 'Atasan (44)', 'Bawahan (42)', 'Sepatu (15)', 'Aksesori (25)', 'Ikon UI (49)']) {
     await expect(page.getByRole('heading', { name: s })).toBeVisible();
   }
 });

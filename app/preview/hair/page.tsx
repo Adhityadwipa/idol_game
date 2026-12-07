@@ -17,7 +17,7 @@ export default function HairPreview() {
   const L = (p: Partial<Appearance>) => setLook((l) => ({ ...l, ...p }));
   const mine = (ids: string[]) => ids.filter((h) => hairForGirl(h) === look.feminine);
   const newIds = mine(PREVIEW_HAIR_STYLE_IDS);
-  const oldIds = mine(HAIR_STYLE_IDS);
+  const oldIds = mine(HAIR_STYLE_IDS.filter((h) => !PREVIEW_HAIR_STYLE_IDS.includes(h)));
   const key = `${look.feminine}|${look.hairColor}|${look.eyeColor}|${look.skin}`;
 
   const Style = ({ id, isNew }: { id: string; isNew: boolean }) => (

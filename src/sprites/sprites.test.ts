@@ -180,25 +180,3 @@ describe('karakter PNG (override pemilik)', () => {
     expect(composePortrait({ ...DEFAULT_APPEARANCE, feminine: true }, null).res).toBe(2);
   });
 });
-
-describe('karakter chibi berlapis', () => {
-  it('ganti warna rambut hanya mengubah piksel rambut (tanpa bercak di wajah/badan)', async () => {
-    const { chibiCharacter } = await import('./chibi');
-    const o = outfits()[3]!.sprite;
-    const look = { feminine: true, skin: 2, hairColor: '#3B2418', hairStyle: 'long-straight', eyeShape: 'round', eyeColor: 1 };
-    const a = chibiCharacter(look, o, 'idle', 0);
-    const b = chibiCharacter({ ...look, hairColor: '#EEEEEE' }, o, 'idle', 0);
-    expect(a.res).toBe(2);
-    // wajah (pipi, mata) & badan tidak berubah
-    for (const [x, y] of [[18, 23], [29, 23], [24, 27], [24, 38], [20, 52]] as const) expect(b.get(x, y), `${x},${y}`).toBe(a.get(x, y));
-    // puncak kepala berubah
-    expect(b.get(24, 6)).not.toBe(a.get(24, 6));
-  });
-  it('semua gaya rambut katalog punya bentuk chibi & menghasilkan siluet berbeda', async () => {
-    const { CHIBI_HAIR, chibiCharacter } = await import('./chibi');
-    const styles = [...new Set(hair().map((h) => h.sprite.style))];
-    for (const st of styles) expect(CHIBI_HAIR[st], st).toBeDefined();
-    const sums = new Set(Object.keys(CHIBI_HAIR).map((st) => chibiCharacter({ ...DEFAULT_APPEARANCE, hairStyle: st }, outfits()[0]!.sprite, 'idle', 0).checksum()));
-    expect(sums.size).toBeGreaterThan(30);
-  });
-});

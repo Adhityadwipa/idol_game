@@ -4,7 +4,7 @@ import { hair, makeup, npcNames, outfits, spriteIndex } from './catalog';
 describe('katalog data', () => {
   it('memvalidasi semua file JSON', () => {
     expect(outfits()).toHaveLength(2000);
-    expect(hair()).toHaveLength(180);
+    expect(hair()).toHaveLength(285);
     expect(makeup()).toHaveLength(69);
     expect(npcNames().group_names.length).toBeGreaterThan(20);
     expect(spriteIndex().tops).toHaveLength(44);
