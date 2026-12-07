@@ -151,8 +151,19 @@ export const PREVIEW_HAIR_STYLES: Record<string, HairDef> = {
   'swept-fringe': { bangs: 'swept', volume: 0, side: 10, back: 12 },
   'short-dreads': { bangs: 'middle', volume: 1, side: 14, back: 15, texture: 'braids' },
   'parted-wavy': { bangs: 'parted-long', volume: 1, side: 15, back: 17, texture: 'wavy' },
+  'textured-crop': { bangs: 'choppy', volume: 0, side: 8, back: 10, texture: 'spiky' },
+  'messy-medium': { bangs: 'spiky', volume: 1, side: 13, back: 15, texture: 'spiky' },
+  'center-part-short': { bangs: 'middle', volume: 0, side: 9, back: 11 },
+  'wavy-medium': { bangs: 'sidepart', volume: 1, side: 14, back: 16, texture: 'wavy' },
+  'half-tied-boy': { bangs: 'sidepart', volume: 0, side: 11, back: 12, extras: [tail(17, 18, 11, 17)] },
+  'afro-short': { bangs: 'none', volume: 1, side: 9, back: 12, texture: 'curly' },
 };
 export const PREVIEW_HAIR_STYLE_IDS = Object.keys(PREVIEW_HAIR_STYLES);
+/** Pembagian gaya rambut cewek/cowok (pratinjau). Gaya yang tidak terdaftar di sini = cowok. */
+export const GIRL_HAIR = new Set([
+  'long-straight', 'long-wavy', 'bob', 'lob', 'hime-cut', 'high-ponytail', 'twin-tails', 'curtain-bangs', 'half-up-half-down', 'ice-cream-waves', 'space-buns', 'messy-bun', 'braided-crown', 'box-braids', 'bubble-ponytail', 'low-ponytail', 'pixie', 'perm-curls', 'afro-puff', 'long-layered', 'twin-braids', 'princess-half-up', 'see-through-bangs', 'shoulder-perm', 'side-ponytail', 'baby-bangs-bob', 'wavy-bob', 'curly-bob', 'asym-bob', 'very-long-straight', 'long-curly', 'swept-long', 'baby-bangs-long', 'low-pigtails', 'long-twintails', 'drill-twintails', 'twin-buns-tails', 'side-braid', 'side-pony-front', 'low-bun', 'cat-ear-buns', 'choppy-layers',
+]);
+export const hairForGirl = (style: string) => GIRL_HAIR.has(style);
 
 function bangsBottom(b: Bangs, x: number): number {
   // y bawah poni pada kolom x (x 5..18); -1 = tanpa poni di kolom itu

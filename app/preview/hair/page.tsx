@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ANIMATIONS } from '@/sprites/body/anchors';
 import { EYE_COLORS, NEW_EYE_COLOR_FROM } from '@/sprites/body/head';
 import { composeCharacter, DEFAULT_APPEARANCE, DEFAULT_OUTFIT, type Appearance } from '@/sprites/character';
-import { HAIR_STYLE_IDS, PREVIEW_HAIR_STYLE_IDS } from '@/sprites/hair';
+import { HAIR_STYLE_IDS, hairForGirl, PREVIEW_HAIR_STYLE_IDS } from '@/sprites/hair';
 import { SpriteCanvas } from '@/ui/SpriteCanvas';
 import { useT } from '@/ui/settings';
 
@@ -15,6 +15,9 @@ export default function HairPreview() {
   const t = useT();
   const [look, setLook] = useState<Appearance>({ ...DEFAULT_APPEARANCE, hairStyle: PREVIEW_HAIR_STYLE_IDS[0]!, eyeColor: NEW_EYE_COLOR_FROM + 3 });
   const L = (p: Partial<Appearance>) => setLook((l) => ({ ...l, ...p }));
+  const mine = (ids: string[]) => ids.filter((h) => hairForGirl(h) === look.feminine);
+  const newIds = mine(PREVIEW_HAIR_STYLE_IDS);
+  const oldIds = mine(HAIR_STYLE_IDS);
   const key = `${look.feminine}|${look.hairColor}|${look.eyeColor}|${look.skin}`;
 
   const Style = ({ id, isNew }: { id: string; isNew: boolean }) => (
@@ -35,7 +38,7 @@ export default function HairPreview() {
           <p className="text-xl text-gold">{look.hairStyle}</p>
           <div className="flex gap-2">
             {([true, false] as const).map((f) => (
-              <button key={String(f)} type="button" className={`px-btn min-h-11 flex-1 ${look.feminine === f ? 'outline outline-4 outline-gold' : 'opacity-60'}`} onClick={() => L({ feminine: f })}>
+              <button key={String(f)} type="button" className={`px-btn min-h-11 flex-1 ${look.feminine === f ? 'outline outline-4 outline-gold' : 'opacity-60'}`} onClick={() => L({ feminine: f, hairStyle: PREVIEW_HAIR_STYLE_IDS.find((h) => hairForGirl(h) === f)! })}>
                 {t(f ? 'preview.girl' : 'preview.boy')}
               </button>
             ))}
@@ -49,8 +52,8 @@ export default function HairPreview() {
           </div>
         </div>
       </div>
-      <h2 className="text-xl text-gold">{t('previewHair.new')} ({PREVIEW_HAIR_STYLE_IDS.length})</h2>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-8">{PREVIEW_HAIR_STYLE_IDS.map((h) => <Style key={h} id={h} isNew />)}</div>
+      <h2 className="text-xl text-gold">{t(look.feminine ? 'preview.girl' : 'preview.boy')} · {t('previewHair.new')} ({newIds.length})</h2>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-8">{newIds.map((h) => <Style key={h} id={h} isNew />)}</div>
       <h2 className="text-xl text-gold">{t('previewHair.eyes')} ({EYE_COLORS.length})</h2>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {EYE_COLORS.map((e, i) => (
@@ -61,8 +64,8 @@ export default function HairPreview() {
           </button>
         ))}
       </div>
-      <h2 className="text-xl text-gold">{t('previewHair.old')} ({HAIR_STYLE_IDS.length})</h2>
-      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-8">{HAIR_STYLE_IDS.map((h) => <Style key={h} id={h} isNew={false} />)}</div>
+      <h2 className="text-xl text-gold">{t(look.feminine ? 'preview.girl' : 'preview.boy')} · {t('previewHair.old')} ({oldIds.length})</h2>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-8">{oldIds.map((h) => <Style key={h} id={h} isNew={false} />)}</div>
     </main>
   );
 }
