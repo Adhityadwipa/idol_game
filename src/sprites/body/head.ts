@@ -11,7 +11,21 @@ export const EYE_COLORS = [
   { id: 'grey', hex: '#6E7180' },
   { id: 'dark-blue', hex: '#26416B' },
   { id: 'dark-green', hex: '#2E5240' },
+  // baru (pratinjau /preview/hair; idol di game masih memakai indeks 0–2)
+  { id: 'hazel', hex: '#8E6A3A' },
+  { id: 'amber', hex: '#C08A2E' },
+  { id: 'gold', hex: '#D8B040' },
+  { id: 'blue', hex: '#3A7BD5' },
+  { id: 'sky', hex: '#7FB8E8' },
+  { id: 'teal', hex: '#2E9C9C' },
+  { id: 'green', hex: '#3FA060' },
+  { id: 'violet', hex: '#7A4FB5' },
+  { id: 'pink', hex: '#D9628F' },
+  { id: 'red', hex: '#B8323A' },
+  { id: 'silver', hex: '#B8BCC8' },
+  { id: 'steel-blue', hex: '#6C8DAE' },
 ] as const;
+export const NEW_EYE_COLOR_FROM = 6;
 
 /** Mata kiri 3×4 gaya chibi: n = garis atas/bulu mata, e = iris gelap, w = kilau. Mata kanan dicerminkan. */
 export const EYE_SHAPES: Record<string, string[]> = {

@@ -2,7 +2,7 @@
 // Grid 24×32 dengan anchor (12,15) = anchor kepala; kotak kepala chibi x5..18, y3..14.
 import { CharGrid, type SpriteTemplate } from './template';
 
-type Bangs = 'full' | 'side' | 'curtain' | 'middle' | 'sidepart' | 'none' | 'spiky' | 'comma' | 'wispy';
+type Bangs = 'full' | 'side' | 'curtain' | 'middle' | 'sidepart' | 'none' | 'spiky' | 'comma' | 'wispy' | 'baby' | 'swept' | 'parted-long' | 'choppy';
 type Texture = 'straight' | 'wavy' | 'curly' | 'braids' | 'spiky';
 
 interface HairDef {
@@ -19,7 +19,7 @@ interface HairDef {
 const CX = 11.5;
 const TOP = 3;
 /** Gaya dengan cepol/kepang di atas kepala tidak memakai helai ahoge. */
-const NO_AHOGE = new Set(['afro-puff', 'messy-bun', 'half-up-half-down', 'space-buns', 'braided-crown', 'buzz-cut', 'slicked-back', 'bubble-ponytail']);
+const NO_AHOGE = new Set(['spiky-up', 'pompadour', 'faux-hawk', 'man-bun', 'cat-ear-buns', 'afro-puff', 'messy-bun', 'half-up-half-down', 'space-buns', 'braided-crown', 'buzz-cut', 'slicked-back', 'bubble-ponytail']);
 
 function circle(g: CharGrid, cx: number, cy: number, r: number, ch = 'r') {
   for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++)
@@ -94,6 +94,66 @@ export const HAIR_STYLES: Record<string, HairDef> = {
 
 export const HAIR_STYLE_IDS = Object.keys(HAIR_STYLES);
 
+// ---- gaya baru: pratinjau dulu (/preview/hair), belum dipakai idol di game ----
+/** Kepang/ekor di lapisan depan (menjuntai di depan bahu). */
+const frontTail = (x0: number, x1: number, y0: number, y1: number, braided = true) => (f: CharGrid) => {
+  for (let y = y0; y <= y1; y++) {
+    const n = y > y1 - 2 ? 1 : 0;
+    rect(f, x0 + n, y, x1 - n, y, braided && y % 2 ? 'R' : 'r');
+  }
+};
+/** Ikal spiral (drill): ekor bergelombang dengan kilau. */
+const drill = (x: number, y0: number, y1: number) => (_f: CharGrid, b: CharGrid) => {
+  for (let y = y0; y <= y1; y++) {
+    const off = Math.round(Math.sin((y - y0) / 1.6));
+    rect(b, x - 1 + off, y, x + 1 + off, y, y % 3 === 0 ? 'h' : 'r');
+  }
+};
+/** Duri ke atas (spiky / mohawk); `w` = lebar area duri. */
+const spikesUp = (x0: number, x1: number, h: number, step = 2) => (f: CharGrid) => {
+  for (let x = x0; x <= x1; x += step) for (let k = 0; k < h; k++) f.set(x, TOP - 1 - k, 'r');
+  for (let x = x0; x <= x1; x++) f.set(x, TOP - 1, 'r');
+};
+const pompadour = (f: CharGrid) => {
+  circle(f, 10.5, 1.5, 3.8);
+  circle(f, 14.5, 2, 3);
+};
+/** Rambut sisi kanan lebih panjang (asimetris). */
+const longRight = (y1: number) => (f: CharGrid) => rect(f, 18, 8, 20, y1);
+
+export const PREVIEW_HAIR_STYLES: Record<string, HairDef> = {
+  'baby-bangs-bob': { bangs: 'baby', volume: 0, side: 13, back: 14 },
+  'wavy-bob': { bangs: 'side', volume: 1, side: 14, back: 15, texture: 'wavy' },
+  'curly-bob': { bangs: 'wispy', volume: 1, side: 13, back: 14, texture: 'curly' },
+  'asym-bob': { bangs: 'swept', volume: 0, side: 11, back: 13, extras: [longRight(17)] },
+  'very-long-straight': { bangs: 'middle', volume: 0, side: 25, back: 29 },
+  'long-curly': { bangs: 'wispy', volume: 1, side: 22, back: 26, texture: 'curly', backWidth: 2 },
+  'swept-long': { bangs: 'swept', volume: 0, side: 21, back: 24 },
+  'baby-bangs-long': { bangs: 'baby', volume: 0, side: 22, back: 25 },
+  'low-pigtails': { bangs: 'full', volume: 0, side: 10, back: 12, extras: [frontTail(2, 4, 11, 17, false), frontTail(19, 21, 11, 17, false)] },
+  'long-twintails': { bangs: 'side', volume: 0, side: 0, back: 0, extras: [bun(5, 4, 1.8), bun(18, 4, 1.8), tail(1, 4, 5, 27), tail(19, 22, 5, 27)] },
+  'drill-twintails': { bangs: 'full', volume: 0, side: 0, back: 0, extras: [bun(5, 5, 1.8), bun(18, 5, 1.8), drill(3, 7, 21), drill(20, 7, 21)] },
+  'twin-buns-tails': { bangs: 'full', volume: 0, side: 12, back: 13, extras: [bun(6, 2.5, 2.2), bun(17, 2.5, 2.2), tail(4, 6, 4, 14), tail(17, 19, 4, 14)] },
+  'side-braid': { bangs: 'sidepart', volume: 0, side: 12, back: 14, extras: [frontTail(17, 19, 10, 24)] },
+  'side-pony-front': { bangs: 'swept', volume: 0, side: 10, back: 12, extras: [bun(5, 10, 1.6), frontTail(3, 5, 11, 22, false)] },
+  'low-bun': { bangs: 'side', volume: 0, side: 11, back: 12, extras: [bun(CX, 13, 2.8)] },
+  'cat-ear-buns': { bangs: 'full', volume: 0, side: 20, back: 24, extras: [bun(6.5, 1.5, 1.7), bun(16.5, 1.5, 1.7)] },
+  'choppy-layers': { bangs: 'choppy', volume: 0, side: 15, back: 17, texture: 'spiky' },
+  'wolf-long': { bangs: 'spiky', volume: 0, side: 19, back: 22, texture: 'spiky' },
+  'spiky-up': { bangs: 'none', volume: 0, side: 8, back: 10, extras: [spikesUp(6, 17, 4)] },
+  pompadour: { bangs: 'none', volume: 0, side: 9, back: 11, extras: [pompadour] },
+  'faux-hawk': { bangs: 'none', volume: 0, side: 8, back: 10, shaved: true, extras: [spikesUp(10, 13, 4, 1)] },
+  'curly-short': { bangs: 'wispy', volume: 1, side: 9, back: 11, texture: 'curly' },
+  'shadow-perm': { bangs: 'comma', volume: 1, side: 11, back: 13, texture: 'wavy' },
+  'long-bangs-boy': { bangs: 'parted-long', volume: 0, side: 12, back: 14 },
+  'man-bun': { bangs: 'sidepart', volume: 0, side: 9, back: 11, extras: [bun(CX, 1, 2.2)] },
+  'crew-cut': { bangs: 'baby', volume: -1, side: 8, back: 10 },
+  'swept-fringe': { bangs: 'swept', volume: 0, side: 10, back: 12 },
+  'short-dreads': { bangs: 'middle', volume: 1, side: 14, back: 15, texture: 'braids' },
+  'parted-wavy': { bangs: 'parted-long', volume: 1, side: 15, back: 17, texture: 'wavy' },
+};
+export const PREVIEW_HAIR_STYLE_IDS = Object.keys(PREVIEW_HAIR_STYLES);
+
 function bangsBottom(b: Bangs, x: number): number {
   // y bawah poni pada kolom x (x 5..18); -1 = tanpa poni di kolom itu
   const t = (x - 5) / 13; // 0 kiri → 1 kanan
@@ -120,6 +180,16 @@ function bangsBottom(b: Bangs, x: number): number {
       return x % 3 === 0 ? 7 : 6;
     case 'none':
       return 4;
+    case 'baby':
+      return 5;
+    case 'swept':
+      return Math.round(5 + t * 5) + jag;
+    case 'parted-long': {
+      const d = Math.abs(x - CX);
+      return d < 1 ? 3 : Math.min(10, Math.round(5 + d));
+    }
+    case 'choppy':
+      return x % 2 ? 8 : 6;
   }
 }
 
@@ -214,7 +284,7 @@ const cache = new Map<string, { front: SpriteTemplate; back: SpriteTemplate }>()
 export function hairTemplates(style: string): { front: SpriteTemplate; back: SpriteTemplate } {
   const hit = cache.get(style);
   if (hit) return hit;
-  const d = HAIR_STYLES[style] ?? HAIR_STYLES.bob!;
+  const d = HAIR_STYLES[style] ?? PREVIEW_HAIR_STYLES[style] ?? HAIR_STYLES.bob!;
   const front = buildFront(d);
   const back = buildBack(d);
   for (const ex of d.extras ?? []) ex(front, back);
