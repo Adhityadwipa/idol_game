@@ -1,5 +1,5 @@
 // Service worker sederhana: cache aset statis agar game bisa dibuka cepat & sebagai PWA.
-const CACHE = 'kas-v3';
+const CACHE = 'kas-v4';
 // basis path dari scope (mendukung subfolder seperti /idol_game/)
 const BASE = new URL(self.registration.scope).pathname;
 self.addEventListener('install', (e) => {
