@@ -27,6 +27,7 @@ import { BrandOfferModal } from './BrandOfferCard';
 import { PromoOfferModal } from './PromoOffers';
 import { CollabOfferModal } from './CollabOffer';
 import { IdolWishModal } from './IdolWish';
+import { AuditionResultModal } from './Audition';
 import { storyEvents } from '@/data/catalog';
 import { FanMomentModal } from './FanLife';
 import { NewsPopup } from './Hiatus';
@@ -668,6 +669,7 @@ function BrandGate({ s }: { s: GameState }) {
   if (milestone) return <MilestoneModal s={s} />;
   if (report || month || pendingEvents(s).length) return null;
   if (s.award_invite?.week === s.week && s.award_invite.status === 'pending') return <AwardInviteModal s={s} />;
+  if (s.audition_result) return <AuditionResultModal s={s} />;
   if (s.survival_invite?.status === 'pending') return <SurvivalInviteModal s={s} />;
   if (s.survival_deal?.status === 'pending' && s.groups[s.survival_deal.group_id]) return <SurvivalDealModal key={s.survival_deal.group_id} s={s} />;
   if ((s.news_popups ?? []).length) return <NewsPopup s={s} />;

@@ -553,6 +553,9 @@ export interface GameState {
   productions: Record<ID, Production>;
   npc_plans: { agency_id: ID; group_id: ID; week: Week; quality: number; concept: Concept; genre: Genre }[];
   candidates: ID[];
+  /** Audisi agensi yang sedang berjalan & hasil terakhir (untuk pop-up). */
+  audition?: import('./recruit').Audition | null;
+  audition_result?: ID[] | null;
   charts: Partial<Record<ChartId, { week: Week; entries: ChartEntry[] }>>;
   show_results: { week: Week; show: ShowId; winner_release: ID; scores: { release_id: ID; score: number }[] }[];
   /** Acara musik yang dihadiri pemain minggu ini, per grup. */

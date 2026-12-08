@@ -17,7 +17,7 @@ import { achieve, gainExp } from './levels';
 import { shiftTrends } from './market';
 import { runMusicShows } from './musicshow';
 import { simulateNpcs } from './npc';
-import { expireCandidates } from './recruit';
+import { expireCandidates, finishAudition } from './recruit';
 import { rollProjectRenewals } from './renewal';
 import { expireProjectGroups, rollAwardInvite, rollSurvivalInvite, runAwards, runConcerts, runSurvival } from './stage';
 import { rewardOutfit } from './style';
@@ -131,7 +131,7 @@ export function advanceWeek(state: GameState): WeekReport {
   }
   report.money_delta = player(state).money - moneyBefore;
   state.week += 1;
-  // jadwal promosi & music show berlaku satu minggu saja: diatur ulang tiap minggu
+  finishAudition(state);
   const hadPromo = Object.entries(state.group_promo).some(([gid, k]) => state.groups[gid]?.agency_id === state.player_agency_id && k.length) ||
     Object.entries(state.show_attendance).some(([gid, k]) => state.groups[gid]?.agency_id === state.player_agency_id && k.length);
   state.group_promo = {};

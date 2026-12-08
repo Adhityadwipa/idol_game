@@ -89,3 +89,48 @@ export function expireCandidates(state: GameState): void {
     if (!i || (i.expires ?? 0) <= state.week) dropCandidate(state, id);
   }
 }
+
+export type AuditionScope = 'regional' | 'national' | 'global';
+export type Audition = { scope: AuditionScope; country: Market; budget: number; age: [number, number]; gender?: 'female' | 'male'; start_week: number; end_week: number };
+
+/** Audisi agensi: bayar budget di depan, kandidat muncul saat selesai (pop-up). */
+export function startAudition(state: GameState, o: Omit<Audition, 'start_week' | 'end_week'> & { weeks: number }): void {
+  const cfg = balance.recruit.audition;
+  const a = player(state);
+  if (state.audition) throw new GameError('err.auditionRunning');
+  if (o.budget < cfg[o.scope].min_budget || o.age[0] > o.age[1]) throw new GameError('err.invalid');
+  if (a.money < o.budget) throw new GameError('err.money');
+  addMoney(state, a.id, -o.budget, 'recruit');
+  const weeks = Math.max(1, Math.min(cfg.max_weeks, o.weeks));
+  state.audition = { scope: o.scope, country: o.scope === 'regional' ? 'KR' : o.country, budget: o.budget, age: o.age, ...(o.gender ? { gender: o.gender } : {}), start_week: state.week, end_week: state.week + weeks };
+}
+
+/** Jumlah & kualitas kandidat: budget (log) dan durasi menaikkan keduanya. */
+export function auditionYield(au: Audition, reputation: number): { n: number; quality: number } {
+  const cfg = balance.recruit.audition;
+  const b = Math.log2(au.budget / cfg[au.scope].min_budget);
+  const weeks = au.end_week - au.start_week;
+  return {
+    n: Math.min(cfg.max_candidates, cfg[au.scope].base + weeks + Math.floor(b * 2)),
+    quality: 0.15 + reputation / 200 + Math.min(0.2, b * 0.05) + weeks * 0.01 + (au.scope === 'global' ? 0.05 : 0),
+  };
+}
+
+export function finishAudition(state: GameState): void {
+  const au = state.audition;
+  if (!au || state.week < au.end_week) return;
+  const rng = rngFor(state, state.week, `audition|${au.start_week}`);
+  const { n, quality } = auditionYield(au, player(state).reputation);
+  const ids: ID[] = [];
+  for (let k = 0; k < n; k++) {
+    const nationality: Market = au.scope === 'global' ? rng.pick(['KR', 'JP', 'CN', 'SEA', 'US', 'EU'] as const) : au.country;
+    const idol = generateIdol(state, rng, { quality: quality + rng.range(-0.1, 0.15), profile: rng.pick(PROFILE.open_audition), nationality, gender: au.gender, ageRange: au.age });
+    (idol as { expires?: number }).expires = state.week + balance.recruit.candidate_expiry_weeks;
+    state.idols[idol.id] = idol;
+    state.candidates.push(idol.id);
+    ids.push(idol.id);
+  }
+  state.audition = null;
+  state.audition_result = ids;
+  addLog(state, 'log.recruit', { n, channel: 'audition' });
+}

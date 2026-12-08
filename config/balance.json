@@ -32,7 +32,8 @@
     "sns_cover": { "cost": 1000000, "min": 2, "max": 4 },
     "global_audition": { "cost": 10000000, "min": 8, "max": 12 },
     "transfer": { "cost": 60000000, "min": 1, "max": 1 },
-    "candidate_expiry_weeks": 4
+    "candidate_expiry_weeks": 4,
+    "audition": { "regional": { "min_budget": 1000000, "base": 3 }, "national": { "min_budget": 3000000, "base": 5 }, "global": { "min_budget": 8000000, "base": 7 }, "max_weeks": 8, "max_candidates": 20 }
   },
   "training": {
     "base_gain": 3.6,

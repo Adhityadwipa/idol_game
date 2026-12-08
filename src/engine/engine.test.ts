@@ -92,6 +92,18 @@ describe('rekrutmen tanpa gacha (SPEC §6.1)', () => {
     expect(hi).toBeGreaterThanOrEqual(c.potential.vocal);
     expect(player(s).money).toBe(500_000_000 - 2_000_000);
   });
+  it('audisi agensi: budget dibayar, kandidat muncul sesuai filter setelah durasi', () => {
+    let s = applyAction(fresh(), { type: 'start_audition', scope: 'national', country: 'JP', budget: 6_000_000, age_min: 16, age_max: 18, gender: 'male', weeks: 2 }).state;
+    expect(player(s).money).toBe(500_000_000 - 6_000_000);
+    expect(applyAction(s, { type: 'start_audition', scope: 'regional', country: 'KR', budget: 1_000_000, age_min: 14, age_max: 20, weeks: 1 }).error).toBeTruthy();
+    for (let k = 0; k < 2; k++) s = applyAction(s, { type: 'advance_week' }).state;
+    expect(s.audition).toBeNull();
+    const list = s.audition_result!.map((id) => s.idols[id]!);
+    expect(list.length).toBeGreaterThan(5);
+    for (const c of list) expect([c.gender, c.nationality, c.age >= 16 && c.age <= 18]).toEqual(['male', 'JP', true]);
+    s = applyAction(s, { type: 'dismiss_audition' }).state;
+    expect(s.audition_result).toBeNull();
+  });
   it('aksi tidak valid ditolak tanpa mengubah state', () => {
     const s = fresh();
     const r = applyAction(s, { type: 'recruit', channel: 'nope' });

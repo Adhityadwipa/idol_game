@@ -310,3 +310,6 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] Karakter dikembalikan ke karakter asli game (prosedural) atas permintaan pemilik; PNG sheet dipindah ke art/imported/live-overrides (tidak dihapus).
 - [x] 35 gaya rambut baru (dipisah cewek/cowok) + 12 warna mata baru dipakai idol baru; katalog rambut 285 item; sistem chibi berlapis dihapus.
 - [x] Pre-rilis: 8 opsi promosi (spoiler, foto konsep, teaser, medley, track film, teaser MV, live hitung mundur, challenge; buzz maks 25) + judul single pre-release ditentukan pemain. Reputasi agensi tampil di Agensi; reputasi grup (30% dari agensi) sedikit memengaruhi kolaborasi, music show, award. Pop-up hasil wish idol (mood/stres/ketenaran/buzz/demo). Pendapatan pemain ×0,5, pertumbuhan fans pemain ×0,35. Latar lebih cerah + siang/malam menurut jam perangkat.
+
+- [x] Profil idol: kotak besar Vokal/Dance/Rap (nilai + rentang potensi) di atas profil; kartu kandidat juga menampilkan Rap.
+- [x] Audisi agensi (tab Rekrut): cakupan regional/nasional (pilih negara)/global, budget, rentang usia, kategori girl/boy/campur, durasi 1–8 minggu; budget dibayar di depan, di akhir muncul pop-up semua kandidat (`start_audition`, `finishAudition`).

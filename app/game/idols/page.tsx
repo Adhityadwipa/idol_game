@@ -3,6 +3,7 @@ import { RANK_STYLE, RankBadge } from '@/ui/game/rank';
 import { useState } from 'react';
 import { balance } from '@/engine';
 import { idolTag, skillRank } from '@/engine/idol';
+import { AuditionForm, CandidateRow } from '@/ui/game/Audition';
 import { signingFee, traineeCapacity, type RecruitChannel } from '@/engine/recruit';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
@@ -92,31 +93,12 @@ export default function IdolsPage() {
           })}
         </div>
       </Card>}
+      {tab === 'recruit' && <AuditionForm s={s} />}
       {tab === 'recruit' && candidates.length > 0 && (
         <Card>
           <h2 className="mb-2 text-xl font-bold text-gold">{t('status.candidate')} ({candidates.length})</h2>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {candidates.map((c) => {
-              const fee = signingFee(c.stats);
-              return (
-                <div key={c.id} className="flex items-center gap-3 bg-night/60 p-2" data-testid="candidate">
-                  <button onClick={() => setInspect(c.id)} aria-label={c.stage_name}>
-                    <Portrait app={c.appearance} outfit={null} scale={2} />
-                  </button>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold"><span className={c.gender === 'male' ? 'text-sky' : 'text-pink'}>{c.gender === 'male' ? '♂' : '♀'}</span> {c.stage_name} <span className="text-sm text-lilac">{c.age} · {t(`market.${c.nationality}`)}</span></div>
-                    <div className="text-sm">
-                      V {Math.round(c.stats.vocal)} ({c.potential_seen.vocal[0]}–{c.potential_seen.vocal[1]}) · D {Math.round(c.stats.dance)} ({c.potential_seen.dance[0]}–{c.potential_seen.dance[1]}) · Vis {Math.round(c.stats.visual)}
-                    </div>
-                    <div className="flex flex-wrap gap-1">{c.traits.map((tr) => <Tag key={tr}>{t(`trait.${tr}`)}</Tag>)}</div>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <button className="px-btn" disabled={a.money < fee} onClick={() => dispatch({ type: 'sign_candidate', idol_id: c.id })}>✍ {money(fee)}</button>
-                    <button className="px-btn secondary" onClick={() => dispatch({ type: 'drop_candidate', idol_id: c.id })}>✕</button>
-                  </div>
-                </div>
-              );
-            })}
+            {candidates.map((c) => <CandidateRow key={c.id} s={s} c={c} onInspect={() => setInspect(c.id)} />)}
           </div>
         </Card>
       )}

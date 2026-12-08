@@ -244,6 +244,15 @@ export function IdolProfile({ s, idol }: { s: GameState; idol: Idol }) {
           </div>
         </div>
       </div>
+      <div className="grid grid-cols-3 gap-1 text-center" data-testid="main-stats">
+        {(['vocal', 'dance', 'rap'] as const).map((k) => (
+          <div key={k} className="border-2 border-violet bg-night/70 p-1">
+            <div className="text-sm text-lilac">{t(`stat.${k}`)}</div>
+            <div className="text-2xl font-bold tabular-nums text-gold">{Math.round(idol.stats[k])}</div>
+            <div className="text-xs text-lilac">↑ {idol.potential_seen[k][0]}–{idol.potential_seen[k][1]}</div>
+          </div>
+        ))}
+      </div>
       <div className="flex flex-wrap gap-1">
         {idol.traits.map((tr) => (
           <span key={tr} title={t(`trait.${tr}.d`)}>
