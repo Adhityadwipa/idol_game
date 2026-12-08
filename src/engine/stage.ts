@@ -2,7 +2,7 @@
 import { addLog, addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans } from './fans';
 import { autoPositions, groupType, members } from './group';
-import { generateIdol, groupFans, hasTrait, isAvailable, skillScore, idolTag } from './idol';
+import { generateIdol, groupFans, hasTrait, isAvailable, repFactor, skillScore, idolTag } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { emptyFans } from './fans';
 import { stressGain } from './training';
@@ -345,7 +345,7 @@ export function runAwards(state: GameState, report: WeekReport): void {
   const results: AwardResult[] = [];
   const pickGroup = (cat: string, score: (g: Group) => number, filter: (g: Group) => boolean = () => true) => {
     const daesang = DAESANG.includes(cat);
-    const cands = groups.filter((g) => filter(g) && eligible(g.agency_id, daesang)).map((g) => ({ g, s: score(g) * bonus(g) * presence(g.agency_id) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+    const cands = groups.filter((g) => filter(g) && eligible(g.agency_id, daesang)).map((g) => ({ g, s: score(g) * bonus(g) * presence(g.agency_id) * repFactor(state, g) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
     if (!cands.length) return;
     results.push({ year, ceremony: cer.id, category: cat, winner_group: cands[0]!.g.id, nominees: cands.slice(0, 5).map((c) => c.g.id), top: cands.slice(0, 3).map((c) => ({ group: c.g.id, score: c.s })) });
   };

@@ -3,7 +3,7 @@ import { voteBoost } from './fanlife';
 import { addLog, avg, balance, clamp, rngFor } from './core';
 import { members } from './group';
 import { hasUnlock, achieve, gainExp } from './levels';
-import { isAvailable } from './idol';
+import { isAvailable, repFactor } from './idol';
 import { stressGain } from './training';
 import { SHOWS, type GameState, type ID, type ShowId, type WeekReport } from './types';
 
@@ -73,7 +73,8 @@ export function runMusicShows(state: GameState, report: WeekReport): void {
         (w.broadcast * broadcast) / 100 +
         (w.sns * g.buzz) / 100 +
         w.vote * Math.sqrt(g.fans.core / mV) * voteBoost(state, g);
-      return { release_id: r.id, score: Math.round(s * 100), attends };
+      const sRep = s * repFactor(state, g);
+      return { release_id: r.id, score: Math.round(sRep * 100), attends };
     });
     scores.sort((a, b) => b.score - a.score);
     const win = scores[0]!;

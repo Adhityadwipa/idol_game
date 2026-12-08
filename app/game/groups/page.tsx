@@ -4,7 +4,7 @@ import { artistGradeInfo } from '@/engine/grade';
 import { useState } from 'react';
 import { CONCEPTS, POSITIONS, type Concept, type Group, type Position } from '@/engine';
 import { chemistry, members, relation, groupType } from '@/engine/group';
-import { groupFans, idolLevel, skillRank } from '@/engine/idol';
+import { groupFans, groupReputation, idolLevel, skillRank } from '@/engine/idol';
 import { survivalBusy } from '@/engine/stage';
 import { RankBadge } from '@/ui/game/rank';
 import { hasUnlock, unlockLevel } from '@/engine/levels';
@@ -168,6 +168,7 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
             <Tag tone="pink">{g.fandom_name}</Tag>
             <Tag tone="sky">{t('hud.fans')} {num(groupFans(g))}</Tag>
             <Tag tone="gold">🏆 {g.trophies}</Tag>
+            <Tag tone="mint">{t('rep.group')} {groupReputation(s, g)}</Tag>
             <ArtistGradeBadge s={s} g={g} />
           </div>
           <div className="mt-1 text-xs text-lilac">{t('grade.hint', { score: artistGradeInfo(s, g).score, pop: artistGradeInfo(s, g).pop, works: artistGradeInfo(s, g).works })}</div>

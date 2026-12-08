@@ -54,18 +54,29 @@ export function WishCard({ s, w, onAnswer }: { s: GameState; w: IdolWish; onAnsw
 }
 
 /** Hasil setelah menjawab: idol bersorak (terima) atau sedih (tolak) + skill yang naik. */
-function WishResult({ s, onOk }: { s: GameState; onOk: () => void }) {
+export function WishResult({ s, onOk }: { s: GameState; onOk: () => void }) {
   const { t } = useGameT();
   const r = s.last_wish;
   const i = r ? s.idols[r.idol_id] : undefined;
   if (!r || !i) return null;
+  const d = wishDef(r.wish);
+  const demo = r.demo_id ? (s.demo_library ?? []).find((x) => x.id === r.demo_id) : undefined;
   return (
     <div className="flex flex-col items-center gap-2 text-center" data-testid="wish-result">
       <IdolSprite app={i.appearance} outfit={outfitSprite(i)} anim={r.accepted ? 'celebrate' : 'sad'} scale={4} />
       <b className="text-lg">{t(r.accepted ? 'wish.thanks' : 'wish.sad', { name: idolTag(s, i) })}</b>
       <div className="flex flex-wrap justify-center gap-1">
         {Object.entries(r.gains).map(([k, v], n) => <span key={k} className="bg-mint px-2 py-0.5 font-bold text-[#1b1429]" style={{ animation: `px-pop .4s ${n * 0.15}s both` }}>{t(`stat.${k}`)} +{v}</span>)}
+        {r.accepted && d && ([['mood', d.mood], ['stress', d.stress], ['fame', d.fame], ['buzz', d.buzz]] as const).filter(([, v]) => v).map(([k, v]) => (
+          <span key={k} className={`px-2 py-0.5 font-bold text-[#1b1429] ${(k === 'stress' ? v < 0 : v > 0) ? 'bg-sky' : 'bg-pink'}`}>{t(`wish.fx.${k}`)} {v > 0 ? '+' : ''}{v}</span>
+        ))}
       </div>
+      {demo && (
+        <div className="w-full bg-night/70 p-2 text-left" data-testid="wish-demo">
+          <b className="text-gold">🎵 {t('wish.demoMade', { name: idolTag(s, i) })}</b>
+          <div className="text-sm">{demo.genre} · {t('wish.demoQ', { q: demo.quality, hook: demo.hook })}</div>
+        </div>
+      )}
       <button className="px-btn" onClick={onOk} data-testid="wish-ok">OK</button>
     </div>
   );

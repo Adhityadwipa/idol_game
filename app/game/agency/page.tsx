@@ -59,7 +59,12 @@ export default function AgencyPage() {
   const contracts = Object.values(s.idols).filter((i) => i.agency_id === a.id && i.contract && i.status !== 'left');
   return (
     <div className="flex flex-col gap-3">
-      <PageTitle icon="money" right={<Tag tone="gold">Rep {Math.round(a.reputation)}</Tag>}>{t('nav.agency')}</PageTitle>
+      <PageTitle icon="money" right={<Tag tone="gold">{t('rep.agency')} {Math.round(a.reputation)}</Tag>}>{t('nav.agency')}</PageTitle>
+      <Card>
+        <h2 className="mb-1 text-xl font-bold text-gold">{t('rep.agency')} · {Math.round(a.reputation)}/100</h2>
+        <div className="h-4 w-full bg-night"><div className="h-4 bg-gold" style={{ width: `${Math.min(100, a.reputation)}%` }} /></div>
+        <p className="mt-1 text-sm text-lilac">{t('rep.agencyInfo')}</p>
+      </Card>
       <Concerts />
       <Survival />
       <Card>

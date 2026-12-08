@@ -6,6 +6,7 @@ import { LOCALES, type Locale } from '@/i18n';
 import { getAuthMode } from '@/lib/auth';
 import { asset } from '@/lib/basePath';
 import { useAuth } from './auth';
+import { isDay } from './daytime';
 import { useSettings, useT } from './settings';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -25,6 +26,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+  // latar siang/malam mengikuti jam perangkat (dicek tiap menit)
+  useEffect(() => {
+    const tick = () => (document.documentElement.dataset.time = isDay() ? 'day' : 'night');
+    tick();
+    const id = setInterval(tick, 60_000);
+    return () => clearInterval(id);
+  }, []);
   useEffect(() => {
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) void navigator.serviceWorker.register(asset('/sw.js')).catch(() => undefined);
   }, []);

@@ -5,7 +5,7 @@ import { collabDefs, jpArtists, overseasArtists } from '@/data/catalog';
 import type { OverseasArtist } from '@/data/schemas';
 import type { CollabDef } from '@/data/schemas';
 import { addFans, emptyFans } from './fans';
-import { addWork, generateIdol, groupFans } from './idol';
+import { addWork, generateIdol, groupFans, groupReputation } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { trendMatch } from './market';
 import { GameError } from './recruit';
@@ -137,7 +137,8 @@ export function acceptScore(state: GameState, myGroup: ID, theirGroup: ID, profi
   const theirGainRatio = (1 - profitSplit) / 0.5; // 50:50 = 1
   const fameRatio = groupFans(theirs) / Math.max(1, groupFans(mine));
   const busy = state.npc_plans.some((p) => p.group_id === theirGroup && Math.abs(p.week - state.week) <= 3) ? 1 : 0;
-  return 40 + 0.3 * ag.relation + 25 * conceptFit + 20 * (theirGainRatio - 1) - Math.min(60, 30 * Math.max(0, fameRatio - 2)) - 20 * busy;
+  // reputasi grup kita (ikut terangkat reputasi agensi) membuat tawaran lebih dipertimbangkan
+  return 40 + 0.3 * ag.relation + 25 * conceptFit + 20 * (theirGainRatio - 1) - Math.min(60, 30 * Math.max(0, fameRatio - 2)) - 20 * busy + 0.25 * (groupReputation(state, mine) - 40);
 }
 
 /** Peluang artis luar negeri menerima (tanpa skor relasi agensi; condong ke popularitas global kita). */

@@ -176,6 +176,13 @@ export const FAME_RANKS = ['Rookie', 'Rising', 'Popular', 'Top', 'Legend'] as co
 export function groupFans(g: Group): number {
   return g.fans.general * 0.05 + g.fans.casual + g.fans.core;
 }
+/** Reputasi grup 0–100: prestasi sendiri (fans, trofi) + 30% dari reputasi agensinya. */
+export function groupReputation(state: GameState, g: Group): number {
+  const own = Math.min(100, 12 * Math.log10(1 + groupFans(g) / 1_000) + 3 * g.trophies);
+  return Math.round(0.7 * own + 0.3 * (state.agencies[g.agency_id ?? '']?.reputation ?? 30));
+}
+/** Pengaruh kecil reputasi pada peringkat (music show, award): ×0,95–1,05. */
+export const repFactor = (state: GameState, g: Group) => 0.95 + groupReputation(state, g) / 1000;
 export function fameRank(fans: number, reputation: number): (typeof FAME_RANKS)[number] {
   const s = fans * (0.7 + reputation / 200);
   if (s >= 3_000_000) return 'Legend';

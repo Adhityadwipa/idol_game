@@ -277,7 +277,7 @@ export interface Production {
   choreographer?: string;
   styling?: { stylist_tier: number; versions: number; outfit_id?: string; outfits?: Record<ID, string> };
   mv?: { tier: number; location: string; director?: string };
-  prerelease?: { teaser: boolean; medley: boolean; challenge: boolean };
+  prerelease?: Partial<Record<'spoiler' | 'photos' | 'teaser' | 'medley' | 'track_film' | 'mv_teaser' | 'countdown_live' | 'challenge', boolean>>;
   spent: number;
   /** Fokus hasil rilis: penjualan album, views MV, atau peringkat chart (streaming). */
   focus?: ReleaseFocus;
@@ -288,6 +288,7 @@ export interface Production {
   /** Single pre-release N minggu (1–3) sebelum rilis penuh; 0/undefined = tanpa. */
   pre_weeks?: number;
   pre_release_id?: ID;
+  pre_title?: string;
 }
 
 export const RELEASE_MARKETS = ['KR', 'JP', 'GLOBAL'] as const;
@@ -593,7 +594,7 @@ export interface GameState {
   /** Antrean pop-up berita pengumuman (hiatus, kembali, kontrak grup proyek berakhir). */
   news_popups?: { id: ID; kind: 'hiatus_start' | 'hiatus_end' | 'project_end' | 'project_renew'; vars: Record<string, string | number>; group_id?: ID; idol_id?: ID; week: Week }[];
   idol_wishes?: import('./wishes').IdolWish[];
-  last_wish?: { idol_id: ID; wish: string; gains: Partial<Record<StatKey, number>>; accepted: boolean } | null;
+  last_wish?: { idol_id: ID; wish: string; gains: Partial<Record<StatKey, number>>; accepted: boolean; demo_id?: ID } | null;
   survival_deal?: { group_id: ID; year: number; status: 'pending' | 'managed' | 'external'; years?: number } | null;
   /** Kontrak grup proyek berakhir: anggota dari agensi lain yang bisa ditawari kontrak trainee. */
   project_end_offer?: { group_id: ID; group_name: string; idol_ids: ID[] } | null;

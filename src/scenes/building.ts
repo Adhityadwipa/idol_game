@@ -10,6 +10,7 @@ import { iconColors, iconTemplate } from '@/sprites/icons';
 import { bufferTexture, characterTexture, renderTemplate } from '@/sprites/render';
 import { drawText, textWidth } from '@/sprites/assets';
 import { PixelBuffer } from '@/sprites/buffer';
+import { isDay } from '@/ui/daytime';
 import { darken, hexToRgba, mix } from '@/sprites/color';
 const darkenHexTag = (h: string) => darken(hexToRgba(h), 0.35);
 
@@ -348,16 +349,22 @@ export class BuildingScene {
     const roofY = Math.max(0, this.h - totalH) + 4;
     // pemandangan senja: langit bergradasi → bulan & awan → dua lapis pegunungan → siluet kota berlampu
     const horizon = Math.max(60, Math.min(skyH - 30, roofY + 10));
-    const SKY = [0x1a1740, 0x22205a, 0x2f2a72, 0x4a3388, 0x6c3d94, 0x9a4a98, 0xc85a8e, 0xf07c7c, 0xffa86b];
+    const day = isDay();
+    // siang: langit biru cerah + matahari; malam: senja ungu (lebih terang dari sebelumnya) + bulan & bintang
+    const P = day
+      ? { sky: [0x4f9fea, 0x60aaf0, 0x72b6f4, 0x86c2f6, 0x9acdf8, 0xaed8fa, 0xc2e2fb, 0xd6ecfc, 0xffe6c0], cloud: 0xffffff, cloudA: 0.75, r1: 0x7fc49a, r2: 0x5ea67f, b1: 0x6f86b0, b2: 0x8197bf, win: 0xd8ecff, ground: 0x4f6e5c }
+      : { sky: [0x2a3a7a, 0x34408a, 0x40489a, 0x5a52a8, 0x7a5aae, 0xa064a8, 0xcc6e9a, 0xf08a8a, 0xffb07a], cloud: 0xffd6e8, cloudA: 0.2, r1: 0x5b4a8a, r2: 0x46397a, b1: 0x30285a, b2: 0x3a3068, win: 0xffc857, ground: 0x2a2448 };
+    const SKY = P.sky;
     SKY.forEach((c, k) => sky.rect(0, Math.floor((horizon * k) / SKY.length), W, Math.ceil(horizon / SKY.length) + 1).fill(c));
-    for (let i = 0; i < 60; i++) sky.rect((i * 97 + 13) % W, (i * 53) % Math.max(20, horizon * 0.45), 1, 1).fill({ color: 0xffffff, alpha: 0.4 + (i % 3) * 0.2 });
+    if (!day) for (let i = 0; i < 60; i++) sky.rect((i * 97 + 13) % W, (i * 53) % Math.max(20, horizon * 0.45), 1, 1).fill({ color: 0xffffff, alpha: 0.4 + (i % 3) * 0.2 });
     const mx = W * 0.82;
     const my = Math.max(14, horizon * 0.22);
-    sky.circle(mx, my, 22).fill({ color: 0xfff1c7, alpha: 0.12 }).circle(mx, my, 15).fill({ color: 0xfff1c7, alpha: 0.18 }).circle(mx, my, 9).fill(0xfff4d6).circle(mx + 3, my - 2, 2).fill(0xf0dcb0);
+    if (day) sky.circle(mx, my, 24).fill({ color: 0xfff6b0, alpha: 0.25 }).circle(mx, my, 16).fill({ color: 0xffe680, alpha: 0.4 }).circle(mx, my, 11).fill(0xffd84a);
+    else sky.circle(mx, my, 22).fill({ color: 0xfff1c7, alpha: 0.12 }).circle(mx, my, 15).fill({ color: 0xfff1c7, alpha: 0.18 }).circle(mx, my, 9).fill(0xfff4d6).circle(mx + 3, my - 2, 2).fill(0xf0dcb0);
     for (let k = 0; k < 6; k++) {
       const cx = ((k * 211 + 40) % (W + 80)) - 40;
       const cy = horizon * (0.3 + (k % 3) * 0.12);
-      for (let j = 0; j < 4; j++) sky.rect(cx + j * 9 - (j % 2) * 4, cy - (j % 2) * 4, 22 - (j % 2) * 6, 6 + (j % 2) * 3).fill({ color: 0xffd6e8, alpha: 0.18 });
+      for (let j = 0; j < 4; j++) sky.rect(cx + j * 9 - (j % 2) * 4, cy - (j % 2) * 4, 22 - (j % 2) * 6, 6 + (j % 2) * 3).fill({ color: P.cloud, alpha: P.cloudA });
     }
     const ridge = (base: number, amp: number, freq: number, phase: number, color: number) => {
       for (let x = 0; x < W; x += 2) {
@@ -365,17 +372,17 @@ export class BuildingScene {
         sky.rect(x, base - h, 2, skyH - base + h).fill(color);
       }
     };
-    ridge(horizon, 46, 0.018, 1.3, 0x4b3770);
-    ridge(horizon + 10, 30, 0.031, 4.1, 0x342655);
+    ridge(horizon, 46, 0.018, 1.3, P.r1);
+    ridge(horizon + 10, 30, 0.031, 4.1, P.r2);
     for (let bx = 0, k = 0; bx < W; k++) {
       const bw = 14 + ((k * 37) % 22);
       const bh = 16 + ((k * 53) % 46);
-      sky.rect(bx, horizon + 22 - bh, bw, skyH).fill(k % 2 ? 0x221a3a : 0x2a2046);
+      sky.rect(bx, horizon + 22 - bh, bw, skyH).fill(k % 2 ? P.b1 : P.b2);
       for (let wy = horizon + 26 - bh; wy < horizon + 18; wy += 6)
-        for (let wx = bx + 2; wx < bx + bw - 2; wx += 4) if ((wx * 7 + wy * 3 + k) % 4 === 0) sky.rect(wx, wy, 2, 2).fill({ color: (wx + wy) % 3 ? 0xffc857 : 0x8ec9ff, alpha: 0.75 });
+        for (let wx = bx + 2; wx < bx + bw - 2; wx += 4) if ((wx * 7 + wy * 3 + k) % 4 === 0) sky.rect(wx, wy, 2, 2).fill({ color: (wx + wy) % 3 ? P.win : 0x8ec9ff, alpha: day ? 0.5 : 0.75 });
       bx += bw + 1;
     }
-    sky.rect(0, horizon + 22, W, skyH).fill(0x1c1630);
+    sky.rect(0, horizon + 22, W, skyH).fill(P.ground);
     this.roomLayer.addChild(sky);
     const tier = Math.floor(state.agencies[state.player_agency_id]!.level / 2);
     const roof = new Graphics();

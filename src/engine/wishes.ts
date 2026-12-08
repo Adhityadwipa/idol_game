@@ -69,17 +69,19 @@ export function acceptWish(state: GameState, wishId: ID): Partial<Record<StatKey
   i.personal_fame += def.fame;
   for (const gid of i.group_ids) { const g = state.groups[gid]; if (g && g.status !== 'disbanded') g.buzz = clamp(g.buzz + def.buzz, 0, 100); }
   // produksi musik sendiri → demo masuk koleksi (dipakai di tahap 1 produksi)
+  let demoId: ID | undefined;
   if (def.special === 'demo' && (state.demo_library ?? []).length < 12) {
     const rng = rngFor(state, state.week, `wish-demo|${w.id}`);
     const skill = (i.stats.producing + i.stats.songwriting) / 2;
     const quality = clamp(Math.round(rng.normal(30 + skill * 0.7, 6)), 15, 95);
-    (state.demo_library ??= []).push({ id: uid(state, 'dm'), genre: rng.pick(GENRES), quality, hook: clamp(quality + rng.int(-10, 12), 5, 99), composer: i.stage_name, price: 0, week: state.week, member_id: i.id });
+    demoId = uid(state, 'dm');
+    (state.demo_library ??= []).push({ id: demoId, genre: rng.pick(GENRES), quality, hook: clamp(quality + rng.int(-10, 12), 5, 99), composer: i.stage_name, price: 0, week: state.week, member_id: i.id });
   }
   const work = WISH_WORK[def.id];
   if (work) addWork(i, work);
   (i.wish_history ??= []).push(def.id);
   state.idol_wishes = state.idol_wishes!.filter((x) => x.id !== wishId);
-  state.last_wish = { idol_id: i.id, wish: def.id, gains, accepted: true };
+  state.last_wish = { idol_id: i.id, wish: def.id, gains, accepted: true, ...(demoId ? { demo_id: demoId } : {}) };
   addLog(state, 'log.wishYes', { name: idolTag(state, i), wish: def.id });
   return gains;
 }

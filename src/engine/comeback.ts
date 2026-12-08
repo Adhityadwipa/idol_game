@@ -205,10 +205,16 @@ export function marketAllowed(state: GameState, g: Group, m: ReleaseMarket): str
 /** Format yang bisa memakai single pre-release (album & single fisik). */
 export const PRE_RELEASE_FORMATS: ReleaseFormat[] = ['single', 'mini', 'full', 'repackage', 'japanese'];
 export const PRE_RELEASE_COST = 20_000_000;
+/** Opsi promosi pre-rilis (tahap 7): tambahan buzz masing-masing; biaya di balance.comeback.prerelease_cost. */
+export const PRE_OPTS = { spoiler: 3, photos: 4, teaser: 5, medley: 5, track_film: 6, mv_teaser: 7, countdown_live: 8, challenge: 10 } as const;
+export type PreOpt = keyof typeof PRE_OPTS;
+export type Prerelease = Partial<Record<PreOpt, boolean>>;
+export const PRE_OPT_IDS = Object.keys(PRE_OPTS) as PreOpt[];
+const PRE_BUZZ_CAP = 25; // banyak opsi tetap ada batas hype
 /** Tahap produksi saat single pre-release keluar: 3 mgg sebelum → tahap 5, 2 → tahap 6, 1 → tahap 7. */
 const PRE_STAGE: Record<number, number> = { 3: 5, 2: 6, 1: 7 };
 
-export function startProduction(state: GameState, groupId: ID, format: ReleaseFormat, title: string, focus: ReleaseFocus = 'balanced', market: ReleaseMarket = 'KR', preWeeks = 0): Production {
+export function startProduction(state: GameState, groupId: ID, format: ReleaseFormat, title: string, focus: ReleaseFocus = 'balanced', market: ReleaseMarket = 'KR', preWeeks = 0, preTitle = ''): Production {
   const g = state.groups[groupId];
   if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
   if (Object.values(state.productions).some((p) => p.group_id === groupId && p.stage < 8)) throw new GameError('err.productionBusy');
@@ -229,6 +235,7 @@ export function startProduction(state: GameState, groupId: ID, format: ReleaseFo
     market: format === 'japanese' ? 'JP' : market,
     pre_weeks: PRE_RELEASE_FORMATS.includes(format) && PRE_STAGE[preWeeks] ? preWeeks : 0,
   };
+  if (p.pre_weeks && preTitle.trim()) p.pre_title = preTitle.trim().slice(0, 40);
   state.productions[p.id] = p;
   addLog(state, 'log.productionStart', { group: g.name, title: p.title });
   return p;
@@ -254,7 +261,7 @@ export type StageDecision =
   | { stage: 4; difficulty: number; choreographer?: string }
   | { stage: 5; stylist_tier: number; versions: number; outfit_id?: string; outfits?: Record<ID, string> }
   | { stage: 6; tier: number; location: string; director?: string }
-  | { stage: 7; teaser: boolean; medley: boolean; challenge: boolean };
+  | ({ stage: 7 } & Prerelease);
 
 export function stageDecided(p: Production): boolean {
   switch (p.stage) {
@@ -363,7 +370,7 @@ export function stageCost(state: GameState, p: Production, d: StageDecision): nu
     case 4: return Math.round((c.choreo_cost[d.difficulty - 1] ?? 0) * m * (1 - 0.1 * player(state).staff.choreographer)) + Math.round((choreographerById(d.choreographer)?.fee ?? 0) * m);
     case 5: return Math.round((c.styling_cost[d.stylist_tier] ?? 0) * m + (d.versions - 1) * 2_000_000);
     case 6: return (directorById(d.director)?.fee ?? c.mv_cost[d.tier - 1] ?? 0) + (mvSetById(d.location)?.cost ?? 0);
-    case 7: return (d.teaser ? c.prerelease_cost.teaser : 0) + (d.medley ? c.prerelease_cost.medley : 0) + (d.challenge ? c.prerelease_cost.challenge : 0);
+    case 7: return PRE_OPT_IDS.reduce((sum, k) => sum + (d[k] ? (c.prerelease_cost as Record<PreOpt, number>)[k] : 0), 0);
   }
 }
 
@@ -430,7 +437,7 @@ export function decideStage(state: GameState, productionId: ID, d: StageDecision
       break;
     case 7:
       pay(state, p, stageCost(state, p, d));
-      p.prerelease = { teaser: d.teaser, medley: d.medley, challenge: d.challenge };
+      p.prerelease = Object.fromEntries(PRE_OPT_IDS.map((k) => [k, !!d[k]]));
       break;
   }
 }
@@ -512,7 +519,7 @@ export interface ScoreInput {
   difficulty: number;
   styling: number;
   mvTier: number;
-  prerelease: { teaser: boolean; medley: boolean; challenge: boolean };
+  prerelease: Prerelease;
   /** Koreografer, sutradara MV & set MV (opsional). */
   choreographer?: string;
   director?: string;
@@ -562,7 +569,7 @@ export function computeScore(state: GameState, g: Group, s: ScoreInput, competit
   if (tm > 0.5) notes.push({ key: 'why.trendHigh', vars: {} });
   const fandom = 100 * (1 - Math.exp(-g.fans.core / 50_000));
   if (fandom < 20) notes.push({ key: 'why.fandomSmall', vars: {} });
-  const pre = (s.prerelease.teaser ? 5 : 0) + (s.prerelease.medley ? 5 : 0) + (s.prerelease.challenge ? 10 : 0);
+  const pre = Math.min(PRE_BUZZ_CAP, PRE_OPT_IDS.reduce((sum, k) => sum + (s.prerelease[k] ? PRE_OPTS[k] : 0), 0));
   // nama besar (sutradara / koreografer populer) menambah hype
   const buzz = clamp(g.buzz + pre + (dir ? dir.pop * 2 : 0) + (ch ? ch.pop : 0), 0, 100);
   if (!pre) notes.push({ key: 'why.noPrerelease', vars: {} });
@@ -633,7 +640,7 @@ function releasePreSingle(state: GameState, p: Production): Release | null {
   const total = clamp(Math.round(q * 0.45 + vocal * 0.3 + g.buzz * 0.15 + rng.int(0, 10)), 10, 98);
   const score: ComebackScore = { song: q, perform: Math.round(vocal), visual: 50, trend: 50, fandom: 50, buzz: Math.round(g.buzz), competition: 0, total, grade: gradeOf(total), notes: [] };
   const rel = createRelease(state, g, {
-    title: randomTitle(rng, { taken: takenTitles(state) }), format: 'digital_single', concept: p.concept ?? g.identity_concept, theme: p.theme ?? availableThemes(state)[0] ?? 'love',
+    title: p.pre_title || randomTitle(rng, { taken: takenTitles(state) }), format: 'digital_single', concept: p.concept ?? g.identity_concept, theme: p.theme ?? availableThemes(state)[0] ?? 'love',
     genre: p.demo?.genre ?? 'Dance-pop', score, versions: 1, focus: 'chart',
   });
   rel.market = p.market ?? 'KR';
@@ -654,7 +661,7 @@ function releaseProduction(state: GameState, p: Production): Release {
     difficulty: p.choreo_difficulty ?? 2,
     styling: stylingScore(state, g, p.concept!, p.styling?.stylist_tier ?? 0, p.styling?.outfit_id, p.styling?.outfits),
     mvTier: p.mv?.tier ?? 1,
-    prerelease: p.prerelease ?? { teaser: false, medley: false, challenge: false },
+    prerelease: p.prerelease ?? {},
     choreographer: p.choreographer,
     director: p.mv?.director,
     mvSet: p.mv?.location,

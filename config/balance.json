@@ -24,7 +24,7 @@
     "loan_rate_per_month": 0.01,
     "loan_max": 500000000,
     "bankrupt_negative_weeks": 12,
-    "player_income_mult": 0.75
+    "player_income_mult": 0.5
   },
   "recruit": {
     "open_audition": { "cost": 2000000, "min": 6, "max": 10 },
@@ -73,11 +73,11 @@
     "choreo_cost": [1400000, 2800000, 4900000, 8400000, 14000000],
     "styling_cost": [3500000, 8400000, 15400000, 28000000],
     "mv_cost": [6000000, 15000000, 30000000, 60000000, 120000000],
-    "prerelease_cost": { "teaser": 1000000, "medley": 3000000, "challenge": 6000000 },
+    "prerelease_cost": { "spoiler": 500000, "photos": 2000000, "teaser": 1000000, "medley": 3000000, "track_film": 3000000, "mv_teaser": 4000000, "countdown_live": 5000000, "challenge": 6000000 },
     "promo_weeks": 4
   },
   "chart": { "decay": 0.97, "decay_good": 0.985, "general_public": 2000000, "chart_size": 50 },
-  "fans": { "general_to_casual": 0.02, "casual_to_core": 0.01, "core_churn_idle": 0.005, "core_churn_scandal": 0.05, "player_gain_mult": 0.6 },
+  "fans": { "general_to_casual": 0.02, "casual_to_core": 0.01, "core_churn_idle": 0.005, "core_churn_scandal": 0.05, "player_gain_mult": 0.35 },
   "show": { "stamina": 8, "encore_viral": 0.05, "encore_blunder": 0.03 },
   "venues": {
     "rooftop": { "seats": 300, "cost": 3000000, "ticket": 50000, "shows": 1, "level": 1, "markets": ["KR"], "releases": 1 },

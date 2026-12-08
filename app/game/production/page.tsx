@@ -11,7 +11,7 @@ import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, GENRES, type Genre, RELEASE_FOCUS, RELEASE_MARKETS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat, type ReleaseMarket } from '@/engine';
 import { unlockLevel } from '@/engine/levels';
-import { staffFits, COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, productionWeeks, stageWeeks, themeFit, type StageDecision } from '@/engine/comeback';
+import { staffFits, COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, PRE_OPT_IDS, PRE_OPTS, type Prerelease, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, productionWeeks, stageWeeks, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
 const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
@@ -144,7 +144,7 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
   const [loc, setLoc] = useState('studio');
   const [choreo, setChoreo] = useState('');
   const [dirId, setDirId] = useState(productionStaff().directors[2]!.id);
-  const [pre, setPre] = useState({ teaser: true, medley: false, challenge: false });
+  const [pre, setPre] = useState<Prerelease>({ teaser: true });
   const total = Object.values(lines).reduce((x, y) => x + y, 0);
   const cost = (d: StageDecision) => money(stageCost(s, p, d));
   switch (p.stage) {
@@ -356,8 +356,8 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
     case 7:
       return (
         <div className="flex flex-wrap items-center gap-3">
-          {(['teaser', 'medley', 'challenge'] as const).map((k) => (
-            <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={pre[k]} onChange={(e) => setPre({ ...pre, [k]: e.target.checked })} />{t(`prod.pre.${k}`)}</label>
+          {PRE_OPT_IDS.map((k) => (
+            <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={!!pre[k]} onChange={(e) => setPre({ ...pre, [k]: e.target.checked })} />{t(`prod.pre.${k}`)} <span className="text-sm text-lilac">(+{PRE_OPTS[k]} buzz · {money(stageCost(s, p, { stage: 7, [k]: true }))})</span></label>
           ))}
           <button className="px-btn ml-auto" onClick={() => decide({ stage: 7, ...pre })}>{t('common.save')} · {cost({ stage: 7, ...pre })}</button>
         </div>
@@ -431,6 +431,7 @@ function StartProduction({ s }: { s: GameState }) {
   const [focus, setFocus] = useState<ReleaseFocus>('balanced');
   const [market, setMarket] = useState<ReleaseMarket>('KR');
   const [preWeeks, setPreWeeks] = useState(0);
+  const [preTitle, setPreTitle] = useState('');
   if (!groups.length) return <p className="text-lilac">{t('prod.noGroup')}</p>;
   return (
     <Card>
@@ -482,6 +483,12 @@ function StartProduction({ s }: { s: GameState }) {
               </button>
             ))}
           </div>
+          {preWeeks > 0 && (
+            <div className="mt-2 flex gap-2">
+              <input className="px-input flex-1" maxLength={40} value={preTitle} placeholder={t('pre.titlePh')} onChange={(e) => setPreTitle(e.target.value)} aria-label={t('pre.songTitle')} data-testid="pre-title" />
+              <button className="px-btn secondary" onClick={() => setPreTitle(randomTitle(makeRng(Date.now() & 0xffff), { taken: new Set([...takenTitles(s), title]) }))} aria-label="acak">🎲</button>
+            </div>
+          )}
           <p className="mt-1 text-xs text-lilac">{t('pre.info', { cost: money(PRE_RELEASE_COST) })}</p>
         </div>
       )}
@@ -508,7 +515,7 @@ function StartProduction({ s }: { s: GameState }) {
         </div>
       </div>
       <p className="mt-2 text-sm text-lilac">{t('prod.estimate', { min: money(60_000_000 * costMult(format)), max: money(150_000_000 * costMult(format)) })}</p>
-      <button className="px-btn mt-2" disabled={!g || !formatAllowed(s, g, format)} onClick={() => dispatch({ type: 'start_production', group_id: gid, format, title, focus, market: format === 'japanese' ? 'JP' : market, pre_weeks: PRE_RELEASE_FORMATS.includes(format) ? preWeeks : 0 })}>{g?.status === 'predebut' ? t('prod.startDebut') : t('prod.start')}</button>
+      <button className="px-btn mt-2" disabled={!g || !formatAllowed(s, g, format)} onClick={() => dispatch({ type: 'start_production', group_id: gid, format, title, focus, market: format === 'japanese' ? 'JP' : market, pre_weeks: PRE_RELEASE_FORMATS.includes(format) ? preWeeks : 0, pre_title: preTitle })}>{g?.status === 'predebut' ? t('prod.startDebut') : t('prod.start')}</button>
     </Card>
   );
 }

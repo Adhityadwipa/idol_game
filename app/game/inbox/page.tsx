@@ -1,8 +1,9 @@
 'use client';
-import { WishCard } from '@/ui/game/IdolWish';
+import { useState } from 'react';
+import { WishCard, WishResult } from '@/ui/game/IdolWish';
 import { calendar } from '@/engine';
 import { useGame } from '@/game/store';
-import { Card, PageTitle, PxIcon, Tag, useGameT } from '@/ui/game/kit';
+import { Card, Overlay, PageTitle, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 import { EVENT_ICON } from '@/ui/game/iconMap';
 import { ReportLine } from '@/ui/game/Shell';
 
@@ -12,13 +13,19 @@ export default function InboxPage() {
   const dispatch = useGame((x) => x.dispatch);
   const pending = s.events.filter((e) => !e.resolved);
   const done = s.events.filter((e) => e.resolved).slice(-20).reverse();
+  const [result, setResult] = useState(false);
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="alert">{t('nav.inbox')}</PageTitle>
+      {result && (
+        <Overlay label={t('wish.title')}>
+          <div className="px-panel max-h-[90dvh] w-full max-w-sm overflow-y-auto p-4"><WishResult s={s} onOk={() => setResult(false)} /></div>
+        </Overlay>
+      )}
       {!!s.idol_wishes?.length && (
         <Card>
           <h2 className="mb-2 text-xl font-bold text-gold">{t('wish.title')} ({s.idol_wishes.length})</h2>
-          <div className="grid gap-2 md:grid-cols-2" data-testid="inbox-wishes">{s.idol_wishes.map((w) => <WishCard key={w.id} s={s} w={w} />)}</div>
+          <div className="grid gap-2 md:grid-cols-2" data-testid="inbox-wishes">{s.idol_wishes.map((w) => <WishCard key={w.id} s={s} w={w} onAnswer={() => setResult(true)} />)}</div>
         </Card>
       )}
       <Card>

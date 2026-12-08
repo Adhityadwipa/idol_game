@@ -34,7 +34,7 @@ export function advanceWeek(state: GameState): WeekReport {
   const a = player(state);
   const moneyBefore = a.money;
   // pertumbuhan fans grup pemain dalam seminggu diredam (NPC tidak) agar persaingan lebih ketat
-  const fanSnap = Object.values(state.groups).filter((g) => g.agency_id === a.id).map((g) => ({ g, core: g.fans.core, casual: g.fans.casual, bc: { ...g.fans.by_country } }));
+  const fanSnap = Object.values(state.groups).filter((g) => g.agency_id === a.id).map((g) => ({ g, general: g.fans.general, core: g.fans.core, casual: g.fans.casual, bc: { ...g.fans.by_country } }));
   const report: WeekReport = { week: state.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] };
   ensureRegionalArtists(state);
   ensureCnWorld(state);
@@ -123,7 +123,8 @@ export function advanceWeek(state: GameState): WeekReport {
   // 10. simpan
   expireCandidates(state);
   const gm = balance.fans.player_gain_mult;
-  for (const { g, core, casual, bc } of fanSnap) {
+  for (const { g, general, core, casual, bc } of fanSnap) {
+    if (g.fans.general > general) g.fans.general = general + (g.fans.general - general) * gm;
     if (g.fans.core > core) g.fans.core = core + (g.fans.core - core) * gm;
     if (g.fans.casual > casual) g.fans.casual = casual + (g.fans.casual - casual) * gm;
     for (const [m, v] of Object.entries(g.fans.by_country) as [keyof typeof bc, number][]) if (v > (bc[m] ?? 0)) g.fans.by_country[m] = (bc[m] ?? 0) + (v - (bc[m] ?? 0)) * gm;
