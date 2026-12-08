@@ -77,6 +77,19 @@ export const PROMO_UNLOCK: Record<PromoKind, string> = {
 export const PROMO_COST: Record<PromoKind, number> = { busking: 1_000_000, live: 0, challenge: 2_000_000, radio: 0, content: 4_000_000, magazine: 0, variety: 0, fansign: 0, festival: 0, fanmeeting: 15_000_000 };
 
 /** Kegiatan promosi grup pemain minggu ini (SPEC §9.3, §10.3). */
+/** Satu kegiatan promosi menambah paling banyak `promo_max_gain` fans (skala proporsional per lapisan). */
+export function capPromoGain(g: Group, before: Group['fans']): void {
+  const gain = groupFans(g) - groupFans({ ...g, fans: before });
+  const cap = balance.fans.promo_max_gain;
+  if (gain <= cap) return;
+  const k = cap / gain;
+  for (const l of ['general', 'casual', 'core'] as const) if (g.fans[l] > before[l]) g.fans[l] = before[l] + (g.fans[l] - before[l]) * k;
+  for (const [m, v] of Object.entries(g.fans.by_country) as [keyof typeof before.by_country, number][]) {
+    const b = before.by_country[m] ?? 0;
+    if (v > b) g.fans.by_country[m] = b + (v - b) * k;
+  }
+}
+
 export function applyGroupPromo(state: GameState, report: WeekReport): void {
   for (const [gid, kinds] of Object.entries(state.group_promo)) {
     const g = state.groups[gid];
@@ -88,6 +101,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
     for (const k of kinds) {
       if (!MAIN_PROMOS.includes(k) && !(state.promo_extra?.[gid] ?? []).includes(k)) continue;
       boost += MAIN_PROMOS.includes(k) ? balance.levels.promo_exp : balance.levels.promo_extra_exp;
+      const before = { ...g.fans, by_country: { ...g.fans.by_country } };
       switch (k) {
         case 'variety': {
           const v = avg(ms.map((m) => m.stats.variety * (hasTrait(m, 'cheerful') ? 1.1 : 1) * (hasTrait(m, 'introvert') ? 0.85 : 1)));
@@ -213,6 +227,7 @@ export function applyGroupPromo(state: GameState, report: WeekReport): void {
           break;
         }
       }
+      capPromoGain(g, before);
     }
     // boost level agensi dari promosi (+ sedikit mood member: tampil di depan fans menyenangkan)
     if (boost > 0) {

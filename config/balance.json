@@ -78,7 +78,8 @@
     "promo_weeks": 4
   },
   "chart": { "decay": 0.97, "decay_good": 0.985, "general_public": 2000000, "chart_size": 50 },
-  "fans": { "general_to_casual": 0.02, "casual_to_core": 0.01, "core_churn_idle": 0.005, "core_churn_scandal": 0.05, "player_gain_mult": 0.35 },
+  "fans": {
+    "promo_max_gain": 10000, "general_to_casual": 0.02, "casual_to_core": 0.01, "core_churn_idle": 0.005, "core_churn_scandal": 0.05, "player_gain_mult": 0.35 },
   "show": { "stamina": 8, "encore_viral": 0.05, "encore_blunder": 0.03 },
   "venues": {
     "rooftop": { "seats": 300, "cost": 3000000, "ticket": 50000, "shows": 1, "level": 1, "markets": ["KR"], "releases": 1 },

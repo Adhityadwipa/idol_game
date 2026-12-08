@@ -5,7 +5,8 @@ import { computeScore, gradeOf, themeFit, THEMES } from './comeback';
 import { acceptScore } from './collab';
 import { calendar, makeRng, player, rngFor } from './core';
 import { createGroup } from './agency';
-import { generateIdol, skillRank, fameRank } from './idol';
+import { generateIdol, skillRank, fameRank, groupFans } from './idol';
+import { capPromoGain } from './fandom';
 import { levelForExp } from './levels';
 import { trainingGain, conditionMult } from './training';
 import { newGame } from './world';
@@ -1330,4 +1331,15 @@ describe('C-pop, chart Tiongkok & durasi produksi', () => {
     expect(entries.some((e) => s.agencies[s.releases[e.release_id]!.agency_id]?.home === 'CN')).toBe(true);
     expect(productionWeeks('full')).toBeGreaterThanOrEqual(productionWeeks('digital_single') * 2);
   });
+});
+
+it('satu promosi menambah maksimal 10rb fans, proporsional', () => {
+  const s = fresh();
+  const g = Object.values(s.groups)[0]!;
+  const before = { ...g.fans, by_country: { ...g.fans.by_country } };
+  const f0 = groupFans(g);
+  g.fans.casual += 30_000; g.fans.core += 10_000;
+  capPromoGain(g, before);
+  expect(Math.round(groupFans(g) - f0)).toBe(10_000);
+  expect(Math.round(g.fans.casual - before.casual)).toBe(7_500);
 });
