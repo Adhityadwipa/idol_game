@@ -11,6 +11,7 @@ import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
 import { CONCEPTS, GENRES, type Genre, RELEASE_FOCUS, RELEASE_MARKETS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat, type ReleaseMarket } from '@/engine';
 import { unlockLevel } from '@/engine/levels';
+import { REVEAL_IDS, REVEALS, revealCost } from '@/engine/reactions';
 import { staffFits, COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, PRE_OPT_IDS, PRE_OPTS, type Prerelease, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, productionWeeks, stageWeeks, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
@@ -145,6 +146,7 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
   const [choreo, setChoreo] = useState('');
   const [dirId, setDirId] = useState(productionStaff().directors[2]!.id);
   const [pre, setPre] = useState<Prerelease>({ teaser: true });
+  const [rev, setRev] = useState<string[]>(['concept_photo']);
   const total = Object.values(lines).reduce((x, y) => x + y, 0);
   const cost = (d: StageDecision) => money(stageCost(s, p, d));
   switch (p.stage) {
@@ -200,7 +202,15 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
               <ComboMeter v={comboFit(concept, genre)} />
             </div>
           )}
-          <button className="px-btn md:col-span-2" onClick={async () => { const gg = genre ?? p.demo!.genre; if (await decide({ stage: 2, concept, theme, genre: genre && genre !== p.demo?.genre ? genre : undefined })) onCombo({ v: comboFit(concept, gg), concept, genre: gg }); }}>{t('common.save')}</button>
+          <div className="flex flex-col gap-1 md:col-span-2" data-testid="reveal-box">
+            <span>{t('rx.revealTitle')}</span>
+            <div className="flex flex-wrap gap-x-4">
+              {REVEAL_IDS.map((k) => (
+                <label key={k} className="flex min-h-11 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={rev.includes(k)} onChange={(e) => setRev(e.target.checked ? [...rev, k] : rev.filter((x) => x !== k))} />{t(`rx.rev.${k}`)} <span className="text-sm text-lilac">(+{REVEALS[k]} buzz · {money(revealCost([k]))})</span></label>
+              ))}
+            </div>
+          </div>
+          <button className="px-btn md:col-span-2" disabled={a.money < revealCost(rev)} onClick={async () => { const gg = genre ?? p.demo!.genre; if (await decide({ stage: 2, concept, theme, reveal: rev, genre: genre && genre !== p.demo?.genre ? genre : undefined })) onCombo({ v: comboFit(concept, gg), concept, genre: gg }); }}>{t('common.save')}</button>
         </div>
       );
     }

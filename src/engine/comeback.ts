@@ -1,5 +1,6 @@
 // Produksi comeback (SPEC §8): wizard 8 tahap, skor 0–100, panel "Kenapa?".
 import { addWork } from './idol';
+import { REVEAL_IDS, revealCost, rollReaction } from './reactions';
 import { productionStaff, comboFitTable } from '@/data/catalog';
 import { outfits } from '@/data/catalog';
 import { outfitFits, owns } from './style';
@@ -256,7 +257,7 @@ export const staffFits = (styles: readonly string[], concept?: Concept) => !!con
 
 export type StageDecision =
   | { stage: 1; demo_id: string }
-  | { stage: 2; concept: Concept; theme: string; genre?: Genre }
+  | { stage: 2; concept: Concept; theme: string; genre?: Genre; reveal?: string[] }
   | { stage: 3; lines: Record<ID, number>; feat?: ID | null }
   | { stage: 4; difficulty: number; choreographer?: string }
   | { stage: 5; stylist_tier: number; versions: number; outfit_id?: string; outfits?: Record<ID, string> }
@@ -365,7 +366,7 @@ export function stageCost(state: GameState, p: Production, d: StageDecision): nu
   const c = balance.comeback;
   switch (d.stage) {
     case 1: return demoOptions(state, p).find((x) => x.id === d.demo_id)?.price ?? 0;
-    case 2: return d.genre && p.demo && d.genre !== p.demo.genre ? REARRANGE_COST : 0;
+    case 2: return (d.genre && p.demo && d.genre !== p.demo.genre ? REARRANGE_COST : 0) + revealCost(d.reveal);
     case 3: return Math.round(c.recording_cost * m) + (d.feat ? featOptions(state, p).find((f) => f.idol_id === d.feat)?.fee ?? 0 : 0);
     case 4: return Math.round((c.choreo_cost[d.difficulty - 1] ?? 0) * m * (1 - 0.1 * player(state).staff.choreographer)) + Math.round((choreographerById(d.choreographer)?.fee ?? 0) * m);
     case 5: return Math.round((c.styling_cost[d.stylist_tier] ?? 0) * m + (d.versions - 1) * 2_000_000);
@@ -398,6 +399,11 @@ export function decideStage(state: GameState, productionId: ID, d: StageDecision
         if (!GENRES.includes(d.genre)) throw new GameError('err.invalid');
         p.demo.genre = d.genre;
         p.demo.quality = Math.max(10, p.demo.quality - 3);
+      }
+      {
+        const rev = (d.reveal ?? []).filter((k) => (REVEAL_IDS as string[]).includes(k));
+        pay(state, p, revealCost(rev));
+        rollReaction(state, p, 2, rev);
       }
       break;
     case 3: {
@@ -438,6 +444,7 @@ export function decideStage(state: GameState, productionId: ID, d: StageDecision
     case 7:
       pay(state, p, stageCost(state, p, d));
       p.prerelease = Object.fromEntries(PRE_OPT_IDS.map((k) => [k, !!d[k]]));
+      rollReaction(state, p, 7, PRE_OPT_IDS.filter((k) => d[k]));
       break;
   }
 }

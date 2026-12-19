@@ -600,6 +600,8 @@ export interface GameState {
   last_wish?: { idol_id: ID; wish: string; gains: Partial<Record<StatKey, number>>; accepted: boolean; demo_id?: ID; creation_id?: ID } | null;
   /** Karya ciptaan member & tawaran beli dari grup lain. */
   creations?: import('./creations').Creation[];
+  /** Reaksi fans/publik terakhir atas pengumuman konsep / materi pre-rilis (pop-up). */
+  reaction_popup?: import('./reactions').Reaction | null;
   creation_offer?: import('./creations').CreationOffer | null;
   creation_nego?: 'sold' | 'declined' | 'countered' | 'walked' | null;
   survival_deal?: { group_id: ID; year: number; status: 'pending' | 'managed' | 'external'; years?: number } | null;

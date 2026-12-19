@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useGame } from '@/game/store';
 import { Card, PxIcon, useGameT } from '@/ui/game/kit';
+import { LivePanels } from '@/ui/game/LivePanels';
 
 /** Onboarding 3 minggu pertama (SPEC §15.3). */
 function Onboarding() {
@@ -50,5 +51,5 @@ function Onboarding() {
 
 export default function BuildingPage() {
   // Gedung sendiri dirender oleh GameShell agar tetap hidup di balik panel menu.
-  return <Onboarding />;
+  return <div className="flex flex-col gap-2"><Onboarding /><LivePanels /></div>;
 }

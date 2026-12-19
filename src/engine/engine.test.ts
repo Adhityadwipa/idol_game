@@ -9,6 +9,7 @@ import { createGroup } from './agency';
 import { generateIdol, skillRank, fameRank, groupFans } from './idol';
 import { capPromoGain } from './fandom';
 import { celebrateMoment, rollFanMoments } from './fanlife';
+import { rollReaction } from './reactions';
 import { answerCreationOffer, makeCreation, rollCreationOffers } from './creations';
 import { levelForExp } from './levels';
 import { trainingGain, conditionMult } from './training';
@@ -1380,4 +1381,17 @@ it('fans mengadakan event sendiri: efek dasar + bisa ditanggapi agensi', () => {
   celebrateMoment(s, m.id, 'fe_visit');
   expect(m.status).toBe('done');
   expect(g.fans.loyalty).toBeGreaterThan(loyalty);
+});
+
+it('reaksi publik atas konsep: persentase positif, komentar, buzz naik', () => {
+  const s = setupGroup();
+  const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+  const buzz = g.buzz;
+  const p = { id: 'p1', group_id: g.id, concept: g.identity_concept, theme: 'love' } as never;
+  const r = rollReaction(s, p, 2, ['concept_photo', 'mood_film']);
+  expect(r.positive).toBeGreaterThanOrEqual(5);
+  expect(r.positive).toBeLessThanOrEqual(97);
+  expect(r.comments).toHaveLength(5);
+  expect(g.buzz).toBeGreaterThan(buzz);
+  expect(s.reaction_popup).toBe(r);
 });
