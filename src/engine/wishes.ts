@@ -5,6 +5,7 @@ import { addLog, addMoney, balance, clamp, player, rngFor, uid } from './core';
 import { isFrozenIdol } from './focus';
 import { addWork, hasTrait, idolTag } from './idol';
 import { GameError } from './recruit';
+import { makeCreation, WISH_CREATION } from './creations';
 import { GENRES, type GameState, type ID, type StatKey, type WeekReport } from './types';
 
 export interface IdolWish { id: ID; idol_id: ID; wish: string; created: number; expires: number }
@@ -77,11 +78,14 @@ export function acceptWish(state: GameState, wishId: ID): Partial<Record<StatKey
     demoId = uid(state, 'dm');
     (state.demo_library ??= []).push({ id: demoId, genre: rng.pick(GENRES), quality, hook: clamp(quality + rng.int(-10, 12), 5, 99), composer: i.stage_name, price: 0, week: state.week, member_id: i.id });
   }
+  const kind = WISH_CREATION[def.id];
+  const demo = demoId ? state.demo_library!.find((d) => d.id === demoId) : undefined;
+  const creation = kind ? makeCreation(state, i, kind, w.id, demo?.quality, demoId) : undefined;
   const work = WISH_WORK[def.id];
   if (work) addWork(i, work);
   (i.wish_history ??= []).push(def.id);
   state.idol_wishes = state.idol_wishes!.filter((x) => x.id !== wishId);
-  state.last_wish = { idol_id: i.id, wish: def.id, gains, accepted: true, ...(demoId ? { demo_id: demoId } : {}) };
+  state.last_wish = { idol_id: i.id, wish: def.id, gains, accepted: true, ...(demoId ? { demo_id: demoId } : {}), ...(creation ? { creation_id: creation.id } : {}) };
   addLog(state, 'log.wishYes', { name: idolTag(state, i), wish: def.id });
   return gains;
 }

@@ -597,7 +597,11 @@ export interface GameState {
   /** Antrean pop-up berita pengumuman (hiatus, kembali, kontrak grup proyek berakhir). */
   news_popups?: { id: ID; kind: 'hiatus_start' | 'hiatus_end' | 'project_end' | 'project_renew'; vars: Record<string, string | number>; group_id?: ID; idol_id?: ID; week: Week }[];
   idol_wishes?: import('./wishes').IdolWish[];
-  last_wish?: { idol_id: ID; wish: string; gains: Partial<Record<StatKey, number>>; accepted: boolean; demo_id?: ID } | null;
+  last_wish?: { idol_id: ID; wish: string; gains: Partial<Record<StatKey, number>>; accepted: boolean; demo_id?: ID; creation_id?: ID } | null;
+  /** Karya ciptaan member & tawaran beli dari grup lain. */
+  creations?: import('./creations').Creation[];
+  creation_offer?: import('./creations').CreationOffer | null;
+  creation_nego?: 'sold' | 'declined' | 'countered' | 'walked' | null;
   survival_deal?: { group_id: ID; year: number; status: 'pending' | 'managed' | 'external'; years?: number } | null;
   /** Kontrak grup proyek berakhir: anggota dari agensi lain yang bisa ditawari kontrak trainee. */
   project_end_offer?: { group_id: ID; group_name: string; idol_ids: ID[] } | null;

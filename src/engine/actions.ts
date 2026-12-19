@@ -14,6 +14,7 @@ import { acceptOffer, declineOffer, officialPost, startPredebut, MAIN_PROMOS } f
 import { repayLoan, takeLoan, upgradeFacility } from './finance';
 import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
+import { answerCreationOffer } from './creations';
 import { GameError, recruit, signCandidate, dropCandidate, startAudition } from './recruit';
 import { acceptWish, declineWish } from './wishes';
 import { dismissNews, endHiatus, startHiatus } from './hiatus';
@@ -38,6 +39,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('recruit'), channel: z.enum(['open_audition', 'street_casting', 'sns_cover', 'global_audition', 'transfer']), city: z.string().max(30).optional(), gender: z.enum(['female', 'male']).optional() }),
   z.object({ type: z.literal('start_audition'), scope: z.enum(['regional', 'national', 'global']), country: z.enum(MARKETS), budget: z.number().int().min(0).max(1e9), age_min: z.number().int().min(13).max(30), age_max: z.number().int().min(13).max(30), gender: z.enum(['female', 'male']).optional(), weeks: z.number().int().min(1).max(8) }),
   z.object({ type: z.literal('dismiss_audition') }),
+  z.object({ type: z.literal('creation_offer'), choice: z.enum(['accept', 'decline', 'counter']), ask: z.number().int().min(0).max(1e10).optional() }),
+  z.object({ type: z.literal('dismiss_creation_nego') }),
   z.object({ type: z.literal('sign_candidate'), idol_id: id }),
   z.object({ type: z.literal('drop_candidate'), idol_id: id }),
   z.object({ type: z.literal('release_idol'), idol_id: id }),
@@ -158,6 +161,12 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
       case 'start_audition':
         startAudition(state, { scope: action.scope, country: action.country, budget: action.budget, age: [action.age_min, action.age_max], gender: action.gender, weeks: action.weeks });
         gainExp(state, 5);
+        break;
+      case 'creation_offer':
+        state.creation_nego = answerCreationOffer(state, action.choice, action.ask);
+        break;
+      case 'dismiss_creation_nego':
+        state.creation_nego = null;
         break;
       case 'dismiss_audition':
         state.audition_result = null;

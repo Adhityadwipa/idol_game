@@ -7,6 +7,7 @@ import { calendar, makeRng, player, rngFor } from './core';
 import { createGroup } from './agency';
 import { generateIdol, skillRank, fameRank, groupFans } from './idol';
 import { capPromoGain } from './fandom';
+import { answerCreationOffer, makeCreation, rollCreationOffers } from './creations';
 import { levelForExp } from './levels';
 import { trainingGain, conditionMult } from './training';
 import { newGame } from './world';
@@ -1342,4 +1343,20 @@ it('satu promosi menambah maksimal 10rb fans, proporsional', () => {
   capPromoGain(g, before);
   expect(Math.round(groupFans(g) - f0)).toBe(10_000);
   expect(Math.round(g.fans.casual - before.casual)).toBe(7_500);
+});
+
+it('karya member: peringkat dari skill, tawaran beli & negosiasi', () => {
+  const s = fresh();
+  const i = generateIdol(s, makeRng(1), { agencyId: s.player_agency_id, quality: 0.5, status: 'trainee' });
+  s.idols[i.id] = i;
+  const c = makeCreation(s, i, 'lyrics', 't', 70);
+  expect(['A', 'S']).toContain(c.grade);
+  for (let k = 0; k < 30 && !s.creation_offer; k++) { s.week += 1; rollCreationOffers(s, { lines: [] } as never); }
+  expect(s.creation_offer?.creation_id).toBe(c.id);
+  const money = player(s).money;
+  const price = s.creation_offer!.price;
+  expect(answerCreationOffer(s, 'accept')).toBe('sold');
+  expect(player(s).money).toBeGreaterThan(money);
+  expect(c.sold?.price).toBe(price);
+  expect(() => answerCreationOffer(s, 'accept')).toThrow();
 });

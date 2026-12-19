@@ -1,5 +1,6 @@
 'use client';
 import { WorkLog } from './WorkResults';
+import { CreationRow } from './Creations';
 import { idolWorks } from '@/engine/works';
 import { useState } from 'react';
 import { idolTag } from '@/engine/idol';
@@ -292,12 +293,21 @@ export function IdolProfile({ s, idol }: { s: GameState; idol: Idol }) {
 
 export function IdolPanel({ s, id }: { s: GameState; id: string }) {
   const { t } = useGameT();
+  const [tab, setTab] = useState<'profile' | 'works'>('profile');
   const close = () => useGame.getState().selectIdol(null);
   const idol = s.idols[id];
   if (!idol) return null;
   const mine = idol.agency_id === s.player_agency_id;
   return (
     <Modal title={idolTag(s, idol)} onClose={close} wide>
+      {idol.status !== 'candidate' && (
+        <div className="mb-2 grid grid-cols-2 gap-1" role="tablist">
+          {(['profile', 'works'] as const).map((x) => (
+            <button key={x} role="tab" aria-selected={tab === x} className={`min-h-11 border-2 font-bold ${tab === x ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setTab(x)} data-testid={`ptab-${x}`}>{t(`cr.tab.${x}`)}</button>
+          ))}
+        </div>
+      )}
+      {tab === 'works' && idol.status !== 'candidate' ? <IdolWorksTab s={s} idol={idol} /> : <>
       <IdolProfile s={s} idol={idol} />
       {mine && idol.group_ids.length > 0 && (
         <div className="mt-3">
@@ -307,16 +317,6 @@ export function IdolPanel({ s, id }: { s: GameState; id: string }) {
       {mine && idol.status !== 'candidate' && (
         <div className="mt-3">
           <BondList s={s} idol={idol} />
-        </div>
-      )}
-      {idol.status !== 'candidate' && (
-        <div className="mt-3">
-          <BrandHistoryList idol={idol} />
-        </div>
-      )}
-      {idol.status !== 'candidate' && (
-        <div className="mt-3">
-          <WorkLog s={s} list={idolWorks(s, idol.id)} />
         </div>
       )}
       {mine && idol.status !== 'candidate' && (
@@ -331,7 +331,40 @@ export function IdolPanel({ s, id }: { s: GameState; id: string }) {
           <p className="mt-1 text-sm text-lilac">→ {t(`fac.${activityTarget(s, idol).room}`)}</p>
         </div>
       )}
+      </>}
     </Modal>
+  );
+}
+
+/** Tab Karya: ciptaan sendiri, diskografi grup, dan riwayat kegiatan (akting, MC, brand) beserta hasilnya. */
+function IdolWorksTab({ s, idol }: { s: GameState; idol: Idol }) {
+  const { t, num } = useGameT();
+  const mine = (s.creations ?? []).filter((c) => c.idol_id === idol.id).reverse();
+  const disco = Object.values(s.releases).filter((r) => idol.group_ids.includes(r.group_id) && r.release_week >= (idol.joined_week ?? 0)).sort((a, b) => b.release_week - a.release_week);
+  return (
+    <div className="flex flex-col gap-3">
+      <section>
+        <h3 className="mb-1 font-bold text-gold">{t('cr.own')} ({mine.length})</h3>
+        {mine.length ? <div className="grid gap-1 sm:grid-cols-2">{mine.map((c) => <CreationRow key={c.id} s={s} c={c} />)}</div> : <p className="text-sm text-lilac">{t('cr.none')}</p>}
+      </section>
+      <section>
+        <h3 className="mb-1 font-bold text-gold">{t('cr.disco')} ({disco.length})</h3>
+        {disco.length ? (
+          <ul className="grid gap-1">
+            {disco.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center gap-2 bg-night/60 p-2">
+                <span aria-hidden>💿</span><b className="min-w-0 flex-1 truncate">“{r.title}”</b>
+                <Tag>{s.groups[r.group_id]?.name}</Tag>
+                {r.producer_id === idol.id && <Tag tone="gold">{t('cr.selfMade')}</Tag>}
+                <span className="text-sm text-lilac">{t(`format.${r.format}`)} · {r.first_week_sales ? `💿 ${num(r.first_week_sales)}` : `▶ ${num(r.streams_total)}`}</span>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm text-lilac">{t('cr.none')}</p>}
+      </section>
+      <WorkLog s={s} list={idolWorks(s, idol.id)} />
+      <BrandHistoryList idol={idol} />
+    </div>
   );
 }
 

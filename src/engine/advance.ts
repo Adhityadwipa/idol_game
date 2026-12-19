@@ -28,6 +28,7 @@ import { rollBrandOffers, runBrands } from './brands';
 import { rollPromoOffers, runGigs } from './gigs';
 import { computeBrandRep } from './reputation';
 import { rollDemoOffers } from './demos';
+import { rollCreationOffers } from './creations';
 import type { GameState, WeekReport } from './types';
 
 export function advanceWeek(state: GameState): WeekReport {
@@ -80,6 +81,7 @@ export function advanceWeek(state: GameState): WeekReport {
   // 5. chart
   rollChartEvents(state, report);
   rollDemoOffers(state, report);
+  rollCreationOffers(state, report);
   for (const e of (state.chart_events ?? []).filter((x) => x.start === state.week)) {
     const r = state.releases[e.release_id];
     const g = r ? state.groups[r.group_id] : undefined;

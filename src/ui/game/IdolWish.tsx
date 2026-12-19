@@ -1,4 +1,5 @@
 'use client';
+import { CreationRow } from './Creations';
 import { useState } from 'react';
 import { idolTag } from '@/engine/idol';
 import type { GameState } from '@/engine';
@@ -60,6 +61,7 @@ export function WishResult({ s, onOk }: { s: GameState; onOk: () => void }) {
   const i = r ? s.idols[r.idol_id] : undefined;
   if (!r || !i) return null;
   const d = wishDef(r.wish);
+  const creation = r.creation_id ? (s.creations ?? []).find((x) => x.id === r.creation_id) : undefined;
   const demo = r.demo_id ? (s.demo_library ?? []).find((x) => x.id === r.demo_id) : undefined;
   return (
     <div className="flex flex-col items-center gap-2 text-center" data-testid="wish-result">
@@ -75,6 +77,12 @@ export function WishResult({ s, onOk }: { s: GameState; onOk: () => void }) {
         <div className="w-full bg-night/70 p-2 text-left" data-testid="wish-demo">
           <b className="text-gold">🎵 {t('wish.demoMade', { name: idolTag(s, i) })}</b>
           <div className="text-sm">{demo.genre} · {t('wish.demoQ', { q: demo.quality, hook: demo.hook })}</div>
+        </div>
+      )}
+      {creation && (
+        <div className="w-full" style={{ animation: 'px-pop .4s .3s both' }} data-testid="wish-creation">
+          <b className="text-gold">{t('cr.made', { name: idolTag(s, i) })}</b>
+          <CreationRow s={s} c={creation} />
         </div>
       )}
       <button className="px-btn" onClick={onOk} data-testid="wish-ok">OK</button>

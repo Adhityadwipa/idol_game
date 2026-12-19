@@ -314,3 +314,4 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] Profil idol: kotak besar Vokal/Dance/Rap (nilai + rentang potensi) di atas profil; kartu kandidat juga menampilkan Rap.
 - [x] Audisi agensi (tab Rekrut): cakupan regional/nasional (pilih negara)/global, budget, rentang usia, kategori girl/boy/campur, durasi 1–8 minggu; budget dibayar di depan, di akhir muncul pop-up semua kandidat (`start_audition`, `finishAudition`).
 - [x] Batas fans per kegiatan promosi: maks 10rb (`balance.fans.promo_max_gain`), tetap bergantung jenis promosi & hasil performa.
+- [x] Karya ciptaan member (lagu/lirik/koreografi) dengan judul & peringkat C–SS dari skill; pop-up saat dibuat; tawaran beli dari grup NPC dengan negosiasi (jual/tawar/tolak, pembeli bisa tawar balik sekali); tab Karya di profil (ciptaan, diskografi, riwayat kegiatan). Pratinjau karakter kartun dibatalkan.
