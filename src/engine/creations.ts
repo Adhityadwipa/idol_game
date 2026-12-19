@@ -5,10 +5,10 @@ import { randomTitle, takenTitles } from './comeback';
 import { demoGrade } from './demos';
 import { addWork, idolTag } from './idol';
 import { GameError } from './recruit';
-import type { GameState, ID, Idol, WeekReport } from './types';
+import { GENRES, type GameState, type ID, type Idol, type WeekReport } from './types';
 
 export type CreationKind = 'song' | 'lyrics' | 'choreo';
-export interface Creation { id: ID; idol_id: ID; kind: CreationKind; title: string; quality: number; grade: ReturnType<typeof demoGrade>; week: number; demo_id?: ID; sold?: { group_id: ID; price: number } }
+export interface Creation { id: ID; idol_id: ID; kind: CreationKind; title: string; quality: number; grade: ReturnType<typeof demoGrade>; week: number; demo_id?: ID; release_id?: ID; sold?: { group_id: ID; price: number } }
 export interface CreationOffer { id: ID; creation_id: ID; group_id: ID; price: number; round: number; expires: number; countered?: boolean }
 
 /** Keinginan idol yang menghasilkan karya. */
@@ -49,7 +49,16 @@ function sell(state: GameState, c: Creation, groupId: ID, price: number): void {
   const i = state.idols[c.idol_id];
   addMoney(state, player(state).id, price, 'production');
   c.sold = { group_id: groupId, price };
-  if (c.demo_id) state.demo_library = (state.demo_library ?? []).filter((d) => d.id !== c.demo_id);
+  const demo = c.demo_id ? (state.demo_library ?? []).find((d) => d.id === c.demo_id) : undefined;
+  if (demo) state.demo_library = state.demo_library!.filter((d) => d !== demo);
+  // grup pembeli langsung merilis lagu dari karya ini minggu ini (masuk chart seperti rilisan lain)
+  const g = state.groups[groupId];
+  if (g?.agency_id) {
+    const old = state.npc_plans.find((p) => p.group_id === groupId);
+    state.npc_plans = state.npc_plans.filter((p) => p !== old);
+    const genre = demo?.genre ?? GENRES[c.quality % GENRES.length]!;
+    state.npc_plans.push({ agency_id: g.agency_id, group_id: groupId, week: state.week, quality: Math.max(old?.quality ?? 0, c.quality), concept: old?.concept ?? g.identity_concept, genre, title: c.title, creation_id: c.id });
+  }
   if (i) {
     i.personal_fame += Math.round(price / 200_000);
     addWork(i, c.kind === 'choreo' ? 'choreo' : c.kind === 'lyrics' ? 'lyrics' : 'produce');

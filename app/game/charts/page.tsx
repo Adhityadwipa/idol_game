@@ -105,6 +105,7 @@ export default function ChartsPage() {
             if (!r) return null;
             const g = s.groups[r.group_id]!;
             const mine = r.agency_id === s.player_agency_id;
+            const cr = (s.creations ?? []).find((c) => c.release_id === r.id);
             const move = e.prev_rank === null ? 'NEW' : e.prev_rank > e.rank ? `▲${e.prev_rank - e.rank}` : e.prev_rank < e.rank ? `▼${e.rank - e.prev_rank}` : '–';
             return (
               <li key={e.release_id} data-mine={mine || undefined} data-testid="chart-row"
@@ -115,9 +116,10 @@ export default function ChartsPage() {
                 <div className="min-w-0 leading-tight">
                   <b className={`block truncate ${mine ? 'text-pink' : ''}`}>{r.title}</b>
                   <span className="block truncate text-sm text-lilac"><ArtistGradeBadge s={s} g={g} small /> {artist(r)}</span>
-                  {(mine || r.market !== undefined && r.market !== 'KR' || !!r.partner_group_ids?.length || !!evOf(e.release_id)) && (
+                  {(mine || !!cr || r.market !== undefined && r.market !== 'KR' || !!r.partner_group_ids?.length || !!evOf(e.release_id)) && (
                     <span className="mt-0.5 flex flex-wrap gap-1 text-xs font-bold">
                       {mine && <span className="bg-gold px-1 text-[#1b1429]">★ {t('chart.ours')}</span>}
+                      {cr && <span className="bg-gold px-1 text-[#1b1429]" data-testid="chart-credit">✍ {t('cr.credit', { name: s.idols[cr.idol_id]?.stage_name ?? '-' })}</span>}
                       {!!r.partner_group_ids?.length && <span className="bg-sky px-1 text-[#1b1429]" data-testid="chart-collab">{t('credit.collab')}</span>}
                       {r.market && r.market !== 'KR' && <span className="bg-sky px-1 text-[#1b1429]">{t(`mkt.${r.market}`)}</span>}
                       {evOf(e.release_id) && <span className={`max-w-full truncate px-1 ${evOf(e.release_id)!.sign > 0 ? 'bg-mint text-[#1b1429]' : 'bg-ruby text-snow'}`} title={t(`cev.${evOf(e.release_id)!.kind}`)}>{evOf(e.release_id)!.sign > 0 ? '🔥' : '⚠'} {t(`cev.${evOf(e.release_id)!.kind}`)}</span>}

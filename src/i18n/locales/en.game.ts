@@ -308,6 +308,8 @@ export const enGame: Record<string, string> = {
   "cr.selfMade": "Self-made",
   "rep.creationOffer": "💰 {group} wants to buy “{title}”.",
   "log.creationSold": "{name} sold “{title}” to {group}.",
+  "cr.credit": "By {name}",
+  "cr.released": "Released “{title}” · chart peak #{peak}",
   "rec.any": "Any",
   "gender.female": "Female",
   "gender.male": "Male",

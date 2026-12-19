@@ -342,16 +342,18 @@ export function runAwards(state: GameState, report: WeekReport): void {
   // ajang Korea: agensi C-pop (home CN) tidak dinominasikan
   const eligible = (agencyId: ID | null | undefined, daesang: boolean) => !state.agencies[agencyId ?? '']?.home && (agencyId !== state.player_agency_id || !daesang || playerBig);
   const bonus = (g: Group) => (cer.kind === 'music' && state.award_stage[g.id] ? 1.08 : 1) * rng.range(0.93, 1.07);
+  // faktor kejutan (juri/voting): yang teratas tidak selalu menang, apalagi bila skornya berdekatan
+  const upset = () => rng.range(0.75, 1.25);
   const results: AwardResult[] = [];
   const pickGroup = (cat: string, score: (g: Group) => number, filter: (g: Group) => boolean = () => true) => {
     const daesang = DAESANG.includes(cat);
-    const cands = groups.filter((g) => filter(g) && eligible(g.agency_id, daesang)).map((g) => ({ g, s: score(g) * bonus(g) * presence(g.agency_id) * repFactor(state, g) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+    const cands = groups.filter((g) => filter(g) && eligible(g.agency_id, daesang)).map((g) => ({ g, s: score(g) * bonus(g) * upset() * presence(g.agency_id) * repFactor(state, g) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
     if (!cands.length) return;
     results.push({ year, ceremony: cer.id, category: cat, winner_group: cands[0]!.g.id, nominees: cands.slice(0, 5).map((c) => c.g.id), top: cands.slice(0, 3).map((c) => ({ group: c.g.id, score: c.s })) });
   };
   const pickRelease = (cat: string, score: (r: (typeof yearReleases)[number]) => number, filter: (r: (typeof yearReleases)[number]) => boolean = () => true) => {
     const daesang = DAESANG.includes(cat);
-    const best = yearReleases.filter((r) => filter(r) && state.groups[r.group_id] && eligible(state.groups[r.group_id]!.agency_id, daesang)).map((r) => ({ r, s: score(r) * rng.range(0.95, 1.05) * presence(r.agency_id) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+    const best = yearReleases.filter((r) => filter(r) && state.groups[r.group_id] && eligible(state.groups[r.group_id]!.agency_id, daesang)).map((r) => ({ r, s: score(r) * upset() * presence(r.agency_id) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
     if (best[0]) results.push({ year, ceremony: cer.id, category: cat, winner_group: best[0].r.group_id, winner_release: best[0].r.id, nominees: best.slice(0, 5).map((x) => x.r.group_id), top: best.slice(0, 3).map((x) => ({ group: x.r.group_id, release: x.r.id, score: x.s })) });
   };
   // kandidat perorangan: idol aktif; idol NPC dianggap punya karya bila statnya menonjol
@@ -366,7 +368,7 @@ export function runAwards(state: GameState, report: WeekReport): void {
   };
   const pickIdol = (cat: string, score: (i: Idol) => number, filter: (i: Idol) => boolean = () => true) => {
     const daesang = DAESANG.includes(cat);
-    const cands = idols.filter((i) => filter(i) && eligible(i.agency_id, daesang)).map((i) => ({ i, s: score(i) * rng.range(0.92, 1.08) * presence(i.agency_id) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
+    const cands = idols.filter((i) => filter(i) && eligible(i.agency_id, daesang)).map((i) => ({ i, s: score(i) * upset() * presence(i.agency_id) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s);
     if (!cands.length) return;
     const w = cands[0]!.i;
     results.push({ year, ceremony: cer.id, category: cat, winner_group: w.group_ids[0] ?? '', winner_idol: w.id, nominees: cands.slice(0, 5).map((c) => c.i.group_ids[0] ?? ''), nominee_idols: cands.slice(0, 5).map((c) => c.i.id), top: cands.slice(0, 3).map((c) => ({ group: c.i.group_ids[0] ?? '', idol: c.i.id, score: c.s })) });

@@ -560,6 +560,8 @@ export const idGame: Record<string, string> = {
   "cr.selfMade": "Ciptaan sendiri",
   "rep.creationOffer": "💰 {group} ingin membeli karya “{title}”.",
   "log.creationSold": "{name} menjual “{title}” ke {group}.",
+  "cr.credit": "Ciptaan {name}",
+  "cr.released": "Dirilis “{title}” · puncak chart #{peak}",
   "rec.any": "Acak",
   "gender.female": "Wanita",
   "gender.male": "Pria",

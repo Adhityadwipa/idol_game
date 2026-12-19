@@ -15,6 +15,8 @@ export function CreationRow({ s, c, by }: { s: GameState; c: Creation; by?: bool
   const { t, money } = useGameT();
   const i = s.idols[c.idol_id];
   const cal = calendar(Math.max(1, c.week));
+  const rel = c.release_id ? s.releases[c.release_id] : undefined;
+  const peak = rel ? Math.min(999, ...Object.values(rel.peak)) : 999;
   return (
     <div className="flex items-center gap-2 bg-night/60 p-2" data-testid="creation">
       <span className="text-2xl" aria-hidden>{ICON[c.kind]}</span>
@@ -22,6 +24,7 @@ export function CreationRow({ s, c, by }: { s: GameState; c: Creation; by?: bool
         <div className="truncate font-bold">“{c.title}”</div>
         <div className="text-sm text-lilac">{t(`cr.kind.${c.kind}`)}{by && i ? ` · ${idolTag(s, i)}` : ''} · {cal.year}/{cal.month}</div>
         {c.sold && <div className="text-sm text-mint">{t('cr.soldTo', { group: s.groups[c.sold.group_id]?.name ?? '-', price: money(c.sold.price) })}</div>}
+        {rel && <div className="text-sm text-gold">📈 {t('cr.released', { title: rel.title, peak: peak < 999 ? peak : '-' })}</div>}
       </div>
       <RankBadge rank={c.grade} title={t('cr.grade')} />
     </div>

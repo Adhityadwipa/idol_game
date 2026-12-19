@@ -551,7 +551,7 @@ export interface GameState {
   groups: Record<ID, Group>;
   releases: Record<ID, Release>;
   productions: Record<ID, Production>;
-  npc_plans: { agency_id: ID; group_id: ID; week: Week; quality: number; concept: Concept; genre: Genre }[];
+  npc_plans: { agency_id: ID; group_id: ID; week: Week; quality: number; concept: Concept; genre: Genre; title?: string; creation_id?: ID }[];
   candidates: ID[];
   /** Audisi agensi yang sedang berjalan & hasil terakhir (untuk pop-up). */
   audition?: import('./recruit').Audition | null;

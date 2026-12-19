@@ -134,6 +134,8 @@ export const koGame: Record<string, string> = {
   "cr.selfMade": "자작곡",
   "rep.creationOffer": "💰 {group}이(가) “{title}” 구매를 원합니다.",
   "log.creationSold": "{name}이(가) “{title}”을(를) {group}에 판매",
+  "cr.credit": "{name} 작품",
+  "cr.released": "“{title}” 발매 · 최고 #{peak}",
   "rec.any": "무관",
   "gender.female": "여성",
   "gender.male": "남성",

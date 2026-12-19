@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction } from './actions';
+import { advanceWeek } from './advance';
 import { runBot } from './bot';
 import { computeScore, gradeOf, themeFit, THEMES } from './comeback';
 import { acceptScore } from './collab';
@@ -1359,4 +1360,9 @@ it('karya member: peringkat dari skill, tawaran beli & negosiasi', () => {
   expect(player(s).money).toBeGreaterThan(money);
   expect(c.sold?.price).toBe(price);
   expect(() => answerCreationOffer(s, 'accept')).toThrow();
+  // pembeli langsung merilis lagu berjudul karya itu
+  const plan = s.npc_plans.find((p) => p.creation_id === c.id)!;
+  expect(plan.title).toBe(c.title);
+  advanceWeek(s);
+  expect(s.releases[c.release_id!]?.title).toBe(c.title);
 });
