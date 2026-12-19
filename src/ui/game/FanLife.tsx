@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { GameState, Group } from '@/engine';
-import { fanCelebrations } from '@/data/catalog';
+import { fanCelebrations, fanEventDefs } from '@/data/catalog';
 import { FANCLUB_TIERS, fanclubForecast, memberPopularity, STARCHAT_SETUP, STARCHAT_WEEKLY_PER_SUB, starchatTarget, type FanclubTier, type FanMoment } from '@/engine/fanlife';
 import { members } from '@/engine/group';
 import { idolTag } from '@/engine/idol';
@@ -110,6 +110,7 @@ export function FanMomentModal({ s, onDone }: { s: GameState; onDone: () => void
   const g = s.groups[m.group_id];
   const i = m.idol_id ? s.idols[m.idol_id] : undefined;
   if (!g) return null;
+  const fe = m.kind === 'fan_event';
   const opts = fanCelebrations().filter((o) => o.kind === m.kind);
   const cash = s.agencies[s.player_agency_id]!.money;
   const cast = i ? [i] : members(s, g).slice(0, 6);
@@ -120,12 +121,17 @@ export function FanMomentModal({ s, onDone }: { s: GameState; onDone: () => void
   };
   return (
     <Overlay label={t(`fl.${m.kind}.title`)} testid="fan-moment">
-      <div className="px-panel flex max-h-[90dvh] w-full max-w-md flex-col gap-2 overflow-y-auto p-3 text-center" style={{ background: m.kind === 'birthday' ? 'linear-gradient(#5A2245,#1b1429)' : 'linear-gradient(#2A2160,#1b1429)', animation: 'px-pop .35s both' }}>
+      <div className="px-panel flex max-h-[90dvh] w-full max-w-md flex-col gap-2 overflow-y-auto p-3 text-center" style={{ background: fe ? 'linear-gradient(#1F4A45,#1b1429)' : m.kind === 'birthday' ? 'linear-gradient(#5A2245,#1b1429)' : 'linear-gradient(#2A2160,#1b1429)', animation: 'px-pop .35s both' }}>
         <h2 className="text-2xl font-bold text-gold">{t(`fl.${m.kind}.title`)}</h2>
         <div className="flex items-center justify-center gap-2"><Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} /><Tag tone="pink">{g.fandom_name}</Tag></div>
-        <Cake years={m.years ?? 1} />
+        {fe ? (
+          <div className="flex flex-col items-center gap-1 border-4 border-gold bg-night/70 p-2" data-testid="fan-event">
+            <PxIcon name={fanEventDefs().find((d) => d.id === m.activity)?.icon ?? 'heart'} scale={4} />
+            <b className="text-xl text-pink">{t(`fe.${m.activity}`)}</b>
+          </div>
+        ) : <Cake years={m.years ?? 1} />}
         <div className="flex flex-wrap items-end justify-center gap-1">{cast.map((x) => <IdolSprite key={x.id} app={x.appearance} outfit={outfitSprite(x)} anim="celebrate" scale={2} />)}</div>
-        <p className="text-lg">{m.kind === 'birthday' ? t('fl.birthday.body', { name: i ? idolTag(s, i) : g.name, fandom: g.fandom_name }) : t('fl.anniversary.body', { group: g.name, years: m.years ?? 1 })}</p>
+        <p className="text-lg">{fe ? t('fe.body', { fandom: g.fandom_name, name: i ? idolTag(s, i) : g.name, event: t(`fe.${m.activity}`) }) : m.kind === 'birthday' ? t('fl.birthday.body', { name: i ? idolTag(s, i) : g.name, fandom: g.fandom_name }) : t('fl.anniversary.body', { group: g.name, years: m.years ?? 1 })}</p>
         <div className="grid grid-cols-1 gap-1 text-left">
           {opts.map((o) => (
             <button key={o.id} className="flex items-center gap-2 border-4 border-night bg-night/70 p-2 hover:border-gold disabled:opacity-50" disabled={cash < o.cost} onClick={() => answer(o.id)} data-testid="moment-option">
@@ -137,7 +143,7 @@ export function FanMomentModal({ s, onDone }: { s: GameState; onDone: () => void
             </button>
           ))}
         </div>
-        <button className="px-btn secondary self-center" onClick={() => answer()} data-testid="moment-skip">{t('fl.skip')}</button>
+        <button className="px-btn secondary self-center" onClick={() => answer()} data-testid="moment-skip">{t(fe ? 'fe.skip' : 'fl.skip')}</button>
       </div>
     </Overlay>
   );

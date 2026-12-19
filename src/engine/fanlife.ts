@@ -1,6 +1,6 @@
 // Budaya fandom: ulang tahun & anniversary, fan club resmi, StarChat (aplikasi pesan berbayar fiktif),
 // popularitas member (fancam), dan kampanye voting fans untuk music show.
-import { fanCelebrations } from '@/data/catalog';
+import { fanCelebrations, fanEventDefs } from '@/data/catalog';
 import { addLog, addMoney, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans } from './fans';
 import { members } from './group';
@@ -9,7 +9,7 @@ import { post } from './fandom';
 import { GameError } from './recruit';
 import type { GameState, Group, ID, Idol, WeekReport } from './types';
 
-export interface FanMoment { id: ID; kind: 'birthday' | 'anniversary'; group_id: ID; idol_id?: ID; years?: number; week: number; status: 'pending' | 'done' | 'skipped'; choice?: string }
+export interface FanMoment { id: ID; kind: 'birthday' | 'anniversary' | 'fan_event'; activity?: string; group_id: ID; idol_id?: ID; years?: number; week: number; status: 'pending' | 'done' | 'skipped'; choice?: string }
 
 const mine = (state: GameState) => Object.values(state.groups).filter((g) => g.agency_id === state.player_agency_id && g.status === 'active');
 
@@ -30,6 +30,31 @@ export function rollFanMoments(state: GameState): void {
     if (g.debut_week !== null && g.debut_week > 0 && state.week > g.debut_week && (state.week - g.debut_week) % 48 === 0)
       state.fan_moments.push({ id: uid(state, 'fm'), kind: 'anniversary', group_id: g.id, years: (state.week - g.debut_week) / 48, week: state.week, status: 'pending' });
   }
+  rollFanEvents(state);
+}
+
+/**
+ * Fans mengadakan event sendiri: saat ulang tahun/anniversary (sering) atau acak (makin setia makin sering).
+ * Efek dasar langsung terjadi; pop-up memberi agensi pilihan menanggapi. Maks 1 per minggu.
+ */
+function rollFanEvents(state: GameState): void {
+  const rng = rngFor(state, state.week, 'fan-events');
+  const defs = fanEventDefs();
+  const fresh = state.fan_moments!.filter((m) => m.week === state.week && m.kind !== 'fan_event');
+  const special = fresh.find(() => rng.chance(0.6));
+  const g0 = special ? state.groups[special.group_id] : rng.pick(mine(state).length ? mine(state) : [undefined]);
+  if (!g0 || (!special && !rng.chance(0.06 * (0.5 + g0.fans.loyalty / 100)))) return;
+  const trigger = special?.kind ?? 'random';
+  const def = rng.pick(defs.filter((d) => d.trigger === trigger));
+  const ms = members(state, g0);
+  // acara acak: kadang untuk satu member, kadang untuk grup
+  const idol = special ? (special.idol_id ? state.idols[special.idol_id] : undefined) : ms.length > 1 && rng.chance(0.5) ? rng.pick(ms) : undefined;
+  if (idol) idol.personal_fame += def.fame;
+  else for (const i of ms) i.personal_fame += Math.round(def.fame / 2);
+  g0.buzz = clamp(g0.buzz + def.buzz, 0, 100);
+  addFans(g0.fans, 'casual', Math.round(g0.fans.core * def.fans));
+  state.fan_moments!.push({ id: uid(state, 'fm'), kind: 'fan_event', activity: def.id, group_id: g0.id, ...(idol ? { idol_id: idol.id } : {}), week: state.week, status: 'pending' });
+  post(state, { kind: 'fan', key: 'feed.fan.fanEvent', vars: { name: idol ? idolTag(state, idol) : g0.name, event: def.id, fandom: g0.fandom_name }, group_id: g0.id, idol_id: idol?.id, likes: Math.round(g0.fans.core * 0.1) + 50 });
 }
 
 /** Rayakan: biaya, popularitas, loyalitas & mood fans, buzz, fans baru, postingan SNS. */
@@ -54,7 +79,7 @@ export function celebrateMoment(state: GameState, momentId: ID, optionId: string
   m.status = 'done';
   m.choice = opt.id;
   post(state, {
-    kind: 'official', key: m.kind === 'birthday' ? 'feed.official.birthdayEvent' : 'feed.official.anniversaryEvent',
+    kind: 'official', key: m.kind === 'birthday' ? 'feed.official.birthdayEvent' : m.kind === 'anniversary' ? 'feed.official.anniversaryEvent' : 'feed.official.fanEventReply',
     vars: { name: idol ? idolTag(state, idol) : g.name, group: g.name, years: m.years ?? 1, event: opt.id }, group_id: g.id, idol_id: idol?.id, likes: Math.round(g.fans.core * 0.2) + 100,
   });
   addLog(state, 'log.celebrate', { name: idol ? idolTag(state, idol) : g.name, event: opt.id });
@@ -65,7 +90,7 @@ export function skipMoment(state: GameState, momentId: ID): void {
   const m = (state.fan_moments ?? []).find((x) => x.id === momentId);
   if (!m || m.status !== 'pending') throw new GameError('err.notFound');
   const g = state.groups[m.group_id];
-  if (g) g.fans.mood = clamp(g.fans.mood - 3, 0, 100);
+  if (g) g.fans.mood = clamp(g.fans.mood - (m.kind === 'fan_event' ? 1 : 3), 0, 100);
   m.status = 'skipped';
 }
 

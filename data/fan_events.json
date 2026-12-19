@@ -1,0 +1,17 @@
+[
+  { "id": "cupsleeve_cafe", "trigger": "birthday", "icon": "heart", "fame": 3000, "buzz": 3, "fans": 0.01 },
+  { "id": "subway_ad", "trigger": "birthday", "icon": "star", "fame": 5000, "buzz": 5, "fans": 0.015 },
+  { "id": "led_billboard", "trigger": "birthday", "icon": "star", "fame": 7000, "buzz": 6, "fans": 0.02 },
+  { "id": "charity_name", "trigger": "birthday", "icon": "heart", "fame": 4000, "buzz": 4, "fans": 0.01 },
+  { "id": "bday_stream_party", "trigger": "birthday", "icon": "music", "fame": 2500, "buzz": 3, "fans": 0.008 },
+  { "id": "photo_exhibition", "trigger": "anniversary", "icon": "camera", "fame": 4000, "buzz": 5, "fans": 0.012 },
+  { "id": "letter_book", "trigger": "anniversary", "icon": "heart", "fame": 2500, "buzz": 3, "fans": 0.006 },
+  { "id": "anni_flashmob", "trigger": "anniversary", "icon": "concert", "fame": 5000, "buzz": 7, "fans": 0.02 },
+  { "id": "coffee_truck", "trigger": "random", "icon": "heart", "fame": 2000, "buzz": 3, "fans": 0.006 },
+  { "id": "fanart_show", "trigger": "random", "icon": "camera", "fame": 2500, "buzz": 3, "fans": 0.008 },
+  { "id": "dance_cover_flashmob", "trigger": "random", "icon": "concert", "fame": 3500, "buzz": 5, "fans": 0.012 },
+  { "id": "tree_forest", "trigger": "random", "icon": "heart", "fame": 3000, "buzz": 4, "fans": 0.008 },
+  { "id": "bus_ad", "trigger": "random", "icon": "star", "fame": 4000, "buzz": 4, "fans": 0.012 },
+  { "id": "streaming_party", "trigger": "random", "icon": "music", "fame": 2000, "buzz": 4, "fans": 0.008 },
+  { "id": "slogan_project", "trigger": "random", "icon": "fans", "fame": 2000, "buzz": 3, "fans": 0.006 }
+]

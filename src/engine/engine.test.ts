@@ -8,6 +8,7 @@ import { calendar, makeRng, player, rngFor } from './core';
 import { createGroup } from './agency';
 import { generateIdol, skillRank, fameRank, groupFans } from './idol';
 import { capPromoGain } from './fandom';
+import { celebrateMoment, rollFanMoments } from './fanlife';
 import { answerCreationOffer, makeCreation, rollCreationOffers } from './creations';
 import { levelForExp } from './levels';
 import { trainingGain, conditionMult } from './training';
@@ -1365,4 +1366,18 @@ it('karya member: peringkat dari skill, tawaran beli & negosiasi', () => {
   expect(plan.title).toBe(c.title);
   advanceWeek(s);
   expect(s.releases[c.release_id!]?.title).toBe(c.title);
+});
+
+it('fans mengadakan event sendiri: efek dasar + bisa ditanggapi agensi', () => {
+  const s = setupGroup();
+  const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+  g.status = 'active';
+  g.fans.loyalty = 100;
+  for (let k = 0; k < 80 && !(s.fan_moments ?? []).some((m) => m.kind === 'fan_event'); k++) { s.week += 1; rollFanMoments(s); }
+  const m = s.fan_moments!.find((x) => x.kind === 'fan_event')!;
+  expect(m.activity).toBeTruthy();
+  const loyalty = g.fans.loyalty = 50;
+  celebrateMoment(s, m.id, 'fe_visit');
+  expect(m.status).toBe('done');
+  expect(g.fans.loyalty).toBeGreaterThan(loyalty);
 });

@@ -185,10 +185,13 @@ export type IdolWishDef = z.infer<typeof IdolWishSchema>;
 
 /** Pilihan perayaan ulang tahun idol / anniversary debut grup (data/fan_celebrations.json). */
 export const FanCelebrationSchema = z.object({
-  id: z.string(), kind: z.enum(['birthday', 'anniversary']), icon: z.string(), cost: z.number(), fame: z.number(), loyalty: z.number(),
+  id: z.string(), kind: z.enum(['birthday', 'anniversary', 'fan_event']), icon: z.string(), cost: z.number(), fame: z.number(), loyalty: z.number(),
   mood: z.number(), buzz: z.number(), fans: z.number(), backdrop: z.string(), anim: z.string(),
 });
 export type FanCelebration = z.infer<typeof FanCelebrationSchema>;
+/** Event yang diadakan fans sendiri (efek dasar langsung terjadi; agensi bisa menanggapi). */
+export const FanEventSchema = z.object({ id: z.string(), trigger: z.enum(['birthday', 'anniversary', 'random']), icon: z.string(), fame: z.number(), buzz: z.number(), fans: z.number() });
+export type FanEventDef = z.infer<typeof FanEventSchema>;
 
 /** Efek pilihan kejadian: fans = fraksi total fans grup (negatif = kehilangan fans). */
 const StoryFx = z.object({
