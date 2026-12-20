@@ -547,6 +547,40 @@ describe('pil, gaya, sponsor, survival', () => {
     const { s, i } = signed();
     expect(appeal(s, s.idols[i.id]!)).toBeLessThan(30_000);
   });
+  it('fokus wilayah grup mengarahkan fans tanpa pasar', async () => {
+    const { addFans, emptyFans } = await import('./fans');
+    const f = { ...emptyFans(), focus: 'JP' as const };
+    addFans(f, 'casual', 1000);
+    expect(f.by_country.JP).toBe(750);
+    expect(f.by_country.KR).toBe(250);
+    const k = emptyFans();
+    addFans(k, 'casual', 1000);
+    expect(k.by_country.KR).toBe(1000);
+  });
+  it('transfer trainee: agensi mayoritas pasti menerima', async () => {
+    const { investable } = await import('./holdings');
+    let s = fresh();
+    s.agencies[s.player_agency_id]!.money = 1e9;
+    s = applyAction(s, { type: 'recruit', channel: 'open_audition' }).state;
+    s = applyAction(s, { type: 'sign_candidate', idol_id: s.candidates[0]! }).state;
+    const tr = Object.values(s.idols).find((x) => x.agency_id === s.player_agency_id && x.status === 'trainee')!;
+    const ag = investable(s)[0]!;
+    s.holdings = { [ag.id]: 0.6 };
+    const r = applyAction(s, { type: 'transfer_trainee', idol_id: tr.id, agency_id: ag.id });
+    expect(r.error).toBeUndefined();
+    expect(r.state.idols[tr.id]!.agency_id).toBe(ag.id);
+  });
+  it('artis sendiri bisa jadi koreografer & produser', async () => {
+    const { choreographerById, demoOptions, ourCreators } = await import('./comeback');
+    const s = fresh();
+    const me = ourCreators(s)[0] ?? Object.values(s.idols).find((x) => x.agency_id === s.player_agency_id);
+    if (!me) return;
+    me.status = 'trainee';
+    me.stats.songwriting = 60;
+    expect(choreographerById(`idol:${me.id}`, s)?.fee).toBe(0);
+    const p = { id: 'p1', group_id: 'none', started_week: s.week } as unknown as Parameters<typeof demoOptions>[1];
+    expect(demoOptions(s, p).some((d) => d.member_id === me.id)).toBe(true);
+  });
   it('rekrut dengan filter negara', () => {
     const s = fresh();
     s.agencies[s.player_agency_id]!.money = 1e9;

@@ -1,5 +1,5 @@
 // Lapisan fans (SPEC §10.1).
-import type { FanBase, Market } from './types';
+import type { FanBase, GroupFocus, Market } from './types';
 import { MARKETS } from './types';
 
 export function emptyFans(): FanBase {
@@ -19,9 +19,19 @@ export function totalFans(f: FanBase): number {
 }
 
 /** Tambah fans ke lapisan tertentu dan sebarkan ke negara. */
-export function addFans(f: FanBase, layer: 'general' | 'casual' | 'core', n: number, market: Market = 'KR'): void {
+const FOCUS_SPLIT: Record<GroupFocus, Partial<Record<Market, number>>> = {
+  KR: { KR: 1 },
+  JP: { JP: 0.75, KR: 0.25 },
+  CN: { CN: 0.75, KR: 0.25 },
+  GLOBAL: { KR: 0.25, JP: 0.15, CN: 0.15, SEA: 0.15, US: 0.15, EU: 0.15 },
+};
+
+/** Tambah fans ke lapisan tertentu dan sebarkan ke negara (tanpa pasar → mengikuti fokus grup). */
+export function addFans(f: FanBase, layer: 'general' | 'casual' | 'core', n: number, market?: Market): void {
   f[layer] = Math.max(0, f[layer] + n);
-  if (layer !== 'general') f.by_country[market] = Math.max(0, (f.by_country[market] ?? 0) + n);
+  if (layer === 'general') return;
+  const split = market ? { [market]: 1 } : FOCUS_SPLIT[f.focus ?? 'KR'];
+  for (const [m, w] of Object.entries(split) as [Market, number][]) f.by_country[m] = Math.max(0, (f.by_country[m] ?? 0) + n * w);
 }
 
 /** Kejenuhan pasar: pertumbuhan melambat saat fans mendekati jutaan. */

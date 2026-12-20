@@ -107,6 +107,8 @@ export interface Idol {
   eval_history: number[]; // peringkat evaluasi bulanan
   low_rank_streak: number;
   joined_week: Week;
+  /** Agensi yang menolak transfer trainee ini → minggu boleh mencoba lagi. */
+  transfer_block?: Record<ID, Week>;
   visual_base: number; // visual awal (maks +5 lewat styling)
   hiatus_weeks: number;
   military_done: boolean;
@@ -139,10 +141,14 @@ export interface FanBase {
   core: number;
   by_member: Record<ID, number>;
   by_country: Record<Market, number>;
+  /** Fokus wilayah grup: fans tanpa wilayah tertentu (promosi, SNS, music show) mengalir ke sini. */
+  focus?: GroupFocus;
   loyalty: number;
   mood: number;
 }
 
+export const GROUP_FOCUS = ['KR', 'JP', 'CN', 'GLOBAL'] as const;
+export type GroupFocus = (typeof GROUP_FOCUS)[number];
 export type GroupStatus = 'predebut' | 'active' | 'hiatus' | 'disbanded';
 export type GroupType = 'group' | 'unit' | 'solo' | 'project';
 

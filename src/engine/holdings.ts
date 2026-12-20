@@ -1,7 +1,7 @@
-import { addMoney, balance } from './core';
+import { addLog, addMoney, balance, rngFor } from './core';
 import { groupFans } from './idol';
 import { hasUnlock } from './levels';
-import { GameError } from './recruit';
+import { GameError, signingFee } from './recruit';
 import type { Agency, GameState, ID, WeekReport } from './types';
 
 const cfg = () => balance.invest;
@@ -67,4 +67,43 @@ export function payHoldings(state: GameState, report: WeekReport): void {
   if (total < 1) return;
   addMoney(state, state.player_agency_id, total, 'invest');
   report.lines.push({ key: 'rep.dividend', vars: { amount: Math.round(total * balance.economy.player_income_mult) } });
+}
+
+/** Peluang agensi menerima transfer trainee: satu label / saham kita jauh lebih mudah. */
+export function transferChance(state: GameState, idolId: ID, agencyId: ID): number {
+  const i = state.idols[idolId];
+  const a = state.agencies[agencyId];
+  if (!i || !a) return 0;
+  const own = state.holdings?.[agencyId] ?? 0;
+  if (own >= 0.51) return 1;
+  const skill = (i.stats.vocal + i.stats.dance + i.stats.rap + i.stats.stage) / 400;
+  const picky = a.tier === 'big' ? 0.2 : a.tier === 'mid' ? 0.08 : 0;
+  const v = 0.15 + skill * 0.45 + a.relation / 250 + own * 0.6 + (state.label?.members.includes(agencyId) ? 0.35 : 0) - picky;
+  return Math.max(0.05, Math.min(0.95, v));
+}
+
+/** Transfer trainee ke agensi NPC. Diterima → pindah + uang kompensasi; ditolak → relasi turun, coba lagi 4 minggu. */
+export function transferTrainee(state: GameState, idolId: ID, agencyId: ID): boolean {
+  const i = state.idols[idolId];
+  if (!i || i.agency_id !== state.player_agency_id || i.status !== 'trainee') throw new GameError('err.notFound');
+  if (!investable(state).some((a) => a.id === agencyId)) throw new GameError('err.notFound');
+  if (i.group_ids.some((g) => state.groups[g] && state.groups[g]!.status !== 'disbanded')) throw new GameError('err.inGroup', { name: i.stage_name });
+  if ((i.transfer_block?.[agencyId] ?? 0) > state.week) throw new GameError('err.tr.blocked');
+  const a = state.agencies[agencyId]!;
+  const ok = rngFor(state, state.week, `transfer|${idolId}|${agencyId}`).chance(transferChance(state, idolId, agencyId));
+  if (!ok) {
+    a.relation = Math.max(-100, a.relation - 3);
+    i.transfer_block = { ...i.transfer_block, [agencyId]: state.week + 4 };
+    addLog(state, 'log.tr.no', { name: i.stage_name, agency: a.name });
+    return false;
+  }
+  i.agency_id = agencyId;
+  i.group_ids = [];
+  i.joined_week = state.week;
+  delete i.transfer_block;
+  state.candidates = state.candidates.filter((c) => c !== idolId);
+  a.relation = Math.min(100, a.relation + 5);
+  addMoney(state, state.player_agency_id, Math.round(signingFee(i.stats) * 0.5), 'transfer');
+  addLog(state, 'log.tr.ok', { name: i.stage_name, agency: a.name });
+  return true;
 }

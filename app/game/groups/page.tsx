@@ -2,7 +2,7 @@
 import { ArtistGradeBadge } from '@/ui/game/rank';
 import { artistGradeInfo } from '@/engine/grade';
 import { useState } from 'react';
-import { CONCEPTS, INSTRUMENTS, POSITIONS, type Concept, type Group, type Idol, type Position } from '@/engine';
+import { CONCEPTS, GROUP_FOCUS, INSTRUMENTS, type GroupFocus, POSITIONS, type Concept, type Group, type Idol, type Position } from '@/engine';
 import { chemistry, members, relation, groupType } from '@/engine/group';
 import { groupFans, groupReputation, idolLevel, skillRank } from '@/engine/idol';
 import { survivalBusy } from '@/engine/stage';
@@ -33,6 +33,7 @@ function CreateGroup() {
   const [mode, setMode] = useState<'group' | 'solo' | 'unit'>('group');
   const [gender, setGender] = useState<'female' | 'male' | 'mixed'>('female');
   const [style, setStyle] = useState<'idol' | 'band'>('idol');
+  const [focus, setFocus] = useState<GroupFocus>('KR');
   const busy = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && survivalBusy(s, i));
   const unit = mode === 'unit';
   const solo = mode === 'solo';
@@ -73,6 +74,12 @@ function CreateGroup() {
           ))}
         </div>
       )}
+      <div className="mb-1 grid grid-cols-2 gap-1 sm:grid-cols-4" role="radiogroup" aria-label={t('grp.focus')}>
+        {GROUP_FOCUS.map((k) => (
+          <button key={k} role="radio" aria-checked={focus === k} data-testid={`grp-focus-${k}`} className={`px-btn ${focus === k ? 'gold' : 'secondary'}`} onClick={() => setFocus(k)}>{t(`grp.focus.${k}`)}</button>
+        ))}
+      </div>
+      <p className="mb-2 text-sm text-lilac">{t('grp.focusInfo')}</p>
       {mode === 'group' && style === 'band' && <p className="mb-2 text-sm text-lilac">{t('grp.bandInfo')}</p>}
       {solo && <p className="mb-2 text-sm text-lilac">{t('grp.soloInfo')}</p>}
       {busy.some((i) => i.gender === gender) && <p className="mb-2 text-sm text-gold" data-testid="grp-busy">{t('grp.survivalBusy', { names: busy.filter((i) => i.gender === gender).map((i) => i.stage_name).join(', ') })}</p>}
@@ -131,7 +138,7 @@ function CreateGroup() {
           className="px-btn ml-auto"
           disabled={!picked.length || !name.trim()}
           onClick={async () => {
-            if (await dispatch({ type: 'create_group', name, member_ids: picked, fandom_name: fandom || `${name}ies`, colors, concept, logo_style: logo, lightstick: ls, unit, solo, band: mode === 'group' && style === 'band' })) {
+            if (await dispatch({ type: 'create_group', name, member_ids: picked, fandom_name: fandom || `${name}ies`, colors, concept, logo_style: logo, lightstick: ls, unit, solo, band: mode === 'group' && style === 'band', focus })) {
               setPicked([]);
               setName('');
             }
@@ -208,6 +215,7 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
             <Tag tone={g.status === 'active' ? 'mint' : 'gold'}>{t(`grp.status.${g.status}`)}</Tag>
             <Tag tone={groupType(s, g) === 'boy' ? 'sky' : groupType(s, g) === 'girl' ? 'pink' : 'gold'}>{t(`gtype.${groupType(s, g)}`)}</Tag>
             {g.style === 'band' && <Tag tone="gold">🎸 {t('grp.style.band')}</Tag>}
+            {g.fans.focus && <Tag tone="pink">🌏 {t(`grp.focus.${g.fans.focus}`)}</Tag>}
             <Tag>{g.identity_concept}</Tag>
             <Tag tone="pink">{g.fandom_name}</Tag>
             <Tag tone="sky">{t('hud.fans')} {num(groupFans(g))}</Tag>

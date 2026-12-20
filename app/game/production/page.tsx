@@ -9,10 +9,10 @@ import { groupType } from '@/engine/group';
 import { TrendCard } from '@/ui/game/TrendCard';
 import { ReleaseResults } from '@/ui/game/ReleaseResults';
 import { useMemo, useState } from 'react';
-import { CONCEPTS, GENRES, type Genre, RELEASE_FOCUS, RELEASE_MARKETS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat, type ReleaseMarket } from '@/engine';
+import { CONCEPTS, GENRES, type Genre, RELEASE_FOCUS, RELEASE_MARKETS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat, type ReleaseMarket, type GroupFocus } from '@/engine';
 import { unlockLevel } from '@/engine/levels';
 import { REVEAL_IDS, REVEALS, revealCost } from '@/engine/reactions';
-import { staffFits, COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, PRE_OPT_IDS, PRE_OPTS, type Prerelease, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, productionWeeks, stageWeeks, themeFit, type StageDecision } from '@/engine/comeback';
+import { choreographerById, ourCreators, staffFits, COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, PRE_OPT_IDS, PRE_OPTS, type Prerelease, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, productionWeeks, stageWeeks, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
 const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
@@ -266,10 +266,12 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
           <div className="flex flex-wrap items-center gap-2">
             {[1, 2, 3, 4, 5].map((d) => <button key={d} className={`px-btn ${diff === d ? '' : 'secondary'}`} onClick={() => setDiff(d)}>{'★'.repeat(d)}<span className="block text-xs font-normal">{money(stageCost(s, p, { stage: 4, difficulty: d }))}</span></button>)}
             <span className="text-sm text-lilac">{t('prod.choreoHint')}</span>
+            <span className="basis-full text-sm text-lilac">{t('prod.ownChoreo')}</span>
           </div>
           <div className="font-bold text-gold">{t('prod.choreographer')}</div>
           <div className="grid grid-cols-2 gap-1 sm:grid-cols-3" data-testid="choreo-pick">
             <StaffCard name={t('prod.inhouse')} pop={-1} quality={null} fee={0} fit={false} sel={!choreo} onClick={() => setChoreo('')} money={money} t={t} />
+            {ourCreators(s).map((i) => choreographerById(`idol:${i.id}`, s)!).sort((x, y) => y.quality - x.quality).slice(0, 6).map((c) => <StaffCard key={c.id} name={`🕺 ${c.name}`} pop={-1} quality={c.quality} fee={0} fit={false} sel={choreo === c.id} onClick={() => setChoreo(c.id)} money={money} t={t} />)}
             {chs.map((c) => <StaffCard key={c.id} name={c.name} pop={c.pop} quality={c.quality} fee={Math.round(c.fee * costMult(p.format))} fit={staffFits(c.styles, p.concept)} sel={choreo === c.id} disabled={a.money < stageCost(s, p, { stage: 4, difficulty: diff, choreographer: c.id })} onClick={() => setChoreo(c.id)} money={money} t={t} styles={c.styles} />)}
           </div>
           <button className="px-btn" onClick={() => decide({ stage: 4, difficulty: diff, choreographer: choreo || undefined })} data-testid="stage4-save">{t('common.save')} · {cost({ stage: 4, difficulty: diff, choreographer: choreo || undefined })}</button>
@@ -439,7 +441,8 @@ function StartProduction({ s }: { s: GameState }) {
     return out;
   }, [s, seed, isAlbum]);
   const [focus, setFocus] = useState<ReleaseFocus>('balanced');
-  const [market, setMarket] = useState<ReleaseMarket>('KR');
+  const focusMarket = (x?: GroupFocus): ReleaseMarket => (x === 'JP' || x === 'GLOBAL' ? x : 'KR');
+  const [market, setMarket] = useState<ReleaseMarket>(() => (g && !marketAllowed(s, g, focusMarket(g.fans.focus)) ? focusMarket(g.fans.focus) : 'KR'));
   const [preWeeks, setPreWeeks] = useState(0);
   const [preTitle, setPreTitle] = useState('');
   if (!groups.length) return <p className="text-lilac">{t('prod.noGroup')}</p>;
@@ -447,7 +450,7 @@ function StartProduction({ s }: { s: GameState }) {
     <Card>
       <h2 className="mb-2 text-xl font-bold text-gold">{t('prod.new')}</h2>
       <div className="grid gap-3 md:grid-cols-3">
-        <select className="px-input" value={gid} onChange={(e) => setGid(e.target.value)} aria-label={t('nav.groups')}>{groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+        <select className="px-input" value={gid} onChange={(e) => { setGid(e.target.value); const ng = s.groups[e.target.value]; const fm = focusMarket(ng?.fans.focus); setMarket(ng && !marketAllowed(s, ng, fm) ? fm : 'KR'); }} aria-label={t('nav.groups')}>{groups.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         <select className="px-input" value={format} onChange={(e) => setFormat(e.target.value as ReleaseFormat)} aria-label="format">
           {FORMATS.map((f) => <option key={f} value={f} disabled={!g || !formatAllowed(s, g, f)}>{t(`format.${f}`)} ×{costMult(f)}{g && !gapOk(s, g, f) ? ` (${t('prod.gap')})` : ''}</option>)}
         </select>

@@ -8,7 +8,7 @@ import { achieve, hasUnlock } from './levels';
 import { post } from './fandom';
 import { GameError } from './recruit';
 import { survivalBusy } from './stage';
-import { CONCEPTS, type Concept, type GameState, type Group, type ID, type StaffRole, type WeekReport, type Position } from './types';
+import { CONCEPTS, type Concept, type GroupFocus, type GameState, type Group, type ID, type StaffRole, type WeekReport, type Position } from './types';
 
 // ---------- Staf ----------
 const STAFF_UNLOCK: Partial<Record<StaffRole, string>> = { ar: 'staff_ar_pr', pr: 'staff_ar_pr', marketing: 'japan', legal: 'staff_ar_pr' };
@@ -37,6 +37,7 @@ export interface GroupInput {
   lightstick: Group['lightstick'];
   type?: 'group' | 'unit' | 'solo';
   band?: boolean;
+  focus?: GroupFocus;
 }
 
 export function createGroup(state: GameState, input: GroupInput): Group {
@@ -71,7 +72,7 @@ export function createGroup(state: GameState, input: GroupInput): Group {
     lightstick: input.lightstick,
     debut_week: null,
     status: type === 'unit' && debuted ? 'active' : 'predebut',
-    fans: emptyFans(),
+    fans: { ...emptyFans(), ...(input.focus && input.focus !== 'KR' ? { focus: input.focus } : {}) },
     buzz: 5,
     trophies: 0,
     release_ids: [],

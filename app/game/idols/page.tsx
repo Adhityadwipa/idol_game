@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { balance } from '@/engine';
 import { idolTag, skillRank } from '@/engine/idol';
 import { AuditionForm, CandidateRow } from '@/ui/game/Audition';
+import { TransferModal } from '@/ui/game/Transfer';
 import { signingFee, traineeCapacity, type RecruitChannel } from '@/engine/recruit';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
@@ -49,6 +50,7 @@ export default function IdolsPage() {
   const select = useGame((x) => x.selectIdol);
   const [inspect, setInspect] = useState<string | null>(null);
   const [confirmRelease, setConfirmRelease] = useState<string | null>(null);
+  const [transfer, setTransfer] = useState<string | null>(null);
   const [gender, setGender] = useState<'female' | 'male' | ''>('');
   const [nations, setNations] = useState<Market[]>([]);
   const a = s.agencies[s.player_agency_id]!;
@@ -116,6 +118,15 @@ export default function IdolsPage() {
           {shown.map((i) => <IdolCard key={i.id} i={i} onClick={() => select(i.id)} />)}
         </div>
       ) : <p className="text-lilac">{t('idols.empty')}</p>)}
+      {tab === 'trainee' && shown.length > 0 && (
+        <details className="px-panel p-3" data-testid="tr-panel">
+          <summary className="cursor-pointer text-lilac">{t('tr.menu')}</summary>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {shown.filter((i) => i.status === 'trainee').map((i) => <button key={i.id} className="px-btn secondary" onClick={() => setTransfer(i.id)}>{i.stage_name}</button>)}
+          </div>
+        </details>
+      )}
+      {transfer && <TransferModal s={s} idolId={transfer} onClose={() => setTransfer(null)} />}
       {tab !== 'recruit' && shown.length > 0 && (
         <details className="px-panel p-3">
           <summary className="cursor-pointer text-lilac">{t('idols.release')}</summary>

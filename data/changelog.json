@@ -1,5 +1,25 @@
 [
   {
+    "version": "2.8",
+    "notes": {
+      "id": [
+        "Saat membuat grup, pilih fokus wilayah: Korea, Jepang, China, atau Global. Fans dari promosi, SNS, music show, dan event kini mengalir ke wilayah fokus (bukan selalu Korea), dan pasar rilis otomatis mengikuti fokus bila sudah terbuka.",
+        "Transfer trainee ke agensi lain (tab Trainee). Agensi bisa menerima atau menolak; agensi satu label atau yang sahamnya kamu miliki lebih mudah menerima, mayoritas pasti diterima.",
+        "Produksi: artis agensimu sendiri bisa langsung dipilih sebagai produser lagu (tahap demo) dan koreografer (gratis)."
+      ],
+      "en": [
+        "When creating a group, choose a region focus: Korea, Japan, China, or Global. Fans from promotions, SNS, music shows and events now flow to that region (not always Korea), and the release market defaults to the focus when unlocked.",
+        "Transfer trainees to other agencies (Trainee tab). Agencies may accept or decline; label partners and agencies you hold shares in accept more easily, and majority-owned ones always accept.",
+        "Production: pick your own artists directly as song producer (demo step) and choreographer (free)."
+      ],
+      "ko": [
+        "그룹 생성 시 활동 지역을 선택하세요: 한국, 일본, 중국, 글로벌. 프로모션, SNS, 음악방송, 이벤트로 얻은 팬이 이제 해당 지역으로 모이며(항상 한국이 아님), 발매 시장도 해금되어 있으면 활동 지역이 기본으로 선택됩니다.",
+        "연습생을 다른 소속사로 이적할 수 있습니다(연습생 탭). 소속사는 수락 또는 거절할 수 있으며, 같은 레이블이나 지분을 가진 소속사는 더 쉽게 수락하고 과반 지분이면 항상 수락합니다.",
+        "제작: 소속 아티스트를 곡 프로듀서(데모 단계)와 안무가(무료)로 바로 선택할 수 있습니다."
+      ]
+    }
+  },
+  {
     "version": "2.7",
     "notes": {
       "id": [

@@ -15,7 +15,7 @@ import { repayLoan, takeLoan, upgradeFacility } from './finance';
 import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { answerCreationOffer } from './creations';
-import { buyStake, foundLabel, inviteToLabel } from './holdings';
+import { buyStake, foundLabel, inviteToLabel, transferTrainee } from './holdings';
 import { migrateState } from './idol';
 import { GameError, recruit, signCandidate, dropCandidate, startAudition } from './recruit';
 import { acceptWish, declineWish } from './wishes';
@@ -28,7 +28,7 @@ import { acceptPromoOffer, declinePromoOffer, setGigs } from './gigs';
 import { planTour, closeProjectOffer, declineSurvivalInvite, externalProjectGroup, manageProjectGroup, signProjectMember, planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
 import { applyGroupOutfit, buyItem, gachaPull, equipHair, equipMakeup, equipOutfit, setStyleSlot } from './style';
 import {
-  ACTIVITIES, CONCEPTS, GENRES, RELEASE_MARKETS, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, STYLE_SLOTS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
+  ACTIVITIES, CONCEPTS, GROUP_FOCUS, GENRES, RELEASE_MARKETS, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, STYLE_SLOTS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
 } from './types';
 
 const id = z.string().min(1).max(40);
@@ -51,6 +51,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('dismiss_creation_nego') }),
   z.object({ type: z.literal('sign_candidate'), idol_id: id }),
   z.object({ type: z.literal('drop_candidate'), idol_id: id }),
+  z.object({ type: z.literal('transfer_trainee'), idol_id: id, agency_id: id }),
   z.object({ type: z.literal('release_idol'), idol_id: id }),
   z.object({ type: z.literal('set_activity'), idol_id: id, activity: z.enum(ACTIVITIES) }),
   z.object({ type: z.literal('set_auto_train'), idol_ids: z.array(id).max(300), on: z.boolean() }),
@@ -66,7 +67,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
     lightstick,
     unit: z.boolean().optional(),
     solo: z.boolean().optional(),
-    band: z.boolean().optional(),
+    band: z.boolean().optional(), focus: z.enum(GROUP_FOCUS).optional(),
   }),
   z.object({ type: z.literal('set_positions'), group_id: id, positions: z.record(z.string(), z.array(z.enum(POSITIONS))) }),
   z.object({ type: z.literal('update_group'), group_id: id, fandom_name: z.string().max(24).optional(), colors: z.array(hex).max(2).optional(), logo_style: z.number().int().min(0).max(LOGO_STYLES - 1).optional(), lightstick: lightstick.optional() }),
@@ -204,6 +205,9 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'drop_candidate':
         dropCandidate(state, action.idol_id);
+        break;
+      case 'transfer_trainee':
+        transferTrainee(state, action.idol_id, action.agency_id);
         break;
       case 'release_idol':
         releaseIdol(state, action.idol_id);

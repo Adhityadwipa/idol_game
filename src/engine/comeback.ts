@@ -167,20 +167,18 @@ export function demoOptions(state: GameState, p: Production): DemoOption[] {
   }
   // demo dari koleksi (sudah dibeli di pasar demo) → gratis saat dipakai
   for (const d of state.demo_library ?? []) out.push({ id: `lib:${d.id}`, genre: d.genre, quality: d.quality, hook: d.hook, price: 0, composer: d.composer, library: true, member_id: d.member_id });
-  const g = state.groups[p.group_id];
-  if (g) {
-    const writer = members(state, g).sort((x, y) => y.stats.songwriting - x.stats.songwriting)[0];
-    if (writer && writer.stats.songwriting >= 45) {
-      out.push({
-        id: 'self',
-        genre: rng.pick(GENRES),
-        quality: clamp(Math.round(writer.stats.songwriting * 0.8 + writer.stats.producing * 0.2 + rng.int(-5, 5)), 10, 98),
-        hook: clamp(Math.round(writer.stats.songwriting * 0.7 + rng.int(-10, 10)), 5, 99),
-        price: 0,
-        composer: writer.stage_name,
-        member_id: writer.id,
-      });
-    }
+  // artis agensi sendiri bisa langsung jadi produser lagu (penulis terbaik dulu)
+  const writers = ourCreators(state).filter((i) => i.stats.songwriting >= 30).sort((x, y) => y.stats.songwriting - x.stats.songwriting).slice(0, 6);
+  for (const writer of writers) {
+    out.push({
+      id: `self:${writer.id}`,
+      genre: rng.pick(GENRES),
+      quality: clamp(Math.round(writer.stats.songwriting * 0.8 + writer.stats.producing * 0.2 + rng.int(-5, 5)), 10, 98),
+      hook: clamp(Math.round(writer.stats.songwriting * 0.7 + rng.int(-10, 10)), 5, 99),
+      price: 0,
+      composer: writer.stage_name,
+      member_id: writer.id,
+    });
   }
   return out;
 }
@@ -250,7 +248,19 @@ function pay(state: GameState, p: Production, amount: number): void {
 }
 
 export const directorById = (id?: string) => (id ? productionStaff().directors.find((x) => x.id === id) : undefined);
-export const choreographerById = (id?: string) => (id ? productionStaff().choreographers.find((x) => x.id === id) : undefined);
+/** Artis aktif/trainee agensi pemain yang bisa ikut menggarap produksi. */
+export const ourCreators = (state: GameState) => Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && (i.status === 'active' || i.status === 'trainee'));
+/** Koreografer: staf luar (data) atau artis sendiri (`idol:<id>`, gratis, kualitas dari skill dance & stage). */
+export function choreographerById(id: string | undefined, state?: GameState) {
+  if (!id) return undefined;
+  if (id.startsWith('idol:')) {
+    const i = state?.idols[id.slice(5)];
+    if (!i || !state || i.agency_id !== state.player_agency_id || (i.status !== 'active' && i.status !== 'trainee')) return undefined;
+    const quality = Math.round(i.stats.dance * 0.7 + i.stats.stage * 0.3);
+    return { id, name: i.stage_name, tier: Math.max(1, Math.min(5, Math.round(quality / 20))), pop: 0, quality, fee: 0, styles: [] as string[], idol_id: i.id };
+  }
+  return productionStaff().choreographers.find((x) => x.id === id);
+}
 export const mvSetById = (id?: string) => (id ? productionStaff().sets.find((x) => x.id === id) : undefined);
 /** Staf produksi yang cocok dengan konsep (bonus). */
 export const staffFits = (styles: readonly string[], concept?: Concept) => !!concept && styles.includes(concept);
@@ -368,7 +378,7 @@ export function stageCost(state: GameState, p: Production, d: StageDecision): nu
     case 1: return demoOptions(state, p).find((x) => x.id === d.demo_id)?.price ?? 0;
     case 2: return (d.genre && p.demo && d.genre !== p.demo.genre ? REARRANGE_COST : 0) + revealCost(d.reveal);
     case 3: return Math.round(c.recording_cost * m) + (d.feat ? featOptions(state, p).find((f) => f.idol_id === d.feat)?.fee ?? 0 : 0);
-    case 4: return Math.round((c.choreo_cost[d.difficulty - 1] ?? 0) * m * (1 - 0.1 * player(state).staff.choreographer)) + Math.round((choreographerById(d.choreographer)?.fee ?? 0) * m);
+    case 4: return Math.round((c.choreo_cost[d.difficulty - 1] ?? 0) * m * (1 - 0.1 * player(state).staff.choreographer)) + Math.round((choreographerById(d.choreographer, state)?.fee ?? 0) * m);
     case 5: return Math.round((c.styling_cost[d.stylist_tier] ?? 0) * m + (d.versions - 1) * 2_000_000);
     case 6: return (directorById(d.director)?.fee ?? c.mv_cost[d.tier - 1] ?? 0) + (mvSetById(d.location)?.cost ?? 0);
     case 7: return PRE_OPT_IDS.reduce((sum, k) => sum + (d[k] ? (c.prerelease_cost as Record<PreOpt, number>)[k] : 0), 0);
@@ -420,7 +430,7 @@ export function decideStage(state: GameState, productionId: ID, d: StageDecision
     case 4:
       if (d.difficulty < 1 || d.difficulty > 5) throw new GameError('err.invalid');
       pay(state, p, stageCost(state, p, d));
-      if (d.choreographer && !choreographerById(d.choreographer)) throw new GameError('err.notFound');
+      if (d.choreographer && !choreographerById(d.choreographer, state)) throw new GameError('err.notFound');
       p.choreo_difficulty = Math.round(d.difficulty);
       if (d.choreographer) p.choreographer = d.choreographer;
       break;
@@ -545,7 +555,7 @@ export function computeScore(state: GameState, g: Group, s: ScoreInput, competit
   const tooHard = Math.max(0, s.difficulty * 15 - avg(ms.map((m) => moveSkill(g, m))));
   // posisi yang cocok (main vocal = vokal terbaik, dst.) menambah performa; salah orang mengurangi
   const harmony = positionHarmony(state, g);
-  const ch = choreographerById(s.choreographer);
+  const ch = choreographerById(s.choreographer, state);
   const chFit = ch ? staffFits(ch.styles, s.concept) : false;
   // koreografer bagus membuat koreo sulit lebih mudah dikuasai & tampil lebih rapi
   const choreoBonus = ch ? (ch.quality - 50) / 8 + (chFit ? 3 : 0) : 0;
@@ -708,6 +718,8 @@ function releaseProduction(state: GameState, p: Production): Release {
     addWork(maker, 'produce', 2);
     addWork(maker, 'lyrics');
   }
+  const choreoIdol = p.choreographer?.startsWith('idol:') ? state.idols[p.choreographer.slice(5)] : undefined;
+  if (choreoIdol) addWork(choreoIdol, 'choreo');
   if (p.feat && state.idols[p.feat.idol_id]) addWork(state.idols[p.feat.idol_id]!, 'collab');
   // debut Jepang: rilisan format Jepang pertama grup → lonjakan fans Jepang
   const market: ReleaseMarket = p.format === 'japanese' ? 'JP' : p.market ?? 'KR';
