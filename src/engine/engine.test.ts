@@ -1441,3 +1441,26 @@ describe('investasi & label', () => {
     expect(applyAction(u, { type: 'invite_label', agency_id: b!.id }).state.label?.members).toContain(b!.id);
   });
 });
+
+describe('tambah member grup debut', () => {
+  it('member baru masuk grup + pop-up reaksi publik', async () => {
+    const { groupType } = await import('./group');
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    const trainee = Object.values(s.idols).find((i) => i.agency_id === s.player_agency_id && !g.member_ids.includes(i.id));
+    expect(applyAction(s, { type: 'add_member', group_id: g.id, idol_id: trainee?.id ?? 'x' }).error).toBeTruthy(); // belum debut
+    g.status = 'active';
+    const gt = groupType(s, g);
+    const rng = rngFor(s, s.week, 'test-member');
+    const i = generateIdol(s, rng, { agencyId: s.player_agency_id, status: 'trainee', gender: gt === 'boy' ? 'male' : 'female' });
+    s.idols[i.id] = i;
+    const r = applyAction(s, { type: 'add_member', group_id: g.id, idol_id: i.id });
+    expect(r.error).toBeUndefined();
+    const t = r.state;
+    expect(t.groups[g.id]!.member_ids).toContain(i.id);
+    expect(t.idols[i.id]!.status).toBe('active');
+    expect(t.reaction_popup).toMatchObject({ stage: 'member', idol_id: i.id });
+    expect(t.reaction_popup!.comments.length).toBe(8);
+    expect(applyAction(t, { type: 'add_member', group_id: g.id, idol_id: i.id }).error).toBeTruthy();
+  });
+});

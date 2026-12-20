@@ -1,7 +1,8 @@
 // Staf, kontrak & wajib militer, umur, pembentukan grup, relasi asrama (SPEC §6.5, §7, §14).
 import { addLog, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans, emptyFans } from './fans';
-import { autoPositions, changeRelation, members, UNIQUE_POSITIONS } from './group';
+import { autoPositions, changeRelation, groupType, members, UNIQUE_POSITIONS } from './group';
+import { rollMemberReaction } from './reactions';
 import { hasTrait, idolTag } from './idol';
 import { achieve, hasUnlock } from './levels';
 import { post } from './fandom';
@@ -233,4 +234,27 @@ function military(state: GameState, report: WeekReport): void {
       i.hiatus_weeks = 0;
     }
   void clamp;
+}
+
+/** Tambah member ke grup yang sudah debut → pengumuman publik + pop-up reaksi. */
+export function addMember(state: GameState, groupId: ID, idolId: ID): void {
+  const g = state.groups[groupId];
+  const i = state.idols[idolId];
+  if (!g || g.agency_id !== state.player_agency_id || g.type !== 'group' || (g.status !== 'active' && g.status !== 'hiatus')) throw new GameError('err.invalid');
+  if (!i || i.agency_id !== state.player_agency_id || (i.status !== 'trainee' && i.status !== 'active') || g.member_ids.includes(idolId)) throw new GameError('err.invalid');
+  if (g.member_ids.length >= 13) throw new GameError('err.groupSize');
+  if (survivalBusy(state, i)) throw new GameError('err.survivalBusy', { name: i.stage_name });
+  if (i.group_ids.some((gid) => state.groups[gid]?.type === 'group' && state.groups[gid]?.status !== 'disbanded')) throw new GameError('err.inGroup', { name: i.stage_name });
+  const gt = groupType(state, g);
+  if (gt !== 'coed' && (gt === 'girl') !== (i.gender === 'female')) throw new GameError('err.mem.gender');
+  g.member_ids.push(idolId);
+  i.group_ids.push(groupId);
+  if (i.status === 'trainee') {
+    i.status = 'active';
+    if (i.contract?.type === 'trainee') i.contract = { ...i.contract, type: 'standard', start_week: state.week, agency_share: balance.contract.agency_share, salary: balance.economy.idol_salary_per_month };
+  }
+  autoPositions(state, g);
+  addLog(state, 'log.newMember', { group: g.name, name: i.stage_name });
+  post(state, { kind: 'news', key: 'feed.news.newMember', vars: { group: g.name, name: i.stage_name }, group_id: g.id, likes: 20000 + g.fans.core });
+  rollMemberReaction(state, groupId, idolId);
 }

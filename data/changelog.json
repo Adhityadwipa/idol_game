@@ -1,5 +1,28 @@
 [
   {
+    "version": "2.4",
+    "notes": {
+      "id": [
+        "Tombol \"Tambah member\" di kartu grup yang sudah debut: pilih trainee atau artis, lalu agensi langsung mengumumkannya ke publik.",
+        "Pop-up reaksi pengumuman member baru: persentase setuju/tidak setuju, banyak komentar fans dan netizen, dengan dampak ke mood fans, fans inti, dan buzz.",
+        "15 event pop-up baru dari berita (rumor bubar, dokumenter TV, rekor chart, salah kutip media), fans (iklan subway, food truck, kontes dance cover, hashtag trending, boikot, donasi), dan lainnya (cameo drama, panggung hujan, sindiran rival).",
+        "Event pop-up kini muncul lebih sering."
+      ],
+      "en": [
+        "\"Add member\" button on debuted group cards: pick a trainee or artist, and the agency announces it publicly right away.",
+        "Reaction popup for new-member announcements: agree/disagree percentage, many fan and netizen comments, with effects on fan mood, core fans, and buzz.",
+        "15 new event popups from news (disband rumor, TV documentary, chart record, media misquote), fans (subway ad, food truck, dance cover contest, trending hashtag, boycott, charity), and more (drama cameo, rainy stage, rival shade).",
+        "Event popups now appear more often."
+      ],
+      "ko": [
+        "데뷔한 그룹 카드에 '멤버 추가' 버튼: 연습생이나 아티스트를 고르면 기획사가 바로 공식 발표합니다.",
+        "새 멤버 발표 반응 팝업: 찬성/반대 비율과 팬·네티즌 댓글이 표시되고, 팬 분위기, 코어 팬, 화제성에 영향을 줍니다.",
+        "새 이벤트 팝업 15종: 뉴스(해체설, TV 다큐, 차트 기록, 언론 오보), 팬(지하철 광고, 푸드트럭, 커버댄스 대회, 해시태그 트렌드, 보이콧, 기부), 기타(드라마 카메오, 우중 무대, 라이벌 저격).",
+        "이벤트 팝업이 더 자주 등장합니다."
+      ]
+    }
+  },
+  {
     "version": "2.3",
     "notes": {
       "id": [

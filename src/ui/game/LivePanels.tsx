@@ -6,7 +6,8 @@ import { CHARTS, type GameState, type Group } from '@/engine';
 import { stageWeeks } from '@/engine/comeback';
 import { useGame } from '@/game/store';
 import { AlbumCover } from './assets';
-import { Card, Modal, useGameT } from './kit';
+import { Card, IdolSprite, Modal, useGameT } from './kit';
+import { outfitSprite } from '@/engine/style';
 
 const CITIES = ['Seoul', 'Busan', 'Tokyo', 'Osaka', 'Jakarta', 'Manila', 'Bangkok', 'Taipei', 'Shanghai', 'Los Angeles', 'Paris', 'London', 'São Paulo', 'Kuala Lumpur'];
 const HANDLES = ['moon', 'star', 'luv', 'stan', 'bias', 'peach', 'neon', 'sunny', 'cloud', 'mint'];
@@ -135,8 +136,9 @@ export function ReactionModal({ s }: { s: GameState }) {
   if (!r || !g) return null;
   const close = () => dispatch({ type: 'dismiss_reaction' });
   return (
-    <Modal title={t(r.stage === 2 ? 'rx.title2' : 'rx.title7', { group: g.name })} onClose={close} actions={<button className="px-btn gold" onClick={close} data-testid="rx-ok">OK</button>}>
+    <Modal title={t(r.stage === 'member' ? 'rx.titleMem' : r.stage === 2 ? 'rx.title2' : 'rx.title7', { group: g.name, name: s.idols[r.idol_id ?? '']?.stage_name ?? '' })} onClose={close} actions={<button className="px-btn gold" onClick={close} data-testid="rx-ok">OK</button>}>
       <div className="flex flex-col gap-2" data-testid="reaction">
+        {r.stage === 'member' && s.idols[r.idol_id ?? ''] && <div className="flex justify-center" style={{ animation: 'px-pop .4s both' }}><IdolSprite app={s.idols[r.idol_id!]!.appearance} outfit={outfitSprite(s.idols[r.idol_id!]!)} scale={3} /></div>}
         <div className="flex items-center gap-2">
           <span className="text-sm">👍 {r.positive}%</span>
           <div className="h-3 flex-1 bg-ruby"><div className="h-full bg-mint" style={{ width: `${r.positive}%`, transition: 'width 1s' }} /></div>
@@ -147,7 +149,7 @@ export function ReactionModal({ s }: { s: GameState }) {
           {r.comments.map((c, k) => (
             <li key={k} className="bg-night/70 p-2 text-sm" style={{ animation: `px-pop .35s ${k * 0.15}s both` }}>
               <b className={c.who === 'fan' ? 'text-pink' : 'text-sky'}>{c.who === 'fan' ? '💗' : '💬'} @{c.user}</b>
-              <div>{t(`rx.${c.who}.${c.tone}.${c.n}`, { group: g.name, fandom: g.fandom_name })}</div>
+              <div>{t(`rx.${r.stage === 'member' ? 'mem.' : ''}${c.who}.${c.tone}.${c.n}`, { group: g.name, fandom: g.fandom_name, name: s.idols[r.idol_id ?? '']?.stage_name ?? '' })}</div>
             </li>
           ))}
         </ul>

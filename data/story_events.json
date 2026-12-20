@@ -1,525 +1,844 @@
 [
-{
-"id": "viral_variety",
-"scope": "idol",
-"need": "active",
-"weight": 3,
-"choices": [
-{
-"id": "promote",
-"money": -5000000.0,
-"fans": 0.04,
-"buzz": 10,
-"fame": 8000
-},
-{
-"id": "natural",
-"fans": 0.015,
-"buzz": 4
-}
-]
-},
-{
-"id": "airport_fashion",
-"scope": "idol",
-"need": "active",
-"weight": 2.5,
-"choices": [
-{
-"id": "sponsor",
-"money": 20000000.0,
-"fame": 4000,
-"fans": 0.005
-},
-{
-"id": "natural",
-"fans": 0.012,
-"fame": 3000
-}
-]
-},
-{
-"id": "lipsync",
-"scope": "group",
-"need": "promoting",
-"weight": 1.5,
-"choices": [
-{
-"id": "live_proof",
-"risk": 0.6,
-"ok": {
-"fans": 0.03,
-"buzz": 8
-},
-"fail": {
-"fans": -0.05,
-"fan_mood": -8
-}
-},
-{
-"id": "ignore",
-"fans": -0.02,
-"fan_mood": -6
-},
-{
-"id": "apologize",
-"fans": -0.01,
-"loyalty": 2
-}
-]
-},
-{
-"id": "sasaeng_schedule",
-"scope": "idol",
-"need": "active",
-"weight": 1.5,
-"choices": [
-{
-"id": "legal",
-"money": -15000000.0,
-"loyalty": 5,
-"mood": 5
-},
-{
-"id": "ignore",
-"stress": 15,
-"mood": -10
-}
-]
-},
-{
-"id": "stage_faint",
-"scope": "idol",
-"need": "promoting",
-"weight": 1,
-"choices": [
-{
-"id": "rest",
-"stress": -20,
-"buzz": -3,
-"fans": 0.01,
-"mood": 6
-},
-{
-"id": "continue",
-"risk": 0.6,
-"ok": {
-"fans": 0.01,
-"stress": 10
-},
-"fail": {
-"fans": -0.03,
-"stress": 25,
-"mood": -10
-}
-}
-]
-},
-{
-"id": "choreo_plagiarism",
-"scope": "group",
-"need": "promoting",
-"weight": 1,
-"choices": [
-{
-"id": "explain",
-"fans": -0.01
-},
-{
-"id": "sue",
-"money": -10000000.0,
-"risk": 0.5,
-"ok": {
-"fans": 0.02,
-"reputation": 1
-},
-"fail": {
-"fans": -0.04,
-"reputation": -2
-}
-}
-]
-},
-{
-"id": "charity_request",
-"scope": "group",
-"need": "active",
-"weight": 1.5,
-"choices": [
-{
-"id": "donate",
-"money": -30000000.0,
-"fans": 0.025,
-"reputation": 2,
-"loyalty": 3
-},
-{
-"id": "decline",
-"fan_mood": -3
-}
-]
-},
-{
-"id": "fan_gifts",
-"scope": "group",
-"need": "active",
-"weight": 1.2,
-"choices": [
-{
-"id": "refuse",
-"loyalty": 4,
-"fans": 0.01
-},
-{
-"id": "accept",
-"fans": -0.015,
-"fan_mood": -5
-}
-]
-},
-{
-"id": "old_video",
-"scope": "idol",
-"need": "active",
-"weight": 1.2,
-"choices": [
-{
-"id": "apologize",
-"fans": -0.02,
-"loyalty": 1
-},
-{
-"id": "deny",
-"risk": 0.5,
-"ok": {
-"fans": 0
-},
-"fail": {
-"fans": -0.08,
-"fan_mood": -10,
-"reputation": -2
-}
-}
-]
-},
-{
-"id": "attitude",
-"scope": "idol",
-"need": "active",
-"weight": 1.2,
-"choices": [
-{
-"id": "apology_video",
-"fans": -0.015,
-"loyalty": 2
-},
-{
-"id": "silence",
-"fans": -0.04,
-"fan_mood": -6
-}
-]
-},
-{
-"id": "practice_viral",
-"scope": "group",
-"need": "promoting",
-"weight": 2.5,
-"choices": [
-{
-"id": "release_more",
-"money": -3000000.0,
-"fans": 0.03,
-"buzz": 8
-},
-{
-"id": "thanks",
-"fans": 0.01,
-"buzz": 3
-}
-]
-},
-{
-"id": "scalpers",
-"scope": "group",
-"need": "active",
-"weight": 1.2,
-"choices": [
-{
-"id": "verify",
-"money": -8000000.0,
-"loyalty": 6,
-"fans": 0.01
-},
-{
-"id": "ignore",
-"fan_mood": -8,
-"fans": -0.01
-}
-]
-},
-{
-"id": "fan_war",
-"scope": "group",
-"need": "promoting",
-"weight": 1.2,
-"choices": [
-{
-"id": "calm",
-"loyalty": 2,
-"fan_mood": 3
-},
-{
-"id": "fuel",
-"buzz": 12,
-"risk": 0.5,
-"ok": {
-"fans": 0.03
-},
-"fail": {
-"fans": -0.05,
-"reputation": -2
-}
-}
-]
-},
-{
-"id": "body_shaming",
-"scope": "idol",
-"need": "active",
-"weight": 1,
-"choices": [
-{
-"id": "protect",
-"mood": 10,
-"fans": 0.02,
-"loyalty": 3
-},
-{
-"id": "ignore",
-"mood": -12,
-"stress": 10
-}
-]
-},
-{
-"id": "shady_cf",
-"scope": "group",
-"need": "active",
-"weight": 1,
-"choices": [
-{
-"id": "accept",
-"money": 60000000.0,
-"fans": -0.03,
-"reputation": -3
-},
-{
-"id": "decline",
-"fans": 0.01,
-"reputation": 1
-}
-]
-},
-{
-"id": "solo_stage",
-"scope": "idol",
-"need": "active",
-"weight": 1.2,
-"choices": [
-{
-"id": "allow",
-"money": -10000000.0,
-"fame": 10000,
-"fans": 0.02,
-"buzz": 5,
-"mood": 10
-},
-{
-"id": "refuse",
-"mood": -12,
-"stress": 6
-}
-]
-},
-{
-"id": "sns_hacked",
-"scope": "idol",
-"need": "active",
-"weight": 0.8,
-"choices": [
-{
-"id": "secure",
-"money": -2000000.0
-},
-{
-"id": "later",
-"risk": 0.5,
-"ok": {},
-"fail": {
-"fans": -0.03,
-"fan_mood": -6
-}
-}
-]
-},
-{
-"id": "fan_letter",
-"scope": "idol",
-"need": "active",
-"weight": 1.5,
-"choices": [
-{
-"id": "share",
-"fans": 0.015,
-"loyalty": 3,
-"mood": 8
-},
-{
-"id": "private",
-"loyalty": 1,
-"mood": 10
-}
-]
-},
-{
-"id": "meme",
-"scope": "group",
-"need": "active",
-"weight": 2,
-"choices": [
-{
-"id": "embrace",
-"buzz": 15,
-"fans": 0.03
-},
-{
-"id": "ignore",
-"buzz": 3
-}
-]
-},
-{
-"id": "stalker_dorm",
-"scope": "group",
-"need": "active",
-"weight": 0.8,
-"choices": [
-{
-"id": "move",
-"money": -40000000.0,
-"stress": -15,
-"loyalty": 3
-},
-{
-"id": "guard",
-"money": -10000000.0,
-"stress": -5
-},
-{
-"id": "ignore",
-"stress": 20,
-"mood": -8
-}
-]
-},
-{
-"id": "wardrobe",
-"scope": "group",
-"need": "promoting",
-"weight": 1,
-"choices": [
-{
-"id": "laugh",
-"fans": 0.01,
-"buzz": 5
-},
-{
-"id": "complain",
-"reputation": -1,
-"loyalty": 2
-}
-]
-},
-{
-"id": "song_leak",
-"scope": "group",
-"need": "active",
-"weight": 0.8,
-"choices": [
-{
-"id": "early",
-"fans": 0.01,
-"buzz": 6
-},
-{
-"id": "takedown",
-"money": -5000000.0,
-"fan_mood": -2
-}
-]
-},
-{
-"id": "view_manip",
-"scope": "group",
-"need": "promoting",
-"weight": 0.8,
-"choices": [
-{
-"id": "transparent",
-"money": -5000000.0,
-"fans": 0.01,
-"reputation": 1
-},
-{
-"id": "ignore",
-"fans": -0.03,
-"fan_mood": -4
-}
-]
-},
-{
-"id": "lang_mistake",
-"scope": "idol",
-"need": "active",
-"weight": 1,
-"choices": [
-{
-"id": "apologize",
-"fans": -0.01,
-"loyalty": 1
-},
-{
-"id": "learn",
-"stress": 5,
-"fans": 0.02,
-"fame": 2000
-}
-]
-},
-{
-"id": "award_snub",
-"scope": "group",
-"need": "active",
-"weight": 0.8,
-"choices": [
-{
-"id": "comfort",
-"fan_mood": 6,
-"loyalty": 2
-},
-{
-"id": "protest",
-"buzz": 8,
-"risk": 0.4,
-"ok": {
-"fans": 0.02
-},
-"fail": {
-"fans": -0.03,
-"reputation": -2
-}
-}
-]
-}
+  {
+    "id": "viral_variety",
+    "scope": "idol",
+    "need": "active",
+    "weight": 3,
+    "choices": [
+      {
+        "id": "promote",
+        "money": -5000000.0,
+        "fans": 0.04,
+        "buzz": 10,
+        "fame": 8000
+      },
+      {
+        "id": "natural",
+        "fans": 0.015,
+        "buzz": 4
+      }
+    ]
+  },
+  {
+    "id": "airport_fashion",
+    "scope": "idol",
+    "need": "active",
+    "weight": 2.5,
+    "choices": [
+      {
+        "id": "sponsor",
+        "money": 20000000.0,
+        "fame": 4000,
+        "fans": 0.005
+      },
+      {
+        "id": "natural",
+        "fans": 0.012,
+        "fame": 3000
+      }
+    ]
+  },
+  {
+    "id": "lipsync",
+    "scope": "group",
+    "need": "promoting",
+    "weight": 1.5,
+    "choices": [
+      {
+        "id": "live_proof",
+        "risk": 0.6,
+        "ok": {
+          "fans": 0.03,
+          "buzz": 8
+        },
+        "fail": {
+          "fans": -0.05,
+          "fan_mood": -8
+        }
+      },
+      {
+        "id": "ignore",
+        "fans": -0.02,
+        "fan_mood": -6
+      },
+      {
+        "id": "apologize",
+        "fans": -0.01,
+        "loyalty": 2
+      }
+    ]
+  },
+  {
+    "id": "sasaeng_schedule",
+    "scope": "idol",
+    "need": "active",
+    "weight": 1.5,
+    "choices": [
+      {
+        "id": "legal",
+        "money": -15000000.0,
+        "loyalty": 5,
+        "mood": 5
+      },
+      {
+        "id": "ignore",
+        "stress": 15,
+        "mood": -10
+      }
+    ]
+  },
+  {
+    "id": "stage_faint",
+    "scope": "idol",
+    "need": "promoting",
+    "weight": 1,
+    "choices": [
+      {
+        "id": "rest",
+        "stress": -20,
+        "buzz": -3,
+        "fans": 0.01,
+        "mood": 6
+      },
+      {
+        "id": "continue",
+        "risk": 0.6,
+        "ok": {
+          "fans": 0.01,
+          "stress": 10
+        },
+        "fail": {
+          "fans": -0.03,
+          "stress": 25,
+          "mood": -10
+        }
+      }
+    ]
+  },
+  {
+    "id": "choreo_plagiarism",
+    "scope": "group",
+    "need": "promoting",
+    "weight": 1,
+    "choices": [
+      {
+        "id": "explain",
+        "fans": -0.01
+      },
+      {
+        "id": "sue",
+        "money": -10000000.0,
+        "risk": 0.5,
+        "ok": {
+          "fans": 0.02,
+          "reputation": 1
+        },
+        "fail": {
+          "fans": -0.04,
+          "reputation": -2
+        }
+      }
+    ]
+  },
+  {
+    "id": "charity_request",
+    "scope": "group",
+    "need": "active",
+    "weight": 1.5,
+    "choices": [
+      {
+        "id": "donate",
+        "money": -30000000.0,
+        "fans": 0.025,
+        "reputation": 2,
+        "loyalty": 3
+      },
+      {
+        "id": "decline",
+        "fan_mood": -3
+      }
+    ]
+  },
+  {
+    "id": "fan_gifts",
+    "scope": "group",
+    "need": "active",
+    "weight": 1.2,
+    "choices": [
+      {
+        "id": "refuse",
+        "loyalty": 4,
+        "fans": 0.01
+      },
+      {
+        "id": "accept",
+        "fans": -0.015,
+        "fan_mood": -5
+      }
+    ]
+  },
+  {
+    "id": "old_video",
+    "scope": "idol",
+    "need": "active",
+    "weight": 1.2,
+    "choices": [
+      {
+        "id": "apologize",
+        "fans": -0.02,
+        "loyalty": 1
+      },
+      {
+        "id": "deny",
+        "risk": 0.5,
+        "ok": {
+          "fans": 0
+        },
+        "fail": {
+          "fans": -0.08,
+          "fan_mood": -10,
+          "reputation": -2
+        }
+      }
+    ]
+  },
+  {
+    "id": "attitude",
+    "scope": "idol",
+    "need": "active",
+    "weight": 1.2,
+    "choices": [
+      {
+        "id": "apology_video",
+        "fans": -0.015,
+        "loyalty": 2
+      },
+      {
+        "id": "silence",
+        "fans": -0.04,
+        "fan_mood": -6
+      }
+    ]
+  },
+  {
+    "id": "practice_viral",
+    "scope": "group",
+    "need": "promoting",
+    "weight": 2.5,
+    "choices": [
+      {
+        "id": "release_more",
+        "money": -3000000.0,
+        "fans": 0.03,
+        "buzz": 8
+      },
+      {
+        "id": "thanks",
+        "fans": 0.01,
+        "buzz": 3
+      }
+    ]
+  },
+  {
+    "id": "scalpers",
+    "scope": "group",
+    "need": "active",
+    "weight": 1.2,
+    "choices": [
+      {
+        "id": "verify",
+        "money": -8000000.0,
+        "loyalty": 6,
+        "fans": 0.01
+      },
+      {
+        "id": "ignore",
+        "fan_mood": -8,
+        "fans": -0.01
+      }
+    ]
+  },
+  {
+    "id": "fan_war",
+    "scope": "group",
+    "need": "promoting",
+    "weight": 1.2,
+    "choices": [
+      {
+        "id": "calm",
+        "loyalty": 2,
+        "fan_mood": 3
+      },
+      {
+        "id": "fuel",
+        "buzz": 12,
+        "risk": 0.5,
+        "ok": {
+          "fans": 0.03
+        },
+        "fail": {
+          "fans": -0.05,
+          "reputation": -2
+        }
+      }
+    ]
+  },
+  {
+    "id": "body_shaming",
+    "scope": "idol",
+    "need": "active",
+    "weight": 1,
+    "choices": [
+      {
+        "id": "protect",
+        "mood": 10,
+        "fans": 0.02,
+        "loyalty": 3
+      },
+      {
+        "id": "ignore",
+        "mood": -12,
+        "stress": 10
+      }
+    ]
+  },
+  {
+    "id": "shady_cf",
+    "scope": "group",
+    "need": "active",
+    "weight": 1,
+    "choices": [
+      {
+        "id": "accept",
+        "money": 60000000.0,
+        "fans": -0.03,
+        "reputation": -3
+      },
+      {
+        "id": "decline",
+        "fans": 0.01,
+        "reputation": 1
+      }
+    ]
+  },
+  {
+    "id": "solo_stage",
+    "scope": "idol",
+    "need": "active",
+    "weight": 1.2,
+    "choices": [
+      {
+        "id": "allow",
+        "money": -10000000.0,
+        "fame": 10000,
+        "fans": 0.02,
+        "buzz": 5,
+        "mood": 10
+      },
+      {
+        "id": "refuse",
+        "mood": -12,
+        "stress": 6
+      }
+    ]
+  },
+  {
+    "id": "sns_hacked",
+    "scope": "idol",
+    "need": "active",
+    "weight": 0.8,
+    "choices": [
+      {
+        "id": "secure",
+        "money": -2000000.0
+      },
+      {
+        "id": "later",
+        "risk": 0.5,
+        "ok": {},
+        "fail": {
+          "fans": -0.03,
+          "fan_mood": -6
+        }
+      }
+    ]
+  },
+  {
+    "id": "fan_letter",
+    "scope": "idol",
+    "need": "active",
+    "weight": 1.5,
+    "choices": [
+      {
+        "id": "share",
+        "fans": 0.015,
+        "loyalty": 3,
+        "mood": 8
+      },
+      {
+        "id": "private",
+        "loyalty": 1,
+        "mood": 10
+      }
+    ]
+  },
+  {
+    "id": "meme",
+    "scope": "group",
+    "need": "active",
+    "weight": 2,
+    "choices": [
+      {
+        "id": "embrace",
+        "buzz": 15,
+        "fans": 0.03
+      },
+      {
+        "id": "ignore",
+        "buzz": 3
+      }
+    ]
+  },
+  {
+    "id": "stalker_dorm",
+    "scope": "group",
+    "need": "active",
+    "weight": 0.8,
+    "choices": [
+      {
+        "id": "move",
+        "money": -40000000.0,
+        "stress": -15,
+        "loyalty": 3
+      },
+      {
+        "id": "guard",
+        "money": -10000000.0,
+        "stress": -5
+      },
+      {
+        "id": "ignore",
+        "stress": 20,
+        "mood": -8
+      }
+    ]
+  },
+  {
+    "id": "wardrobe",
+    "scope": "group",
+    "need": "promoting",
+    "weight": 1,
+    "choices": [
+      {
+        "id": "laugh",
+        "fans": 0.01,
+        "buzz": 5
+      },
+      {
+        "id": "complain",
+        "reputation": -1,
+        "loyalty": 2
+      }
+    ]
+  },
+  {
+    "id": "song_leak",
+    "scope": "group",
+    "need": "active",
+    "weight": 0.8,
+    "choices": [
+      {
+        "id": "early",
+        "fans": 0.01,
+        "buzz": 6
+      },
+      {
+        "id": "takedown",
+        "money": -5000000.0,
+        "fan_mood": -2
+      }
+    ]
+  },
+  {
+    "id": "view_manip",
+    "scope": "group",
+    "need": "promoting",
+    "weight": 0.8,
+    "choices": [
+      {
+        "id": "transparent",
+        "money": -5000000.0,
+        "fans": 0.01,
+        "reputation": 1
+      },
+      {
+        "id": "ignore",
+        "fans": -0.03,
+        "fan_mood": -4
+      }
+    ]
+  },
+  {
+    "id": "lang_mistake",
+    "scope": "idol",
+    "need": "active",
+    "weight": 1,
+    "choices": [
+      {
+        "id": "apologize",
+        "fans": -0.01,
+        "loyalty": 1
+      },
+      {
+        "id": "learn",
+        "stress": 5,
+        "fans": 0.02,
+        "fame": 2000
+      }
+    ]
+  },
+  {
+    "id": "award_snub",
+    "scope": "group",
+    "need": "active",
+    "weight": 0.8,
+    "choices": [
+      {
+        "id": "comfort",
+        "fan_mood": 6,
+        "loyalty": 2
+      },
+      {
+        "id": "protest",
+        "buzz": 8,
+        "risk": 0.4,
+        "ok": {
+          "fans": 0.02
+        },
+        "fail": {
+          "fans": -0.03,
+          "reputation": -2
+        }
+      }
+    ]
+  },
+  {
+    "id": "news_misquote",
+    "scope": "idol",
+    "need": "active",
+    "weight": 1.5,
+    "choices": [
+      {
+        "id": "clarify",
+        "buzz": 3,
+        "reputation": 1
+      },
+      {
+        "id": "sue",
+        "money": -10000000,
+        "risk": 0.6,
+        "ok": {
+          "reputation": 3,
+          "fan_mood": 4
+        },
+        "fail": {
+          "buzz": -3,
+          "fan_mood": -3
+        }
+      },
+      {
+        "id": "ignore",
+        "fans": -0.01,
+        "fan_mood": -3
+      }
+    ]
+  },
+  {
+    "id": "news_magazine_list",
+    "scope": "group",
+    "need": "active",
+    "weight": 2,
+    "choices": [
+      {
+        "id": "photoshoot",
+        "money": -8000000,
+        "fans": 0.02,
+        "buzz": 6
+      },
+      {
+        "id": "share",
+        "buzz": 3
+      }
+    ]
+  },
+  {
+    "id": "news_disband_rumor",
+    "scope": "group",
+    "need": "active",
+    "weight": 1,
+    "choices": [
+      {
+        "id": "statement",
+        "fan_mood": 5
+      },
+      {
+        "id": "live",
+        "loyalty": 3,
+        "stress": 6,
+        "fan_mood": 6
+      },
+      {
+        "id": "ignore",
+        "fans": -0.02,
+        "fan_mood": -6
+      }
+    ]
+  },
+  {
+    "id": "news_documentary",
+    "scope": "group",
+    "need": "active",
+    "weight": 1.2,
+    "choices": [
+      {
+        "id": "accept",
+        "money": 15000000,
+        "fans": 0.025,
+        "stress": 8
+      },
+      {
+        "id": "decline"
+      }
+    ]
+  },
+  {
+    "id": "news_chart_record",
+    "scope": "group",
+    "need": "promoting",
+    "weight": 1.5,
+    "choices": [
+      {
+        "id": "live",
+        "buzz": 8,
+        "fans": 0.02,
+        "stress": 3
+      },
+      {
+        "id": "thanks",
+        "fan_mood": 4
+      }
+    ]
+  },
+  {
+    "id": "news_leave_rumor",
+    "scope": "idol",
+    "need": "active",
+    "weight": 1,
+    "choices": [
+      {
+        "id": "meeting",
+        "mood": 6,
+        "fan_mood": 3
+      },
+      {
+        "id": "deny",
+        "reputation": 1,
+        "fan_mood": 2
+      },
+      {
+        "id": "ignore",
+        "fans": -0.015,
+        "fan_mood": -4
+      }
+    ]
+  },
+  {
+    "id": "fan_subway_ad",
+    "scope": "group",
+    "need": "active",
+    "weight": 2,
+    "choices": [
+      {
+        "id": "visit",
+        "fans": 0.015,
+        "buzz": 5,
+        "stress": 3,
+        "loyalty": 2
+      },
+      {
+        "id": "thanks",
+        "fan_mood": 4
+      }
+    ]
+  },
+  {
+    "id": "fan_cover_contest",
+    "scope": "group",
+    "need": "promoting",
+    "weight": 1.5,
+    "choices": [
+      {
+        "id": "judge",
+        "buzz": 6,
+        "fans": 0.02,
+        "stress": 4
+      },
+      {
+        "id": "prize",
+        "money": -5000000,
+        "loyalty": 3,
+        "fan_mood": 5
+      },
+      {
+        "id": "share",
+        "buzz": 2
+      }
+    ]
+  },
+  {
+    "id": "fan_food_truck",
+    "scope": "idol",
+    "need": "active",
+    "weight": 2,
+    "choices": [
+      {
+        "id": "photo",
+        "fame": 4000,
+        "buzz": 4
+      },
+      {
+        "id": "thanks",
+        "mood": 5
+      }
+    ]
+  },
+  {
+    "id": "fan_hashtag",
+    "scope": "group",
+    "need": "promoting",
+    "weight": 1.5,
+    "choices": [
+      {
+        "id": "react",
+        "buzz": 7,
+        "fans": 0.015
+      },
+      {
+        "id": "ignore",
+        "fan_mood": -2
+      }
+    ]
+  },
+  {
+    "id": "fan_boycott",
+    "scope": "group",
+    "need": "active",
+    "weight": 0.8,
+    "choices": [
+      {
+        "id": "promise",
+        "fan_mood": 6,
+        "stress": 4
+      },
+      {
+        "id": "teaser",
+        "money": -6000000,
+        "buzz": 5,
+        "fan_mood": 4
+      },
+      {
+        "id": "ignore",
+        "fans": -0.02,
+        "fan_mood": -7
+      }
+    ]
+  },
+  {
+    "id": "fan_charity",
+    "scope": "idol",
+    "need": "active",
+    "weight": 1.5,
+    "choices": [
+      {
+        "id": "match",
+        "money": -10000000,
+        "reputation": 2,
+        "fans": 0.01,
+        "fan_mood": 5
+      },
+      {
+        "id": "thanks",
+        "fan_mood": 3
+      }
+    ]
+  },
+  {
+    "id": "drama_cameo",
+    "scope": "idol",
+    "need": "active",
+    "weight": 1.2,
+    "choices": [
+      {
+        "id": "accept",
+        "money": 8000000,
+        "fame": 6000,
+        "stress": 6
+      },
+      {
+        "id": "decline"
+      }
+    ]
+  },
+  {
+    "id": "rain_stage",
+    "scope": "group",
+    "need": "promoting",
+    "weight": 1,
+    "choices": [
+      {
+        "id": "perform",
+        "risk": 0.65,
+        "ok": {
+          "fans": 0.03,
+          "buzz": 10
+        },
+        "fail": {
+          "stress": 10,
+          "mood": -6
+        }
+      },
+      {
+        "id": "cancel",
+        "fan_mood": -4
+      }
+    ]
+  },
+  {
+    "id": "rival_shade",
+    "scope": "group",
+    "need": "promoting",
+    "weight": 1,
+    "choices": [
+      {
+        "id": "classy",
+        "reputation": 2,
+        "buzz": 3
+      },
+      {
+        "id": "clapback",
+        "risk": 0.5,
+        "ok": {
+          "buzz": 9,
+          "fans": 0.015
+        },
+        "fail": {
+          "reputation": -3,
+          "fan_mood": -4
+        }
+      },
+      {
+        "id": "ignore"
+      }
+    ]
+  }
 ]

@@ -2,7 +2,7 @@
 import { dismissWorkResults } from './works';
 import { declineRenewal, finalizeRenewal, respondRenewal, snoozeRenewal, startRenewal } from './renewal';
 import { z } from 'zod';
-import { createGroup, releaseIdol, setPositions, setStaff, updateGroupInfo } from './agency';
+import { addMember, createGroup, releaseIdol, setPositions, setStaff, updateGroupInfo } from './agency';
 import { advanceWeek } from './advance';
 import { acceptCollabOffer, answerCounter, declineCollabOffer, proposeCollab } from './collab';
 import { buyDemo, sellDemo } from './demos';
@@ -45,6 +45,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('buy_stake'), agency_id: z.string(), step: z.union([z.literal(0.1), z.literal(0.25), z.literal(0.51)]) }),
   z.object({ type: z.literal('found_label'), name: z.string().trim().min(1).max(14), color: z.string().regex(/^#[0-9A-Fa-f]{6}$/), logo: z.number().int().min(0).max(LOGO_STYLES - 1) }),
   z.object({ type: z.literal('invite_label'), agency_id: z.string() }),
+  z.object({ type: z.literal('add_member'), group_id: z.string(), idol_id: z.string() }),
   z.object({ type: z.literal('creation_offer'), choice: z.enum(['accept', 'decline', 'counter']), ask: z.number().int().min(0).max(1e10).optional() }),
   z.object({ type: z.literal('dismiss_creation_nego') }),
   z.object({ type: z.literal('sign_candidate'), idol_id: id }),
@@ -179,6 +180,9 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'found_label':
         foundLabel(state, action.name, action.color, action.logo);
+        break;
+      case 'add_member':
+        addMember(state, action.group_id, action.idol_id);
         break;
       case 'invite_label':
         inviteToLabel(state, action.agency_id);

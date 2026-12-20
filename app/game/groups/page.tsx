@@ -11,7 +11,7 @@ import { hasUnlock, unlockLevel } from '@/engine/levels';
 import { FOCUS_MAX, focusGroupIds } from '@/engine/focus';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
-import { Card, IdolSprite, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
+import { Card, IdolSprite, Modal, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { Lightstick, Logo } from '@/ui/game/assets';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
 import { GROUP_COLORS } from '@/ui/game/palette';
@@ -130,12 +130,41 @@ function CreateGroup() {
   );
 }
 
+/** Pilih trainee/artis untuk diumumkan sebagai member baru grup yang sudah debut. */
+function AddMemberModal({ g, onClose }: { g: Group; onClose: () => void }) {
+  const { t } = useGameT();
+  const s = useGame((x) => x.state)!;
+  const dispatch = useGame((x) => x.dispatch);
+  const gt = groupType(s, g);
+  const list = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active') && !g.member_ids.includes(i.id) && !survivalBusy(s, i)
+    && (gt === 'coed' || (gt === 'girl') === (i.gender === 'female')) && !i.group_ids.some((gid) => s.groups[gid]?.type === 'group' && s.groups[gid]?.status !== 'disbanded'));
+  return (
+    <Modal title={t('mem.title', { group: g.name })} onClose={onClose}>
+      <p className="mb-2 text-lilac">{t('mem.info')}</p>
+      {list.length ? (
+        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {list.map((i) => (
+            <li key={i.id}>
+              <button className="px-panel flex w-full flex-col items-center p-2" data-testid="mem-pick" onClick={async () => { await dispatch({ type: 'add_member', group_id: g.id, idol_id: i.id }); onClose(); }}>
+                <IdolSprite app={i.appearance} outfit={outfitSprite(i)} scale={2} />
+                <b>{i.stage_name}</b>
+                <span className="flex items-center gap-1 text-sm text-lilac">Lv {idolLevel(i)} <RankBadge rank={skillRank(i)} small /> {i.status === 'trainee' ? t('grp.trainee') : ''}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-lilac">{t('mem.none')}</p>}
+    </Modal>
+  );
+}
+
 function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
   const { t, num } = useGameT();
   const s = useGame((x) => x.state)!;
   const dispatch = useGame((x) => x.dispatch);
   const ms = members(s, g);
   const [edit, setEdit] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [pos, setPos] = useState<Record<string, Position[]>>(g.positions);
   const chem = chemistry(s, g);
   const isFocus = !focus || focus.includes(g.id);
@@ -207,6 +236,8 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
         ) : (
           <button className="px-btn secondary" onClick={() => { setPos(g.positions); setEdit(true); }}>{t('grp.positions')}</button>
         )}
+        {(g.status === 'active' || g.status === 'hiatus') && g.type === 'group' && g.member_ids.length < 13 && <button className="px-btn" data-testid="mem-add" onClick={() => setAdding(true)}><PxIcon name="fans" /> {t('mem.add')}</button>}
+        {adding && <AddMemberModal g={g} onClose={() => setAdding(false)} />}
         {(g.status === 'active' || g.status === 'hiatus') && g.type !== 'project' && <HiatusButton s={s} kind="group" id={g.id} />}
         {g.status === 'predebut' &&
           (['cover', 'reality', 'showcase'] as const).map((k) => (
