@@ -148,6 +148,7 @@ export function BondList({ s, idol }: { s: GameState; idol: Idol }) {
   );
 }
 
+const INST_ICON = { guitar: '🎸', keyboard: '🎹', drum: '🥁', bass: '🎸' } as const;
 const ROOM_ICON: Record<SessionRoom, string> = { vocal: 'mic', dance: 'dance-shoe', rap: 'music', studio: 'album', gym: 'stamina', content: 'camera' };
 
 /** Pilih ruangan untuk sesi latihan langsung 10 detik. */
@@ -252,6 +253,14 @@ export function IdolProfile({ s, idol }: { s: GameState; idol: Idol }) {
             <div className="text-sm text-lilac">{t(`stat.${k}`)}</div>
             <div className="text-2xl font-bold tabular-nums text-gold">{Math.round(idol.stats[k])}</div>
             <div className="text-xs text-lilac">↑ {idol.potential_seen[k][0]}–{idol.potential_seen[k][1]}</div>
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-4 gap-1 text-center" data-testid="inst-stats">
+        {(['guitar', 'keyboard', 'drum', 'bass'] as const).map((k) => (
+          <div key={k} className="border-2 border-violet bg-night/70 p-1">
+            <div className="truncate text-sm text-lilac">{INST_ICON[k]} {t(`stat.${k}`)}</div>
+            <div className="text-xl font-bold tabular-nums text-sky">{Math.round(idol.stats[k] ?? 0)}</div>
           </div>
         ))}
       </div>

@@ -1,6 +1,7 @@
 'use client';
 // State UI game (Zustand). Semua perubahan state lewat dispatch → engine.
 import { create } from 'zustand';
+import { migrateState } from '@/engine/idol';
 import type { Action, GameState, WeekReport } from '@/engine';
 import type { OfflineSummary } from '@/engine/offline';
 import { playSfx } from '@/ui/sfx';
@@ -53,7 +54,7 @@ export const useGame = create<GameStore>((set, get) => ({
   async open(slot) {
     const r = await get().client.load(slot);
     if (!r) return false;
-    set({ slot, state: r.state, report: null, offline: r.offline && r.offline.minutes >= 30 ? r.offline : null });
+    set({ slot, state: migrateState(r.state), report: null, offline: r.offline && r.offline.minutes >= 30 ? r.offline : null });
     if (typeof window !== 'undefined') window.localStorage.setItem('kas-last-slot', String(slot));
     return true;
   },

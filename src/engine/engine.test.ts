@@ -547,6 +547,10 @@ describe('pil, gaya, sponsor, survival', () => {
     const { s, i } = signed();
     expect(appeal(s, s.idols[i.id]!)).toBeLessThan(30_000);
   });
+  it('grade survival sampai S & SS', async () => {
+    const { gradeOfSkill } = await import('./stage');
+    expect([80, 66, 56, 46, 36, 26, 10].map(gradeOfSkill)).toEqual(['SS', 'S', 'A', 'B', 'C', 'D', 'F']);
+  });
   it('undangan survival bisa ditolak', () => {
     const s = fresh();
     s.survival_invite = { year: 1, gender: 'female', status: 'pending' };
@@ -1462,5 +1466,32 @@ describe('tambah member grup debut', () => {
     expect(t.reaction_popup).toMatchObject({ stage: 'member', idol_id: i.id });
     expect(t.reaction_popup!.comments.length).toBe(8);
     expect(applyAction(t, { type: 'add_member', group_id: g.id, idol_id: i.id }).error).toBeTruthy();
+  });
+});
+
+describe('instrumen & band', () => {
+  it('idol punya skill instrumen; save lama dimigrasi; band memakai instrumen di panggung', async () => {
+    const { migrateState } = await import('./idol');
+    const { moveSkill } = await import('./group');
+    const s = setupGroup();
+    const i = Object.values(s.idols)[0]!;
+    for (const k of ['guitar', 'keyboard', 'drum', 'bass'] as const) {
+      expect(i.stats[k]).toBeGreaterThan(0);
+      expect(i.potential[k]).toBeGreaterThanOrEqual(i.stats[k]);
+    }
+    const old = structuredClone(i);
+    delete (old.stats as Partial<typeof old.stats>).guitar;
+    delete (old.potential_seen as Partial<typeof old.potential_seen>).guitar;
+    const t = migrateState({ ...s, idols: { [old.id]: structuredClone(old) } });
+    const t2 = migrateState({ ...s, idols: { [old.id]: structuredClone(old) } });
+    expect(t.idols[old.id]!.stats.guitar).toBeGreaterThan(0);
+    expect(t.idols[old.id]!.stats.guitar).toBe(t2.idols[old.id]!.stats.guitar); // deterministik per id
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    i.stats.drum = 90;
+    i.stats.dance = 10;
+    expect(moveSkill(g, i)).toBe(10);
+    expect(moveSkill({ ...g, style: 'band' }, i)).toBe(90);
+    const r = applyAction(s, { type: 'set_activity', idol_id: g.member_ids[0]!, activity: 'drum' });
+    expect(r.error).toBeUndefined();
   });
 });

@@ -1,7 +1,7 @@
 // Konser & tur, musim award, survival show (SPEC §9.5–9.6, Fase 11).
 import { addLog, addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans } from './fans';
-import { autoPositions, groupType, members } from './group';
+import { autoPositions, groupType, members, moveSkill } from './group';
 import { generateIdol, groupFans, hasTrait, isAvailable, repFactor, skillScore, idolTag } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
 import { emptyFans } from './fans';
@@ -183,7 +183,7 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     const rng = rngFor(state, state.week, `concert|${c.id}`);
     const gs = (c.group_ids ?? [c.group_id]).map((id) => state.groups[id]).filter((x): x is Group => !!x);
     const ms = gs.flatMap((x) => members(state, x)).filter(isAvailable);
-    const perf = clamp(avg(ms.map((m) => (m.stats.vocal + m.stats.dance + m.stats.stage) / 3 + (hasTrait(m, 'stage_star') ? 10 : 0))) * (avg(ms.map((m) => m.condition.stamina)) < 30 ? 0.8 : 1), 0, 100);
+    const perf = clamp(avg(ms.map((m) => (m.stats.vocal + moveSkill(gs[0], m) + m.stats.stage) / 3 + (hasTrait(m, 'stage_star') ? 10 : 0))) * (avg(ms.map((m) => m.condition.stamina)) < 30 ? 0.8 : 1), 0, 100);
     const mult = c.ticket_price / v.ticket;
     const demand = gs.length > 1 ? gs.reduce((n, x) => n + concertDemand(state, x, c.venue, c.market, mult), 0) * AGENCY_OVERLAP : concertDemand(state, g, c.venue, c.market, mult);
     const capacity = v.seats * c.shows;
@@ -600,8 +600,8 @@ export function setSurvivalSupport(state: GameState, level: number): void {
   state.survival.support = level;
 }
 
-function gradeOfSkill(v: number): NonNullable<SurvivalContestant['grade']> {
-  return v >= 55 ? 'A' : v >= 45 ? 'B' : v >= 35 ? 'C' : v >= 25 ? 'D' : 'F';
+export function gradeOfSkill(v: number): NonNullable<SurvivalContestant['grade']> {
+  return v >= 72 ? 'SS' : v >= 63 ? 'S' : v >= 55 ? 'A' : v >= 45 ? 'B' : v >= 35 ? 'C' : v >= 25 ? 'D' : 'F';
 }
 
 function startSurvival(state: GameState, report: WeekReport, year: number): void {
@@ -616,6 +616,14 @@ function startSurvival(state: GameState, report: WeekReport, year: number): void
   while (ids.length < 60) {
     const ag = rng.pick(Object.values(state.agencies).filter((a) => !a.is_player && !a.bankrupt && a.tier !== 'overseas' && a.tier !== 'jp' && a.name !== 'Next Debut Project'));
     const i = generateIdol(state, rng, { agencyId: ag.id, quality: ag.reputation / 110, status: 'trainee', gender });
+    // sebagian peserta adalah trainee elit (grade S/SS) agar persaingan lebih berat
+    if (rng.chance(0.15)) {
+      const up = rng.chance(0.35) ? 34 : 24;
+      for (const k of ['vocal', 'dance', 'rap', 'stage', 'visual', 'charisma', 'variety'] as const) {
+        i.potential[k] = Math.min(100, Math.max(i.potential[k], i.stats[k] + up + 8));
+        i.stats[k] = Math.min(i.potential[k], i.stats[k] + up);
+      }
+    }
     state.idols[i.id] = i;
     ids.push(i.id);
   }
@@ -644,7 +652,7 @@ function logSurvival(state: GameState, c: SurvivalContestant, year: number, resu
   const i = state.idols[c.idol_id];
   if (i) (i.survival_history ??= []).push({ year, show: survivalBrand(year).name, rank: c.rank, result, episode });
 }
-const GRADE_MULT = { A: 1.15, B: 1.07, C: 1, D: 0.94, F: 0.88 } as const;
+const GRADE_MULT = { SS: 1.3, S: 1.22, A: 1.15, B: 1.07, C: 1, D: 0.94, F: 0.88 } as const;
 export function runSurvival(state: GameState, report: WeekReport): void {
   const { weekOfYear, year } = calendar(state.week);
   const ep = weekOfYear - SURVIVAL_START_WEEK + 1;

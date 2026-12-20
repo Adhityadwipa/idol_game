@@ -7,7 +7,9 @@ export type Week = number; // indeks absolut, mulai 1
 export const STAT_KEYS = [
   'vocal', 'rap', 'dance', 'stage', 'songwriting', 'producing', 'variety', 'acting', 'mc',
   'lang_ko', 'lang_ja', 'lang_en', 'lang_zh', 'visual', 'charisma', 'fashion',
+  'guitar', 'keyboard', 'drum', 'bass',
 ] as const;
+export const INSTRUMENTS = ['guitar', 'keyboard', 'drum', 'bass'] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
 export const STYLE_SLOTS = ['daily', 'practice', 'stage'] as const;
 export type StyleSlot = (typeof STYLE_SLOTS)[number];
@@ -47,6 +49,7 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 export const ACTIVITIES = [
   'rest', 'vocal', 'dance', 'rap', 'stage', 'songwriting', 'producing', 'variety', 'acting', 'mc',
   'lang_ja', 'lang_en', 'lang_zh', 'styling', 'gym', 'counseling', 'promo',
+  'guitar', 'keyboard', 'drum', 'bass',
 ] as const;
 export type Activity = (typeof ACTIVITIES)[number];
 
@@ -144,6 +147,8 @@ export type GroupStatus = 'predebut' | 'active' | 'hiatus' | 'disbanded';
 export type GroupType = 'group' | 'unit' | 'solo' | 'project';
 
 export interface Group {
+  /** Idol group (default) atau band (instrumen menggantikan dance di panggung). */
+  style?: 'idol' | 'band';
   id: ID;
   agency_id: ID;
   name: string;
@@ -510,7 +515,7 @@ export interface SurvivalContestant {
   points?: number;
   prev_rank?: number;
   /** Grade evaluasi level awal A–F. */
-  grade?: 'A' | 'B' | 'C' | 'D' | 'F';
+  grade?: 'SS' | 'S' | 'A' | 'B' | 'C' | 'D' | 'F';
   /** Skor misi terakhir (0–100). */
   mission?: number;
   /** Episode saat tereliminasi (untuk tampilan). */

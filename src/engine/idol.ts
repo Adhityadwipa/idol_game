@@ -2,9 +2,10 @@
 import { hair as hairCatalog, npcNames } from '@/data/catalog';
 import { EYE_COLORS, EYE_SHAPE_IDS } from '@/sprites/body/head';
 import { HAIR_STYLE_IDS, hairForGirl } from '@/sprites/hair';
-import { clamp, type Rng, uid } from './core';
+import { clamp, makeRng, type Rng, uid } from './core';
+import { hashString } from '@/sprites/color';
 import {
-  STAT_KEYS, TRAITS, type Idol, type ID, type Market, type StatKey, type Stats, type TraitId, type GameState, type Group,
+  INSTRUMENTS, STAT_KEYS, TRAITS, type Idol, type ID, type Market, type StatKey, type Stats, type TraitId, type GameState, type Group,
 } from './types';
 
 export type Profile = 'balanced' | 'visual' | 'vocal' | 'dance' | 'rap' | 'global' | 'trained';
@@ -81,6 +82,7 @@ export function generateIdol(state: GameState, rng: Rng, o: IdolGenOptions): Ido
   const potential = emptyStats();
   const focus = new Set(STAT_FOCUS[profile]);
   for (const k of STAT_KEYS) {
+    if ((INSTRUMENTS as readonly string[]).includes(k)) continue;
     const boost = focus.has(k) ? 12 : 0;
     stats[k] = clamp(Math.round(rng.normal(12 + q * 25 + boost, 7)), 1, 80);
     potential[k] = clamp(Math.round(rng.normal(45 + q * 30 + boost * 0.8, 12)), stats[k] + 8, 100);
@@ -103,14 +105,14 @@ export function generateIdol(state: GameState, rng: Rng, o: IdolGenOptions): Ido
   if (used.has(stage)) stage = `${stage}${rng.int(2, 9)}`;
   const id = uid(state, 'i');
   const seen = Object.fromEntries(
-    STAT_KEYS.map((k) => {
+    STAT_KEYS.filter((k) => !(INSTRUMENTS as readonly string[]).includes(k)).map((k) => {
       const w = rng.int(12, 22);
       const lo = clamp(potential[k] - rng.int(0, w), stats[k], 100);
       return [k, [lo, clamp(lo + w, potential[k], 100)]];
     }),
   ) as Record<StatKey, [number, number]>;
   const age = rng.int(...(o.ageRange ?? [14, 21]));
-  return {
+  const idol: Idol = {
     id,
     agency_id: o.agencyId ?? null,
     group_ids: [],
@@ -141,9 +143,11 @@ export function generateIdol(state: GameState, rng: Rng, o: IdolGenOptions): Ido
     hiatus_weeks: 0,
     military_done: false,
   };
+  fillInstruments(idol, q);
+  return idol;
 }
 
-const MUSIC: StatKey[] = ['vocal', 'rap', 'dance', 'stage', 'songwriting', 'producing'];
+const MUSIC: StatKey[] = ['vocal', 'rap', 'dance', 'stage', 'songwriting', 'producing', ...INSTRUMENTS];
 const MEDIA: StatKey[] = ['variety', 'acting', 'mc', 'visual', 'charisma', 'fashion'];
 
 /** Skill Rank: rata-rata stat musik + media (SPEC §6.6). */
@@ -211,4 +215,23 @@ export function idolTag(state: GameState, i: Idol): string {
 export function addWork(i: Idol, kind: string, n = 1): void {
   i.year_works = { ...i.year_works, [kind]: (i.year_works?.[kind] ?? 0) + n };
   i.career_works = { ...i.career_works, [kind]: (i.career_works?.[kind] ?? 0) + n };
+}
+
+/** Skill instrumen dari stream RNG terpisah (per id idol) agar RNG dunia tidak bergeser; juga mengisi save lama. */
+export function fillInstruments(i: Idol, quality = 0.4): void {
+  if (i.potential_seen?.guitar) return;
+  const r = makeRng(hashString(`inst|${i.id}`));
+  const main = r.pick(INSTRUMENTS);
+  for (const k of INSTRUMENTS) {
+    const boost = k === main && r.chance(0.35) ? 18 : 0;
+    i.stats[k] = clamp(Math.round(r.normal(6 + quality * 18 + boost, 6)), 1, 70);
+    i.potential[k] = clamp(Math.round(r.normal(35 + quality * 30 + boost, 14)), i.stats[k] + 8, 100);
+    (i.potential_seen ??= {} as Idol['potential_seen'])[k] = [clamp(i.potential[k] - 15, i.stats[k], 100), clamp(i.potential[k] + 5, i.potential[k], 100)];
+  }
+}
+
+/** Migrasi state lama: idol tanpa skill instrumen. */
+export function migrateState(state: GameState): GameState {
+  for (const i of Object.values(state.idols)) fillInstruments(i);
+  return state;
 }

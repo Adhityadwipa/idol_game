@@ -10,7 +10,7 @@ import { Card, PageTitle, Portrait, PxIcon, Tag, useGameT } from '@/ui/game/kit'
 import { PerformanceView } from '@/ui/game/PerformanceView';
 
 const MISSION_ICON: Record<string, string> = { grade: 'star', variety: 'tv', group: 'fans', position: 'mic', concept: 'outfit', final: 'crown' };
-const GRADE_BG: Record<string, string> = { A: 'bg-pink text-snow', B: 'bg-tangerine text-[#1b1429]', C: 'bg-gold text-[#1b1429]', D: 'bg-mint text-[#1b1429]', F: 'bg-lilac text-[#1b1429]' };
+const GRADE_BG: Record<string, string> = { SS: 'bg-gradient-to-r from-pink via-gold to-sky text-[#1b1429]', S: 'bg-ruby text-snow', A: 'bg-pink text-snow', B: 'bg-tangerine text-[#1b1429]', C: 'bg-gold text-[#1b1429]', D: 'bg-mint text-[#1b1429]', F: 'bg-lilac text-[#1b1429]' };
 
 function Delta({ c }: { c: SurvivalContestant }) {
   if (!c.prev_rank) return <span className="text-lilac">NEW</span>;

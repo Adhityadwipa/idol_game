@@ -6,7 +6,7 @@ import { outfits } from '@/data/catalog';
 import { outfitFits, owns } from './style';
 import { titleWords } from '@/data/catalog';
 import { addLog, addMoney, avg, balance, clamp, player, rngFor, uid } from './core';
-import { chemistry, defaultLines, lineGap, members, positionHarmony } from './group';
+import { chemistry, defaultLines, lineGap, members, moveSkill, positionHarmony } from './group';
 import { trendMatch } from './market';
 import { addFans } from './fans';
 import { GameError } from './recruit';
@@ -540,9 +540,9 @@ export function computeScore(state: GameState, g: Group, s: ScoreInput, competit
   const voice = ms.reduce((acc, m) => acc + voiceScore(m, g) * ((lines[m.id] ?? 0) / 100), 0);
   const song = 0.55 * s.demo.quality + 0.2 * s.demo.hook + 0.25 * voice;
   const chem = chemistry(state, g);
-  const danceAvg = avg(ms.map((m) => (m.stats.dance + m.stats.stage) / 2));
+  const danceAvg = avg(ms.map((m) => (moveSkill(g, m) + m.stats.stage) / 2));
   const diffMult = 0.85 + 0.06 * s.difficulty;
-  const tooHard = Math.max(0, s.difficulty * 15 - avg(ms.map((m) => m.stats.dance)));
+  const tooHard = Math.max(0, s.difficulty * 15 - avg(ms.map((m) => moveSkill(g, m))));
   // posisi yang cocok (main vocal = vokal terbaik, dst.) menambah performa; salah orang mengurangi
   const harmony = positionHarmony(state, g);
   const ch = choreographerById(s.choreographer);

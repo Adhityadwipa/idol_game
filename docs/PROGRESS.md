@@ -322,3 +322,5 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] V2.2: nama/logo/warna survival show unik per musim (`survivalBrand(year)`), riwayat survival di tab Karya idol (`idol.survival_history`), label survival di kartu trainee dihapus.
 - [x] V2.3: investasi saham agensi lain (`src/engine/holdings.ts`, level 10 `acquisition`), dividen mingguan, label induk (level 12 `investor`) menaungi agensi akuisisi + rekanan; UI `src/ui/game/Holdings.tsx` di halaman Agensi.
 - [x] V2.4: tambah member ke grup debut (`addMember` di agency.ts, aksi `add_member`) + pop-up reaksi publik 8 komentar (`rollMemberReaction`); 15 story event baru (berita/fans/lainnya) di data/story_events.json; peluang event mingguan 0.45→0.55.
+
+- [x] V2.5: grup Girl/Boy/Campuran, tipe Idol/Band (instrumen menggantikan dance untuk band), skill Gitar/Keyboard/Drum/Bass + latihan; survival grade S/SS + trainee elit.

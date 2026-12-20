@@ -1,5 +1,28 @@
 [
   {
+    "version": "2.5",
+    "notes": {
+      "id": [
+        "Form buat grup kini punya pilihan Girl group, Boy group, atau Campuran (mix).",
+        "Pilih tipe grup: Idol group atau Band. Band tampil dengan instrumen, dan skill instrumen menggantikan dance di panggung, music show, konser, dan penilaian produksi.",
+        "Skill instrumen baru di semua karakter: Gitar, Keyboard/Piano, Drum, dan Bass. Bisa dilatih lewat jadwal mingguan (grup aktivitas \"Instrumen\").",
+        "Survival kini punya grade S dan SS, dan sebagian peserta adalah trainee elit sehingga persaingan lebih berat."
+      ],
+      "en": [
+        "The create-group form now offers Girl group, Boy group, or Mixed.",
+        "Choose a group type: Idol group or Band. Bands perform with instruments, and instrument skills replace dance on stage, music shows, concerts, and production scoring.",
+        "New instrument skills on every character: Guitar, Keyboard/Piano, Drums, and Bass. Train them in the weekly schedule (\"Instruments\" activity group).",
+        "Survival now has S and SS grades, and some contestants are elite trainees, making the competition tougher."
+      ],
+      "ko": [
+        "그룹 생성에서 걸그룹, 보이그룹, 혼성을 선택할 수 있습니다.",
+        "그룹 유형 선택: 아이돌 그룹 또는 밴드. 밴드는 악기로 공연하며, 악기 실력이 무대, 음악방송, 콘서트, 제작 평가에서 댄스를 대신합니다.",
+        "모든 캐릭터에 새 악기 스킬: 기타, 키보드/피아노, 드럼, 베이스. 주간 스케줄의 '악기' 활동으로 연습할 수 있습니다.",
+        "서바이벌에 S, SS 등급이 추가되었고 일부 참가자는 엘리트 연습생이라 경쟁이 더 치열해졌습니다."
+      ]
+    }
+  },
+  {
     "version": "2.4",
     "notes": {
       "id": [

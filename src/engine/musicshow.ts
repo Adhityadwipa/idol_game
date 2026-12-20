@@ -1,7 +1,7 @@
 // Music show mingguan (SPEC §9.2): pemenang dari skor tertimbang semua grup yang sedang promosi.
 import { voteBoost } from './fanlife';
 import { addLog, avg, balance, clamp, rngFor } from './core';
-import { members } from './group';
+import { members, moveSkill } from './group';
 import { hasUnlock, achieve, gainExp } from './levels';
 import { isAvailable, repFactor } from './idol';
 import { stressGain } from './training';
@@ -37,7 +37,7 @@ export function stagePerformance(state: GameState, groupId: ID): number {
   const g = state.groups[groupId]!;
   const ms = members(state, g).filter(isAvailable);
   if (!ms.length) return 0;
-  const base = avg(ms.map((m) => (m.stats.dance + m.stats.vocal + m.stats.stage) / 3));
+  const base = avg(ms.map((m) => (moveSkill(g, m) + m.stats.vocal + m.stats.stage) / 3));
   const stamina = avg(ms.map((m) => (m.condition.stamina < 20 ? 0.7 : 1)));
   return clamp(base * stamina * (0.9 + avg(ms.map((m) => m.condition.mood)) / 500), 0, 100);
 }

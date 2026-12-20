@@ -36,6 +36,7 @@ export interface GroupInput {
   logo_style: number;
   lightstick: Group['lightstick'];
   type?: 'group' | 'unit' | 'solo';
+  band?: boolean;
 }
 
 export function createGroup(state: GameState, input: GroupInput): Group {
@@ -61,6 +62,7 @@ export function createGroup(state: GameState, input: GroupInput): Group {
     agency_id: state.player_agency_id,
     name,
     type,
+    ...(input.band && type !== 'solo' ? { style: 'band' as const } : {}),
     member_ids: [...input.member_ids],
     fandom_name: input.fandom_name.trim().slice(0, 24) || `${name}ies`,
     official_colors: input.colors.slice(0, 2),

@@ -1,6 +1,6 @@
 // Grup, posisi, relasi & chemistry (SPEC §6.5, §7).
 import { avg, clamp } from './core';
-import type { GameState, Group, ID, Idol, Position } from './types';
+import { INSTRUMENTS, type GameState, type Group, type ID, type Idol, type Position } from './types';
 
 export const relKey = (a: ID, b: ID) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
@@ -137,4 +137,9 @@ export function positionHarmony(state: GameState, g: Group): { avg: number; wors
     if (rel < -12 && (!worst || rel < worst.fit)) worst = { idol: holder.id, pos: p, fit: rel, best: best.id };
   }
   return { avg: n ? sum / n : 0, worst };
+}
+
+/** Skill gerak panggung: dance untuk idol group, instrumen terbaik untuk band. */
+export function moveSkill(g: Group | undefined, m: Idol): number {
+  return g?.style === 'band' ? Math.max(...INSTRUMENTS.map((k) => m.stats[k] ?? 0)) : m.stats.dance;
 }

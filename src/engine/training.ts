@@ -10,6 +10,7 @@ const TRAINER: Partial<Record<StatKey, StaffRole>> = { vocal: 'trainer_vocal', d
 const ROOM: Partial<Record<StatKey, FacilityId>> = {
   vocal: 'vocal', dance: 'dance', rap: 'rap', stage: 'dance', songwriting: 'studio', producing: 'studio',
   variety: 'content', acting: 'content', mc: 'content',
+  guitar: 'studio', keyboard: 'studio', drum: 'studio', bass: 'studio',
 };
 
 export function conditionMult(i: Idol): number {
@@ -60,6 +61,7 @@ export function stressGain(i: Idol, base: number): number {
 const TRAINABLE_ACTS: Partial<Record<Activity, StatKey>> = {
   vocal: 'vocal', dance: 'dance', rap: 'rap', stage: 'stage', songwriting: 'songwriting', producing: 'producing',
   variety: 'variety', acting: 'acting', mc: 'mc', lang_ja: 'lang_ja', lang_en: 'lang_en', lang_zh: 'lang_zh',
+  guitar: 'guitar', keyboard: 'keyboard', drum: 'drum', bass: 'bass',
 };
 
 /** Latihan otomatis: istirahat/konseling bila lelah/stres, selain itu skill dengan celah potensi terbesar

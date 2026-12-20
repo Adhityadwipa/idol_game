@@ -2,7 +2,7 @@
 import { ArtistGradeBadge } from '@/ui/game/rank';
 import { artistGradeInfo } from '@/engine/grade';
 import { useState } from 'react';
-import { CONCEPTS, POSITIONS, type Concept, type Group, type Position } from '@/engine';
+import { CONCEPTS, INSTRUMENTS, POSITIONS, type Concept, type Group, type Idol, type Position } from '@/engine';
 import { chemistry, members, relation, groupType } from '@/engine/group';
 import { groupFans, groupReputation, idolLevel, skillRank } from '@/engine/idol';
 import { survivalBusy } from '@/engine/stage';
@@ -22,6 +22,8 @@ import { groupWorks } from '@/engine/works';
 const COLORS = GROUP_COLORS;
 const LS = LIGHTSTICK_SHAPES;
 
+const bestInst = (i: Idol) => [...INSTRUMENTS].sort((a, b) => (i.stats[b] ?? 0) - (i.stats[a] ?? 0))[0]!;
+
 function CreateGroup() {
   const { t } = useGameT();
   const s = useGame((x) => x.state)!;
@@ -29,13 +31,14 @@ function CreateGroup() {
   const free = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active') && !i.group_ids.some((g) => s.groups[g]?.status !== 'disbanded' && s.groups[g]?.type !== 'unit' && s.groups[g]?.type !== 'project'));
   const debuted = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && i.status === 'active');
   const [mode, setMode] = useState<'group' | 'solo' | 'unit'>('group');
-  const [gender, setGender] = useState<'female' | 'male'>('female');
+  const [gender, setGender] = useState<'female' | 'male' | 'mixed'>('female');
+  const [style, setStyle] = useState<'idol' | 'band'>('idol');
   const busy = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && survivalBusy(s, i));
   const unit = mode === 'unit';
   const solo = mode === 'solo';
   // debut solo: boleh idol mana saja (juga anggota grup — aktivitas solo di samping grup)
   const all = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && (i.status === 'trainee' || i.status === 'active'));
-  const pool = (unit ? debuted : solo ? all : free).filter((i) => i.gender === gender && !survivalBusy(s, i)).sort((a, b) => idolLevel(b) - idolLevel(a));
+  const pool = (unit ? debuted : solo ? all : free).filter((i) => (gender === 'mixed' || i.gender === gender) && !survivalBusy(s, i)).sort((a, b) => idolLevel(b) - idolLevel(a));
   const [picked, setPicked] = useState<string[]>([]);
   const [name, setName] = useState('');
   const [fandom, setFandom] = useState('');
@@ -54,13 +57,23 @@ function CreateGroup() {
           </button>
         ))}
       </div>
-      <div className="mb-2 grid grid-cols-2 gap-1" role="radiogroup" aria-label={t('grp.gender')}>
-        {(['female', 'male'] as const).map((g) => (
-          <button key={g} role="radio" aria-checked={gender === g} data-testid={`grp-gender-${g}`} className={`px-btn ${gender === g ? '' : 'secondary'}`} style={gender === g && g === 'male' ? { background: '#4FA3FF' } : undefined} onClick={() => { setGender(g); setPicked([]); }}>
+      <div className="mb-2 grid grid-cols-3 gap-1" role="radiogroup" aria-label={t('grp.gender')}>
+        {(['female', 'male', 'mixed'] as const).filter((g) => g !== 'mixed' || !solo).map((g) => (
+          <button key={g} role="radio" aria-checked={gender === g} data-testid={`grp-gender-${g}`} className={`px-btn ${gender === g ? '' : 'secondary'}`} style={gender === g && g === 'male' ? { background: '#4FA3FF' } : gender === g && g === 'mixed' ? { background: '#B39DDB' } : undefined} onClick={() => { setGender(g); setPicked([]); }}>
             {t(`grp.gender.${g}`)}
           </button>
         ))}
       </div>
+      {mode === 'group' && (
+        <div className="mb-2 grid grid-cols-2 gap-1" role="radiogroup" aria-label={t('grp.style')}>
+          {(['idol', 'band'] as const).map((k) => (
+            <button key={k} role="radio" aria-checked={style === k} data-testid={`grp-style-${k}`} className={`px-btn ${style === k ? 'gold' : 'secondary'}`} onClick={() => setStyle(k)}>
+              <PxIcon name={k === 'band' ? 'music' : 'mic'} /> {t(`grp.style.${k}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === 'group' && style === 'band' && <p className="mb-2 text-sm text-lilac">{t('grp.bandInfo')}</p>}
       {solo && <p className="mb-2 text-sm text-lilac">{t('grp.soloInfo')}</p>}
       {busy.some((i) => i.gender === gender) && <p className="mb-2 text-sm text-gold" data-testid="grp-busy">{t('grp.survivalBusy', { names: busy.filter((i) => i.gender === gender).map((i) => i.stage_name).join(', ') })}</p>}
       <div className="mb-3 flex flex-wrap gap-2">
@@ -70,6 +83,7 @@ function CreateGroup() {
             <span className="flex flex-col items-start leading-tight">
               <span>{i.stage_name}</span>
               <span className="flex items-center gap-1 text-xs text-lilac" data-testid="grp-level">Lv {idolLevel(i)} <RankBadge rank={skillRank(i)} small /> {i.status === 'trainee' ? t('grp.trainee') : ''}</span>
+              {style === 'band' && mode === 'group' && <span className="text-xs text-gold">🎸 {t(`stat.${bestInst(i)}`)} {Math.round(i.stats[bestInst(i)] ?? 0)}</span>}
             </span>
           </button>
         ))}
@@ -117,7 +131,7 @@ function CreateGroup() {
           className="px-btn ml-auto"
           disabled={!picked.length || !name.trim()}
           onClick={async () => {
-            if (await dispatch({ type: 'create_group', name, member_ids: picked, fandom_name: fandom || `${name}ies`, colors, concept, logo_style: logo, lightstick: ls, unit, solo })) {
+            if (await dispatch({ type: 'create_group', name, member_ids: picked, fandom_name: fandom || `${name}ies`, colors, concept, logo_style: logo, lightstick: ls, unit, solo, band: mode === 'group' && style === 'band' })) {
               setPicked([]);
               setName('');
             }
@@ -193,6 +207,7 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
           <div className="flex flex-wrap gap-1">
             <Tag tone={g.status === 'active' ? 'mint' : 'gold'}>{t(`grp.status.${g.status}`)}</Tag>
             <Tag tone={groupType(s, g) === 'boy' ? 'sky' : groupType(s, g) === 'girl' ? 'pink' : 'gold'}>{t(`gtype.${groupType(s, g)}`)}</Tag>
+            {g.style === 'band' && <Tag tone="gold">🎸 {t('grp.style.band')}</Tag>}
             <Tag>{g.identity_concept}</Tag>
             <Tag tone="pink">{g.fandom_name}</Tag>
             <Tag tone="sky">{t('hud.fans')} {num(groupFans(g))}</Tag>

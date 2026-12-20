@@ -16,6 +16,7 @@ import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { answerCreationOffer } from './creations';
 import { buyStake, foundLabel, inviteToLabel } from './holdings';
+import { migrateState } from './idol';
 import { GameError, recruit, signCandidate, dropCandidate, startAudition } from './recruit';
 import { acceptWish, declineWish } from './wishes';
 import { dismissNews, endHiatus, startHiatus } from './hiatus';
@@ -65,6 +66,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
     lightstick,
     unit: z.boolean().optional(),
     solo: z.boolean().optional(),
+    band: z.boolean().optional(),
   }),
   z.object({ type: z.literal('set_positions'), group_id: id, positions: z.record(z.string(), z.array(z.enum(POSITIONS))) }),
   z.object({ type: z.literal('update_group'), group_id: id, fandom_name: z.string().max(24).optional(), colors: z.array(hex).max(2).optional(), logo_style: z.number().int().min(0).max(LOGO_STYLES - 1).optional(), lightstick: lightstick.optional() }),
@@ -148,7 +150,7 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
   const parsed = ActionSchema.safeParse(raw);
   if (!parsed.success) return { state: prev, error: { key: 'err.invalid', vars: {} } };
   const action = parsed.data;
-  const state = structuredClone(prev);
+  const state = migrateState(structuredClone(prev));
   const p = state.agencies[state.player_agency_id]!;
   if (p.bankrupt && action.type !== 'set_option') return { state: prev, error: { key: 'err.bankrupt', vars: {} } };
   try {
