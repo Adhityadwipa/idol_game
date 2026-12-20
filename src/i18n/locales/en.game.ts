@@ -515,6 +515,7 @@ export const enGame: Record<string, string> = {
   "inv.trainees": "Trainees: {n}",
   "inv.st.hiatus": "Hiatus",
   "inv.st.predebut": "Pre-debut",
+  "rec.nation": "Country",
   "rec.any": "Any",
   "gender.female": "Female",
   "gender.male": "Male",

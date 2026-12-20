@@ -547,6 +547,13 @@ describe('pil, gaya, sponsor, survival', () => {
     const { s, i } = signed();
     expect(appeal(s, s.idols[i.id]!)).toBeLessThan(30_000);
   });
+  it('rekrut dengan filter negara', () => {
+    const s = fresh();
+    s.agencies[s.player_agency_id]!.money = 1e9;
+    const r = applyAction(s, { type: 'recruit', channel: 'open_audition', nations: ['JP', 'US'] }).state;
+    expect(r.candidates.length).toBeGreaterThan(0);
+    for (const id of r.candidates) expect(['JP', 'US']).toContain(r.idols[id]!.nationality);
+  });
   it('grade survival sampai S & SS', async () => {
     const { gradeOfSkill } = await import('./stage');
     expect([80, 66, 56, 46, 36, 26, 10].map(gradeOfSkill)).toEqual(['SS', 'S', 'A', 'B', 'C', 'D', 'F']);

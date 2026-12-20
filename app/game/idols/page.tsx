@@ -8,7 +8,7 @@ import { signingFee, traineeCapacity, type RecruitChannel } from '@/engine/recru
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Card, IdolSprite, PageTitle, Portrait, PxIcon, Tag, useGameT, Modal } from '@/ui/game/kit';
-import type { Idol } from '@/engine';
+import { MARKETS, type Idol, type Market } from '@/engine/types';
 import { IdolProfile } from '@/ui/game/panels';
 
 // urut dari biaya termurah ke termahal
@@ -50,6 +50,7 @@ export default function IdolsPage() {
   const [inspect, setInspect] = useState<string | null>(null);
   const [confirmRelease, setConfirmRelease] = useState<string | null>(null);
   const [gender, setGender] = useState<'female' | 'male' | ''>('');
+  const [nations, setNations] = useState<Market[]>([]);
   const a = s.agencies[s.player_agency_id]!;
   const roster = Object.values(s.idols).filter((i) => i.agency_id === a.id && i.status !== 'left' && i.status !== 'candidate');
   const candidates = s.candidates.map((id) => s.idols[id]!).filter(Boolean).sort((a, b) => signingFee(a.stats) - signingFee(b.stats));
@@ -81,11 +82,19 @@ export default function IdolsPage() {
             <button key={v} role="radio" aria-checked={gender === v} className={`px-btn inline-flex items-center gap-1 ${gender === v ? 'gold' : 'secondary'}`} onClick={() => setGender(v)}><PxIcon name={icon} /> {label}</button>
           ))}
         </div>
+        <div className="mb-2 flex flex-wrap items-center gap-2" role="group" aria-label={t('rec.nation')}>
+          <span className="text-lilac">{t('rec.nation')}:</span>
+          <button aria-pressed={!nations.length} className={`px-btn ${!nations.length ? 'gold' : 'secondary'}`} onClick={() => setNations([])} data-testid="rec-nat-any">{t('rec.any')}</button>
+          {MARKETS.map((m) => {
+            const on = nations.includes(m);
+            return <button key={m} aria-pressed={on} className={`px-btn ${on ? 'gold' : 'secondary'}`} onClick={() => setNations(on ? nations.filter((x) => x !== m) : [...nations, m])} data-testid={`rec-nat-${m}`}>{t(`market.${m}`)}</button>;
+          })}
+        </div>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {CHANNELS.map((c) => {
             const cost = balance.recruit[c].cost;
             return (
-              <button key={c} className="px-btn secondary text-left" disabled={a.money < cost} onClick={() => dispatch({ type: 'recruit', channel: c, ...(gender ? { gender } : {}) })}>
+              <button key={c} className="px-btn secondary text-left" disabled={a.money < cost} onClick={() => dispatch({ type: 'recruit', channel: c, ...(gender ? { gender } : {}), ...(nations.length ? { nations } : {}) })}>
                 <div>{t(`channel.${c}`)} · {money(cost)}</div>
                 <div className="text-sm font-normal text-lilac">{t(`channel.${c}.d`)}</div>
               </button>

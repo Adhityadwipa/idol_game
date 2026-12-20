@@ -342,6 +342,7 @@ export const koGame: Record<string, string> = {
   "inv.trainees": "연습생: {n}명",
   "inv.st.hiatus": "휴식기",
   "inv.st.predebut": "데뷔 전",
+  "rec.nation": "국가",
   "rec.any": "무관",
   "gender.female": "여성",
   "gender.male": "남성",

@@ -767,6 +767,7 @@ export const idGame: Record<string, string> = {
   "inv.trainees": "Trainee: {n}",
   "inv.st.hiatus": "Hiatus",
   "inv.st.predebut": "Pra-debut",
+  "rec.nation": "Negara",
   "rec.any": "Acak",
   "gender.female": "Wanita",
   "gender.male": "Pria",

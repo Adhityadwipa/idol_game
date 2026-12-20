@@ -1,5 +1,19 @@
 [
   {
+    "version": "2.7",
+    "notes": {
+      "id": [
+        "Menu rekrutmen kini bisa memilih negara asal kandidat: satu atau beberapa sekaligus (Korea, Jepang, Tiongkok, Asia Tenggara, Amerika, Eropa)."
+      ],
+      "en": [
+        "Recruitment can now filter candidates by country of origin: pick one or several (Korea, Japan, China, Southeast Asia, America, Europe)."
+      ],
+      "ko": [
+        "스카우트에서 후보의 국적을 하나 또는 여러 개 선택할 수 있습니다 (한국, 일본, 중국, 동남아, 미국, 유럽)."
+      ]
+    }
+  },
+  {
     "version": "2.6",
     "notes": {
       "id": [
