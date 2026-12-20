@@ -40,6 +40,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('start_audition'), scope: z.enum(['regional', 'national', 'global']), country: z.enum(MARKETS), budget: z.number().int().min(0).max(1e9), age_min: z.number().int().min(13).max(30), age_max: z.number().int().min(13).max(30), gender: z.enum(['female', 'male']).optional(), weeks: z.number().int().min(1).max(8) }),
   z.object({ type: z.literal('dismiss_audition') }),
   z.object({ type: z.literal('dismiss_reaction') }),
+  z.object({ type: z.literal('dismiss_survival_popup') }),
   z.object({ type: z.literal('creation_offer'), choice: z.enum(['accept', 'decline', 'counter']), ask: z.number().int().min(0).max(1e10).optional() }),
   z.object({ type: z.literal('dismiss_creation_nego') }),
   z.object({ type: z.literal('sign_candidate'), idol_id: id }),
@@ -168,6 +169,9 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'dismiss_creation_nego':
         state.creation_nego = null;
+        break;
+      case 'dismiss_survival_popup':
+        state.survival_popup = null;
         break;
       case 'dismiss_reaction':
         state.reaction_popup = null;

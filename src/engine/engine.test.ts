@@ -758,6 +758,19 @@ describe('grup proyek survival & grup fokus', () => {
     s.survival = { year: 1, registered: mine, contestants: [], round: 4, strategy: 'balanced', gender: 'female' };
     return { s, mine, npc };
   };
+  it('tahap eliminasi memunculkan pop-up bila trainee kita ikut', async () => {
+    const { runSurvival, SURVIVAL_CUTS } = await import('./stage');
+    const { s, mine, npc } = withProject();
+    s.week = 20; // minggu-dalam-tahun 20 = episode 4 (cut)
+    const ids = [...mine, ...npc, ...Object.values(s.idols).filter((i) => i.status === 'trainee' && !mine.includes(i.id) && !npc.includes(i.id)).slice(0, 40).map((i) => i.id)];
+    s.survival = { year: 1, registered: mine, round: 1, episode: 3, strategy: 'balanced', gender: 'female', contestants: ids.map((id, k) => ({ idol_id: id, agency_id: s.idols[id]!.agency_id!, score: 0, eliminated_round: null, rank: k + 1 })) };
+    runSurvival(s, { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] });
+    expect(s.survival_popup).toEqual({ episode: 4, cut: SURVIVAL_CUTS[4] });
+    expect(s.survival.contestants.filter((c) => c.out_episode === 4).length).toBe(Math.max(0, ids.length - SURVIVAL_CUTS[4]!));
+    const ranked = s.survival.contestants.filter((c) => c.out_episode === 4 || c.eliminated_round === null).sort((x, y) => x.rank - y.rank);
+    for (let k = 1; k < ranked.length; k++) expect(ranked[k - 1]!.points!).toBeGreaterThanOrEqual(ranked[k]!.points!);
+    expect(applyAction(s, { type: 'dismiss_survival_popup' }).state.survival_popup).toBeNull();
+  });
   it('jumlah line-up debut bervariasi antar tahun', async () => {
     const { lineupSize } = await import('./stage');
     const s = fresh();

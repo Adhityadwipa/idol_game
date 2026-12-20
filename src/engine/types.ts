@@ -504,6 +504,8 @@ export interface SurvivalContestant {
   rank: number;
   /** Suara fans kumulatif. */
   votes?: number;
+  /** Poin peringkat: suara × skill × grade. */
+  points?: number;
   prev_rank?: number;
   /** Grade evaluasi level awal A–F. */
   grade?: 'A' | 'B' | 'C' | 'D' | 'F';
@@ -602,6 +604,8 @@ export interface GameState {
   creations?: import('./creations').Creation[];
   /** Reaksi fans/publik terakhir atas pengumuman konsep / materi pre-rilis (pop-up). */
   reaction_popup?: import('./reactions').Reaction | null;
+  /** Pop-up tahap eliminasi survival (bila trainee pemain ikut). */
+  survival_popup?: { episode: number; cut: number } | null;
   creation_offer?: import('./creations').CreationOffer | null;
   creation_nego?: 'sold' | 'declined' | 'countered' | 'walked' | null;
   survival_deal?: { group_id: ID; year: number; status: 'pending' | 'managed' | 'external'; years?: number } | null;

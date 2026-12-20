@@ -171,7 +171,7 @@ export default function SurvivalPage() {
                     <div className="truncate text-sm text-lilac">{agencyName(c.agency_id)}</div>
                   </div>
                   {c.grade && <span className={`px-1 font-bold ${GRADE_BG[c.grade]}`}>{c.grade}</span>}
-                  <span className="w-20 text-right text-sm tabular-nums">{num(c.votes ?? 0)}</span>
+                  <span className="w-24 text-right text-sm tabular-nums" title={`${t('scut.votes')} ${num(c.votes ?? 0)}`}><b>{num(c.points ?? c.votes ?? 0)}</b><br /><span className="text-lilac">🗳 {num(c.votes ?? 0)}</span></span>
                 </li>
               );
             })}

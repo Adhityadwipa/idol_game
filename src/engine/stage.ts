@@ -632,6 +632,7 @@ function missionScore(i: Idol, mission: SurvivalMission, rng: ReturnType<typeof 
   return clamp(Math.round(base + rng.int(-12, 12)), 0, 100);
 }
 
+const GRADE_MULT = { A: 1.15, B: 1.07, C: 1, D: 0.94, F: 0.88 } as const;
 export function runSurvival(state: GameState, report: WeekReport): void {
   const { weekOfYear, year } = calendar(state.week);
   const ep = weekOfYear - SURVIVAL_START_WEEK + 1;
@@ -677,7 +678,12 @@ export function runSurvival(state: GameState, report: WeekReport): void {
   }
   // benefit misi: pemenang misi mendapat suara bonus
   if (mvp && mission !== 'variety') mvp.votes = Math.round((mvp.votes ?? 0) * 1.08 + hype * 0.2);
-  alive.sort((a, b) => (b.votes ?? 0) - (a.votes ?? 0));
+  // peringkat = suara × skill saat ini × grade evaluasi (level), bukan suara saja
+  for (const c of alive) {
+    const i = state.idols[c.idol_id];
+    c.points = Math.round((c.votes ?? 0) * (0.6 + 0.4 * (i ? skillScore(i) : 0) / 100) * GRADE_MULT[c.grade ?? 'C']);
+  }
+  alive.sort((a, b) => (b.points ?? 0) - (a.points ?? 0));
   alive.forEach((c, k) => (c.rank = k + 1));
   const keep = ep === SURVIVAL_EPISODES ? (s.final_size ?? finalSize(gender)) : SURVIVAL_CUTS[ep];
   if (keep !== undefined) {
@@ -686,6 +692,7 @@ export function runSurvival(state: GameState, report: WeekReport): void {
       c.out_episode = ep;
     }
     for (const c of mineAlive) report.lines.push({ key: c.rank <= keep ? 'rep.survivalPass' : 'rep.survivalOut', vars: { name: idolTag(state, state.idols[c.idol_id]!), rank: c.rank, round: ep } });
+    if (mineAlive.length) state.survival_popup = { episode: ep, cut: keep };
     s.round++;
   } else for (const c of mineAlive) report.lines.push({ key: 'rep.survivalRank', vars: { name: idolTag(state, state.idols[c.idol_id]!), rank: c.rank, ep } });
   s.last = { episode: ep, mission, mvp: mvp?.idol_id, cut: keep };

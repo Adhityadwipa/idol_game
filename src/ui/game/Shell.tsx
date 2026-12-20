@@ -29,6 +29,8 @@ import { CollabOfferModal } from './CollabOffer';
 import { IdolWishModal } from './IdolWish';
 import { AuditionResultModal } from './Audition';
 import { CreationOfferModal } from './Creations';
+import { WhatsNew } from './WhatsNew';
+import { SurvivalCutModal } from './SurvivalCut';
 import { ReactionModal } from './LivePanels';
 import { storyEvents } from '@/data/catalog';
 import { FanMomentModal } from './FanLife';
@@ -675,6 +677,7 @@ function BrandGate({ s }: { s: GameState }) {
   if (s.audition_result) return <AuditionResultModal s={s} />;
   if (s.creation_offer || (s.creation_nego && s.creation_nego !== 'countered')) return <CreationOfferModal s={s} />;
   if (s.survival_invite?.status === 'pending') return <SurvivalInviteModal s={s} />;
+  if (s.survival_popup) return <SurvivalCutModal key={s.survival_popup.episode} s={s} />;
   if (s.survival_deal?.status === 'pending' && s.groups[s.survival_deal.group_id]) return <SurvivalDealModal key={s.survival_deal.group_id} s={s} />;
   if ((s.news_popups ?? []).length) return <NewsPopup s={s} />;
   if ((s.work_popups ?? []).length) return <WorkResultsModal s={s} />;
@@ -734,6 +737,7 @@ export function GameShell({ children }: { children: React.ReactNode }) {
       {selectedIdol && <IdolPanel s={s} id={selectedIdol} />}
       {selectedRoom && <RoomPanel s={s} room={selectedRoom} />}
       {s.agencies[s.player_agency_id]!.bankrupt && <Bankrupt />}
+      <WhatsNew />
       <Toasts toasts={toasts} />
     </div>
   );

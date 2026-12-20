@@ -1,0 +1,66 @@
+[
+  {
+    "version": "2.1",
+    "notes": {
+      "id": [
+        "Pop-up 'Yang baru' muncul setiap ada update, lengkap dengan nomor versi.",
+        "Survival: pop-up di setiap tahap eliminasi, berisi trainee kita yang lolos atau tereliminasi.",
+        "Pop-up eliminasi punya menu semua finalis beserta poin voting, dan trainee agensi kita disorot.",
+        "Kartu trainee di menu Idol menampilkan label peringkat survival atau status tereliminasi.",
+        "Peringkat survival kini dihitung dari suara, skill, dan grade level trainee, bukan dari suara saja."
+      ],
+      "en": [
+        "A 'What's new' popup now appears after every update, with the version number.",
+        "Survival: a popup at each elimination stage shows which of our trainees are safe or eliminated.",
+        "The elimination popup has a menu with all finalists and their vote points, with our agency's trainees highlighted.",
+        "Trainee cards on the Idols menu show a survival rank label or eliminated status.",
+        "Survival rank now uses votes, skill, and the trainee level grade, not votes alone."
+      ],
+      "ko": [
+        "업데이트할 때마다 버전 번호와 함께 '새 소식' 팝업이 표시됩니다.",
+        "서바이벌: 탈락 발표마다 우리 연습생의 생존·탈락 여부를 팝업으로 보여줍니다.",
+        "탈락 팝업에서 전체 참가자와 투표 점수를 볼 수 있으며, 우리 기획사 연습생이 강조 표시됩니다.",
+        "아이돌 메뉴의 연습생 카드에 서바이벌 순위 또는 탈락 상태가 표시됩니다.",
+        "서바이벌 순위는 이제 투표만이 아니라 투표, 실력, 연습생 등급으로 결정됩니다."
+      ]
+    }
+  },
+  {
+    "version": "2.0",
+    "notes": {
+      "id": [
+        "Audisi agensi: regional, nasional, atau global, dengan budget, rentang usia, kategori, dan durasi. Semua kandidat muncul di akhir audisi.",
+        "Profil idol kini menampilkan poin Vocal, Dance, dan Rap dengan jelas.",
+        "Tambahan fans per promosi dibatasi maksimal 10rb, sesuai kegiatan dan hasilnya.",
+        "Anggota bisa membuat lagu, lirik, dan koreografi dengan peringkat S–D. Grup lain bisa menawar karya itu, dan kamu bisa menjual, menawar balik, atau menolak.",
+        "Tab Karya di profil idol: karya sendiri, diskografi, riwayat kerja, dan brand.",
+        "Pemenang award lebih tak terduga. Karya yang dijual langsung dirilis pembeli dan masuk chart.",
+        "Fans menggelar event sendiri (ulang tahun, anniversary, dll.), lengkap dengan pilihan respons agensi.",
+        "Panel LIVE di beranda untuk penjualan album, chart, dan pre-order menjelang rilis.",
+        "Tahap konsep: rilis foto konsep, mood film, dan lainnya, lalu lihat reaksi publik dan fans."
+      ],
+      "en": [
+        "Agency auditions: regional, national, or global, with budget, age range, category, and duration. All candidates appear when the audition ends.",
+        "Idol profiles now clearly show Vocal, Dance, and Rap points.",
+        "Fan gain per promotion is capped at 10k and depends on the activity and its result.",
+        "Members can create songs, lyrics, and choreography graded S–D. Other groups can bid on them, and you can sell, counter, or decline.",
+        "Works tab on idol profiles: own creations, discography, work history, and brands.",
+        "Award winners are less predictable. Sold works are released by the buyer and enter the charts.",
+        "Fans hold their own events (birthdays, anniversaries, and more), with agency response choices.",
+        "LIVE panels on the home screen for album sales, charts, and pre-orders before release.",
+        "Concept stage: release concept photos, mood films, and more, then see public and fan reactions."
+      ],
+      "ko": [
+        "기획사 오디션: 지역, 전국, 글로벌. 예산, 연령대, 카테고리, 기간을 설정하고, 오디션이 끝나면 모든 지원자가 표시됩니다.",
+        "아이돌 프로필에 보컬, 댄스, 랩 포인트가 명확하게 표시됩니다.",
+        "홍보 1회당 팬 증가가 최대 1만 명으로 제한되며, 활동과 결과에 따라 달라집니다.",
+        "멤버가 곡, 가사, 안무를 만들고 S–D 등급을 받습니다. 다른 그룹이 구매를 제안하면 판매, 역제안, 거절할 수 있습니다.",
+        "아이돌 프로필의 작품 탭: 자작곡, 디스코그래피, 활동 기록, 브랜드.",
+        "어워드 수상자를 예측하기 어려워졌습니다. 판매한 작품은 구매 그룹이 바로 발매하고 차트에 오릅니다.",
+        "팬들이 생일, 기념일 등 자체 이벤트를 열고, 기획사는 대응 방식을 고를 수 있습니다.",
+        "홈 화면 LIVE 패널: 앨범 판매, 차트, 발매 전 예약 판매.",
+        "콘셉트 단계: 콘셉트 포토, 무드 필름 등을 공개하고 대중과 팬의 반응을 확인합니다."
+      ]
+    }
+  }
+]

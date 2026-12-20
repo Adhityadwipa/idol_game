@@ -68,3 +68,6 @@ pnpm test         # Vitest
 pnpm e2e          # Playwright
 pnpm lint && pnpm typecheck
 ```
+
+## Versi & changelog
+- Setiap update yang di-deploy: tambahkan entri baru di **awal** `data/changelog.json` (catatan id/en/ko) dan naikkan versi 0.1 (2.0 → 2.1 … 2.9 → 3.0). Pop-up "Yang baru" muncul otomatis sekali per versi.

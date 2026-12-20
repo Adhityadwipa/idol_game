@@ -1,4 +1,10 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+const changelog = JSON.parse(readFileSync('data/changelog.json', 'utf8')) as { version: string }[];
+
+// pop-up "Yang baru" sudah dilihat
+test.beforeEach(({ page }) => page.addInitScript((v) => localStorage.setItem('kas-seen-version', v), changelog[0]!.version));
 
 test('alur game: dirikan agensi → rekrut → minggu berikutnya → laporan', async ({ page }) => {
   const errors: string[] = [];
