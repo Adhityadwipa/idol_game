@@ -1,5 +1,22 @@
 [
   {
+    "version": "2.2",
+    "notes": {
+      "id": [
+        "Setiap musim survival show kini punya nama, logo, dan warna sendiri.",
+        "Status survival dipindah dari kartu trainee ke riwayat idol (tab Karya): acara yang diikuti dan hasilnya (debut atau tereliminasi di episode berapa, beserta peringkatnya)."
+      ],
+      "en": [
+        "Each survival show season now has its own name, logo, and color.",
+        "Survival status moved from trainee cards to the idol's history (Works tab): which show they joined and the result (debuted, or eliminated in which episode, with rank)."
+      ],
+      "ko": [
+        "서바이벌 쇼는 이제 시즌마다 이름, 로고, 색상이 다릅니다.",
+        "서바이벌 상태가 연습생 카드에서 아이돌 기록(작품 탭)으로 이동했습니다. 출연한 쇼와 결과(데뷔, 또는 몇 화 탈락과 순위)를 확인할 수 있습니다."
+      ]
+    }
+  },
+  {
     "version": "2.1",
     "notes": {
       "id": [

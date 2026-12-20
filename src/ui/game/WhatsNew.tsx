@@ -18,7 +18,7 @@ export function WhatsNew() {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage hanya terbaca setelah hidrasi
     setSeen(v);
   }, []);
-  if (seen === APP_VERSION) return null;
+  if (seen !== null && parseFloat(seen) >= parseFloat(APP_VERSION)) return null;
   const fresh = LOG.filter((e) => seen === null || parseFloat(e.version) > parseFloat(seen));
   const close = () => {
     try { localStorage.setItem(KEY, APP_VERSION); } catch { /* abaikan */ }

@@ -4,6 +4,7 @@ import type { GameState } from '@/engine';
 import { skillRank } from '@/engine/idol';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
+import { survivalBrand } from '@/engine/stage';
 import { Modal, Portrait, PxIcon, useGameT } from './kit';
 
 /** Pop-up saat pendaftaran survival dibuka: pilih trainee (maks 5) yang diajukan, atau tidak ikut. */
@@ -17,7 +18,7 @@ export function SurvivalInviteModal({ s }: { s: GameState }) {
   const list = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id && i.status === 'trainee' && i.gender === inv.gender);
   const toggle = (id: string) => setPick((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < 5 ? [...p, id] : p));
   return (
-    <Modal title={t('svi.title')}
+    <Modal title={`${t('svi.title')} · ${survivalBrand(inv.year).name}`}
       actions={
         <>
           <button className="px-btn secondary" onClick={() => dispatch({ type: 'decline_survival_invite' })} data-testid="surv-decline">{t('svi.no')}</button>
@@ -28,7 +29,7 @@ export function SurvivalInviteModal({ s }: { s: GameState }) {
         <div className="flex items-center gap-2 border-4 p-2" style={{ borderColor: line === 'girl' ? '#FF6FA8' : '#4FA3FF', background: line === 'girl' ? 'linear-gradient(#5A2245,#1b1429)' : 'linear-gradient(#1F3560,#1b1429)' }}>
           <PxIcon name="pyramid" scale={3} />
           <div>
-            <div className="text-xl font-bold text-gold">{t('svi.show', { line: t(`dr.line.${line}`) })}</div>
+            <div className="text-xl font-bold text-gold">{t('svi.show', { line: t(`dr.line.${line}`), show: survivalBrand(inv.year).name })}</div>
             <div className="text-sm text-lilac">{t('svi.body')}</div>
           </div>
         </div>

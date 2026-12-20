@@ -759,7 +759,7 @@ describe('grup proyek survival & grup fokus', () => {
     return { s, mine, npc };
   };
   it('tahap eliminasi memunculkan pop-up bila trainee kita ikut', async () => {
-    const { runSurvival, SURVIVAL_CUTS } = await import('./stage');
+    const { runSurvival, SURVIVAL_CUTS, survivalBrand } = await import('./stage');
     const { s, mine, npc } = withProject();
     s.week = 20; // minggu-dalam-tahun 20 = episode 4 (cut)
     const ids = [...mine, ...npc, ...Object.values(s.idols).filter((i) => i.status === 'trainee' && !mine.includes(i.id) && !npc.includes(i.id)).slice(0, 40).map((i) => i.id)];
@@ -769,6 +769,9 @@ describe('grup proyek survival & grup fokus', () => {
     expect(s.survival.contestants.filter((c) => c.out_episode === 4).length).toBe(Math.max(0, ids.length - SURVIVAL_CUTS[4]!));
     const ranked = s.survival.contestants.filter((c) => c.out_episode === 4 || c.eliminated_round === null).sort((x, y) => x.rank - y.rank);
     for (let k = 1; k < ranked.length; k++) expect(ranked[k - 1]!.points!).toBeGreaterThanOrEqual(ranked[k]!.points!);
+    const out = s.survival.contestants.find((c) => c.out_episode === 4)!;
+    expect(s.idols[out.idol_id]!.survival_history?.[0]).toMatchObject({ year: 1, result: 'out', episode: 4, show: survivalBrand(1).name });
+    expect(new Set(Array.from({ length: 30 }, (_, y) => survivalBrand(y + 1).name)).size).toBe(30);
     expect(applyAction(s, { type: 'dismiss_survival_popup' }).state.survival_popup).toBeNull();
   });
   it('jumlah line-up debut bervariasi antar tahun', async () => {

@@ -6,7 +6,8 @@ import { calendar, FACILITIES, MARKETS, STAFF_ROLES, type Market, type VenueId }
 import { facilityCost, monthlyCosts, staffSalary } from '@/engine/finance';
 import { members } from '@/engine/group';
 import { hasUnlock } from '@/engine/levels';
-import { VENUE_IDS, VENUES } from '@/engine/stage';
+import { survivalBrand, VENUE_IDS, VENUES } from '@/engine/stage';
+import { ShowBadge } from '@/ui/game/SurvivalCut';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Card, PageTitle, PxIcon, Tag, useGameT, Portrait } from '@/ui/game/kit';
@@ -41,9 +42,11 @@ function Concerts() {
 
 function Survival() {
   const { t } = useGameT();
+  const year = calendar(useGame((x) => x.state)!.week).year;
   return (
     <Card>
-      <h2 className="mb-2 text-xl font-bold text-gold">{t('surv.title')}</h2>
+      <h2 className="mb-2 text-xl font-bold text-gold">{t('surv.title', { name: survivalBrand(year).name })}</h2>
+      <div className="mb-2"><ShowBadge year={year} /></div>
       <Link href="/game/survival" className="px-btn inline-flex items-center gap-2"><PxIcon name="star" /> {t('surv.open')}</Link>
     </Card>
   );

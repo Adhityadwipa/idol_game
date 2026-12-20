@@ -1,5 +1,6 @@
 // Menyusun "rekap animasi" satu minggu dari state sebelum & sesudah advance_week.
 import { calendar, SHOWS, type GameState, type Idol, type Offer, type ShowId, type WeekReport } from '@/engine';
+import { survivalBrand } from '@/engine/stage';
 import { idolTag } from '@/engine/idol';
 import { studioCrowd } from '@/engine/fans';
 import { members } from '@/engine/group';
@@ -146,7 +147,7 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
   if (sv && sv.year === calendar(before.week).year && (sv.episode ?? 0) > (before.survival?.year === sv.year ? before.survival.episode ?? 0 : 0)) {
     const mine = sv.contestants.filter((c) => c.agency_id === me).map((c) => after.idols[c.idol_id]).filter(Boolean) as Idol[];
     if (mine.length) {
-      out.push({ id: 'surv', backdrop: 'survival', anim: 'dance-2', members: mine.slice(0, 5).map((m) => pm(m)), title: 'wk.survival', vars: { n: sv.episode ?? 0 }, icon: 'pyramid', day: 5, crowd: 0.6 });
+      out.push({ id: 'surv', backdrop: 'survival', anim: 'dance-2', members: mine.slice(0, 5).map((m) => pm(m)), title: 'wk.survival', vars: { n: sv.episode ?? 0, show: survivalBrand(sv.year).name }, icon: 'pyramid', day: 5, crowd: 0.6 });
       for (const m of mine) busyIds.add(m.id);
     }
   }

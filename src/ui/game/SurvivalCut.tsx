@@ -3,7 +3,15 @@ import { useState } from 'react';
 import type { GameState, SurvivalContestant } from '@/engine';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
+import { survivalBrand } from '@/engine/stage';
+import { Logo } from './assets';
 import { Modal, Portrait, PxIcon, Tag, useGameT } from './kit';
+
+/** Logo + nama acara survival musim itu (unik per tahun). */
+export function ShowBadge({ year, scale = 2 }: { year: number; scale?: number }) {
+  const b = survivalBrand(year);
+  return <span className="inline-flex items-center gap-2"><Logo name={b.name.split(' ').map((w) => w[0]).join('')} color={b.color} style={b.logo} scale={scale} /><b style={{ color: b.color }}>{b.name}</b></span>;
+}
 
 function Row({ s, c, mine, out }: { s: GameState; c: SurvivalContestant; mine: boolean; out: boolean }) {
   const { t, num } = useGameT();
@@ -35,10 +43,11 @@ export function SurvivalCutModal({ s }: { s: GameState }) {
   const isMine = (c: SurvivalContestant) => c.agency_id === s.player_agency_id;
   const mine = field.filter(isMine);
   return (
-    <Modal title={t('scut.title', { ep: p.episode })} onClose={close} wide actions={<>
+    <Modal title={t('scut.title', { ep: p.episode, name: survivalBrand(sv?.year ?? 1).name })} onClose={close} wide actions={<>
       <button className="px-btn secondary" aria-pressed={all} onClick={() => setAll(!all)}>{t(all ? 'scut.mineOnly' : 'scut.all', { n: field.length })}</button>
       <button className="px-btn gold" onClick={close}>{t('common.close')}</button>
     </>}>
+      <div className="mb-2"><ShowBadge year={sv?.year ?? 1} /></div>
       <p className="mb-2 text-lilac">{t('scut.info', { cut: p.cut })} {t('scut.rankRule')}</p>
       <ol className="flex flex-col gap-1">
         {(all ? field : mine).map((c) => <Row key={c.idol_id} s={s} c={c} mine={isMine(c)} out={c.eliminated_round !== null} />)}

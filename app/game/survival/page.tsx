@@ -2,9 +2,10 @@
 import { useState } from 'react';
 import { calendar, type SurvivalContestant } from '@/engine';
 import { hasUnlock } from '@/engine/levels';
-import { finalSize, SURVIVAL_EPISODES, SURVIVAL_MISSIONS, SURVIVAL_START_WEEK, SURVIVAL_SUPPORT_COST, survivalGender } from '@/engine/stage';
+import { finalSize, SURVIVAL_EPISODES, SURVIVAL_MISSIONS, SURVIVAL_START_WEEK, SURVIVAL_SUPPORT_COST, survivalBrand, survivalGender } from '@/engine/stage';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
+import { ShowBadge } from '@/ui/game/SurvivalCut';
 import { Card, PageTitle, Portrait, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 
@@ -46,7 +47,8 @@ export default function SurvivalPage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <PageTitle icon="pyramid" right={<Tag tone={gender === 'female' ? 'pink' : 'sky'}>{t(gender === 'female' ? 'surv.girls' : 'surv.boys')}</Tag>}>{t('surv.title')}</PageTitle>
+      <PageTitle icon="pyramid" right={<Tag tone={gender === 'female' ? 'pink' : 'sky'}>{t(gender === 'female' ? 'surv.girls' : 'surv.boys')}</Tag>}>{t('surv.title', { name: survivalBrand(year).name })}</PageTitle>
+      <div className="flex justify-center"><ShowBadge year={year} scale={3} /></div>
 
       <div className="relative">
         <PerformanceView
@@ -54,7 +56,7 @@ export default function SurvivalPage() {
           options={{ backdrop: 'survival', anim: ep ? 'dance-4' : 'idle', members: top.map((c) => s.idols[c.idol_id]).filter(Boolean).map((i) => ({ id: i!.id, app: i!.appearance, outfit: outfitSprite(i!) })), crowd: 0.4 + ep * 0.05, accent: gender === 'female' ? '#FF6FA8' : '#4FA3FF' }}
           className="aspect-video max-h-[34dvh] w-full"
         />
-        <div className="absolute top-2 left-2 bg-night/85 px-2 py-1 font-bold text-gold">{t('surv.season', { year })}</div>
+        <div className="absolute top-2 left-2 bg-night/85 px-2 py-1 font-bold text-gold">{t('surv.season', { year, show: survivalBrand(year).name })}</div>
       </div>
 
       {/* progres episode */}

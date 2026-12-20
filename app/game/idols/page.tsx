@@ -26,7 +26,6 @@ function IdolCard({ i, onClick }: { i: Idol; onClick: () => void }) {
   const s = useGame((x) => x.state)!;
   const rank = skillRank(i);
   const role = mainRole(i);
-  const sc = s.survival?.contestants.find((c) => c.idol_id === i.id);
   return (
     <button className="px-panel relative flex flex-col items-center p-1 pt-2 text-center" style={{ boxShadow: `inset 0 0 0 3px ${RANK_STYLE[rank].hex}` }} onClick={onClick} data-testid="idol-card">
       <span className="absolute top-1 left-1"><RankBadge rank={rank} small title={t('rank.skill')} /></span>
@@ -34,7 +33,6 @@ function IdolCard({ i, onClick }: { i: Idol; onClick: () => void }) {
       <IdolSprite app={i.appearance} outfit={outfitSprite(i)} scale={3} injured={i.condition.injury_weeks > 0} />
       <span className="flex w-full items-center justify-center gap-1 font-bold text-pink"><span className="shrink-0" title={t(`role.${role}`)}><PxIcon name={ROLE_ICON[role]} scale={1} /></span><span className="truncate">{idolTag(s, i)}</span></span>
       <span className="w-full truncate text-sm text-lilac">{t(`act.${i.activity}`)}</span>
-      {sc && <span className={`w-full truncate text-sm font-bold ${sc.eliminated_round === null ? 'bg-gold text-[#1b1429]' : 'bg-ruby text-snow'}`} data-testid="surv-label">{t(sc.eliminated_round === null ? 'scut.label' : 'scut.labelOut', { rank: sc.rank })}</span>}
       {([['stamina', 'bg-mint', '⚡'], ['stress', 'bg-tangerine', '💢']] as const).map(([k, c, ic]) => (
         <span key={k} className="mt-0.5 flex w-full items-center gap-1 text-xs" role="meter" aria-label={t(`cond.${k}`)} aria-valuenow={Math.round(i.condition[k])} aria-valuemin={0} aria-valuemax={100} title={`${t(`cond.${k}`)} ${Math.round(i.condition[k])}`}>
           <span aria-hidden>{ic}</span><span className="h-1.5 flex-1 bg-night"><span className={`block h-full ${c}`} style={{ width: `${i.condition[k]}%` }} /></span>

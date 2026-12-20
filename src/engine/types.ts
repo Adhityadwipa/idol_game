@@ -89,6 +89,8 @@ export interface Idol {
   condition: Condition;
   loyalty: number;
   personal_fame: number;
+  /** Riwayat ikut survival show. */
+  survival_history?: { year: number; show: string; rank: number; result: 'debut' | 'out'; episode: number }[];
   public_reputation: number;
   positions: Position[];
   contract: Contract | null;

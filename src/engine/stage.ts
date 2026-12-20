@@ -536,6 +536,14 @@ export function survivalGender(year: number): 'female' | 'male' {
   return year % 2 === 1 ? 'female' : 'male';
 }
 export const SURVIVAL_EPISODES = 12;
+const SB_A = ['NEXT', 'DREAM', 'NEON', 'CROWN', 'PRISM', 'STELLAR', 'FUTURE', 'GOLDEN', 'VELVET', 'RISING', 'NOVA', 'ECHO'];
+const SB_B = ['DEBUT', 'STAGE', 'QUEST', 'ROUTE', 'GATE', 'LINE', 'ARENA', 'SIGNAL', 'LADDER', 'ORBIT'];
+const SB_COLORS = ['#FF6FA8', '#4FA3FF', '#FFC857', '#5ED6A0', '#8A2BE2', '#FF8C42', '#E0475B', '#2FA8A0', '#B39DDB', '#D4AF37', '#C6FF3D', '#9BE7FF'];
+/** Identitas acara survival per musim: nama, warna, dan gaya logo berbeda tiap tahun (unik ±60 musim). */
+export function survivalBrand(year: number): { name: string; color: string; logo: number } {
+  const y = Math.max(0, year - 1);
+  return { name: `${SB_A[(y * 7) % SB_A.length]} ${SB_B[(y * 3) % SB_B.length]}`, color: SB_COLORS[(y * 5) % SB_COLORS.length]!, logo: (y * 3) % 14 };
+}
 export const SURVIVAL_START_WEEK = 17; // minggu-dalam-tahun episode 1
 /** Misi tiap episode (indeks 1–12). */
 export const SURVIVAL_MISSIONS: SurvivalMission[] = ['grade', 'grade', 'variety', 'group', 'variety', 'variety', 'position', 'variety', 'variety', 'concept', 'variety', 'variety', 'final'];
@@ -616,8 +624,8 @@ function startSurvival(state: GameState, report: WeekReport, year: number): void
     return { idol_id: id, agency_id: i.agency_id!, score: 0, eliminated_round: null, rank: 0, votes: 0, grade: gradeOfSkill(skillScore(i)) };
   });
   state.survival = show;
-  post(state, { kind: 'news', key: 'feed.news.survivalStart', vars: { n: ids.length }, likes: rng.int(10000, 90000) });
-  if (show.registered.length) report.lines.push({ key: 'rep.survivalStart', vars: { n: ids.length } });
+  post(state, { kind: 'news', key: 'feed.news.survivalStart', vars: { n: ids.length, show: survivalBrand(year).name }, likes: rng.int(10000, 90000) });
+  if (show.registered.length) report.lines.push({ key: 'rep.survivalStart', vars: { n: ids.length, show: survivalBrand(year).name } });
 }
 
 function missionScore(i: Idol, mission: SurvivalMission, rng: ReturnType<typeof rngFor>): number {
@@ -632,6 +640,10 @@ function missionScore(i: Idol, mission: SurvivalMission, rng: ReturnType<typeof 
   return clamp(Math.round(base + rng.int(-12, 12)), 0, 100);
 }
 
+function logSurvival(state: GameState, c: SurvivalContestant, year: number, result: 'debut' | 'out', episode: number): void {
+  const i = state.idols[c.idol_id];
+  if (i) (i.survival_history ??= []).push({ year, show: survivalBrand(year).name, rank: c.rank, result, episode });
+}
 const GRADE_MULT = { A: 1.15, B: 1.07, C: 1, D: 0.94, F: 0.88 } as const;
 export function runSurvival(state: GameState, report: WeekReport): void {
   const { weekOfYear, year } = calendar(state.week);
@@ -690,12 +702,14 @@ export function runSurvival(state: GameState, report: WeekReport): void {
     for (const c of alive.slice(keep)) {
       c.eliminated_round = s.round;
       c.out_episode = ep;
+      logSurvival(state, c, year, 'out', ep);
     }
     for (const c of mineAlive) report.lines.push({ key: c.rank <= keep ? 'rep.survivalPass' : 'rep.survivalOut', vars: { name: idolTag(state, state.idols[c.idol_id]!), rank: c.rank, round: ep } });
     if (mineAlive.length) state.survival_popup = { episode: ep, cut: keep };
     s.round++;
-  } else for (const c of mineAlive) report.lines.push({ key: 'rep.survivalRank', vars: { name: idolTag(state, state.idols[c.idol_id]!), rank: c.rank, ep } });
+  } else for (const c of mineAlive) report.lines.push({ key: 'rep.survivalRank', vars: { name: idolTag(state, state.idols[c.idol_id]!), rank: c.rank, ep, show: survivalBrand(year).name } });
   s.last = { episode: ep, mission, mvp: mvp?.idol_id, cut: keep };
+  if (ep === SURVIVAL_EPISODES) for (const c of alive.slice(0, keep!)) logSurvival(state, c, year, 'debut', ep);
   if (ep === SURVIVAL_EPISODES) formProjectGroup(state, alive.slice(0, keep!).map((c) => c.idol_id), report);
 }
 
@@ -758,7 +772,7 @@ export function formProjectGroup(state: GameState, ids: ID[], report: WeekReport
     // trainee kita masuk line-up → pemain memilih: kelola grup ini atau tidak (+ lama kontrak)
     state.survival_deal = { group_id: gid, year, status: 'pending' };
   }
-  post(state, { kind: 'news', key: 'feed.news.projectGroup', vars: { group: g.name }, group_id: gid, likes: 120000 });
+  post(state, { kind: 'news', key: 'feed.news.projectGroup', vars: { group: g.name, show: survivalBrand(year).name }, group_id: gid, likes: 120000 });
 }
 
 /** Trainee yang sedang ikut survival (belum tereliminasi) atau sedang debut di grup proyek survival: tidak bisa masuk grup lain. */

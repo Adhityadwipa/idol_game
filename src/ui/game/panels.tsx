@@ -1,4 +1,5 @@
 'use client';
+import { ShowBadge } from './SurvivalCut';
 import { WorkLog } from './WorkResults';
 import { CreationRow } from './Creations';
 import { idolWorks } from '@/engine/works';
@@ -362,6 +363,21 @@ function IdolWorksTab({ s, idol }: { s: GameState; idol: Idol }) {
           </ul>
         ) : <p className="text-sm text-lilac">{t('cr.none')}</p>}
       </section>
+      {!!idol.survival_history?.length && (
+        <section>
+          <h3 className="mb-1 font-bold text-gold">{t('scut.history')} ({idol.survival_history.length})</h3>
+          <ul className="grid gap-1">
+            {idol.survival_history.map((h) => (
+              <li key={h.year} className="flex flex-wrap items-center gap-2 bg-night/60 p-2" data-testid="surv-history">
+                <ShowBadge year={h.year} scale={1} />
+                <span className="text-sm text-lilac">{t('aw.year', { y: h.year })}</span>
+                <span className="flex-1" />
+                <Tag tone={h.result === 'debut' ? 'gold' : 'ruby'}>{t(h.result === 'debut' ? 'scut.hDebut' : 'scut.hOut', { rank: h.rank, ep: h.episode })}</Tag>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <WorkLog s={s} list={idolWorks(s, idol.id)} />
       <BrandHistoryList idol={idol} />
     </div>
