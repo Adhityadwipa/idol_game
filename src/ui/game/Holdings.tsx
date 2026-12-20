@@ -9,9 +9,43 @@ import { LOGO_STYLES } from '@/sprites/assets';
 import { Logo } from './assets';
 import { Card, Tag, useGameT } from './kit';
 import { GROUP_COLORS } from './palette';
+import { ArtistGradeBadge } from './rank';
+import { totalFans } from '@/engine/fans';
 
 const initials = (n: string) => n.split(' ').map((w) => w[0]).join('').slice(0, 3);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+/** Artis yang dinaungi agensi: grup aktif dengan grade, fans, trofi + jumlah trainee. */
+function Roster({ s, id }: { s: GameState; id: string }) {
+  const { t, num } = useGameT();
+  const groups = Object.values(s.groups).filter((g) => g.agency_id === id && g.status !== 'disbanded').sort((a, b) => totalFans(b.fans) - totalFans(a.fans));
+  const trainees = Object.values(s.idols).filter((i) => i.agency_id === id && i.status === 'trainee').length;
+  return (
+    <div className="flex flex-col gap-1 bg-night/70 p-2" data-testid="inv-roster">
+      {groups.length === 0 && <p className="text-lilac">{t('inv.noArtist')}</p>}
+      {groups.map((g) => (
+        <div key={g.id} className="flex flex-wrap items-center gap-x-2">
+          <ArtistGradeBadge s={s} g={g} small />
+          <span className="min-w-0 flex-1 truncate font-bold" style={{ color: g.official_colors[0] }}>{g.name}</span>
+          <span className="basis-full text-sm text-lilac">{t(g.type === 'solo' ? 'inv.solo' : 'inv.members', { n: g.member_ids.length })} · {num(totalFans(g.fans))} {t('inv.fans')} · 🏆{g.trophies}{g.status !== 'active' ? ` · ${t(`inv.st.${g.status}`)}` : ''}</span>
+        </div>
+      ))}
+      <p className="text-sm text-lilac">{t('inv.trainees', { n: trainees })}</p>
+    </div>
+  );
+}
+
+function RosterToggle({ s, id }: { s: GameState; id: string }) {
+  const { t } = useGameT();
+  const [open, setOpen] = useState(false);
+  const n = Object.values(s.groups).filter((g) => g.agency_id === id && g.status !== 'disbanded').length;
+  return (
+    <>
+      <button className="px-btn secondary" onClick={() => setOpen(!open)} aria-expanded={open} data-testid="inv-roster-btn">{t('inv.artists', { n })}</button>
+      {open && <div className="basis-full"><Roster s={s} id={id} /></div>}
+    </>
+  );
+}
 
 function AgencyRow({ s, a }: { s: GameState; a: Agency }) {
   const { t, money } = useGameT();
@@ -22,9 +56,9 @@ function AgencyRow({ s, a }: { s: GameState; a: Agency }) {
   const inLabel = s.label?.members.includes(a.id);
   return (
     <li className={`flex flex-col gap-1 p-2 ${own ? 'border-2 border-gold bg-violet' : 'bg-night/60'}`} data-testid="inv-row">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Logo name={initials(a.name)} color={own ? '#FFC857' : '#B39DDB'} style={(a.name.length * 3) % LOGO_STYLES} scale={1} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[10rem] flex-1">
           <div className="truncate font-bold">{a.name}</div>
           <div className="text-sm text-lilac">{t(`ind.tier.${a.tier}`)} · {t('inv.value')} {money(val)}</div>
         </div>
@@ -33,6 +67,7 @@ function AgencyRow({ s, a }: { s: GameState; a: Agency }) {
       </div>
       {own > 0 && <div className="h-2 bg-night" aria-hidden><div className="h-full bg-gold" style={{ width: pct(own) }} /></div>}
       <div className="flex flex-wrap gap-1">
+        <RosterToggle s={s} id={a.id} />
         {STAKE_STEPS.map((st) => {
           const add = Math.min(st, 1 - own);
           if (add <= 0.001) return null;
@@ -71,6 +106,7 @@ function LabelForm({ s }: { s: GameState }) {
 export function Holdings({ s }: { s: GameState }) {
   const { t, money } = useGameT();
   const [all, setAll] = useState(false);
+  const [pick, setPick] = useState<string | null>(null);
   if (!hasUnlock(s, 'acquisition')) return <Card><h2 className="text-xl font-bold text-gold">{t('inv.title')}</h2><p className="text-lilac">{t('inv.locked', { lv: unlockLevel('acquisition') })}</p></Card>;
   const list = investable(s).sort((a, b) => (s.holdings?.[b.id] ?? 0) - (s.holdings?.[a.id] ?? 0) || valuation(s, a.id) - valuation(s, b.id));
   const owned = list.filter((a) => s.holdings?.[a.id]);
@@ -87,13 +123,14 @@ export function Holdings({ s }: { s: GameState }) {
           <div className="h-3 w-1 bg-lilac" aria-hidden />
           <div className="flex flex-wrap justify-center gap-2">
             {[me, ...l.members.map((id) => s.agencies[id]!).filter(Boolean)].map((a) => (
-              <div key={a.id} className="flex w-24 flex-col items-center bg-night/60 p-1 text-center text-sm">
+              <button key={a.id} className={`flex w-24 flex-col items-center p-1 text-center text-sm ${pick === a.id ? 'bg-violet outline outline-2 outline-gold' : 'bg-night/60'}`} onClick={() => setPick(pick === a.id ? null : a.id)} aria-pressed={pick === a.id}>
                 <Logo name={initials(a.name)} color={a.id === me.id ? l.color : '#B39DDB'} style={(a.name.length * 3) % LOGO_STYLES} scale={1} />
                 <span className="w-full truncate">{a.name}</span>
                 <span className="text-lilac">{a.id === me.id ? t('inv.mine') : s.holdings?.[a.id] ? pct(s.holdings[a.id]!) : t('inv.partner')}</span>
-              </div>
+              </button>
             ))}
           </div>
+          {pick && <div className="w-full"><Roster s={s} id={pick} /></div>}
         </div>
       ) : hasUnlock(s, 'investor') ? <div className="mb-3"><LabelForm s={s} /></div> : <p className="mb-3 text-sm text-lilac">{t('inv.labelLocked', { lv: unlockLevel('investor') })}</p>}
       <ul className="flex flex-col gap-1">{(all ? list : [...owned, ...list.filter((a) => !s.holdings?.[a.id]).slice(0, 5)]).map((a) => <AgencyRow key={a.id} s={s} a={a} />)}</ul>

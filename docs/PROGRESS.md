@@ -324,3 +324,4 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] V2.4: tambah member ke grup debut (`addMember` di agency.ts, aksi `add_member`) + pop-up reaksi publik 8 komentar (`rollMemberReaction`); 15 story event baru (berita/fans/lainnya) di data/story_events.json; peluang event mingguan 0.45→0.55.
 
 - [x] V2.5: grup Girl/Boy/Campuran, tipe Idol/Band (instrumen menggantikan dance untuk band), skill Gitar/Keyboard/Drum/Bass + latihan; survival grade S/SS + trainee elit.
+- [x] V2.6: daftar artis per agensi (grade, member, fans, trofi, trainee) di investasi & label; 10.114 nama grup + ±31 rb kombinasi nama karakter.

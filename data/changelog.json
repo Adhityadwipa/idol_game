@@ -1,5 +1,22 @@
 [
   {
+    "version": "2.6",
+    "notes": {
+      "id": [
+        "Menu investasi & label: tombol \"Artis\" di tiap agensi (dan klik kartu agensi di bagan label) menampilkan grup yang dinaungi beserta grade, jumlah member, fans, trofi, dan jumlah trainee.",
+        "Variasi nama jauh lebih banyak: lebih dari 10.000 nama grup dan puluhan ribu kombinasi nama karakter."
+      ],
+      "en": [
+        "Investments & label: an \"Artists\" button on each agency (and tapping an agency card in the label tree) lists its groups with grade, member count, fans, trophies, and trainee count.",
+        "Much more name variety: over 10,000 group names and tens of thousands of character name combinations."
+      ],
+      "ko": [
+        "투자 & 레이블: 각 소속사의 \"아티스트\" 버튼(레이블 트리의 소속사 카드 탭)으로 소속 그룹의 등급, 멤버 수, 팬, 트로피, 연습생 수를 볼 수 있습니다.",
+        "이름이 훨씬 다양해졌습니다: 그룹 이름 10,000개 이상, 캐릭터 이름 조합 수만 개."
+      ]
+    }
+  },
+  {
     "version": "2.5",
     "notes": {
       "id": [
