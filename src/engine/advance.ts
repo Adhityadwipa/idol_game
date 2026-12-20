@@ -11,6 +11,7 @@ import { ensureCnWorld } from './world';
 import { balance, calendar, player } from './core';
 import { expireEvents, rollEvents } from './events';
 import { monthlyEvaluation } from './evaluation';
+import { payHoldings } from './holdings';
 import { applyGroupPromo, generateFeed, generateOffers, progressOffers, updateFandom, post } from './fandom';
 import { checkBankruptcy, closeMonth } from './finance';
 import { achieve, gainExp } from './levels';
@@ -103,6 +104,7 @@ export function advanceWeek(state: GameState): WeekReport {
   expireProjectGroups(state);
   rollProjectRenewals(state);
   weeklyAgency(state, report);
+  payHoldings(state, report);
   for (const m of shiftTrends(state)) report.lines.push({ key: 'rep.trendShift', vars: { market: m } });
 
   // 8. keuangan; tutup bulan di minggu ke-4

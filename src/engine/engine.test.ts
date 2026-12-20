@@ -1411,3 +1411,33 @@ it('reaksi publik atas konsep: persentase positif, komentar, buzz naik', () => {
   expect(g.buzz).toBeGreaterThan(buzz);
   expect(s.reaction_popup).toBe(r);
 });
+
+describe('investasi & label', () => {
+  it('beli saham, dividen mingguan, label menaungi agensi rekanan', async () => {
+    const { buyStake, investable, payHoldings, valuation } = await import('./holdings');
+    const s = fresh(3);
+    const me = s.agencies[s.player_agency_id]!;
+    expect(() => buyStake(s, investable(s)[0]!.id, 0.1)).toThrow();
+    me.level = 12;
+    me.money = 5e11;
+    const [a, b] = investable(s).sort((x, y) => valuation(s, x.id) - valuation(s, y.id));
+    const cashA = a!.money;
+    const r = applyAction(s, { type: 'buy_stake', agency_id: a!.id, step: 0.51 });
+    expect(r.error).toBeUndefined();
+    const t = r.state;
+    expect(t.holdings?.[a!.id]).toBe(0.51);
+    expect(t.agencies[a!.id]!.money).toBeGreaterThan(cashA);
+    expect(Object.values(t.groups).filter((g) => g.agency_id === a!.id).length).toBe(Object.values(s.groups).filter((g) => g.agency_id === a!.id).length); // manajemen tetap
+    expect(applyAction(t, { type: 'buy_stake', agency_id: a!.id, step: 0.51 }).state.holdings?.[a!.id]).toBe(1);
+    const rep = { week: t.week, money_delta: 0, fans_delta: 0, lines: [] as { key: string }[], new_events: [] };
+    const m0 = t.agencies[t.player_agency_id]!.money;
+    payHoldings(t, rep as never);
+    expect(t.agencies[t.player_agency_id]!.money).toBeGreaterThan(m0);
+    const u = applyAction(t, { type: 'found_label', name: 'ZQLABEL', color: '#FF6FA8', logo: 2 }).state;
+    expect(u.label?.members).toEqual([a!.id]);
+    u.agencies[b!.id]!.relation = 0;
+    expect(applyAction(u, { type: 'invite_label', agency_id: b!.id }).error?.key).toBe('err.inv.relation');
+    u.agencies[b!.id]!.relation = 50;
+    expect(applyAction(u, { type: 'invite_label', agency_id: b!.id }).state.label?.members).toContain(b!.id);
+  });
+});

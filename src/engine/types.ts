@@ -607,6 +607,10 @@ export interface GameState {
   /** Reaksi fans/publik terakhir atas pengumuman konsep / materi pre-rilis (pop-up). */
   reaction_popup?: import('./reactions').Reaction | null;
   /** Pop-up tahap eliminasi survival (bila trainee pemain ikut). */
+  /** Saham pemain di agensi lain (0–1). */
+  holdings?: Record<ID, number>;
+  /** Label induk milik pemain. */
+  label?: { name: string; color: string; logo: number; founded_week: number; members: ID[] } | null;
   survival_popup?: { episode: number; cut: number } | null;
   creation_offer?: import('./creations').CreationOffer | null;
   creation_nego?: 'sold' | 'declined' | 'countered' | 'walked' | null;

@@ -8,6 +8,7 @@ import { members } from '@/engine/group';
 import { hasUnlock } from '@/engine/levels';
 import { survivalBrand, VENUE_IDS, VENUES } from '@/engine/stage';
 import { ShowBadge } from '@/ui/game/SurvivalCut';
+import { Holdings } from '@/ui/game/Holdings';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Card, PageTitle, PxIcon, Tag, useGameT, Portrait } from '@/ui/game/kit';
@@ -70,6 +71,7 @@ export default function AgencyPage() {
       </Card>
       <Concerts />
       <Survival />
+      <Holdings s={s} />
       <Card>
         <h2 className="mb-2 text-xl font-bold text-gold">{t('ag.facilities')}</h2>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

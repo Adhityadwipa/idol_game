@@ -15,6 +15,7 @@ import { repayLoan, takeLoan, upgradeFacility } from './finance';
 import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { answerCreationOffer } from './creations';
+import { buyStake, foundLabel, inviteToLabel } from './holdings';
 import { GameError, recruit, signCandidate, dropCandidate, startAudition } from './recruit';
 import { acceptWish, declineWish } from './wishes';
 import { dismissNews, endHiatus, startHiatus } from './hiatus';
@@ -41,6 +42,9 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('dismiss_audition') }),
   z.object({ type: z.literal('dismiss_reaction') }),
   z.object({ type: z.literal('dismiss_survival_popup') }),
+  z.object({ type: z.literal('buy_stake'), agency_id: z.string(), step: z.union([z.literal(0.1), z.literal(0.25), z.literal(0.51)]) }),
+  z.object({ type: z.literal('found_label'), name: z.string().trim().min(1).max(14), color: z.string().regex(/^#[0-9A-Fa-f]{6}$/), logo: z.number().int().min(0).max(LOGO_STYLES - 1) }),
+  z.object({ type: z.literal('invite_label'), agency_id: z.string() }),
   z.object({ type: z.literal('creation_offer'), choice: z.enum(['accept', 'decline', 'counter']), ask: z.number().int().min(0).max(1e10).optional() }),
   z.object({ type: z.literal('dismiss_creation_nego') }),
   z.object({ type: z.literal('sign_candidate'), idol_id: id }),
@@ -169,6 +173,15 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'dismiss_creation_nego':
         state.creation_nego = null;
+        break;
+      case 'buy_stake':
+        buyStake(state, action.agency_id, action.step);
+        break;
+      case 'found_label':
+        foundLabel(state, action.name, action.color, action.logo);
+        break;
+      case 'invite_label':
+        inviteToLabel(state, action.agency_id);
         break;
       case 'dismiss_survival_popup':
         state.survival_popup = null;

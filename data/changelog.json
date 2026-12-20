@@ -1,5 +1,25 @@
 [
   {
+    "version": "2.3",
+    "notes": {
+      "id": [
+        "Investasi (level 10): beli saham agensi lain 10%, 25%, atau 51%. Manajemen artis tetap di agensi itu; kamu menjadi investor dan mendapat dividen tiap minggu.",
+        "Label induk (level 12): dirikan label dengan nama, warna, dan logo sendiri, yang menaungi agensimu, agensi yang kamu akuisisi, dan rekanan dengan relasi baik.",
+        "Dividen dari agensi di bawah label naik 25%, dan agensi rekanan membayar biaya naungan."
+      ],
+      "en": [
+        "Investments (level 10): buy 10%, 25%, or 51% stakes in other agencies. Artist management stays with them; you're an investor and receive weekly dividends.",
+        "Parent label (level 12): found a label with its own name, color, and logo, over your agency, acquired agencies, and partners with good relations.",
+        "Dividends from agencies under the label rise 25%, and partner agencies pay a label fee."
+      ],
+      "ko": [
+        "투자 (레벨 10): 다른 기획사 지분을 10%, 25%, 51% 매입합니다. 아티스트 매니지먼트는 그대로 남고, 당신은 투자자로서 매주 배당을 받습니다.",
+        "모회사 레이블 (레벨 12): 이름, 색상, 로고를 정해 레이블을 설립하고, 내 기획사, 인수한 기획사, 관계가 좋은 파트너를 거느립니다.",
+        "레이블 소속 기획사의 배당이 25% 늘고, 파트너 기획사는 레이블 수수료를 냅니다."
+      ]
+    }
+  },
+  {
     "version": "2.2",
     "notes": {
       "id": [
