@@ -1452,7 +1452,7 @@ describe('tambah member grup debut', () => {
     g.status = 'active';
     const gt = groupType(s, g);
     const rng = rngFor(s, s.week, 'test-member');
-    const i = generateIdol(s, rng, { agencyId: s.player_agency_id, status: 'trainee', gender: gt === 'boy' ? 'male' : 'female' });
+    const i = generateIdol(s, rng, { agencyId: s.player_agency_id, quality: 0.5, status: 'trainee', gender: gt === 'boy' ? 'male' : 'female' });
     s.idols[i.id] = i;
     const r = applyAction(s, { type: 'add_member', group_id: g.id, idol_id: i.id });
     expect(r.error).toBeUndefined();
