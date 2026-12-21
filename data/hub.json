@@ -1,0 +1,49 @@
+{
+  "live": [
+    {"id":"comeback","answers":[{"score":3,"leak":true},{"score":2,"mood":1},{"score":1,"mood":-1}]},
+    {"id":"food","answers":[{"score":2,"mood":1},{"score":3},{"score":1}]},
+    {"id":"sing","answers":[{"score":3,"stat":"vocal"},{"score":2,"mood":1},{"score":0,"mood":-1}]},
+    {"id":"rival","answers":[{"score":1,"mood":1},{"score":3,"mood":-3,"buzz":6},{"score":2}]},
+    {"id":"tired","answers":[{"score":2,"mood":2,"stress":-4},{"score":1,"stress":4},{"score":0,"mood":-3,"buzz":3}]},
+    {"id":"dance","answers":[{"score":3,"stat":"dance"},{"score":2},{"score":0,"mood":-1}]},
+    {"id":"member","answers":[{"score":2,"mood":2},{"score":3,"mood":-1,"buzz":3},{"score":1}]},
+    {"id":"rude","answers":[{"score":2,"mood":3},{"score":1,"mood":-4,"buzz":6},{"score":1,"stress":3}]},
+    {"id":"dream","answers":[{"score":2,"mood":2},{"score":3,"buzz":2},{"score":1}]},
+    {"id":"birthday","answers":[{"score":3,"mood":3},{"score":2,"stat":"vocal"},{"score":0,"mood":-2}]}
+  ],
+  "chats": [
+    {"id":"hungry","who":[0,1,0],"replies":[{"mood":8,"loyalty":2,"money":1000000},{"mood":-3,"stress":2},{"mood":3}]},
+    {"id":"tired","who":[0,1,2],"when":"tired","replies":[{"stress":-10,"loyalty":3,"mood":4},{"stress":5,"loyalty":-3},{"stress":-3,"loyalty":1}]},
+    {"id":"dorm","who":[0,1,0],"replies":[{"mood":5,"rel":4,"money":500000},{"rel":3},{"rel":-4,"mood":-2}]},
+    {"id":"proud","who":[0,1,2],"when":"happy","replies":[{"mood":8,"loyalty":3,"money":2000000},{"mood":5,"loyalty":2},{"stress":3,"loyalty":-1}]},
+    {"id":"song","who":[0,0,1],"replies":[{"mood":6,"loyalty":4},{"mood":3,"loyalty":1},{"mood":-6,"loyalty":-4}]},
+    {"id":"comments","who":[0,1,0],"when":"sad","replies":[{"mood":7,"stress":-6,"loyalty":3},{"mood":2,"stress":-2},{"mood":-4,"stress":5}]},
+    {"id":"prank","who":[0,1,2],"replies":[{"mood":6,"rel":3},{"mood":-2,"stress":2},{"mood":4,"loyalty":1}]},
+    {"id":"late","who":[0,0,1],"replies":[{"loyalty":3,"mood":3},{"loyalty":-2,"stress":4},{"loyalty":1,"money":300000}]},
+    {"id":"future","who":[0,1,0],"when":"sad","replies":[{"loyalty":6,"mood":5},{"loyalty":2},{"loyalty":-5,"mood":-5}]},
+    {"id":"cat","who":[0,1,2],"replies":[{"mood":8,"stress":-4,"money":500000},{"mood":4},{"mood":-4}]}
+  ],
+  "fan_replies": [
+    {"id":"letter","bond":12,"cost":0},{"id":"album","bond":18,"cost":300000},{"id":"ticket","bond":25,"cost":1500000},{"id":"none","bond":-10,"cost":0}
+  ],
+  "symbols": [
+    {"id":"clock","story":"time"},{"id":"train","story":"time"},{"id":"hourglass","story":"time"},
+    {"id":"moon","story":"dream"},{"id":"butterfly","story":"dream"},{"id":"door","story":"dream"},
+    {"id":"mirror","story":"twin"},{"id":"mask","story":"twin"},{"id":"rose","story":"twin"}
+  ],
+  "sports": [
+    {"id":"relay","stats":["dance","stage"]},{"id":"archery","stats":["charisma","acting"]},{"id":"battle","stats":["dance","charisma"]}
+  ],
+  "menu": [
+    {"id":"latte","tag":"sweet","color":"#C99A6B","top":"#FFF4E0"},{"id":"americano","tag":"bitter","color":"#4A2F23","top":"#6B4532"},
+    {"id":"strawberry","tag":"fruit","color":"#FF8FB0","top":"#FFD6E3"},{"id":"matcha","tag":"bitter","color":"#7FB069","top":"#D8EBC4"},
+    {"id":"lemonade","tag":"fruit","color":"#FFE066","top":"#FFF7C2"},{"id":"choco","tag":"sweet","color":"#6B3F2A","top":"#F4E1D2"},
+    {"id":"cloud","tag":"cute","color":"#9BD0FF","top":"#FFFFFF"},{"id":"galaxy","tag":"cute","color":"#7A5FC9","top":"#FF9FD0"},
+    {"id":"yuzu","tag":"fruit","color":"#FFB347","top":"#FFE9B0"},{"id":"macaron","tag":"cute","color":"#FFB3D1","top":"#B8F0D8"},
+    {"id":"caramel","tag":"sweet","color":"#D98E3F","top":"#FFE2B8"},{"id":"coldbrew","tag":"bitter","color":"#2E1D18","top":"#8A6A55"}
+  ],
+  "careers": [
+    {"id":"trainer","stats":["vocal","dance"]},{"id":"actor","stats":["acting","visual"]},{"id":"producer","stats":["songwriting","producing"]},
+    {"id":"mc","stats":["mc","variety"]},{"id":"ceo","stats":["charisma","stage"]}
+  ]
+}

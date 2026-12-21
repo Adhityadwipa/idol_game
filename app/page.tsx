@@ -29,6 +29,7 @@ export default function Home() {
   const [deleting, setDeleting] = useState<Slot | null>(null);
   const [name, setName] = useState('Starlight Entertainment');
   const [color, setColor] = useState(COLORS[0]!);
+  const [legacy, setLegacy] = useState<Slot | null>(null);
   const [ready, setReady] = useState(false);
   const idols = useMemo(() => demoIdols(), []);
 
@@ -95,7 +96,7 @@ export default function Home() {
                 ) : (
                   <>
                     <div className="text-lilac">{t('land.empty')}</div>
-                    <button className="px-btn" onClick={() => setCreating(slot)}>{t('land.new')}</button>
+                    <button className="px-btn" onClick={() => { setLegacy(null); setCreating(slot); }}>{t('land.new')}</button>
                   </>
                 )}
               </div>
@@ -112,7 +113,7 @@ export default function Home() {
               className="px-btn"
               data-testid="create-agency"
               onClick={async () => {
-                await start(creating, name, color);
+                await start(creating, name, color, legacy ?? undefined);
                 router.push('/game');
               }}
             >
@@ -128,6 +129,15 @@ export default function Home() {
               <button key={c} className={`h-11 w-11 border-4 ${color === c ? 'border-snow' : 'border-night'}`} style={{ background: c }} onClick={() => setColor(c)} aria-label={c} aria-pressed={color === c} />
             ))}
           </div>
+          {/* generasi kedua: bawa warisan dari simpanan lain (simpanan lama tetap utuh) */}
+          {(saves ?? []).some((x) => x.slot !== creating && x.week > 48) && (
+            <div className="mt-3 flex flex-col gap-1">
+              <div>{t('land.legacy')}</div>
+              <button className={`px-btn ${legacy === null ? 'gold' : 'secondary'}`} aria-pressed={legacy === null} onClick={() => setLegacy(null)}>{t('land.legacyNone')}</button>
+              {(saves ?? []).filter((x) => x.slot !== creating && x.week > 48).map((x) => <button key={x.slot} className={`px-btn ${legacy === x.slot ? 'gold' : 'secondary'}`} aria-pressed={legacy === x.slot} onClick={() => setLegacy(x.slot)} data-testid="legacy-pick">{t('land.legacyFrom', { agency: x.agency })}</button>)}
+              <p className="text-lilac">{t('land.legacyInfo')}</p>
+            </div>
+          )}
         </Modal>
       )}
       {localToImport > 0 && (

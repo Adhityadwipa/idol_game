@@ -3,6 +3,7 @@
 import { applyAction, newGame, type ActionResult, type GameState } from '@/engine';
 import { calendar, player } from '@/engine/core';
 import { applyOffline, type OfflineSummary } from '@/engine/offline';
+import { legacyOf } from '@/engine/hub';
 import { starterItems } from '@/engine/style';
 import { LOCAL_USER } from '@/lib/auth';
 import { createLocalStore, type SaveRecord } from '@/lib/save/localStore';
@@ -21,7 +22,7 @@ export interface SaveSummary {
 export interface GameClient {
   list(): Promise<SaveSummary[]>;
   load(slot: Slot): Promise<{ state: GameState; offline: OfflineSummary | null } | null>;
-  create(slot: Slot, opts: { agencyName: string; color: string; seed?: number }): Promise<GameState>;
+  create(slot: Slot, opts: { agencyName: string; color: string; seed?: number; legacyFrom?: Slot }): Promise<GameState>;
   dispatch(slot: Slot, state: GameState, action: unknown): Promise<ActionResult>;
   remove(slot: Slot): Promise<void>;
 }
@@ -48,7 +49,8 @@ export function createLocalClient(userId = LOCAL_USER.id): GameClient {
     },
     async create(slot, opts) {
       const seed = opts.seed ?? Math.floor(Math.random() * 2 ** 31);
-      const s = newGame({ seed, agencyName: opts.agencyName, color: opts.color });
+      const old = opts.legacyFrom && opts.legacyFrom !== slot ? await store.get<GameState>(userId, opts.legacyFrom) : null;
+      const s = newGame({ seed, agencyName: opts.agencyName, color: opts.color, legacy: (old && legacyOf(old.data)) ?? undefined });
       starterItems(s);
       await persist(slot, s);
       return s;
@@ -84,7 +86,7 @@ export function createServerClient(): GameClient {
         return null;
       }
     },
-    create: (slot, opts) => req<GameState>('/api/saves', { method: 'POST', body: JSON.stringify({ slot, agencyName: opts.agencyName, color: opts.color }) }),
+    create: (slot, opts) => req<GameState>('/api/saves', { method: 'POST', body: JSON.stringify({ slot, agencyName: opts.agencyName, color: opts.color, legacyFrom: opts.legacyFrom }) }),
     async dispatch(slot, state, action) {
       try {
         const r = await req<ActionResult>(`/api/saves/${slot}/actions`, { method: 'POST', body: JSON.stringify(action) });

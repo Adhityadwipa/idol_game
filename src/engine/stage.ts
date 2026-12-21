@@ -7,6 +7,7 @@ import { achieve, gainExp, hasUnlock } from './levels';
 import { emptyFans } from './fans';
 import { stressGain } from './training';
 import { FOCUS_MAX, focusGroupIds } from './focus';
+import { remember } from './memories';
 import { GameError } from './recruit';
 import { pushNews } from './hiatus';
 import { rewardOutfit } from './style';
@@ -276,6 +277,7 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     }
     if (c.venue === 'stadium') achieve(state, 'stadium', report, 120);
     if (c.venue === 'world_tour') achieve(state, 'world_tour', report, 200);
+    for (const x of gs) if (x.agency_id === state.player_agency_id) remember(state, sold ? 'soldout' : 'concert', x, undefined, { group: x.name, venue: c.venue, att: attendance });
     report.lines.push({ key: 'rep.concert', vars: { group: gs.map((x) => x.name).join(' · '), venue: c.venue, att: attendance, cap: capacity, rev: Math.round(earned * INCOME), pay: idolPay }, group_id: g.id });
     // tur: rangkum setelah kota terakhir
     const tour = c.tour_id ? state.tours?.find((x) => x.id === c.tour_id) : undefined;

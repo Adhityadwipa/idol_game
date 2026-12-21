@@ -151,6 +151,14 @@
   },
   "label": { "request_chance": 0.18, "request_weeks": 4, "refuse_weeks": 8, "concert_cost_share": 0.6 },
   "exit": { "kick_core": 0.6, "kick_casual": 0.3, "kick_shock": 0.05, "disband_rep": 5, "disband_other": 0.03, "disband_follow": 0.1 },
+  "hub": {
+    "live_stamina": 10, "live_gain_cap": 8000, "chat_chance": 0.35, "fan_gap": 5,
+    "swap_week": 13, "sports_week": 33,
+    "alumni_gap": 8, "trainer_salary": 1500000, "trainer_max": 2, "trainer_gain": 0.12,
+    "reunion_wait": 24, "reunion_cost": 60000000, "reunion_ticket": 110000, "reunion_margin": 0.35,
+    "lore_weeks": 8, "auction_gap": 10, "auction_weeks": 2,
+    "cafe_cost": [50000000, 150000000, 400000000], "cafe_visit": 6000, "friends_max": 3
+  },
   "news": {
     "npc_weekly": [1, 3], "mine_chance": 0.25, "mine_gap": 3, "answer_weeks": 2, "sue_cost": 15000000, "expose_chance": 0.45,
     "exposed": { "core": -0.06, "mood": -14, "buzz": 10, "rep": -3, "pub": -10 },

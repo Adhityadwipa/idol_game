@@ -13,6 +13,7 @@ import { expireEvents, rollEvents } from './events';
 import { monthlyEvaluation } from './evaluation';
 import { payHoldings } from './holdings';
 import { runLabel } from './label';
+import { runHub } from './hub';
 import { runNews } from './news';
 import { runManagers } from './managers';
 import { applyGroupPromo, generateFeed, generateOffers, progressOffers, updateFandom, post } from './fandom';
@@ -153,6 +154,7 @@ export function advanceWeek(state: GameState): WeekReport {
   runManagers(state, report);
   runLabel(state, report);
   runNews(state);
+  runHub(state, report);
   if (calendar(state.week).weekOfMonth === 1) {
     const rep = computeBrandRep(state);
     const top = rep.groups[0] ? state.groups[rep.groups[0].id]?.name : undefined;
@@ -182,7 +184,7 @@ function compact(state: GameState): void {
       if (g) g.release_ids = g.release_ids.filter((x) => x !== r.id);
       delete state.releases[r.id];
     }
-  for (const i of Object.values(state.idols)) if (i.status === 'left' && i.agency_id === null && !i.group_ids.length) delete state.idols[i.id];
+  for (const i of Object.values(state.idols)) if (i.status === 'left' && i.agency_id === null && !i.group_ids.length && !i.past_groups?.length) delete state.idols[i.id];
 }
 
 function checkAchievements(state: GameState, report: WeekReport): void {

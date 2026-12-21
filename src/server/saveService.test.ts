@@ -21,6 +21,18 @@ describe('layanan save server (Fase 4)', () => {
     await expect(svc.load('u2', 1)).rejects.toBeInstanceOf(ServiceError);
   });
 
+  it('warisan dihitung dari simpanan lama di server; simpanan lama tetap utuh', async () => {
+    const repo = createMemoryRepo(() => 0);
+    const svc = createSaveService(repo, () => 0);
+    const old = await svc.create('u', 1, 'Lama', '#FF6FA8', 3);
+    const plain = await svc.create('u', 2, 'Baru', '#FF6FA8', 4, 1);
+    expect(plain.hub?.legacy).toBeUndefined(); // belum setahun
+    await repo.upsert('u', 1, { ...old, week: 60 });
+    const next = await svc.create('u', 2, 'Baru', '#FF6FA8', 4, 1);
+    expect(player(next).money).toBeGreaterThan(player(plain).money);
+    expect((await svc.load('u', 1)).state.week).toBe(60);
+  });
+
   it('snapshot harian + rollback maksimal 7 hari', async () => {
     let t = 0;
     const svc = createSaveService(createMemoryRepo(() => t), () => t);

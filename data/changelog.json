@@ -1,5 +1,34 @@
 [
   {
+    "version": "3.3",
+    "notes": {
+      "id": [
+        "Menu baru Dunia Idol (ikon bintang) berisi 13 fitur baru.",
+        "Siaran langsung, obrolan grup, surat dari satu fans, dan buku kenangan berisi foto momen penting.",
+        "Semesta cerita MV, lelang lagu demo, hari tukar posisi tiap April, dan pekan olahraga tiap September.",
+        "Kafe agensi dengan menu, selera bulanan, dan idol yang membantu.",
+        "Idol bisa pamit dan punya karier baru sebagai pelatih, aktor, produser, pembawa acara, atau CEO. Grup yang bubar bisa konser reuni.",
+        "Tukar kode grup dengan teman, lihat museum agensi, dan bawa warisannya ke agensi baru di slot simpanan lain."
+      ],
+      "en": [
+        "New Idol World menu (star icon) with 13 new features.",
+        "Live streams, group chats, letters from one fan, and an album with photos of big moments.",
+        "MV universes, demo auctions, position swap day every April, and sports week every September.",
+        "An agency café with a menu, a monthly taste, and idol helpers.",
+        "Idols can retire into a new career as trainer, actor, producer, TV host or CEO. Disbanded groups can hold a reunion concert.",
+        "Swap group codes with friends, visit your agency museum, and carry its legacy to a new agency in another save slot."
+      ],
+      "ko": [
+        "새 메뉴 '아이돌 월드'(별 아이콘)에 새 기능 13개가 추가됐어요.",
+        "라이브 방송, 단체 채팅, 한 팬의 편지, 중요한 순간을 담은 추억 앨범.",
+        "MV 세계관, 데모곡 경매, 매년 4월 포지션 체인지, 매년 9월 체육대회.",
+        "메뉴와 이달의 유행, 도우미 아이돌이 있는 소속사 카페.",
+        "아이돌이 은퇴 후 트레이너, 배우, 프로듀서, 방송인, 대표가 될 수 있어요. 해체한 그룹은 재결합 콘서트를 열 수 있어요.",
+        "친구와 그룹 코드를 교환하고, 소속사 박물관을 보고, 다른 슬롯의 새 소속사에 유산을 물려주세요."
+      ]
+    }
+  },
+  {
     "version": "3.2",
     "notes": {
       "id": [

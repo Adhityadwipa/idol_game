@@ -110,6 +110,8 @@ export interface Idol {
   /** Agensi yang menolak transfer trainee ini → minggu boleh mencoba lagi. */
   transfer_block?: Record<ID, Week>;
   visual_base: number; // visual awal (maks +5 lewat styling)
+  /** Grup yang pernah diikuti (untuk alumni & reuni). */
+  past_groups?: ID[];
   hiatus_weeks: number;
   military_done: boolean;
   /** Jumlah pekerjaan individu tahun ini (drama, OST, MC, …) untuk award film/variety. */
@@ -193,6 +195,8 @@ export interface Group {
   overseas_id?: string;
   /** Hiatus grup sampai minggu ini (keputusan agensi). */
   hiatus_until?: Week;
+  disband_week?: Week;
+  reunion_week?: Week;
   /** Fan club resmi (angkatan terakhir). */
   fanclub?: { gen: number; members: number; week: Week; tier: 'basic' | 'premium' };
   contract_end_week: Week | null;
@@ -647,6 +651,8 @@ export interface GameState {
   /** Kanal berita. */
   articles?: import('./news').Article[];
   news_seq?: number;
+  /** Dunia Idol: siaran langsung, chat, surat fans, album, alumni, reuni, semesta MV, lelang, olahraga, kafe, teman, warisan. */
+  hub?: import('./hub').Hub;
   manager_proposals?: ManagerProposal[];
   survival_popup?: { episode: number; cut: number } | null;
   creation_offer?: import('./creations').CreationOffer | null;

@@ -5,6 +5,7 @@ import { autoPositions, changeRelation, groupType, members, UNIQUE_POSITIONS } f
 import { rollMemberReaction } from './reactions';
 import { hasTrait, idolTag } from './idol';
 import { achieve, hasUnlock } from './levels';
+import { addAlumnus, hasDebuted } from './alumni';
 import { busyGroup } from './collab';
 import { pushNews } from './hiatus';
 import { assignManager } from './managers';
@@ -132,19 +133,25 @@ export function updateGroupInfo(state: GameState, groupId: ID, info: Partial<Pic
 export function releaseIdol(state: GameState, idolId: ID): void {
   const i = state.idols[idolId];
   if (!i || i.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
+  const debuted = hasDebuted(state, i);
+  if (debuted) i.past_groups = [...new Set([...(i.past_groups ?? []), ...i.group_ids])];
   for (const gid of i.group_ids) {
     const g = state.groups[gid];
     if (!g) continue;
     g.member_ids = g.member_ids.filter((x) => x !== idolId);
     addFans(g.fans, 'core', -(g.fans.by_member[idolId] ?? 0) * 0.5);
     delete g.fans.by_member[idolId];
-    if (!g.member_ids.length) g.status = 'disbanded';
+    if (!g.member_ids.length) {
+      if (g.status !== 'disbanded') g.disband_week = state.week;
+      g.status = 'disbanded';
+    }
     else autoPositions(state, g);
   }
   i.group_ids = [];
   i.agency_id = null;
   i.status = 'left';
   addLog(state, 'log.released', { name: idolTag(state, i) });
+  if (debuted) addAlumnus(state, i);
 }
 
 // ---------- Mingguan: umur, relasi asrama, kontrak, militer ----------
@@ -204,6 +211,7 @@ function renegotiate(state: GameState, g: Group, report: WeekReport): void {
   g.debut_week = g.debut_week !== null ? g.debut_week : state.week;
   if (!stay.length) {
     g.status = 'disbanded';
+    g.disband_week = state.week;
     pushNews(state, { kind: 'disband', vars: { name: g.name, group: g.name, fandom: g.fandom_name, agency: player(state).name, lost: Math.round(g.fans.core + g.fans.casual) }, group_id: g.id });
     report.lines.push({ key: 'rep.disband', vars: { group: g.name }, group_id: g.id });
   } else {
@@ -254,7 +262,7 @@ export function exitImpact(state: GameState, g: Group, idolId: ID | null): { cor
   return { core: Math.round(g.fans.core * Math.min(0.9, share * x.kick_core + x.kick_shock) * mercy), casual: Math.round(g.fans.casual * Math.min(0.9, share * x.kick_casual + x.kick_shock) * mercy) };
 }
 
-function exitGroup(state: GameState, groupId: ID): Group {
+export function exitGroup(state: GameState, groupId: ID): Group {
   const g = state.groups[groupId];
   if (!g || g.agency_id !== state.player_agency_id || g.type === 'project' || g.status === 'disbanded') throw new GameError('err.invalid');
   if (Object.values(state.productions).some((p) => p.group_id === g.id && p.stage < 8)) throw new GameError('err.productionBusy');
@@ -292,6 +300,7 @@ export function removeMember(state: GameState, groupId: ID, idolId: ID, release:
     m.loyalty = clamp(m.loyalty - 5, 0, 100);
   }
   i.group_ids = i.group_ids.filter((x) => x !== groupId);
+  if (g.debut_week !== null) (i.past_groups ??= []).push(groupId);
   i.positions = [];
   i.condition.mood = clamp(i.condition.mood - 25, 0, 100);
   i.loyalty = clamp(i.loyalty - 15, 0, 100);
@@ -311,6 +320,7 @@ export function disbandGroup(state: GameState, groupId: ID): void {
   const lost = exitImpact(state, g, null);
   if (g.manager_id) assignManager(state, g.id, null);
   g.status = 'disbanded';
+  g.disband_week = state.week;
   const debuted = g.debut_week !== null;
   for (const m of members(state, g)) {
     m.condition.mood = clamp(m.condition.mood - 25, 0, 100);

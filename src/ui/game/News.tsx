@@ -30,6 +30,10 @@ export function useArticle(s: GameState, a: Article) {
   if (typeof v.topic === 'string') { v.event = t(String(v.ekey), a.vars); v.topic = t(`art.sc.${v.topic}`); }
   if (typeof v.resp === 'string') v.respText = t(`art.resp.${v.resp}`, v);
   if (typeof v.lost === 'number') v.lost = num(v.lost);
+  if (typeof v.career === 'string') v.career = t(`alu.c.${v.career}`);
+  if (typeof v.story === 'string') v.story = t(`lore.story.${v.story}`);
+  if (a.def === 'sports') v.event = t(`sport.${a.vars.event}`);
+  if (a.def === 'reunion') v.n = num(Number(a.vars.n));
   // pengumuman resmi (hiatus, bubar, dll.) memakai teks pop-up-nya
   const official = !newsDef(a.def);
   if (official) Object.assign(v, { managed: a.vars.managed ? t('news.project_end.managed') : t('news.project_end.external'), leftLine: a.vars.n ? t('news.project_renew.left', { left: a.vars.left ?? '' }) : t('news.project_renew.all') });

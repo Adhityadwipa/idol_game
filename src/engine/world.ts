@@ -23,11 +23,24 @@ function staff(level: number): Record<StaffRole, number> {
   return Object.fromEntries(STAFF_ROLES.map((r) => [r, level])) as Record<StaffRole, number>;
 }
 
+/** Agensi NPC baru di tengah permainan (agensi alumni atau agensi teman). */
+export function newAgency(state: GameState, rng: Rng, o: { name: string; tier: 'mid' | 'small'; reputation: number; relation: number; color?: string }): Agency {
+  const lvl = o.tier === 'mid' ? 2 : 1;
+  const a: Agency = {
+    id: uid(state, 'a'), is_player: false, name: o.name, tier: o.tier, personality: 'specialist', specialty_concepts: rng.shuffle([...CONCEPTS]).slice(0, 2) as Concept[],
+    money: o.tier === 'mid' ? 10e9 : 2e9, reputation: o.reputation, level: lvl * 4, exp: 0, facilities: facilities(lvl), staff: staff(lvl), color: o.color ?? rng.pick(AGENCY_COLORS),
+    bankrupt: false, negative_weeks: 0, founded_week: state.week, loans: [], relation: o.relation, trainee_target: 2,
+  };
+  state.agencies[a.id] = a;
+  return a;
+}
+
 export interface NewGameOptions {
   seed: number;
   agencyName: string;
   color?: string;
   realismMilitary?: boolean;
+  legacy?: import('./hub').Legacy;
 }
 
 export function newGame(o: NewGameOptions): GameState {
@@ -90,6 +103,12 @@ export function newGame(o: NewGameOptions): GameState {
   generateNpcWorld(state, makeRng(state.seed ^ 0xa11ce));
   ensureRegionalArtists(state);
   ensureCnWorld(state);
+  if (o.legacy) {
+    state.hub = { legacy: o.legacy };
+    const p = state.agencies[pid]!;
+    p.money += o.legacy.money;
+    p.reputation += o.legacy.reputation;
+  }
   return state;
 }
 

@@ -37,6 +37,7 @@ import { storyEvents } from '@/data/catalog';
 import { FanMomentModal } from './FanLife';
 import { LabelRequestModal } from './LabelInbox';
 import { ArticlePopup } from './News';
+import { AuctionInvite, hubBadge } from './hub';
 import { pendingArticles } from '@/engine/news';
 import { NewsPopup } from './Hiatus';
 import { AwardInviteModal, AwardShowOverlay, useAwardShow } from './AwardShow';
@@ -104,6 +105,7 @@ export const GAME_NAV: { href: string; key: string; icon: string; unlock?: strin
   { href: '/game/news', key: 'nav.news', icon: 'news' },
   { href: '/game/industry', key: 'nav.industry', icon: 'building' },
   { href: '/game/city', key: 'nav.city', icon: 'home' },
+  { href: '/game/hub', key: 'nav.hub', icon: 'star' },
   { href: '/game/collab', key: 'nav.collab', icon: 'collab', unlock: 'collab_challenge' },
   { href: '/game/shop', key: 'nav.shop', icon: 'gift' },
   { href: '/game/style', key: 'nav.style', icon: 'outfit' },
@@ -136,10 +138,10 @@ export const SECTIONS: { id: string; icon: string; routes: string[]; color: stri
   { id: 'concert', icon: 'concert', routes: ['/game/concert'], color: '#FF8C42' },
   { id: 'promo', icon: 'mic', routes: ['/game/promo', '/game/shows', '/game/awards', '/game/charts', '/game/fandom', '/game/news'], color: '#5ED6A0' },
   { id: 'shop', icon: 'gift', routes: ['/game/shop', '/game/style', '/game/dressing'], color: '#E879F9' },
-  { id: 'agency', icon: 'building', routes: ['/game/agency', '/game/city', '/game/industry'], color: '#FFC857' },
+  { id: 'agency', icon: 'building', routes: ['/game/agency', '/game/hub', '/game/city', '/game/industry'], color: '#FFC857' },
   { id: 'system', icon: 'settings', routes: ['/game/inbox', '/game/achievements', '/game/settings'], color: '#B39DDB' },
 ];
-const TOOLBAR = ['/game/inbox', '/game/awards', '/game/charts', '/game/fandom', '/game/news', '/game/city', '/game/achievements', '/game/settings'];
+const TOOLBAR = ['/game/inbox', '/game/awards', '/game/charts', '/game/fandom', '/game/news', '/game/hub', '/game/achievements', '/game/settings'];
 const navOf = (href: string) => GAME_NAV.find((n) => n.href === href) ?? GAME_NAV[0]!;
 
 function Pill({ icon, children, className = '', title, color = '#B39DDB' }: { icon: string; children: React.ReactNode; className?: string; title?: string; color?: string }) {
@@ -244,6 +246,7 @@ function Toolbar({ s, hidden }: { s: GameState; hidden?: boolean }) {
           <Link key={href} href={href} className="px-tool relative flex h-11 w-full min-w-0 items-center justify-center lg:w-11 lg:shrink-0" style={{ '--accent': SECTIONS.find((x) => x.routes.includes(href))?.color } as React.CSSProperties} aria-current={path === href ? 'page' : undefined} aria-label={t(n.key)} title={t(n.key)}>
             <PxIcon name={n.icon} scale={2} />
             {href === '/game/news' && pendingArticles(s).length > 0 && <span className="absolute -top-1 -right-1 bg-ruby px-1 text-sm leading-tight text-snow">{pendingArticles(s).length}</span>}
+            {href === '/game/hub' && hubBadge(s) > 0 && <span className="absolute -top-1 -right-1 bg-ruby px-1 text-sm leading-tight text-snow">{hubBadge(s)}</span>}
             {href === '/game/inbox' && inbox > 0 && <span className="absolute -top-1 -right-1 bg-ruby px-1 text-sm leading-tight text-snow">{inbox}</span>}
           </Link>
         );
@@ -675,6 +678,7 @@ function BrandGate({ s }: { s: GameState }) {
   const [momentSeen, setMomentSeen] = useState<Record<number, boolean>>({});
   const [newsSeen, setNewsSeen] = useState(-1);
   const [labelSeen, setLabelSeen] = useState(-1);
+  const [auctionSeen, setAuctionSeen] = useState(-1);
   const article = useBrandRepArticle((x) => x.week !== null);
   if (playing) return null;
   if (show) return <AwardShowOverlay s={s} />;
@@ -700,6 +704,7 @@ function BrandGate({ s }: { s: GameState }) {
   if ((s.manager_proposals ?? []).some((p) => p.created === s.week) && !mgrSeen[s.week]) return <ManagerProposalModal s={s} onDone={() => setMgrSeen({ ...mgrSeen, [s.week]: true })} />;
   if (newsSeen !== s.week && (s.articles ?? []).some((a) => a.until !== undefined && a.week === s.week)) return <ArticlePopup key={s.week} s={s} onDone={() => setNewsSeen(s.week)} />;
   if (labelSeen !== s.week && (s.label_requests ?? []).some((r) => r.created === s.week)) return <LabelRequestModal s={s} onDone={() => setLabelSeen(s.week)} />;
+  if (auctionSeen !== s.week && s.hub?.auction?.week === s.week && !s.hub.auction.result && !s.hub.auction.log.length) return <AuctionInvite s={s} onDone={() => setAuctionSeen(s.week)} />;
   if ((s.promo_offers ?? []).some((o) => o.created === s.week) && !promoSeen[s.week]) return <PromoOfferModal s={s} onDone={() => setPromoSeen({ ...promoSeen, [s.week]: true })} />;
   return <BrandOfferModal s={s} />;
 }

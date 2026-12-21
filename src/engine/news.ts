@@ -5,6 +5,7 @@ import { addMoney, avg, balance, clamp, player, rngFor } from './core';
 import { addFans } from './fans';
 import { members, relation } from './group';
 import { groupFans, idolTag } from './idol';
+import { remember } from './memories';
 import { GameError } from './recruit';
 import type { GameEvent, GameState, Group, ID, Idol, Week } from './types';
 
@@ -35,12 +36,13 @@ type Fx = { core: number; mood: number; buzz: number; rep: number; pub: number }
 export const newsDef = (id: string) => newsDefs().find((d) => d.id === id);
 const KEEP = 100;
 
-export function publish(state: GameState, def: string, a: Omit<Article, 'id' | 'week' | 'def' | 'title' | 'mine'>): void {
+export function publish(state: GameState, def: string, a: Omit<Article, 'id' | 'week' | 'def' | 'title' | 'mine'>, cast?: ID[]): void {
   const mine = state.groups[a.group_id ?? '']?.agency_id === state.player_agency_id || state.idols[a.idol_id ?? '']?.agency_id === state.player_agency_id;
   // berita sejenis tentang artis lain maks 2 per minggu supaya kanal tidak monoton
   if (!mine && (state.articles ?? []).filter((x) => x.week === state.week && x.def === def && !x.mine).length >= 2) return;
   state.news_seq = (state.news_seq ?? 0) + 1;
   const id = `n${state.news_seq}`;
+  if (mine) remember(state, def, state.groups[a.group_id ?? ''], a.idol_id, a.vars, cast);
   const art: Article = { id, week: state.week, def, title: 1 + (hashString(`${state.seed}|${id}`) % (newsDef(def)?.titles ?? 1)), ...a, views: Math.round(a.views), ...(mine ? { mine } : {}) };
   const list = [art, ...(state.articles ?? [])];
   // berita yang masih menunggu tanggapan tidak pernah terpotong

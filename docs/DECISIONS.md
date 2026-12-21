@@ -59,3 +59,10 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - Artikel dibuat dari `post(kind: 'news')`, `pushNews`, dan skandal, jadi satu kejadian = satu sumber. Skandal ditanggapi lewat event Kotak Masuk yang sama. Berita sejenis artis lain maks 2/minggu; gosip artis kita paling sering tiap 3 minggu (`balance.news`).
 - Saham < 51% tidak otomatis masuk label; peluang ajakan ditampilkan di tombol. Jawaban (label/konser label) berlaku 8 minggu. Permintaan maks 2 sekaligus, peluang 18%/minggu (`balance.label`).
 - Keluar member: fans inti turun sesuai porsi member × 60% + 5%. Bubar: semua fans grup hilang, 10% fans inti ikut proyek lain anggotanya. Grup proyek tidak bisa dibubarkan (terikat kontrak).
+
+## Dunia Idol (V3.3)
+- 13 fitur dikumpulkan di satu halaman; hanya lelang yang memunculkan pop-up (sekali, ada "Nanti"), sisanya lencana angka, supaya tidak ramai.
+- Semua state di `state.hub` (opsional, save lama aman). Idol yang pernah debut lalu keluar berstatus `retired` dan tidak dihapus peringkas data, agar bisa jadi alumni/reuni.
+- Kode teman (`KAS1.` + base64 JSON) divalidasi Zod ketat; fans dibatasi maksimal sebesar grup terbesar di dunia penerima.
+- Warisan tidak pernah menimpa save: dihitung dari slot lama (di server pada mode akun) saat membuat save baru. Batas modal 500 jt dan reputasi +20.
+- Angka ada di `balance.hub`; efek ekonomi jangka panjang belum disimulasikan khusus.

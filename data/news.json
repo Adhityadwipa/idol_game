@@ -30,5 +30,16 @@
   {"id":"overwork","cat":"gossip","tone":"bad","titles":2,"art":"dance","anim":"sad","gossip":{"scope":"group","weight":1.5,"truth":0.5}},
   {"id":"comeback_rumor","cat":"gossip","tone":"neutral","titles":2,"art":"studio","anim":"wave","gossip":{"scope":"group","weight":3,"truth":0.6}},
   {"id":"solo_rumor","cat":"gossip","tone":"neutral","titles":2,"art":"studio","anim":"wave","gossip":{"scope":"idol","weight":2,"truth":0.5}},
-  {"id":"contract","cat":"gossip","tone":"neutral","titles":2,"art":"tv_desk","anim":"idle","gossip":{"scope":"group","weight":1.5,"truth":0.5}}
+  {"id":"contract","cat":"gossip","tone":"neutral","titles":2,"art":"tv_desk","anim":"idle","gossip":{"scope":"group","weight":1.5,"truth":0.5}},
+  {"id": "retire", "cat": "industry", "tone": "neutral", "titles": 2, "art": "airport", "anim": "wave"},
+  {"id": "alumni_trainer", "cat": "industry", "tone": "good", "titles": 2, "art": "studio", "anim": "dance-2"},
+  {"id": "alumni_actor", "cat": "industry", "tone": "good", "titles": 2, "art": "drama", "anim": "wave"},
+  {"id": "alumni_producer", "cat": "industry", "tone": "good", "titles": 2, "art": "radio", "anim": "sing"},
+  {"id": "alumni_mc", "cat": "industry", "tone": "good", "titles": 2, "art": "variety", "anim": "wave"},
+  {"id": "alumni_ceo", "cat": "industry", "tone": "good", "titles": 2, "art": "tv_desk", "anim": "wave"},
+  {"id": "reunion", "cat": "release", "tone": "good", "titles": 2, "art": "concert", "anim": "celebrate"},
+  {"id": "lore", "cat": "release", "tone": "good", "titles": 2, "art": "theater", "anim": "idle"},
+  {"id": "auction", "cat": "industry", "tone": "neutral", "titles": 2, "art": "radio", "anim": "sing"},
+  {"id": "sports", "cat": "industry", "tone": "good", "titles": 2, "art": "festival", "anim": "celebrate"},
+  {"id": "friend", "cat": "industry", "tone": "good", "titles": 2, "art": "music_show", "anim": "wave"}
 ]

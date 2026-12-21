@@ -3,6 +3,7 @@
 import { applyAction, newGame, GAME_VERSION, type GameState, type WeekReport } from '@/engine';
 import { player } from '@/engine/core';
 import { applyOffline, type OfflineSummary } from '@/engine/offline';
+import { legacyOf } from '@/engine/hub';
 import { starterItems } from '@/engine/style';
 
 export type Slot = 1 | 2 | 3;
@@ -64,8 +65,10 @@ export function createSaveService(repo: SaveRepo, now: () => number = Date.now) 
   return {
     list: (userId: string) => repo.summaries(userId),
 
-    async create(userId: string, slot: Slot, agencyName: string, color: string, seed?: number): Promise<GameState> {
-      const s = newGame({ seed: seed ?? Math.floor(Math.random() * 2 ** 31), agencyName: agencyName.slice(0, 30), color: /^#[0-9A-Fa-f]{6}$/.test(color) ? color : '#FF6FA8' });
+    async create(userId: string, slot: Slot, agencyName: string, color: string, seed?: number, legacyFrom?: Slot): Promise<GameState> {
+      // warisan dihitung dari simpanan lama di server, bukan dari browser
+      const old = legacyFrom && legacyFrom !== slot ? await repo.get(userId, legacyFrom) : null;
+      const s = newGame({ seed: seed ?? Math.floor(Math.random() * 2 ** 31), agencyName: agencyName.slice(0, 30), color: /^#[0-9A-Fa-f]{6}$/.test(color) ? color : '#FF6FA8', legacy: (old && legacyOf(old.state)) ?? undefined });
       starterItems(s);
       const row = await repo.upsert(userId, slot, s);
       await repo.addSnapshot(row.id, s.week, s);

@@ -27,7 +27,7 @@ interface GameStore {
   selectedRoom: string | null;
   setClient: (c: GameClient) => void;
   open: (slot: Slot) => Promise<boolean>;
-  start: (slot: Slot, agencyName: string, color: string) => Promise<void>;
+  start: (slot: Slot, agencyName: string, color: string, legacyFrom?: Slot) => Promise<void>;
   dispatch: (action: Action) => Promise<boolean>;
   closeReport: () => void;
   closeOffline: () => void;
@@ -58,8 +58,8 @@ export const useGame = create<GameStore>((set, get) => ({
     if (typeof window !== 'undefined') window.localStorage.setItem('kas-last-slot', String(slot));
     return true;
   },
-  async start(slot, agencyName, color) {
-    const s = await get().client.create(slot, { agencyName, color });
+  async start(slot, agencyName, color, legacyFrom) {
+    const s = await get().client.create(slot, { agencyName, color, legacyFrom });
     set({ slot, state: s, report: null });
     if (typeof window !== 'undefined') window.localStorage.setItem('kas-last-slot', String(slot));
   },

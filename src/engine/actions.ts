@@ -5,6 +5,9 @@ import { z } from 'zod';
 import { addMember, disbandGroup, removeMember, createGroup, releaseIdol, setPositions, setStaff, updateGroupInfo } from './agency';
 import { advanceWeek } from './advance';
 import { answerLabel, askConcert, inviteToLabel } from './label';
+import { askReunion, cancelReunion, CAREERS, hireAlumnus, holdReunion, meetAlumnus, retireIdol, REUNION_WAYS, startReunion } from './alumni';
+import { addSymbol, answerLive, answerTheory, bidAuction, enterSports, importFriend, passAuction, replyChat, replyFan, runSwapDay, setCafe, startLive, upgradeCafe } from './hub';
+import { editMemory, STICKERS } from './memories';
 import { NEWS_RESPONSES, respondArticle } from './news';
 import { acceptCollabOffer, answerCounter, declineCollabOffer, proposeCollab } from './collab';
 import { buyDemo, sellDemo } from './demos';
@@ -146,6 +149,27 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('decline_brand'), offer_id: id }),
   z.object({ type: z.literal('survival_support'), level: z.number().int().min(0).max(3) }),
   z.object({ type: z.literal('survival_strategy'), strategy: z.enum(['balanced', 'screen_time', 'skill']) }),
+  z.object({ type: z.literal('live_start'), idol_id: id }),
+  z.object({ type: z.literal('live_answer'), choice: z.number().int().min(0).max(2) }),
+  z.object({ type: z.literal('chat_reply'), chat_id: id, choice: z.number().int().min(0).max(2) }),
+  z.object({ type: z.literal('fan_reply'), reply: z.enum(['letter', 'album', 'ticket', 'none']) }),
+  z.object({ type: z.literal('swap_day'), group_id: id }),
+  z.object({ type: z.literal('lore_symbol'), release_id: id, symbol: id }),
+  z.object({ type: z.literal('lore_theory'), group_id: id, answer: z.enum(['true', 'false', 'mystery']) }),
+  z.object({ type: z.literal('auction_bid'), step: z.enum(['small', 'big', 'bluff']) }),
+  z.object({ type: z.literal('auction_pass') }),
+  z.object({ type: z.literal('sports_enter'), picks: z.object({ relay: id, archery: id, battle: id }) }),
+  z.object({ type: z.literal('cafe_upgrade') }),
+  z.object({ type: z.literal('cafe_set'), menu: z.array(id).length(3), staff_id: id.nullable() }),
+  z.object({ type: z.literal('import_friend'), code: z.string().min(10).max(6000) }),
+  z.object({ type: z.literal('memory_edit'), id, sticker: z.enum(STICKERS).nullable(), note: z.string().max(60) }),
+  z.object({ type: z.literal('retire_idol'), idol_id: id, career: z.enum(CAREERS) }),
+  z.object({ type: z.literal('alumni_meet'), idol_id: id }),
+  z.object({ type: z.literal('alumni_hire'), idol_id: id, on: z.boolean() }),
+  z.object({ type: z.literal('reunion_start'), group_id: id }),
+  z.object({ type: z.literal('reunion_ask'), idol_id: id, way: z.enum(REUNION_WAYS) }),
+  z.object({ type: z.literal('reunion_hold') }),
+  z.object({ type: z.literal('reunion_cancel') }),
   z.object({ type: z.literal('set_option'), key: z.enum(['realism_military', 'offline_stamina']), value: z.boolean() }),
 ]);
 export type Action = z.infer<typeof ActionSchema>;
@@ -239,6 +263,69 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'transfer_trainee':
         transferTrainee(state, action.idol_id, action.agency_id);
+        break;
+      case 'live_start':
+        startLive(state, action.idol_id);
+        break;
+      case 'live_answer':
+        answerLive(state, action.choice);
+        break;
+      case 'chat_reply':
+        replyChat(state, action.chat_id, action.choice);
+        break;
+      case 'fan_reply':
+        replyFan(state, action.reply);
+        break;
+      case 'swap_day':
+        runSwapDay(state, action.group_id);
+        break;
+      case 'lore_symbol':
+        addSymbol(state, action.release_id, action.symbol);
+        break;
+      case 'lore_theory':
+        answerTheory(state, action.group_id, action.answer);
+        break;
+      case 'auction_bid':
+        bidAuction(state, action.step);
+        break;
+      case 'auction_pass':
+        passAuction(state);
+        break;
+      case 'sports_enter':
+        enterSports(state, action.picks);
+        break;
+      case 'cafe_upgrade':
+        upgradeCafe(state);
+        break;
+      case 'cafe_set':
+        setCafe(state, action.menu, action.staff_id);
+        break;
+      case 'import_friend':
+        importFriend(state, action.code);
+        break;
+      case 'memory_edit':
+        editMemory(state, action.id, action.sticker, action.note);
+        break;
+      case 'retire_idol':
+        retireIdol(state, action.idol_id, action.career);
+        break;
+      case 'alumni_meet':
+        meetAlumnus(state, action.idol_id);
+        break;
+      case 'alumni_hire':
+        hireAlumnus(state, action.idol_id, action.on);
+        break;
+      case 'reunion_start':
+        startReunion(state, action.group_id);
+        break;
+      case 'reunion_ask':
+        askReunion(state, action.idol_id, action.way);
+        break;
+      case 'reunion_hold':
+        holdReunion(state);
+        break;
+      case 'reunion_cancel':
+        cancelReunion(state);
         break;
       case 'release_idol':
         releaseIdol(state, action.idol_id);

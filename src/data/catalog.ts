@@ -1,5 +1,6 @@
 // Katalog konten dari /data. Divalidasi dengan Zod saat pertama kali dipakai.
 import { z } from 'zod';
+import { STAT_KEYS } from '@/engine/types';
 import outfitsRaw from '@data/outfits.json';
 import hairRaw from '@data/hair.json';
 import makeupRaw from '@data/makeup.json';
@@ -14,6 +15,7 @@ import workTitlesRaw from '@data/work_titles.json';
 import staffRaw from '@data/production_staff.json';
 import managersRaw from '@data/managers.json';
 import newsRaw from '@data/news.json';
+import hubRaw from '@data/hub.json';
 import titlesRaw from '@data/titles.json';
 import collabsRaw from '@data/collabs.json';
 import overseasRaw from '@data/overseas_artists.json';
@@ -68,6 +70,17 @@ export const productionStaff = lazy(() => z.object({
   sets: z.array(z.object({ id: z.string(), cost: z.number(), bonus: z.number(), fits: z.array(z.string()), backdrop: z.string() })),
 }).parse(staffRaw));
 
+/** Isi menu Dunia Idol (data/hub.json): siaran langsung, chat, surat fans, simbol MV, olahraga, kafe, karier alumni. */
+const stat = z.enum(STAT_KEYS);
+export const hubData = lazy(() => z.object({
+  live: z.array(z.object({ id: z.string(), answers: z.array(z.object({ score: z.number(), mood: z.number().optional(), buzz: z.number().optional(), stress: z.number().optional(), leak: z.boolean().optional(), stat: stat.optional() })).length(3) })),
+  chats: z.array(z.object({ id: z.string(), who: z.array(z.number()), when: z.enum(['tired', 'happy', 'sad']).optional(), replies: z.array(z.object({ mood: z.number().optional(), loyalty: z.number().optional(), stress: z.number().optional(), rel: z.number().optional(), money: z.number().optional() })).length(3) })),
+  fan_replies: z.array(z.object({ id: z.string(), bond: z.number(), cost: z.number() })),
+  symbols: z.array(z.object({ id: z.string(), story: z.string() })),
+  sports: z.array(z.object({ id: z.string(), stats: z.array(stat) })),
+  menu: z.array(z.object({ id: z.string(), tag: z.string(), color: z.string(), top: z.string() })),
+  careers: z.array(z.object({ id: z.enum(['trainer', 'actor', 'producer', 'mc', 'ceo']), stats: z.array(stat) })),
+}).parse(hubRaw));
 /** Jenis berita & gosip kanal berita (teks di i18n `art.*`). */
 export const newsDefs = lazy(() => z.array(z.object({
   id: z.string(), cat: z.enum(['release', 'chart', 'industry', 'gossip']), tone: z.enum(['good', 'neutral', 'bad']), titles: z.number().int().min(1), art: z.string(), anim: z.string(),
