@@ -5,7 +5,8 @@ import { MARKETS, type GameState, type Group, type Market, type VenueId } from '
 import { members } from '@/engine/group';
 import { balance } from '@/engine/core';
 import { hasUnlock, unlockLevel } from '@/engine/levels';
-import { concertAllowed, concertForecast, labelGroups, labelWait, TOUR_MAX_STOPS, tourAllowed, tourForecast, venuesIn, VENUES, type TourInput } from '@/engine/stage';
+import { concertChance } from '@/engine/label';
+import { concertAllowed, concertForecast, labelAgreed, labelGroups, labelWait, TOUR_MAX_STOPS, tourAllowed, tourForecast, venuesIn, VENUES, type TourInput } from '@/engine/stage';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Logo } from '@/ui/game/assets';
@@ -13,6 +14,21 @@ import { Card, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 
 const CON = balance.concert;
+/** Ajakan ke agensi rekanan: mereka bebas setuju atau menolak ikut konser label. */
+function AskLabel({ s, id }: { s: GameState; id: string }) {
+  const { t } = useGameT();
+  const dispatch = useGame((x) => x.dispatch);
+  const toast = useGame((x) => x.toast);
+  const r = s.label?.replies?.[id];
+  if (r && r.until > s.week) return <Tag tone={r.ok ? 'mint' : 'ruby'}>{r.ok ? t('lab.yes') : t('lab.no', { n: r.until - s.week })}</Tag>;
+  const ask = async () => {
+    if (!(await dispatch({ type: 'ask_label', agency_id: id }))) return;
+    const ok = !!useGame.getState().state?.label?.replies?.[id]?.ok;
+    toast({ key: ok ? 'lab.askYes' : 'lab.askNo', vars: { agency: s.agencies[id]!.name }, tone: ok ? 'good' : 'error' });
+  };
+  return <button className="px-btn ml-2" onClick={ask} data-testid="label-ask">{t('lab.ask')} · {t('lab.chance', { n: Math.round(concertChance(s, id) * 100) })}</button>;
+}
+
 type Mode = 'single' | 'world' | 'agency' | 'label';
 /** Maks grup di konser label (sama dengan batas aksi plan_tour). */
 const LABEL_MAX = 12;
@@ -94,7 +110,7 @@ export default function ConcertPage() {
   const [view, setView] = useState<'plan' | 'last'>('plan');
   const g = s.groups[gid];
   if (!g) return <p className="text-lilac">{t('collab.needActive')}</p>;
-  const gs = mode === 'agency' ? agencyIds.map((id) => s.groups[id]!).filter(Boolean) : mode === 'label' ? labelIds.map((id) => s.groups[id]!).filter(Boolean) : [g];
+  const gs = mode === 'agency' ? agencyIds.map((id) => s.groups[id]!).filter(Boolean) : mode === 'label' ? labelIds.map((id) => s.groups[id]!).filter((x) => x && (x.agency_id === a.id || labelAgreed(s, x.agency_id))) : [g];
   const wait = labelWait(s);
   const toggleLabel = (x: Group) => setLabelIds((ids) => {
     if (!ids.includes(x.id)) return ids.length < LABEL_MAX ? [...ids, x.id] : ids;
@@ -196,11 +212,13 @@ export default function ConcertPage() {
           {[a.id, ...new Set(partners.map((x) => x.agency_id))].map((aid) => (
             <div key={aid}>
               <b className={aid === a.id ? 'text-gold' : 'text-lilac'}>{s.agencies[aid]!.name}</b>
+              {aid !== a.id && <AskLabel s={s} id={aid} />}
               <div className="mt-1 flex flex-wrap gap-2">
                 {(aid === a.id ? allActive : partners.filter((x) => x.agency_id === aid)).map((x) => {
-                  const on = labelIds.includes(x.id);
+                  const open = aid === a.id || labelAgreed(s, aid);
+                  const on = open && labelIds.includes(x.id);
                   return (
-                    <button key={x.id} role="checkbox" aria-checked={on} className={`flex min-h-11 items-center gap-2 border-2 px-2 ${on ? 'border-gold bg-violet' : 'border-violet bg-night opacity-70'}`} onClick={() => toggleLabel(x)}>
+                    <button key={x.id} role="checkbox" aria-checked={on} disabled={!open} className={`flex min-h-11 items-center gap-2 border-2 px-2 ${on ? 'border-gold bg-violet' : 'border-violet bg-night opacity-70'}`} onClick={() => toggleLabel(x)}>
                       {on && <PxIcon name="check" />} <Logo name={x.name} color={x.official_colors[0]!} style={x.logo_style} scale={1} /> {x.name}
                     </button>
                   );

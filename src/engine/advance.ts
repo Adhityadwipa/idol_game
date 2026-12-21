@@ -12,6 +12,8 @@ import { balance, calendar, player } from './core';
 import { expireEvents, rollEvents } from './events';
 import { monthlyEvaluation } from './evaluation';
 import { payHoldings } from './holdings';
+import { runLabel } from './label';
+import { runNews } from './news';
 import { runManagers } from './managers';
 import { applyGroupPromo, generateFeed, generateOffers, progressOffers, updateFandom, post } from './fandom';
 import { checkBankruptcy, closeMonth } from './finance';
@@ -149,6 +151,8 @@ export function advanceWeek(state: GameState): WeekReport {
   planAutoTraining(state);
   rollSurvivalInvite(state, report);
   runManagers(state, report);
+  runLabel(state, report);
+  runNews(state);
   if (calendar(state.week).weekOfMonth === 1) {
     const rep = computeBrandRep(state);
     const top = rep.groups[0] ? state.groups[rep.groups[0].id]?.name : undefined;

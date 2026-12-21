@@ -54,3 +54,8 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 ## Konser label & keseimbangan manajer (V3.0)
 - Pemain menanggung biaya; rekanan menerima 70% dari porsi pendapatan yang dibawa fans grupnya (`concert.label_partner_share`), jeda `label_gap` 12 minggu.
 - Simulasi 96 minggu × 3 seed, 1 grup, semua proposal disetujui, modal ₩800 jt: ★1 ≈ ₩1,3–2,0 M, ★2 ≈ ₩2,2–3,0 M, ★3 ≈ ₩2,8–3,5 M; tidak ada yang bangkrut, jadi angka gaji/anggaran tidak diubah.
+
+## Berita, keluar grup & kehendak agensi label (V3.2)
+- Artikel dibuat dari `post(kind: 'news')`, `pushNews`, dan skandal, jadi satu kejadian = satu sumber. Skandal ditanggapi lewat event Kotak Masuk yang sama. Berita sejenis artis lain maks 2/minggu; gosip artis kita paling sering tiap 3 minggu (`balance.news`).
+- Saham < 51% tidak otomatis masuk label; peluang ajakan ditampilkan di tombol. Jawaban (label/konser label) berlaku 8 minggu. Permintaan maks 2 sekaligus, peluang 18%/minggu (`balance.label`).
+- Keluar member: fans inti turun sesuai porsi member × 60% + 5%. Bubar: semua fans grup hilang, 10% fans inti ikut proyek lain anggotanya. Grup proyek tidak bisa dibubarkan (terikat kontrak).

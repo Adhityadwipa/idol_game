@@ -1,3 +1,4 @@
+import { HIATUS_WEEKS } from './hiatus';
 import { describe, expect, it } from 'vitest';
 import { applyAction } from './actions';
 import { advanceWeek } from './advance';
@@ -1018,6 +1019,8 @@ describe('grup proyek survival & grup fokus', () => {
       s.label = { name: 'Nova', color: '#FF6FA8', logo: 0, founded_week: 1, members: [npc.agency_id] };
       expect(labelGroups(s).map((g) => g.id)).toContain(npc.id);
       expect(applyAction(s, { ...plan, group_ids: [idle] }).error?.key).toBe('err.labelTourMin');
+      expect(applyAction(s, plan).error?.key).toBe('err.labelNoReply'); // rekanan harus setuju dulu
+      s.label.replies = { [npc.agency_id]: { ok: true, until: s.week + 20 } };
       const f = tourForecast(s, plan);
       expect(f.partner).toBeGreaterThan(0);
       const r = applyAction(s, plan);
@@ -1625,10 +1628,125 @@ describe('investasi & label', () => {
     expect(t.agencies[t.player_agency_id]!.money).toBeGreaterThan(m0);
     const u = applyAction(t, { type: 'found_label', name: 'ZQLABEL', color: '#FF6FA8', logo: 2 }).state;
     expect(u.label?.members).toEqual([a!.id]);
-    u.agencies[b!.id]!.relation = 0;
-    expect(applyAction(u, { type: 'invite_label', agency_id: b!.id }).error?.key).toBe('err.inv.relation');
-    u.agencies[b!.id]!.relation = 50;
-    expect(applyAction(u, { type: 'invite_label', agency_id: b!.id }).state.label?.members).toContain(b!.id);
+    // agensi lain memutuskan sendiri: relasi buruk hampir selalu ditolak, relasi baik hampir selalu diterima
+    const { joinChance, runLabel, answerLabel } = await import('./label');
+    const joined = (rel: number) => Array.from({ length: 30 }, (_, k) => {
+      const x = structuredClone(u);
+      x.week = 10 + k;
+      x.agencies[b!.id]!.relation = rel;
+      return applyAction(x, { type: 'invite_label', agency_id: b!.id }).state;
+    });
+    const bad = joined(-60);
+    const good = joined(80);
+    const count = (l: typeof bad) => l.filter((x) => x.label!.members.includes(b!.id)).length;
+    expect(count(bad)).toBeLessThan(8);
+    expect(count(good)).toBeGreaterThan(22);
+    const no = bad.find((x) => !x.label!.members.includes(b!.id))!;
+    expect(applyAction(no, { type: 'invite_label', agency_id: b!.id }).error?.key).toBe('err.lab.wait');
+    expect(joinChance(u, a!.id)).toBe(1); // mayoritas selalu ikut
+    // permintaan dari anggota label: muncul, tidak menumpuk, dan bisa disetujui/ditolak
+    const v = good.find((x) => x.label!.members.includes(b!.id))!;
+    const seen = new Set<string>();
+    for (let k = 0; k < 300; k++) {
+      v.week++;
+      runLabel(v, rep as never);
+      expect(v.label_requests!.length).toBeLessThanOrEqual(2);
+      const q = v.label_requests![0];
+      if (!q) continue;
+      seen.add(q.kind);
+      const cash = player(v).money;
+      const rel = v.agencies[q.agency_id]!.relation;
+      answerLabel(v, q.id, q.kind === 'leave' || k % 2 === 0);
+      if (player(v).money < cash) expect(cash - player(v).money).toBe(q.amount);
+      else expect(v.agencies[q.agency_id]!.relation).toBeLessThanOrEqual(rel);
+      expect(v.label!.members).toContain(q.agency_id);
+    }
+    expect(seen.has('fund')).toBe(true);
+    // relasi hancur dan dibiarkan → keluar dari label dengan sendirinya
+    for (let k = 0; k < 300 && v.label!.members.includes(b!.id); k++) { v.week++; v.agencies[b!.id]!.relation = -90; runLabel(v, rep as never); }
+    expect(v.label!.members).not.toContain(b!.id);
+    expect(v.articles!.some((x) => x.def === 'labelLeave')).toBe(true);
+  });
+});
+
+describe('keluar grup, bubar & kanal berita', () => {
+  const debuted = () => {
+    const s = setupGroup();
+    const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+    g.status = 'active';
+    g.debut_week = 1;
+    g.release_ids = ['x'];
+    g.fans.core = 100_000;
+    g.fans.casual = 200_000;
+    for (const id of g.member_ids) s.idols[id]!.status = 'active';
+    return { s, g };
+  };
+  it('member keluar: fans pergi, status kembali trainee, pop-up berita; member terakhir tidak bisa', async () => {
+    const { s, g } = debuted();
+    const id = g.member_ids[0]!;
+    const t = applyAction(s, { type: 'remove_member', group_id: g.id, idol_id: id, release: false }).state;
+    const h = t.groups[g.id]!;
+    expect(h.member_ids).not.toContain(id);
+    expect(h.positions[id]).toBeUndefined();
+    expect(h.fans.core).toBeLessThan(100_000);
+    expect(h.fans.core).toBeGreaterThan(10_000);
+    expect([t.idols[id]!.status, t.idols[id]!.group_ids.length]).toEqual(['trainee', 0]);
+    expect(t.news_popups?.at(-1)?.kind).toBe('kicked');
+    expect(t.articles?.[0]?.def).toBe('kicked');
+    const out = applyAction(s, { type: 'remove_member', group_id: g.id, idol_id: id, release: true }).state;
+    expect(out.idols[id]?.agency_id ?? null).toBeNull();
+    h.member_ids = [h.member_ids[0]!];
+    expect(applyAction(t, { type: 'remove_member', group_id: g.id, idol_id: h.member_ids[0]!, release: false }).error?.key).toBe('err.exit.last');
+  });
+  it('bubar: anggota jadi trainee, berita muncul, minggu berikutnya tetap jalan; ditolak saat produksi', () => {
+    const { s, g } = debuted();
+    const t = applyAction(s, { type: 'disband_group', group_id: g.id }).state;
+    expect(t.groups[g.id]!.status).toBe('disbanded');
+    expect(g.member_ids.every((id) => t.idols[id]!.status === 'trainee')).toBe(true);
+    expect(player(t).reputation).toBeLessThanOrEqual(player(s).reputation);
+    expect(t.news_popups?.at(-1)?.kind).toBe('disband');
+    expect(applyAction(t, { type: 'disband_group', group_id: g.id }).error).toBeTruthy();
+    const w = applyAction({ ...t, news_popups: [] }, { type: 'advance_week' });
+    expect(w.error).toBeUndefined();
+    // grup yang sedang hiatus juga bisa bubar; anggotanya tidak tertinggal di status hiatus
+    const hi = applyAction(applyAction(s, { type: 'start_hiatus', kind: 'group', id: g.id, weeks: HIATUS_WEEKS[0] }).state, { type: 'disband_group', group_id: g.id }).state;
+    expect(g.member_ids.every((id) => hi.idols[id]!.status === 'trainee')).toBe(true);
+    const p = structuredClone(s);
+    p.productions['p'] = { id: 'p', group_id: g.id, stage: 2 } as never;
+    expect(applyAction(p, { type: 'disband_group', group_id: g.id }).error?.key).toBe('err.productionBusy');
+  });
+  it('kanal berita: gosip artis lain tiap minggu, gosip kita jarang & bisa ditanggapi sekali', async () => {
+    const { runNews, pendingArticles, respondArticle } = await import('./news');
+    const { s, g } = debuted();
+    let mine = 0;
+    for (let k = 0; k < 60; k++) {
+      s.week++;
+      const n = pendingArticles(s).length;
+      runNews(s);
+      if (pendingArticles(s).length > n) mine++;
+      expect(pendingArticles(s).length).toBeLessThanOrEqual(1);
+    }
+    expect(mine).toBeGreaterThan(3);
+    expect(mine).toBeLessThan(20);
+    expect(s.articles!.length).toBeLessThanOrEqual(101);
+    expect(s.articles!.some((a) => !a.mine)).toBe(true);
+    const art = (response: 'confirm' | 'deny' | 'sue', truth: boolean) => {
+      const x = structuredClone(s);
+      player(x).money = 1e9;
+      x.articles = [{ id: 'z', week: x.week, def: 'lipsync', title: 1, vars: {}, group_id: g.id, idol_id: g.member_ids[0], views: 10, mine: true, until: x.week + 2, truth }];
+      respondArticle(x, 'z', response);
+      expect(() => respondArticle(x, 'z', response)).toThrow();
+      return x.articles!.at(-1)!.effect!.fans;
+    };
+    expect(art('deny', false)).toBeGreaterThan(0);
+    expect(art('confirm', true)).toBeLessThan(0);
+    expect(() => art('sue', false)).toThrow(); // butuh staf legal
+  });
+  it('setiap jenis berita punya judul & isi di tiga bahasa', async () => {
+    const { newsDefs } = await import('@/data/catalog');
+    const { dictionaries } = await import('@/i18n');
+    for (const l of ['id', 'en', 'ko'] as const)
+      for (const d of newsDefs()) for (const k of [`art.${d.id}.body`, ...Array.from({ length: d.titles }, (_, n) => `art.${d.id}.t${n + 1}`)]) expect((dictionaries[l] as Record<string, string>)[k], `${l} ${k}`).toBeTruthy();
   });
 });
 

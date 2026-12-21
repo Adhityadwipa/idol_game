@@ -2,6 +2,7 @@
 import { clamp, rngFor, uid } from './core';
 import { addFans } from './fans';
 import { changeRelation } from './group';
+import { publishScandal } from './news';
 import { groupFans, hasTrait } from './idol';
 import type { GameEvent, GameState, ID, Idol, WeekReport } from './types';
 
@@ -77,6 +78,7 @@ function addEvent(state: GameState, report: WeekReport, e: Omit<GameEvent, 'id' 
   const ev: GameEvent = { id: uid(state, 'e'), week: state.week, deadline: state.week + 1, ...e };
   state.events.push(ev);
   report.new_events.push(ev.id);
+  if (ev.type === 'dating_rumor') publishScandal(state, ev);
 }
 
 function romanceEvents(state: GameState, report: WeekReport, ids: Idol[]): void {

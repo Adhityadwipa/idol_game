@@ -466,6 +466,8 @@ export interface Tour {
   group_ids: ID[];
   concert_ids: ID[];
   start_week: Week;
+  /** Porsi biaya yang ditanggung pemain (konser yang diajukan rekanan). */
+  cost_share?: number;
   done?: { attendance: number; capacity: number; profit: number; fans_gain: number };
 }
 export const VENUE_LIST = ['cafe_live', 'rooftop', 'club', 'hall', 'univ_festival', 'theater', 'jp_hall', 'gymnasium', 'eu_hall', 'open_air', 'arena', 'us_arena', 'dome', 'jp_dome', 'stadium', 'online', 'asia_tour', 'world_tour', 'cn_arena', 'cn_stadium', 'sea_stadium', 'us_theater', 'eu_arena', 'eu_stadium'] as const;
@@ -629,7 +631,7 @@ export interface GameState {
   regional_v1?: boolean;
   cn_v1?: boolean;
   /** Antrean pop-up berita pengumuman (hiatus, kembali, kontrak grup proyek berakhir). */
-  news_popups?: { id: ID; kind: 'hiatus_start' | 'hiatus_end' | 'project_end' | 'project_renew'; vars: Record<string, string | number>; group_id?: ID; idol_id?: ID; week: Week }[];
+  news_popups?: { id: ID; kind: 'hiatus_start' | 'hiatus_end' | 'project_end' | 'project_renew' | 'disband' | 'kicked'; vars: Record<string, string | number>; group_id?: ID; idol_id?: ID; week: Week }[];
   idol_wishes?: import('./wishes').IdolWish[];
   last_wish?: { idol_id: ID; wish: string; gains: Partial<Record<StatKey, number>>; accepted: boolean; demo_id?: ID; creation_id?: ID } | null;
   /** Karya ciptaan member & tawaran beli dari grup lain. */
@@ -640,7 +642,11 @@ export interface GameState {
   /** Saham pemain di agensi lain (0–1). */
   holdings?: Record<ID, number>;
   /** Label induk milik pemain. */
-  label?: { name: string; color: string; logo: number; founded_week: number; members: ID[] } | null;
+  label?: { name: string; color: string; logo: number; founded_week: number; members: ID[]; /** Jawaban ajakan konser label. */ replies?: Record<ID, { ok: boolean; until: Week }>; /** Agensi yang menolak: bisa diajak lagi mulai minggu ini. */ blocks?: Record<ID, Week> } | null;
+  label_requests?: import('./label').LabelRequest[];
+  /** Kanal berita. */
+  articles?: import('./news').Article[];
+  news_seq?: number;
   manager_proposals?: ManagerProposal[];
   survival_popup?: { episode: number; cut: number } | null;
   creation_offer?: import('./creations').CreationOffer | null;

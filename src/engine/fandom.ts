@@ -5,6 +5,7 @@ import { addFans, GENERAL_CAP, saturation } from './fans';
 import { members } from './group';
 import { addWork, groupFans, hasTrait, isAvailable, idolTag } from './idol';
 import { achieve, gainExp, hasUnlock } from './levels';
+import { publish, publishScandal } from './news';
 import { topTrends } from './market';
 import { stressGain } from './training';
 import { GameError } from './recruit';
@@ -261,6 +262,7 @@ const NETIZEN = ['feed.net.good', 'feed.net.meh', 'feed.net.catchy', 'feed.net.o
 export function post(state: GameState, p: Omit<FeedPost, 'id' | 'week' | 'seed'> & { seed?: number }): void {
   state.feed.unshift({ id: uid(state, 'f'), week: state.week, seed: p.seed ?? state.counters.uid, ...p });
   if (state.feed.length > 120) state.feed.length = 120;
+  if (p.kind === 'news') publish(state, p.key.replace('feed.news.', ''), { vars: { ...p.vars, agency: p.vars.agency ?? state.agencies[state.groups[p.group_id ?? '']?.agency_id ?? '']?.name ?? '', fandom: state.groups[p.group_id ?? '']?.fandom_name ?? '' }, group_id: p.group_id, idol_id: p.idol_id, views: 3000 + p.likes * 3 });
 }
 
 export function generateFeed(state: GameState): void {
@@ -426,6 +428,7 @@ export function pushScandal(state: GameState, type: string, idolId: ID | undefin
     severity,
     truth: rng.chance(type === 'dating' ? 0.5 : type === 'old_post' ? 0.6 : 0.35),
   });
+  publishScandal(state, state.events[state.events.length - 1]!);
 }
 
 export function crisisChoices(state: GameState) {

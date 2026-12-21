@@ -3,6 +3,7 @@ import { addLog, clamp, uid } from './core';
 import { members } from './group';
 import { idolTag } from './idol';
 import { post } from './fandom';
+import { publish } from './news';
 import { GameError } from './recruit';
 import type { GameState, ID } from './types';
 
@@ -10,6 +11,7 @@ export const HIATUS_WEEKS = [2, 4, 8, 12] as const;
 
 export function pushNews(state: GameState, n: Omit<NonNullable<GameState['news_popups']>[number], 'id' | 'week'>): void {
   (state.news_popups ??= []).push({ ...n, id: uid(state, 'nw'), week: state.week });
+  publish(state, n.kind, { vars: n.vars, group_id: n.group_id, idol_id: n.idol_id, views: 20000 + (state.groups[n.group_id ?? '']?.fans.core ?? 0) });
 }
 
 /** Umumkan hiatus: grup (semua anggota beristirahat) atau satu idol. Stres turun tiap minggu, fans sedikit sedih. */

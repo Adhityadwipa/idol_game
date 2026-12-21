@@ -163,7 +163,7 @@ export interface CollabInput {
   prod?: CollabProd;
 }
 
-const busyGroup = (state: GameState, gid: ID) => Object.values(state.collabs).some((c) => c.group_ids.includes(gid) && (c.status === 'in_production' || c.status === 'proposed' || c.status === 'countered'));
+export const busyGroup = (state: GameState, gid: ID) => Object.values(state.collabs).some((c) => c.group_ids.includes(gid) && (c.status === 'in_production' || c.status === 'proposed' || c.status === 'countered'));
 
 function checkProd(prod?: CollabProd): CollabProd | undefined {
   if (!prod) return undefined;

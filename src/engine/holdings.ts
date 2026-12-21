@@ -33,7 +33,8 @@ export function buyStake(state: GameState, id: ID, step: number): void {
   addMoney(state, me.id, -price, 'invest');
   state.agencies[id]!.money += price; // modal masuk ke agensi itu
   h[id] = Math.round(((h[id] ?? 0) + add) * 100) / 100;
-  if (state.label && !state.label.members.includes(id)) state.label.members.push(id);
+  // hanya pemegang mayoritas yang bisa menentukan; selain itu agensi memutuskan sendiri lewat ajakan
+  if (state.label && h[id]! >= 0.51 && !state.label.members.includes(id)) state.label.members.push(id);
 }
 
 export function foundLabel(state: GameState, name: string, color: string, logo: number): void {
@@ -42,18 +43,7 @@ export function foundLabel(state: GameState, name: string, color: string, logo: 
   const me = state.agencies[state.player_agency_id]!;
   if (me.money < cfg().label_cost) throw new GameError('err.money');
   addMoney(state, me.id, -cfg().label_cost, 'invest');
-  state.label = { name, color, logo, founded_week: state.week, members: Object.keys(state.holdings ?? {}) };
-}
-
-/** Ajak agensi rekanan (relasi baik) bernaung di label tanpa membeli saham. */
-export function inviteToLabel(state: GameState, id: ID): void {
-  const l = state.label;
-  if (!l) throw new GameError('err.notFound');
-  const a = state.agencies[id];
-  if (!a || !investable(state).includes(a) || l.members.includes(id)) throw new GameError('err.notFound');
-  if (!(state.holdings?.[id]) && a.relation < cfg().partner_relation) throw new GameError('err.inv.relation', { n: cfg().partner_relation });
-  l.members.push(id);
-  a.relation = Math.min(100, a.relation + 5);
+  state.label = { name, color, logo, founded_week: state.week, members: Object.keys(state.holdings ?? {}).filter((id) => state.holdings![id]! >= 0.51) };
 }
 
 /** Mingguan: dividen saham (+bonus label) dan biaya naungan dari rekanan label. */

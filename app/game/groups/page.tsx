@@ -15,6 +15,7 @@ import { Card, IdolSprite, Modal, PageTitle, Portrait, Tag, useGameT, PxIcon } f
 import { Lightstick, Logo } from '@/ui/game/assets';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
 import { GROUP_COLORS } from '@/ui/game/palette';
+import { GroupExit } from '@/ui/game/GroupExit';
 import { HiatusButton } from '@/ui/game/Hiatus';
 import { ManagerProposals, ManagerRow } from '@/ui/game/Manager';
 import { WorkLog } from '@/ui/game/WorkResults';
@@ -265,6 +266,7 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
         {(g.status === 'active' || g.status === 'hiatus') && g.type === 'group' && g.member_ids.length < 13 && <button className="px-btn" data-testid="mem-add" onClick={() => setAdding(true)}><PxIcon name="fans" /> {t('mem.add')}</button>}
         {adding && <AddMemberModal g={g} onClose={() => setAdding(false)} />}
         {(g.status === 'active' || g.status === 'hiatus') && g.type !== 'project' && <HiatusButton s={s} kind="group" id={g.id} />}
+        <GroupExit s={s} g={g} />
         {g.status === 'predebut' &&
           (['cover', 'reality', 'showcase'] as const).map((k) => (
             <button key={k} className="px-btn secondary" disabled={!!g.predebut?.weeks_left} onClick={() => dispatch({ type: 'start_predebut', group_id: g.id, kind: k })}>{t(`predebut.${k}`)}</button>

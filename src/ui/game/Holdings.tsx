@@ -4,9 +4,11 @@ import type { Agency, GameState } from '@/engine';
 import { balance } from '@/engine/core';
 import { investable, STAKE_STEPS, valuation } from '@/engine/holdings';
 import { hasUnlock, unlockLevel } from '@/engine/levels';
+import { inviteBlocked, joinChance } from '@/engine/label';
 import { useGame } from '@/game/store';
 import { LOGO_STYLES } from '@/sprites/assets';
 import { Logo } from './assets';
+import { LabelRequests } from './LabelInbox';
 import { Card, Tag, useGameT } from './kit';
 import { GROUP_COLORS } from './palette';
 import { ArtistGradeBadge } from './rank';
@@ -50,10 +52,17 @@ function RosterToggle({ s, id }: { s: GameState; id: string }) {
 function AgencyRow({ s, a }: { s: GameState; a: Agency }) {
   const { t, money } = useGameT();
   const dispatch = useGame((x) => x.dispatch);
+  const toast = useGame((x) => x.toast);
   const own = s.holdings?.[a.id] ?? 0;
   const val = valuation(s, a.id);
   const cash = s.agencies[s.player_agency_id]!.money;
   const inLabel = s.label?.members.includes(a.id);
+  const wait = inviteBlocked(s, a.id);
+  const invite = async () => {
+    if (!(await dispatch({ type: 'invite_label', agency_id: a.id }))) return;
+    const ok = !!useGame.getState().state?.label?.members.includes(a.id);
+    toast({ key: ok ? 'lab.joined' : 'lab.refused', vars: { agency: a.name }, tone: ok ? 'good' : 'error' });
+  };
   return (
     <li className={`flex flex-col gap-1 p-2 ${own ? 'border-2 border-gold bg-violet' : 'bg-night/60'}`} data-testid="inv-row">
       <div className="flex flex-wrap items-center gap-2">
@@ -74,7 +83,7 @@ function AgencyRow({ s, a }: { s: GameState; a: Agency }) {
           const price = Math.round(val * add);
           return <button key={st} className="px-btn secondary" disabled={cash < price} onClick={() => dispatch({ type: 'buy_stake', agency_id: a.id, step: st })}>+{pct(add)} · {money(price)}</button>;
         })}
-        {s.label && !inLabel && (own > 0 || a.relation >= balance.invest.partner_relation) && <button className="px-btn" onClick={() => dispatch({ type: 'invite_label', agency_id: a.id })}>{t('inv.invite')}</button>}
+        {s.label && !inLabel && <button className="px-btn" disabled={wait > 0} onClick={invite} data-testid="label-invite">{wait ? t('lab.blocked', { n: wait }) : `${t('inv.invite')} · ${t('lab.chance', { n: Math.round(joinChance(s, a.id) * 100) })}`}</button>}
       </div>
     </li>
   );
@@ -126,10 +135,11 @@ export function Holdings({ s }: { s: GameState }) {
               <button key={a.id} className={`flex w-24 flex-col items-center p-1 text-center text-sm ${pick === a.id ? 'bg-violet outline outline-2 outline-gold' : 'bg-night/60'}`} onClick={() => setPick(pick === a.id ? null : a.id)} aria-pressed={pick === a.id}>
                 <Logo name={initials(a.name)} color={a.id === me.id ? l.color : '#B39DDB'} style={(a.name.length * 3) % LOGO_STYLES} scale={1} />
                 <span className="w-full truncate">{a.name}</span>
-                <span className="text-lilac">{a.id === me.id ? t('inv.mine') : s.holdings?.[a.id] ? pct(s.holdings[a.id]!) : t('inv.partner')}</span>
+                <span className="text-lilac">{a.id === me.id ? t('inv.mine') : s.holdings?.[a.id] ? pct(s.holdings[a.id]!) : t('inv.partner')}{a.id !== me.id && ` · ${t('lab.relation', { n: Math.round(a.relation) })}`}</span>
               </button>
             ))}
           </div>
+          <div className="w-full"><LabelRequests s={s} /></div>
           {pick && <div className="w-full"><Roster s={s} id={pick} /></div>}
         </div>
       ) : hasUnlock(s, 'investor') ? <div className="mb-3"><LabelForm s={s} /></div> : <p className="mb-3 text-sm text-lilac">{t('inv.labelLocked', { lv: unlockLevel('investor') })}</p>}

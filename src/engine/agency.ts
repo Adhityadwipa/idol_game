@@ -5,10 +5,13 @@ import { autoPositions, changeRelation, groupType, members, UNIQUE_POSITIONS } f
 import { rollMemberReaction } from './reactions';
 import { hasTrait, idolTag } from './idol';
 import { achieve, hasUnlock } from './levels';
+import { busyGroup } from './collab';
+import { pushNews } from './hiatus';
+import { assignManager } from './managers';
 import { post } from './fandom';
 import { GameError } from './recruit';
 import { survivalBusy } from './stage';
-import { CONCEPTS, type Concept, type GroupFocus, type GameState, type Group, type ID, type StaffRole, type WeekReport, type Position } from './types';
+import { CONCEPTS, type Concept, type GroupFocus, type GameState, type Group, type ID, type Idol, type StaffRole, type WeekReport, type Position } from './types';
 
 // ---------- Staf ----------
 const STAFF_UNLOCK: Partial<Record<StaffRole, string>> = { ar: 'staff_ar_pr', pr: 'staff_ar_pr', marketing: 'japan', legal: 'staff_ar_pr' };
@@ -201,6 +204,7 @@ function renegotiate(state: GameState, g: Group, report: WeekReport): void {
   g.debut_week = g.debut_week !== null ? g.debut_week : state.week;
   if (!stay.length) {
     g.status = 'disbanded';
+    pushNews(state, { kind: 'disband', vars: { name: g.name, group: g.name, fandom: g.fandom_name, agency: player(state).name, lost: Math.round(g.fans.core + g.fans.casual) }, group_id: g.id });
     report.lines.push({ key: 'rep.disband', vars: { group: g.name }, group_id: g.id });
   } else {
     g.contract_end_week = state.week + 48 * 3;
@@ -237,6 +241,100 @@ function military(state: GameState, report: WeekReport): void {
       i.hiatus_weeks = 0;
     }
   void clamp;
+}
+
+/** Perkiraan dampak fans bila seorang member dikeluarkan (idolId) atau grup dibubarkan (null). */
+export function exitImpact(state: GameState, g: Group, idolId: ID | null): { core: number; casual: number } {
+  if (!idolId) return { core: Math.round(g.fans.core), casual: Math.round(g.fans.casual) };
+  const x = balance.exit;
+  const total = g.member_ids.reduce((s, id) => s + (g.fans.by_member[id] ?? 0), 0);
+  const share = total > 0 ? (g.fans.by_member[idolId] ?? 0) / total : 1 / g.member_ids.length;
+  // member yang reputasinya buruk lebih mudah dilepas publik
+  const mercy = (state.idols[idolId]?.public_reputation ?? 0) < -20 ? 0.4 : 1;
+  return { core: Math.round(g.fans.core * Math.min(0.9, share * x.kick_core + x.kick_shock) * mercy), casual: Math.round(g.fans.casual * Math.min(0.9, share * x.kick_casual + x.kick_shock) * mercy) };
+}
+
+function exitGroup(state: GameState, groupId: ID): Group {
+  const g = state.groups[groupId];
+  if (!g || g.agency_id !== state.player_agency_id || g.type === 'project' || g.status === 'disbanded') throw new GameError('err.invalid');
+  if (Object.values(state.productions).some((p) => p.group_id === g.id && p.stage < 8)) throw new GameError('err.productionBusy');
+  if (state.concerts.some((c) => !c.result && (c.group_ids ?? [c.group_id]).includes(g.id)) || busyGroup(state, g.id)) throw new GameError('err.exit.busy');
+  return g;
+}
+
+/** Idol tanpa grup aktif lagi kembali menjadi trainee. */
+function backToTrainee(state: GameState, i: Idol): void {
+  if ((i.status !== 'active' && i.status !== 'hiatus') || i.group_ids.some((id) => state.groups[id] && state.groups[id]!.status !== 'disbanded')) return;
+  i.status = 'trainee';
+  i.hiatus_weeks = 0; // hiatus grup/idol ikut berakhir, supaya tidak kembali sebagai idol aktif tanpa grup
+  delete i.hiatus_voluntary;
+}
+
+/** Keluarkan member dari grup: sebagian fansnya pergi, member lain terpukul, dan diberitakan. */
+export function removeMember(state: GameState, groupId: ID, idolId: ID, release: boolean): void {
+  const g = exitGroup(state, groupId);
+  const i = state.idols[idolId];
+  if (!i || !g.member_ids.includes(idolId)) throw new GameError('err.invalid');
+  if (g.member_ids.length < 2) throw new GameError('err.exit.last');
+  const lost = exitImpact(state, g, idolId);
+  addFans(g.fans, 'core', -lost.core);
+  addFans(g.fans, 'casual', -lost.casual);
+  delete g.fans.by_member[idolId];
+  g.fans.mood = clamp(g.fans.mood - 15, 0, 100);
+  g.fans.loyalty = clamp(g.fans.loyalty - 8, 0, 100);
+  g.buzz = clamp(g.buzz + 12, 0, 100);
+  g.member_ids = g.member_ids.filter((x) => x !== idolId);
+  delete g.positions[idolId];
+  autoPositions(state, g);
+  for (const m of members(state, g)) {
+    m.condition.mood = clamp(m.condition.mood - 10, 0, 100);
+    m.condition.stress = clamp(m.condition.stress + 8, 0, 100);
+    m.loyalty = clamp(m.loyalty - 5, 0, 100);
+  }
+  i.group_ids = i.group_ids.filter((x) => x !== groupId);
+  i.positions = [];
+  i.condition.mood = clamp(i.condition.mood - 25, 0, 100);
+  i.loyalty = clamp(i.loyalty - 15, 0, 100);
+  i.personal_fame *= 0.8;
+  backToTrainee(state, i);
+  const vars = { name: i.stage_name, group: g.name, fandom: g.fandom_name, agency: player(state).name, lost: lost.core + lost.casual };
+  player(state).reputation = clamp(player(state).reputation - 2, 0, 100);
+  pushNews(state, { kind: 'kicked', vars, group_id: g.id, idol_id: i.id });
+  addLog(state, 'log.kicked', { name: i.stage_name, group: g.name });
+  if (release) releaseIdol(state, idolId);
+}
+
+/** Bubarkan grup/unit/solo: fansnya hilang; sebagian kecil ikut ke proyek lain anggotanya, fans grup lain ikut resah. */
+export function disbandGroup(state: GameState, groupId: ID): void {
+  const g = exitGroup(state, groupId);
+  const x = balance.exit;
+  const lost = exitImpact(state, g, null);
+  if (g.manager_id) assignManager(state, g.id, null);
+  g.status = 'disbanded';
+  const debuted = g.debut_week !== null;
+  for (const m of members(state, g)) {
+    m.condition.mood = clamp(m.condition.mood - 25, 0, 100);
+    m.loyalty = clamp(m.loyalty - 10, 0, 100);
+    m.personal_fame *= 0.85;
+    for (const id of m.group_ids) {
+      const o = state.groups[id];
+      if (o && o.status !== 'disbanded') addFans(o.fans, 'core', (g.fans.core * x.disband_follow) / g.member_ids.length);
+    }
+    backToTrainee(state, m);
+  }
+  if (debuted)
+    for (const o of Object.values(state.groups))
+      if (o.agency_id === g.agency_id && o.status !== 'disbanded') {
+        addFans(o.fans, 'core', -o.fans.core * x.disband_other);
+        o.fans.mood = clamp(o.fans.mood - 6, 0, 100);
+      }
+  if (debuted) player(state).reputation = clamp(player(state).reputation - x.disband_rep, 0, 100);
+  delete state.group_promo[g.id];
+  delete state.show_attendance[g.id];
+  state.collab_offers = (state.collab_offers ?? []).filter((o) => o.my_group !== g.id);
+  if (state.focus_groups) state.focus_groups = state.focus_groups.filter((id) => id !== g.id);
+  pushNews(state, { kind: 'disband', vars: { name: g.name, group: g.name, fandom: g.fandom_name, agency: player(state).name, lost: lost.core + lost.casual }, group_id: g.id });
+  addLog(state, 'log.disbanded', { group: g.name });
 }
 
 /** Tambah member ke grup yang sudah debut → pengumuman publik + pop-up reaksi. */

@@ -2,8 +2,10 @@
 import { dismissWorkResults } from './works';
 import { declineRenewal, finalizeRenewal, respondRenewal, snoozeRenewal, startRenewal } from './renewal';
 import { z } from 'zod';
-import { addMember, createGroup, releaseIdol, setPositions, setStaff, updateGroupInfo } from './agency';
+import { addMember, disbandGroup, removeMember, createGroup, releaseIdol, setPositions, setStaff, updateGroupInfo } from './agency';
 import { advanceWeek } from './advance';
+import { answerLabel, askConcert, inviteToLabel } from './label';
+import { NEWS_RESPONSES, respondArticle } from './news';
 import { acceptCollabOffer, answerCounter, declineCollabOffer, proposeCollab } from './collab';
 import { buyDemo, sellDemo } from './demos';
 import { setMerchLines } from './shop';
@@ -16,7 +18,7 @@ import { gainExp, hasUnlock } from './levels';
 import { availableShows } from './musicshow';
 import { answerCreationOffer } from './creations';
 import { answerProposal, assignManager } from './managers';
-import { buyStake, foundLabel, inviteToLabel, transferTrainee } from './holdings';
+import { buyStake, foundLabel, transferTrainee } from './holdings';
 import { migrateState } from './idol';
 import { GameError, recruit, signCandidate, dropCandidate, startAudition } from './recruit';
 import { acceptWish, declineWish } from './wishes';
@@ -47,6 +49,11 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('buy_stake'), agency_id: z.string(), step: z.union([z.literal(0.1), z.literal(0.25), z.literal(0.51)]) }),
   z.object({ type: z.literal('found_label'), name: z.string().trim().min(1).max(14), color: z.string().regex(/^#[0-9A-Fa-f]{6}$/), logo: z.number().int().min(0).max(LOGO_STYLES - 1) }),
   z.object({ type: z.literal('invite_label'), agency_id: z.string() }),
+  z.object({ type: z.literal('ask_label'), agency_id: id }),
+  z.object({ type: z.literal('answer_label'), request_id: id, accept: z.boolean() }),
+  z.object({ type: z.literal('respond_article'), article_id: id, response: z.enum(NEWS_RESPONSES) }),
+  z.object({ type: z.literal('remove_member'), group_id: id, idol_id: id, release: z.boolean() }),
+  z.object({ type: z.literal('disband_group'), group_id: id }),
   z.object({ type: z.literal('add_member'), group_id: z.string(), idol_id: z.string() }),
   z.object({ type: z.literal('creation_offer'), choice: z.enum(['accept', 'decline', 'counter']), ask: z.number().int().min(0).max(1e10).optional() }),
   z.object({ type: z.literal('dismiss_creation_nego') }),
@@ -189,6 +196,21 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'add_member':
         addMember(state, action.group_id, action.idol_id);
+        break;
+      case 'remove_member':
+        removeMember(state, action.group_id, action.idol_id, action.release);
+        break;
+      case 'disband_group':
+        disbandGroup(state, action.group_id);
+        break;
+      case 'respond_article':
+        respondArticle(state, action.article_id, action.response);
+        break;
+      case 'ask_label':
+        askConcert(state, action.agency_id);
+        break;
+      case 'answer_label':
+        answerLabel(state, action.request_id, action.accept);
         break;
       case 'invite_label':
         inviteToLabel(state, action.agency_id);

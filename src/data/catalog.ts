@@ -13,6 +13,7 @@ import merchRaw from '@data/merch.json';
 import workTitlesRaw from '@data/work_titles.json';
 import staffRaw from '@data/production_staff.json';
 import managersRaw from '@data/managers.json';
+import newsRaw from '@data/news.json';
 import titlesRaw from '@data/titles.json';
 import collabsRaw from '@data/collabs.json';
 import overseasRaw from '@data/overseas_artists.json';
@@ -67,6 +68,11 @@ export const productionStaff = lazy(() => z.object({
   sets: z.array(z.object({ id: z.string(), cost: z.number(), bonus: z.number(), fits: z.array(z.string()), backdrop: z.string() })),
 }).parse(staffRaw));
 
+/** Jenis berita & gosip kanal berita (teks di i18n `art.*`). */
+export const newsDefs = lazy(() => z.array(z.object({
+  id: z.string(), cat: z.enum(['release', 'chart', 'industry', 'gossip']), tone: z.enum(['good', 'neutral', 'bad']), titles: z.number().int().min(1), art: z.string(), anim: z.string(),
+  gossip: z.object({ scope: z.enum(['idol', 'group', 'pair']), weight: z.number(), truth: z.number() }).optional(),
+})).parse(newsRaw));
 /** Manajer artis fiktif yang bisa ditugaskan ke grup (data/managers.json). */
 export const managerDefs = lazy(() => z.array(z.object({
   id: z.string(), name: z.string(), gender: z.enum(['female', 'male']), skill: z.number().int().min(1).max(3), salary: z.number(), min_level: z.number(), styles: z.array(z.string()),

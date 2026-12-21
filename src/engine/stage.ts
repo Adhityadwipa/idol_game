@@ -102,6 +102,8 @@ export interface TourInput {
   stops: { market: Market; venue: VenueId }[];
   ticket_mult: number;
   idol_share: number;
+  /** Porsi biaya yang ditanggung pemain (hanya diisi server). */
+  cost_share?: number;
 }
 
 /** Grup agensi lain yang bernaung di label kita (boleh ikut konser label), terpopuler dulu. */
@@ -109,6 +111,9 @@ export function labelGroups(state: GameState): Group[] {
   const ids = (state.label?.members ?? []).filter((id) => state.agencies[id] && !state.agencies[id]!.bankrupt);
   return Object.values(state.groups).filter((g) => ids.includes(g.agency_id) && g.status === 'active' && g.type !== 'project' && g.release_ids.length > 0).sort((a, b) => groupFans(b) - groupFans(a));
 }
+
+/** Agensi rekanan sudah menyetujui ajakan konser label. */
+export const labelAgreed = (state: GameState, agencyId: ID): boolean => { const r = state.label?.replies?.[agencyId]; return !!r?.ok && r.until > state.week; };
 
 /** Sisa jeda (minggu) sebelum konser label berikutnya. */
 export function labelWait(state: GameState): number {
@@ -125,7 +130,7 @@ function partnerShares(state: GameState, gs: Group[], demand: number[]): Record<
 }
 const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
 
-export function tourAllowed(state: GameState, input: TourInput): string | null {
+export function tourAllowed(state: GameState, input: TourInput, beforeReply = false): string | null {
   const gs = input.group_ids.map((id) => state.groups[id]);
   if (!gs.length || new Set(input.group_ids).size !== gs.length) return 'err.invalid';
   const mine = gs.filter((g) => g?.agency_id === state.player_agency_id && g.status === 'active').length;
@@ -133,6 +138,7 @@ export function tourAllowed(state: GameState, input: TourInput): string | null {
     const partners = new Set(labelGroups(state).map((g) => g.id));
     if (gs.some((g) => !g || (g.agency_id === state.player_agency_id ? g.status !== 'active' : !partners.has(g.id)))) return 'err.invalid';
     if (!mine || mine === gs.length) return 'err.labelTourMin';
+    if (!beforeReply && gs.some((g) => g!.agency_id !== state.player_agency_id && !labelAgreed(state, g!.agency_id))) return 'err.labelNoReply';
     if (labelWait(state)) return 'err.labelWait';
   } else if (mine !== gs.length) return 'err.invalid';
   if (input.kind === 'agency' && gs.length < 2) return 'err.agencyTourMin';
@@ -156,7 +162,7 @@ export function tourAllowed(state: GameState, input: TourInput): string | null {
 }
 
 export function tourCost(input: TourInput): number {
-  return input.stops.reduce((n, st) => n + VENUES[st.venue].cost + (st.market === 'KR' ? 0 : TOUR_TRAVEL), 0);
+  return Math.round(input.stops.reduce((n, st) => n + VENUES[st.venue].cost + (st.market === 'KR' ? 0 : TOUR_TRAVEL), 0) * (input.cost_share ?? 1));
 }
 
 /** Perkiraan per kota + total (transparan, tanpa acak). */
@@ -192,7 +198,7 @@ export function planTour(state: GameState, input: TourInput): Tour {
   const gs = input.group_ids.map((id) => state.groups[id]!).sort((x, y) => Number(y.agency_id === a.id) - Number(x.agency_id === a.id));
   const id = uid(state, 't');
   const name = input.kind === 'label' ? `${state.label!.name} ${input.stops.length > 1 ? 'Label Tour' : 'Label Concert'}` : input.kind === 'agency' ? `${a.name} Family Tour` : `${gs[0]!.name} World Tour`;
-  const tour: Tour = { id, kind: input.kind, name, group_ids: gs.map((g) => g.id), concert_ids: [], start_week: state.week + 3 };
+  const tour: Tour = { id, kind: input.kind, name, group_ids: gs.map((g) => g.id), concert_ids: [], start_week: state.week + 3, ...(input.cost_share ? { cost_share: input.cost_share } : {}) };
   input.stops.forEach((st, k) => {
     const v = VENUES[st.venue];
     const c: Concert = {
@@ -275,7 +281,7 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     const tour = c.tour_id ? state.tours?.find((x) => x.id === c.tour_id) : undefined;
     if (tour && !tour.done && tour.concert_ids.every((id) => state.concerts.find((k) => k.id === id)?.result)) {
       const ks = tour.concert_ids.map((id) => state.concerts.find((k) => k.id === id)!);
-      const cost = ks.reduce((n, k) => n + VENUES[k.venue].cost + (k.market === 'KR' ? 0 : TOUR_TRAVEL), 0);
+      const cost = ks.reduce((n, k) => n + VENUES[k.venue].cost + (k.market === 'KR' ? 0 : TOUR_TRAVEL), 0) * (tour.cost_share ?? 1);
       const profit = ks.reduce((n, k) => n + (k.result!.revenue - (k.result!.idol_pay ?? 0) + k.result!.merch - (k.result!.partner_pay ?? 0)), 0) * INCOME - cost;
       tour.done = { attendance: ks.reduce((n, k) => n + k.result!.attendance, 0), capacity: ks.reduce((n, k) => n + k.result!.capacity, 0), profit: Math.round(profit), fans_gain: ks.reduce((n, k) => n + k.result!.fans_gain, 0) };
       report.lines.push({ key: tour.kind === 'label' ? 'rep.labelTourDone' : tour.kind === 'agency' ? 'rep.agencyTourDone' : 'rep.tourDone', vars: { name: tour.name, n: ks.length, att: tour.done.attendance }, group_id: g.id });
@@ -564,7 +570,7 @@ export function runAwards(state: GameState, report: WeekReport): void {
   }
   const top = results.find((r) => DAESANG.includes(r.category)) ?? results[0];
   const topName = top ? (top.winner_idol ? state.idols[top.winner_idol]?.stage_name : state.groups[top.winner_group]?.name) : undefined;
-  post(state, { kind: 'news', key: 'feed.news.award', vars: { ceremony: cer.id, group: topName ?? '-' }, likes: rng.int(5000, 50000) });
+  post(state, { kind: 'news', key: 'feed.news.award', vars: { ceremony: cer.id, group: topName ?? '-' }, group_id: top?.winner_group, idol_id: top?.winner_idol, likes: rng.int(5000, 50000) });
   if (weekOfYear === 48) {
     for (const g of Object.values(state.groups)) g.year_points = 0;
     for (const i of Object.values(state.idols)) if (i.year_works) delete i.year_works;

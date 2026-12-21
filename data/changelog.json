@@ -1,5 +1,28 @@
 [
   {
+    "version": "3.2",
+    "notes": {
+      "id": [
+        "Menu Berita (K-POP DAILY): artikel bergambar tentang semua artis, dari comeback, trofi, dan grup bubar sampai gosip.",
+        "Berita tentang artis kita bisa ditanggapi: benarkan, bantah, tidak berkomentar, atau tuntut. Membantah kabar yang ternyata benar bisa terbongkar.",
+        "Keluarkan member atau bubarkan grup/solo dari menu Grup. Fans ikut pergi, dan beritanya muncul sebagai pop-up.",
+        "Agensi lain kini bebas menerima atau menolak ajakan label dan konser label. Mereka juga bisa mengajukan konser, kolaborasi, bantuan dana, trainee, atau minta keluar."
+      ],
+      "en": [
+        "News menu (K-POP DAILY): illustrated articles about every artist, from comebacks, trophies and disbandments to gossip.",
+        "Respond to news about your artists: confirm, deny, no comment or sue. Denying something true can be exposed.",
+        "Remove a member or disband a group/solo act from the Groups menu. Fans leave too, and the news appears as a pop-up.",
+        "Other agencies are now free to accept or refuse label and label concert invitations. They can also request concerts, collabs, funding, trainee moves, or ask to leave."
+      ],
+      "ko": [
+        "뉴스 메뉴(K-POP DAILY): 컴백, 트로피, 해체부터 가십까지 모든 아티스트의 소식을 그림 기사로 볼 수 있습니다.",
+        "우리 아티스트 관련 뉴스에 인정, 부인, 무대응, 고소로 대응할 수 있습니다. 사실을 부인하면 들통날 수 있습니다.",
+        "그룹 메뉴에서 멤버를 제외하거나 그룹·솔로를 해체할 수 있습니다. 팬이 떠나고 소식이 팝업으로 나옵니다.",
+        "다른 소속사가 레이블과 레이블 콘서트 제안을 스스로 수락하거나 거절합니다. 콘서트, 컬래버, 자금, 연습생 이동, 탈퇴도 직접 요청합니다."
+      ]
+    }
+  },
+  {
     "version": "3.1",
     "notes": {
       "id": [
