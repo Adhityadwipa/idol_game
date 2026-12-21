@@ -139,7 +139,9 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
   // 4. konser yang digelar minggu ini
   for (const c of after.concerts.filter((x) => x.week === before.week && x.result && after.groups[x.group_id]?.agency_id === me)) {
     const g = after.groups[c.group_id]!;
-    out.push({ id: `con-${c.id}`, backdrop: 'concert', anim: 'dance-4', members: members(after, g).map((m) => pm(m)), title: 'wk.concert', vars: { venue: c.venue }, venue: c.venue, icon: 'concert', day: 6, crowd: c.result!.attendance / c.result!.capacity, lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], confetti: c.result!.attendance >= c.result!.capacity, lines: g.member_ids });
+    // tur agensi/konser label: wakil tiap grup ikut di panggung
+    const cast = c.group_ids ? c.group_ids.flatMap((id) => (after.groups[id] ? members(after, after.groups[id]!).slice(0, 4) : [])).slice(0, 12) : members(after, g);
+    out.push({ id: `con-${c.id}`, backdrop: 'concert', anim: 'dance-4', members: cast.map((m) => pm(m)), title: 'wk.concert', vars: { venue: c.venue }, venue: c.venue, icon: 'concert', day: 6, crowd: c.result!.attendance / c.result!.capacity, lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], confetti: c.result!.attendance >= c.result!.capacity, lines: g.member_ids });
   }
 
   // 5. survival show (bila trainee pemain masih ikut)

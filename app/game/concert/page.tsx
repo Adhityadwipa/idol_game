@@ -5,7 +5,7 @@ import { MARKETS, type GameState, type Group, type Market, type VenueId } from '
 import { members } from '@/engine/group';
 import { balance } from '@/engine/core';
 import { hasUnlock, unlockLevel } from '@/engine/levels';
-import { concertAllowed, concertForecast, TOUR_MAX_STOPS, tourAllowed, tourForecast, venuesIn, VENUES, type TourInput } from '@/engine/stage';
+import { concertAllowed, concertForecast, labelGroups, labelWait, TOUR_MAX_STOPS, tourAllowed, tourForecast, venuesIn, VENUES, type TourInput } from '@/engine/stage';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Logo } from '@/ui/game/assets';
@@ -13,7 +13,9 @@ import { Card, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 import { PerformanceView } from '@/ui/game/PerformanceView';
 
 const CON = balance.concert;
-type Mode = 'single' | 'world' | 'agency';
+type Mode = 'single' | 'world' | 'agency' | 'label';
+/** Maks grup di konser label (sama dengan batas aksi plan_tour). */
+const LABEL_MAX = 12;
 type Place = Market | 'online';
 /** Warna "bendera" pixel fiktif per wilayah (bukan bendera resmi). */
 const FLAG: Record<Place, [string, string, string]> = {
@@ -81,6 +83,8 @@ export default function ConcertPage() {
   const [step, setStep] = useState<'country' | 'venue'>('country');
   const [gid, setGid] = useState(focus[0]?.id ?? '');
   const [agencyIds, setAgencyIds] = useState<string[]>(allActive.map((g) => g.id));
+  const partners = labelGroups(s);
+  const [labelIds, setLabelIds] = useState<string[]>([...allActive.slice(0, 3), ...partners.slice(0, 3)].map((g) => g.id));
   const [places, setPlaces] = useState<Place[]>([]);
   const [picks, setPicks] = useState<Partial<Record<Place, VenueId>>>({});
   const [preview, setPreview] = useState<VenueId>('hall');
@@ -90,7 +94,14 @@ export default function ConcertPage() {
   const [view, setView] = useState<'plan' | 'last'>('plan');
   const g = s.groups[gid];
   if (!g) return <p className="text-lilac">{t('collab.needActive')}</p>;
-  const gs = mode === 'agency' ? agencyIds.map((id) => s.groups[id]!).filter(Boolean) : [g];
+  const gs = mode === 'agency' ? agencyIds.map((id) => s.groups[id]!).filter(Boolean) : mode === 'label' ? labelIds.map((id) => s.groups[id]!).filter(Boolean) : [g];
+  const wait = labelWait(s);
+  const toggleLabel = (x: Group) => setLabelIds((ids) => {
+    if (!ids.includes(x.id)) return ids.length < LABEL_MAX ? [...ids, x.id] : ids;
+    // minimal 1 grup kita dan 1 grup rekanan
+    const own = (id: string) => s.groups[id]?.agency_id === a.id;
+    return ids.filter((id) => own(id) === own(x.id)).length > 1 ? ids.filter((id) => id !== x.id) : ids;
+  });
   const tour = mode !== 'single';
   const maxStops = tour ? TOUR_MAX_STOPS : 1;
   const last = [...s.concerts].reverse().find((c) => c.result && s.groups[c.group_id]?.agency_id === a.id);
@@ -107,11 +118,11 @@ export default function ConcertPage() {
 
   // ---- tur ----
   const tourInput: TourInput | null = tour && places.length && places.every((p) => picks[p])
-    ? { kind: mode === 'agency' ? 'agency' : 'world', group_ids: gs.map((x) => x.id), stops: places.map((p) => ({ market: p as Market, venue: picks[p]! })), ticket_mult: mult, idol_share: share }
+    ? { kind: mode, group_ids: gs.map((x) => x.id), stops: places.map((p) => ({ market: p as Market, venue: picks[p]! })), ticket_mult: mult, idol_share: share }
     : null;
   const tf = tourInput ? tourForecast(s, tourInput) : null;
   const tourWhy = tourInput ? tourAllowed(s, tourInput) : 'need';
-  const songs = Math.max(...gs.map((x) => x.release_ids.length)) + (mode === 'agency' ? gs.length : 0);
+  const songs = Math.max(...gs.map((x) => x.release_ids.length)) + (mode === 'world' ? 0 : gs.length);
 
   const togglePlace = (p: Place) => {
     setPlaces((ps) => (ps.includes(p) ? ps.filter((x) => x !== p) : maxStops === 1 ? [p] : ps.length < maxStops ? [...ps, p] : ps));
@@ -166,19 +177,39 @@ export default function ConcertPage() {
       )}
 
       {/* jenis: konser / tur dunia / tur agensi */}
-      <div className="grid grid-cols-3 gap-1" role="tablist" aria-label={t('tour.mode')}>
-        {(['single', 'world', 'agency'] as const).map((m) => (
-          <button key={m} role="tab" aria-selected={mode === m} data-testid={`con-mode-${m}`} disabled={m === 'agency' && allActive.length < 2}
+      <div className="grid grid-cols-2 gap-1 sm:grid-cols-4" role="tablist" aria-label={t('tour.mode')}>
+        {(['single', 'world', 'agency', 'label'] as const).map((m) => (
+          <button key={m} role="tab" aria-selected={mode === m} data-testid={`con-mode-${m}`} disabled={(m === 'agency' && allActive.length < 2) || (m === 'label' && !partners.length)}
             className={`px-btn px-1 text-sm ${mode === m ? '' : 'secondary'}`} onClick={() => switchMode(m)}>
-            <PxIcon name={m === 'single' ? 'concert' : m === 'world' ? 'plane' : 'building'} /> {t(`tour.mode.${m}`)}
+            <PxIcon name={m === 'single' ? 'concert' : m === 'world' ? 'plane' : m === 'label' ? 'collab' : 'building'} /> {t(`tour.mode.${m}`)}
           </button>
         ))}
       </div>
       {allActive.length < 2 && <p className="text-xs text-lilac">{t('tour.agencyNeed')}</p>}
-      <p className="text-sm text-lilac">{t(`tour.info.${mode}`, { max: TOUR_MAX_STOPS })}</p>
+      {!partners.length && <p className="text-xs text-lilac">{t('tour.labelNeed')}</p>}
+      <p className="text-sm text-lilac">{t(`tour.info.${mode}`, { max: TOUR_MAX_STOPS, pct: Math.round(CON.label_partner_share * 100), n: CON.label_gap })}</p>
+      {mode === 'label' && wait > 0 && <p className="text-gold">{t('err.labelWait', { n: wait })}</p>}
 
       {/* grup */}
-      {mode !== 'agency' ? (
+      {mode === 'label' ? (
+        <div className="flex flex-col gap-2" data-testid="label-groups">
+          {[a.id, ...new Set(partners.map((x) => x.agency_id))].map((aid) => (
+            <div key={aid}>
+              <b className={aid === a.id ? 'text-gold' : 'text-lilac'}>{s.agencies[aid]!.name}</b>
+              <div className="mt-1 flex flex-wrap gap-2">
+                {(aid === a.id ? allActive : partners.filter((x) => x.agency_id === aid)).map((x) => {
+                  const on = labelIds.includes(x.id);
+                  return (
+                    <button key={x.id} role="checkbox" aria-checked={on} className={`flex min-h-11 items-center gap-2 border-2 px-2 ${on ? 'border-gold bg-violet' : 'border-violet bg-night opacity-70'}`} onClick={() => toggleLabel(x)}>
+                      {on && <PxIcon name="check" />} <Logo name={x.name} color={x.official_colors[0]!} style={x.logo_style} scale={1} /> {x.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : mode !== 'agency' ? (
         focus.length > 1 && (
           <div className="flex gap-2 overflow-x-auto" role="radiogroup" aria-label={t('con.group')}>
             {focus.map((x) => (
@@ -234,7 +265,7 @@ export default function ConcertPage() {
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4" role="radiogroup">
                 {placeVenues(p).map((vk) => {
                   const fill = tour
-                    ? (tourForecast(s, { kind: mode === 'agency' ? 'agency' : 'world', group_ids: gs.map((x) => x.id), stops: [{ market: p as Market, venue: vk }], ticket_mult: 1, idol_share: share }).stops[0]?.fill ?? 0)
+                    ? (tourForecast(s, { kind: mode, group_ids: gs.map((x) => x.id), stops: [{ market: p as Market, venue: vk }], ticket_mult: 1, idol_share: share }).stops[0]?.fill ?? 0)
                     : (concertForecast(s, g.id, vk, p === 'online' ? 'KR' : p, 1, { price: VENUES[vk].ticket, share })?.fill ?? 0);
                   return (
                     <VenueCard key={vk} s={s} k={vk} gid={g.id} on={picks[p] === vk} fill={fill} songsOk={tour ? songs >= VENUES[vk].releases : undefined}
@@ -284,6 +315,7 @@ export default function ConcertPage() {
                 <dt>{t('con.revenue')}</dt><dd className="text-right tabular-nums">{money(single.revenue)}</dd>
                 <dt>{t('con.idolPay')}</dt><dd className="text-right tabular-nums text-pink">{money(single.idolPay)} <span className="text-lilac">({money(single.perMember)}/{t('con.member')})</span></dd>
                 <dt>{t('con.merch')}</dt><dd className="text-right tabular-nums">{money(single.merch)}</dd>
+                <dt>{t('con.overhead')}</dt><dd className="text-right tabular-nums text-ruby">−{money(single.overhead)}</dd>
                 <dt>{t('con.rental')}</dt><dd className="text-right tabular-nums text-ruby">−{money(single.rental)}</dd>
                 <dt className="font-bold">{t('con.profit')}</dt><dd className={`text-right font-bold tabular-nums ${single.profit >= 0 ? 'text-mint' : 'text-ruby'}`}>{money(single.profit)}</dd>
               </dl>
@@ -302,12 +334,13 @@ export default function ConcertPage() {
                 <dl className="mt-2 grid grid-cols-2 gap-x-3">
                   <dt>{t('con.forecast')}</dt><dd className="text-right tabular-nums">{num(tf.attendance)} / {num(tf.capacity)}</dd>
                   <dt>{t('con.idolPay')}</dt><dd className="text-right tabular-nums text-pink">{money(tf.idolPay)}</dd>
+                  {tf.partner > 0 && <><dt>{t('tour.partnerPay')}</dt><dd className="text-right tabular-nums text-sky">{money(tf.partner)}</dd></>}
                   <dt>{t('tour.cost')}</dt><dd className="text-right tabular-nums text-ruby">−{money(tf.cost)}</dd>
                   <dt className="font-bold">{t('con.profit')}</dt><dd className={`text-right font-bold tabular-nums ${tf.profit >= 0 ? 'text-mint' : 'text-ruby'}`}>{money(tf.profit)}</dd>
                 </dl>
               </div>
             )}
-            {tour && tourWhy && tourWhy !== 'need' && <p className="mt-1 text-sm text-gold">{t(tourWhy, { n: 0, max: TOUR_MAX_STOPS })}</p>}
+            {tour && tourWhy && tourWhy !== 'need' && <p className="mt-1 text-sm text-gold">{t(tourWhy, { n: wait, max: TOUR_MAX_STOPS })}</p>}
             {!tour && singleWhy && singleWhy !== 'need' && <p className="mt-1 text-sm text-gold">{t(singleWhy, { n: v.releases })}</p>}
             {!tour ? (
               <button className="px-btn mt-3 w-full" disabled={a.money < v.cost || !!singleWhy || !place} data-testid="concert-start"
@@ -317,7 +350,7 @@ export default function ConcertPage() {
             ) : (
               <button className="px-btn gold mt-3 w-full" disabled={!tourInput || !!tourWhy || a.money < (tf?.cost ?? 0)} data-testid="tour-start"
                 onClick={async () => { if (tourInput && (await dispatch({ type: 'plan_tour', ...tourInput }))) { setStep('country'); setPlaces([]); setPicks({}); } }}>
-                <PxIcon name="plane" /> {t(mode === 'agency' ? 'tour.startAgency' : 'tour.startWorld', { n: places.length })} · {money(tf?.cost ?? 0)}
+                <PxIcon name="plane" /> {t(mode === 'label' ? 'tour.startLabel' : mode === 'agency' ? 'tour.startAgency' : 'tour.startWorld', { n: places.length })} · {money(tf?.cost ?? 0)}
               </button>
             )}
           </Card>
@@ -336,7 +369,7 @@ export default function ConcertPage() {
           <ul className="flex flex-col gap-1 text-sm" data-testid="tour-history">
             {tours.map((x) => (
               <li key={x.id} className="flex flex-wrap items-center gap-2 bg-night/60 p-1.5">
-                <Tag tone={x.kind === 'agency' ? 'pink' : 'sky'}>{t(`tour.mode.${x.kind}`)}</Tag>
+                <Tag tone={x.kind === 'label' ? 'gold' : x.kind === 'agency' ? 'pink' : 'sky'}>{t(`tour.mode.${x.kind}`)}</Tag>
                 <b>{x.name}</b>
                 <span className="text-lilac">{x.concert_ids.map((id) => s.concerts.find((c) => c.id === id)?.market).filter(Boolean).map((m) => t(`market.${m}`)).join(' → ')}</span>
                 {x.done ? <span className="text-mint">{num(x.done.attendance)}/{num(x.done.capacity)} · {money(x.done.profit)} · +{num(x.done.fans_gain)} fans</span> : <Tag tone="gold">{t('tour.ongoing')}</Tag>}
@@ -348,7 +381,7 @@ export default function ConcertPage() {
       {last?.result && (
         <Card>
           <h2 className="font-bold text-gold">{t('con.last')}</h2>
-          <p className="text-sm">{(last.group_ids ?? [last.group_id]).map((id) => s.groups[id]?.name).join(' · ')} · {t(`venue.${last.venue}`)} · {num(last.result.attendance)}/{num(last.result.capacity)} · {money(last.result.revenue - (last.result.idol_pay ?? 0) + last.result.merch)} · {t('con.idolPay')}: {money(last.result.idol_pay ?? 0)} · +{num(last.result.fans_gain)} fans{last.result.attendance >= last.result.capacity ? ' · SOLD OUT' : ''}</p>
+          <p className="text-sm">{(last.group_ids ?? [last.group_id]).map((id) => s.groups[id]?.name).join(' · ')} · {t(`venue.${last.venue}`)} · {num(last.result.attendance)}/{num(last.result.capacity)} · {money((last.result.revenue - (last.result.idol_pay ?? 0) + last.result.merch - (last.result.partner_pay ?? 0)) * balance.economy.player_income_mult)} · {t('con.idolPay')}: {money(last.result.idol_pay ?? 0)} · +{num(last.result.fans_gain)} fans{last.result.attendance >= last.result.capacity ? ' · SOLD OUT' : ''}</p>
         </Card>
       )}
     </div>

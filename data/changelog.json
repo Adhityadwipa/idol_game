@@ -1,5 +1,25 @@
 [
   {
+    "version": "3.0",
+    "notes": {
+      "id": [
+        "Konser label: gelar konser atau tur bersama grup dari agensi lain yang satu label (menu Konser → Konser label). Agensi rekanan mendapat bagian dari pendapatan yang dibawa fans mereka, dan relasi naik.",
+        "Manajer kini juga mengajukan konser, kolaborasi, dan kontrak brand. Kamu tinggal menyetujui, minta ide lain, atau menolak.",
+        "Perkiraan untung konser dan tur kini sama dengan uang yang benar-benar masuk (pajak & operasional ditampilkan)."
+      ],
+      "en": [
+        "Label concerts: hold a concert or tour with groups from other agencies in your label (Concert menu → Label concert). Partner agencies get a share of the income their fans bring, and relations improve.",
+        "Managers now also propose concerts, collaborations and brand deals. Just approve, ask for another idea, or decline.",
+        "Concert and tour profit forecasts now match the money you actually receive (tax & operations shown)."
+      ],
+      "ko": [
+        "레이블 콘서트: 같은 레이블의 다른 소속사 그룹과 콘서트나 투어를 열 수 있습니다(콘서트 메뉴 → 레이블 콘서트). 파트너 소속사는 자기 팬이 만든 수익의 일부를 받고 관계도 좋아집니다.",
+        "매니저가 콘서트, 컬래버, 브랜드 계약도 제안합니다. 승인, 다른 아이디어 요청, 거절만 하면 됩니다.",
+        "콘서트·투어 예상 수익이 실제 입금액과 일치합니다(세금·운영비 표시)."
+      ]
+    }
+  },
+  {
     "version": "2.9",
     "notes": {
       "id": [

@@ -50,3 +50,7 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 ## Manajer artis (V2.9)
 - Grup Fokus tetap maks 2 (dikerjakan sendiri & tampil di gedung). Grup lain tidak lagi "diam" bila punya manajer (`isFrozenIdol` vs `isUnfocusedIdol`).
 - Comeback/debut dan rencana promosi selalu butuh persetujuan; latihan, 7 tahap produksi, dan tawaran job untuk grup itu diputuskan manajer. Anggaran & jeda di `balance.manager`.
+
+## Konser label & keseimbangan manajer (V3.0)
+- Pemain menanggung biaya; rekanan menerima 70% dari porsi pendapatan yang dibawa fans grupnya (`concert.label_partner_share`), jeda `label_gap` 12 minggu.
+- Simulasi 96 minggu × 3 seed, 1 grup, semua proposal disetujui, modal ₩800 jt: ★1 ≈ ₩1,3–2,0 M, ★2 ≈ ₩2,2–3,0 M, ★3 ≈ ₩2,8–3,5 M; tidak ada yang bangkrut, jadi angka gaji/anggaran tidak diubah.

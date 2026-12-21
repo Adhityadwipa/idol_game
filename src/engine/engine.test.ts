@@ -954,6 +954,75 @@ describe('grup proyek survival & grup fokus', () => {
       expect(shows).toBeGreaterThan(0);
       expect(isFrozenIdol(s, s.idols[s.groups[gid]!.member_ids[0]!]!)).toBe(false);
     });
+    it('manajer mengajukan konser, kolab & brand; lepas manajer mengembalikan tawaran', async () => {
+      const start = await three();
+      const gid = start.idle;
+      let s = start.s;
+      const g = s.groups[gid]!;
+      g.status = 'active';
+      g.last_release_week = s.week - 6; // terlalu dekat untuk comeback, promosi rilis sudah lewat
+      g.release_ids = ['x', 'y'];
+      g.fans.by_country.KR = 60_000;
+      g.fans.core = 20_000;
+      s.idols[g.member_ids[0]!]!.status = 'active';
+      s = applyAction(s, { type: 'assign_manager', group_id: gid, manager_id: 'm_yerim' }).state;
+      const con = s.manager_proposals![0]!;
+      expect(con.kind).toBe('concert');
+      const booked = applyAction(s, { type: 'answer_proposal', proposal_id: con.id, answer: 'approve' }).state;
+      expect(booked.concerts).toHaveLength(1);
+      expect(player(booked).money).toBeLessThan(player(s).money);
+      const npc = Object.values(s.groups).find((x) => x.agency_id !== s.player_agency_id && x.status === 'active')!;
+      const { collabDefs } = await import('@/data/catalog');
+      const { brands } = await import('@/data/catalog');
+      const { runManagers } = await import('./managers');
+      s.manager_proposals = [];
+      s.collab_offers = [{ id: 'co1', type: collabDefs()[0]!.id, their_group: npc.id, my_group: gid, profit_split: 0.5, expires: s.week + 3 }];
+      s.brand_offers = [{ id: 'bo1', brand_id: brands()[0]!.id, idol_id: g.member_ids[0]!, weeks: 8, fee_week: 1_000_000, expires: s.week + 3, options: [{ weeks: 4, fee_week: 1_200_000 }, { weeks: 8, fee_week: 1_000_000 }] }];
+      runManagers(s, { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] });
+      const of = (k: string) => s.manager_proposals!.find((p) => p.kind === k)!;
+      expect([of('collab'), of('brand'), of('concert')].every(Boolean)).toBe(true);
+      expect(s.collab_offers.length + s.brand_offers.length).toBe(0);
+      const other = applyAction(s, { type: 'answer_proposal', proposal_id: of('brand').id, answer: 'other' }).state;
+      const deal = applyAction(other, { type: 'answer_proposal', proposal_id: of('brand').id, answer: 'approve' }).state;
+      expect(deal.brand_deals![0]!.end - deal.week).toBe(4);
+      const col = applyAction(s, { type: 'answer_proposal', proposal_id: of('collab').id, answer: 'approve' });
+      expect(col.error).toBeUndefined();
+      expect(Object.values(col.state.collabs)[0]!.status).toBe('in_production');
+      const free = applyAction(s, { type: 'assign_manager', group_id: gid, manager_id: null }).state;
+      expect([free.collab_offers!.length, free.brand_offers!.length, free.manager_proposals!.length]).toEqual([1, 1, 0]);
+    });
+    it('konser label: grup kita + agensi satu label, rekanan dibayar, ada jeda', async () => {
+      const { labelGroups, labelWait, tourForecast, runConcerts } = await import('./stage');
+      const { s, idle } = await three();
+      s.groups[idle]!.status = 'active';
+      s.groups[idle]!.release_ids = ['x'];
+      const npc = Object.values(s.groups).find((g) => g.agency_id !== s.player_agency_id && g.status === 'active' && g.type !== 'project' && g.member_ids.length > 1)!;
+      npc.release_ids = ['n'];
+      const plan = { type: 'plan_tour' as const, kind: 'label' as const, group_ids: [npc.id, idle], stops: [{ market: 'KR' as const, venue: 'hall' as const }], ticket_mult: 1, idol_share: 0.2 };
+      expect(applyAction(s, plan).error).toBeTruthy(); // belum satu label
+      s.label = { name: 'Nova', color: '#FF6FA8', logo: 0, founded_week: 1, members: [npc.agency_id] };
+      expect(labelGroups(s).map((g) => g.id)).toContain(npc.id);
+      expect(applyAction(s, { ...plan, group_ids: [idle] }).error?.key).toBe('err.labelTourMin');
+      const f = tourForecast(s, plan);
+      expect(f.partner).toBeGreaterThan(0);
+      const r = applyAction(s, plan);
+      expect(r.error).toBeUndefined();
+      const t = r.state;
+      expect(t.concerts[0]!.group_id).toBe(idle); // penyelenggara = kita
+      expect(labelWait(t)).toBeGreaterThan(0);
+      const rel = t.agencies[npc.agency_id]!.relation;
+      const cash = t.agencies[npc.agency_id]!.money;
+      const mine = player(t).money;
+      t.week = t.concerts[0]!.week;
+      runConcerts(t, { week: t.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] });
+      const res = t.concerts[0]!.result!;
+      expect(t.agencies[npc.agency_id]!.money - cash).toBe(res.partner_pay);
+      expect(t.agencies[npc.agency_id]!.relation).toBeGreaterThan(rel);
+      // uang yang masuk = laba yang dilaporkan + biaya yang sudah dibayar di depan
+      expect(player(t).money - mine - f.cost).toBeCloseTo(t.tours![0]!.done!.profit, -1);
+      t.concerts = [];
+      expect(applyAction(t, plan).error?.key).toBe('err.labelWait');
+    });
     it('tolak → jeda, tanpa persetujuan tidak ada uang keluar; batas level & kapasitas', async () => {
       const { managerSalaries } = await import('./managers');
       const { s, idle } = await three();

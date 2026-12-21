@@ -18,6 +18,7 @@ type VenueCfg = { seats: number; cost: number; ticket: number; shows: number; le
 export const VENUES = balance.venues as Record<VenueId, VenueCfg>;
 export const VENUE_IDS = Object.keys(VENUES) as VenueId[];
 const CON = balance.concert;
+const INCOME = balance.economy.player_income_mult;
 
 /** Pengali harga tiket lama (dipertahankan untuk kompatibilitas aksi lama). */
 export const TICKET_MULTS = [0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6] as const;
@@ -50,8 +51,9 @@ export function concertForecast(state: GameState, groupId: ID, venue: VenueId, m
   const merch = attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3) * (venue === 'online' ? 0.2 : 1);
   const revenue = Math.round(sp.gross);
   const idolPay = Math.round(sp.idol);
-  const agency = Math.round(sp.agency + merch);
-  return { capacity, attendance, price, revenue, merch: Math.round(merch), idolPay, agency, rental: v.cost, profit: agency - v.cost, fill: attendance / capacity, perMember: Math.round(idolPay / Math.max(1, g.member_ids.length)) };
+  // pemain hanya menerima sebagian pemasukan (addMoney); perkiraan harus sama dengan yang benar-benar masuk
+  const agency = Math.round((sp.agency + merch) * INCOME);
+  return { capacity, attendance, price, revenue, merch: Math.round(merch), idolPay, agency, rental: v.cost, overhead: Math.round((sp.agency + merch) * (1 - INCOME)), profit: agency - v.cost, fill: attendance / capacity, perMember: Math.round(idolPay / Math.max(1, g.member_ids.length)) };
 }
 
 export function concertAllowed(state: GameState, groupId: ID, venue: VenueId): string | null {
@@ -71,7 +73,7 @@ export function planConcert(state: GameState, groupId: ID, venue: VenueId, marke
   if (!v.markets.includes(market)) throw new GameError('err.invalid');
   const why = concertAllowed(state, groupId, venue);
   if (why) throw new GameError(why, { n: v.releases });
-  if (state.concerts.some((c) => c.group_id === groupId && !c.result)) throw new GameError('err.busy');
+  if (state.concerts.some((c) => !c.result && (c.group_ids ?? [c.group_id]).includes(groupId))) throw new GameError('err.busy');
   const price = Math.round(opts.price ?? v.ticket * ticketMult);
   if (price < CON.ticket_min || price > CON.ticket_max) throw new GameError('err.invalid');
   const share = opts.share ?? CON.idol_share_default;
@@ -95,16 +97,44 @@ const AGENCY_OVERLAP = 0.8;
 export const venuesIn = (market: Market): VenueId[] => VENUE_IDS.filter((k) => !k.includes('tour') && k !== 'online' && VENUES[k].markets.includes(market)).sort((a, b) => VENUES[a].seats - VENUES[b].seats);
 
 export interface TourInput {
-  kind: 'world' | 'agency';
+  kind: Tour['kind'];
   group_ids: ID[];
   stops: { market: Market; venue: VenueId }[];
   ticket_mult: number;
   idol_share: number;
 }
 
+/** Grup agensi lain yang bernaung di label kita (boleh ikut konser label), terpopuler dulu. */
+export function labelGroups(state: GameState): Group[] {
+  const ids = (state.label?.members ?? []).filter((id) => state.agencies[id] && !state.agencies[id]!.bankrupt);
+  return Object.values(state.groups).filter((g) => ids.includes(g.agency_id) && g.status === 'active' && g.type !== 'project' && g.release_ids.length > 0).sort((a, b) => groupFans(b) - groupFans(a));
+}
+
+/** Sisa jeda (minggu) sebelum konser label berikutnya. */
+export function labelWait(state: GameState): number {
+  const last = Math.max(-Infinity, ...(state.tours ?? []).filter((x) => x.kind === 'label').map((x) => x.start_week));
+  return Math.max(0, last + CON.label_gap - state.week);
+}
+
+/** Porsi pendapatan tiap agensi rekanan, sebanding penonton yang dibawa grupnya; penyelenggara menanggung biaya dan menyimpan sisanya. */
+function partnerShares(state: GameState, gs: Group[], demand: number[]): Record<ID, number> {
+  const total = demand.reduce((a, b) => a + b, 0) || 1;
+  const out: Record<ID, number> = {};
+  gs.forEach((g, k) => { if (g.agency_id !== state.player_agency_id) out[g.agency_id] = (out[g.agency_id] ?? 0) + (demand[k]! / total) * CON.label_partner_share; });
+  return out;
+}
+const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+
 export function tourAllowed(state: GameState, input: TourInput): string | null {
   const gs = input.group_ids.map((id) => state.groups[id]);
-  if (!gs.length || gs.some((g) => !g || g.agency_id !== state.player_agency_id || g.status !== 'active')) return 'err.invalid';
+  if (!gs.length || new Set(input.group_ids).size !== gs.length) return 'err.invalid';
+  const mine = gs.filter((g) => g?.agency_id === state.player_agency_id && g.status === 'active').length;
+  if (input.kind === 'label') {
+    const partners = new Set(labelGroups(state).map((g) => g.id));
+    if (gs.some((g) => !g || (g.agency_id === state.player_agency_id ? g.status !== 'active' : !partners.has(g.id)))) return 'err.invalid';
+    if (!mine || mine === gs.length) return 'err.labelTourMin';
+    if (labelWait(state)) return 'err.labelWait';
+  } else if (mine !== gs.length) return 'err.invalid';
   if (input.kind === 'agency' && gs.length < 2) return 'err.agencyTourMin';
   if (input.kind === 'world' && gs.length !== 1) return 'err.invalid';
   if (!input.stops.length || input.stops.length > TOUR_MAX_STOPS) return 'err.tourStops';
@@ -114,7 +144,7 @@ export function tourAllowed(state: GameState, input: TourInput): string | null {
     const far = input.stops.some((x) => x.market === 'US' || x.market === 'EU');
     if (!hasUnlock(state, far ? 'world_tour' : 'asia_tour')) return 'err.tourLocked';
   } else if (!hasUnlock(state, 'concert')) return 'err.tourLocked';
-  const songs = Math.max(...gs.map((g) => g!.release_ids.length)) + (input.kind === 'agency' ? gs.length : 0);
+  const songs = Math.max(...gs.map((g) => g!.release_ids.length)) + (input.kind === 'world' ? 0 : gs.length);
   for (const st of input.stops) {
     const v = VENUES[st.venue];
     if (!v || !venuesIn(st.market).includes(st.venue)) return 'err.invalid';
@@ -136,33 +166,37 @@ export function tourForecast(state: GameState, input: TourInput) {
     const v = VENUES[st.venue];
     const price = Math.round(v.ticket * input.ticket_mult);
     const capacity = v.seats * v.shows;
-    const demand = gs.reduce((n, g) => n + concertDemand(state, g, st.venue, st.market, input.ticket_mult), 0) * (gs.length > 1 ? AGENCY_OVERLAP : 1);
+    const each = gs.map((g) => concertDemand(state, g, st.venue, st.market, input.ticket_mult));
+    const demand = each.reduce((a, b) => a + b, 0) * (gs.length > 1 ? AGENCY_OVERLAP : 1);
     const attendance = Math.round(Math.min(capacity, demand));
     const sp = split(attendance, price, input.idol_share);
     const merch = attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3);
-    return { ...st, price, capacity, attendance, fill: attendance / capacity, agency: Math.round(sp.agency + merch), idolPay: Math.round(sp.idol), cost: v.cost + (st.market === 'KR' ? 0 : TOUR_TRAVEL) };
+    const net = sp.agency + merch;
+    const cut = sum(partnerShares(state, gs, each));
+    return { ...st, price, capacity, attendance, fill: attendance / capacity, partner: Math.round(net * cut), agency: Math.round(net * (1 - cut) * INCOME), idolPay: Math.round(sp.idol), cost: v.cost + (st.market === 'KR' ? 0 : TOUR_TRAVEL) };
   });
   const cost = stops.reduce((n, x) => n + x.cost, 0);
   const agency = stops.reduce((n, x) => n + x.agency, 0);
-  return { stops, cost, agency, profit: agency - cost, attendance: stops.reduce((n, x) => n + x.attendance, 0), capacity: stops.reduce((n, x) => n + x.capacity, 0), idolPay: stops.reduce((n, x) => n + x.idolPay, 0) };
+  return { stops, cost, agency, partner: stops.reduce((n, x) => n + x.partner, 0), profit: agency - cost, attendance: stops.reduce((n, x) => n + x.attendance, 0), capacity: stops.reduce((n, x) => n + x.capacity, 0), idolPay: stops.reduce((n, x) => n + x.idolPay, 0) };
 }
 
 export function planTour(state: GameState, input: TourInput): Tour {
   const why = tourAllowed(state, input);
-  if (why) throw new GameError(why, { max: TOUR_MAX_STOPS });
+  if (why) throw new GameError(why, { max: TOUR_MAX_STOPS, n: labelWait(state) });
   if (input.ticket_mult < 0.5 || input.ticket_mult > 2 || input.idol_share < 0 || input.idol_share > CON.idol_share_max) throw new GameError('err.invalid');
   const cost = tourCost(input);
   const a = player(state);
   if (a.money < cost) throw new GameError('err.money');
   addMoney(state, a.id, -cost, 'concert');
-  const gs = input.group_ids.map((id) => state.groups[id]!);
+  // grup kita selalu di depan: group_id konser menentukan agensi penyelenggara
+  const gs = input.group_ids.map((id) => state.groups[id]!).sort((x, y) => Number(y.agency_id === a.id) - Number(x.agency_id === a.id));
   const id = uid(state, 't');
-  const name = input.kind === 'agency' ? `${a.name} Family Tour` : `${gs[0]!.name} World Tour`;
-  const tour: Tour = { id, kind: input.kind, name, group_ids: [...input.group_ids], concert_ids: [], start_week: state.week + 3 };
+  const name = input.kind === 'label' ? `${state.label!.name} ${input.stops.length > 1 ? 'Label Tour' : 'Label Concert'}` : input.kind === 'agency' ? `${a.name} Family Tour` : `${gs[0]!.name} World Tour`;
+  const tour: Tour = { id, kind: input.kind, name, group_ids: gs.map((g) => g.id), concert_ids: [], start_week: state.week + 3 };
   input.stops.forEach((st, k) => {
     const v = VENUES[st.venue];
     const c: Concert = {
-      id: uid(state, 'k'), group_id: gs[0]!.id, group_ids: gs.length > 1 ? [...input.group_ids] : undefined, venue: st.venue, market: st.market,
+      id: uid(state, 'k'), group_id: gs[0]!.id, group_ids: gs.length > 1 ? gs.map((g) => g.id) : undefined, venue: st.venue, market: st.market,
       week: state.week + 3 + k, shows: v.shows, ticket_price: Math.round(v.ticket * input.ticket_mult), idol_share: input.idol_share, tour_id: id,
     };
     state.concerts.push(c);
@@ -181,11 +215,12 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     const v = VENUES[c.venue];
     if (!v) continue;
     const rng = rngFor(state, state.week, `concert|${c.id}`);
-    const gs = (c.group_ids ?? [c.group_id]).map((id) => state.groups[id]).filter((x): x is Group => !!x);
+    const gs = (c.group_ids ?? [c.group_id]).map((id) => state.groups[id]).filter((x): x is Group => !!x && (x.id === g.id || x.status !== 'disbanded'));
     const ms = gs.flatMap((x) => members(state, x)).filter(isAvailable);
     const perf = clamp(avg(ms.map((m) => (m.stats.vocal + moveSkill(gs[0], m) + m.stats.stage) / 3 + (hasTrait(m, 'stage_star') ? 10 : 0))) * (avg(ms.map((m) => m.condition.stamina)) < 30 ? 0.8 : 1), 0, 100);
     const mult = c.ticket_price / v.ticket;
-    const demand = gs.length > 1 ? gs.reduce((n, x) => n + concertDemand(state, x, c.venue, c.market, mult), 0) * AGENCY_OVERLAP : concertDemand(state, g, c.venue, c.market, mult);
+    const each = gs.map((x) => concertDemand(state, x, c.venue, c.market, mult));
+    const demand = each.reduce((n, x) => n + x, 0) * (gs.length > 1 ? AGENCY_OVERLAP : 1);
     const capacity = v.seats * c.shows;
     const attendance = Math.round(Math.min(capacity, demand * rng.range(0.85, 1.1)));
     const share = c.idol_share ?? CON.idol_share_default;
@@ -194,7 +229,14 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     const idolPay = Math.round(sp.idol);
     const merch = attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3) * (c.venue === 'online' ? 0.2 : 1);
     const fansGain = Math.round(attendance * (perf / 100) * 0.4);
-    addMoney(state, g.agency_id, sp.agency + merch, 'concert');
+    const shares = partnerShares(state, gs, each);
+    const partnerPay = Math.round((sp.agency + merch) * sum(shares));
+    const earned = sp.agency + merch - partnerPay;
+    addMoney(state, g.agency_id, earned, 'concert');
+    for (const [id, x] of Object.entries(shares)) {
+      addMoney(state, id, (sp.agency + merch) * x, 'concert');
+      state.agencies[id]!.relation = Math.min(100, state.agencies[id]!.relation + 3);
+    }
     // bagi hasil yang adil membuat idol senang; terlalu kecil membuat mereka kecewa
     for (const m of ms) {
       if (share >= 0.3) { m.condition.mood += 10; m.condition.stress -= 6; }
@@ -216,7 +258,7 @@ export function runConcerts(state: GameState, report: WeekReport): void {
       m.stats.stage = Math.min(m.potential.stage, m.stats.stage + 1);
       m.stats.charisma = Math.min(m.potential.charisma, m.stats.charisma + 0.8);
     }
-    c.result = { attendance, capacity, revenue: Math.round(revenue), merch: Math.round(merch), fans_gain: fansGain, perf: Math.round(perf), idol_pay: idolPay };
+    c.result = { attendance, capacity, revenue: Math.round(revenue), merch: Math.round(merch), fans_gain: fansGain, perf: Math.round(perf), idol_pay: idolPay, ...(partnerPay ? { partner_pay: partnerPay } : {}) };
     const sold = attendance >= capacity;
     if (sold) state.counters.sold_out++;
     gainExp(state, 60 + (sold ? 40 : 0) + (c.venue.includes('tour') ? 80 : 0), report);
@@ -228,15 +270,15 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     }
     if (c.venue === 'stadium') achieve(state, 'stadium', report, 120);
     if (c.venue === 'world_tour') achieve(state, 'world_tour', report, 200);
-    report.lines.push({ key: 'rep.concert', vars: { group: gs.map((x) => x.name).join(' · '), venue: c.venue, att: attendance, cap: capacity, rev: Math.round(sp.agency + merch), pay: idolPay }, group_id: g.id });
+    report.lines.push({ key: 'rep.concert', vars: { group: gs.map((x) => x.name).join(' · '), venue: c.venue, att: attendance, cap: capacity, rev: Math.round(earned * INCOME), pay: idolPay }, group_id: g.id });
     // tur: rangkum setelah kota terakhir
     const tour = c.tour_id ? state.tours?.find((x) => x.id === c.tour_id) : undefined;
     if (tour && !tour.done && tour.concert_ids.every((id) => state.concerts.find((k) => k.id === id)?.result)) {
       const ks = tour.concert_ids.map((id) => state.concerts.find((k) => k.id === id)!);
       const cost = ks.reduce((n, k) => n + VENUES[k.venue].cost + (k.market === 'KR' ? 0 : TOUR_TRAVEL), 0);
-      const profit = ks.reduce((n, k) => n + (k.result!.revenue - (k.result!.idol_pay ?? 0) + k.result!.merch), 0) - cost;
+      const profit = ks.reduce((n, k) => n + (k.result!.revenue - (k.result!.idol_pay ?? 0) + k.result!.merch - (k.result!.partner_pay ?? 0)), 0) * INCOME - cost;
       tour.done = { attendance: ks.reduce((n, k) => n + k.result!.attendance, 0), capacity: ks.reduce((n, k) => n + k.result!.capacity, 0), profit: Math.round(profit), fans_gain: ks.reduce((n, k) => n + k.result!.fans_gain, 0) };
-      report.lines.push({ key: tour.kind === 'agency' ? 'rep.agencyTourDone' : 'rep.tourDone', vars: { name: tour.name, n: ks.length, att: tour.done.attendance }, group_id: g.id });
+      report.lines.push({ key: tour.kind === 'label' ? 'rep.labelTourDone' : tour.kind === 'agency' ? 'rep.agencyTourDone' : 'rep.tourDone', vars: { name: tour.name, n: ks.length, att: tour.done.attendance }, group_id: g.id });
       gainExp(state, 100 + ks.length * 30, report);
       if (tour.kind === 'world' && ks.some((k) => k.market === 'US' || k.market === 'EU')) achieve(state, 'world_tour', report, 200);
     }

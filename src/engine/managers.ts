@@ -1,6 +1,9 @@
 // Manajer artis: mengurus grup sehari-hari (latihan, tahap produksi, job kecil). Keputusan besar diajukan sebagai proposal.
 import { managerDefs } from '@/data/catalog';
 import { availableThemes, comboFit, costMult, decideStage, demoOptions, formatAllowed, gapOk, marketAllowed, ourCreators, choreographerById, randomTitle, stageDecided, startProduction, takenTitles, themeFit, type StageDecision } from './comeback';
+import { acceptBrand } from './brands';
+import { acceptCollabOffer } from './collab';
+import { concertAllowed, concertForecast, planConcert, VENUES, venuesIn } from './stage';
 import { addLog, avg, balance, clamp, player, rngFor, uid } from './core';
 import { MAIN_PROMOS, PROMO_UNLOCK, type PromoKind } from './fandom';
 import { playerGroups } from './focus';
@@ -11,7 +14,7 @@ import { hasUnlock } from './levels';
 import { topTrends, trendMatch } from './market';
 import { availableShows } from './musicshow';
 import { GameError } from './recruit';
-import { CONCEPTS, type Concept, type GameState, type Group, type ID, type ManagerBudget, type ManagerProposal, type Market, type Production, type ReleaseFormat, type ReleaseMarket, type WeekReport } from './types';
+import { CONCEPTS, MARKETS, type Concept, type GameState, type Group, type ID, type ManagerBudget, type ManagerProposal, type Market, type Production, type ReleaseFormat, type ReleaseMarket, type WeekReport } from './types';
 
 const cfg = () => balance.manager;
 export const managerById = (id?: string) => (id ? managerDefs().find((m) => m.id === id) : undefined);
@@ -22,10 +25,18 @@ export function managerSalaries(state: GameState): number {
   return [...new Set(playerGroups(state).map((g) => g.manager_id))].reduce((s, id) => s + (managerById(id)?.salary ?? 0), 0);
 }
 
+/** Kembalikan tawaran kolab/brand dari proposal ke daftar tawaran biasa. */
+function returnOffer(state: GameState, p: ManagerProposal): void {
+  if (p.kind === 'collab') (state.collab_offers ??= []).push(p.offer);
+  if (p.kind === 'brand') (state.brand_offers ??= []).push(p.offer);
+}
+
 export function assignManager(state: GameState, groupId: ID, managerId: string | null): void {
   const g = playerGroups(state).find((x) => x.id === groupId);
   if (!g) throw new GameError('err.notFound');
   if (!managerId) {
+    // tawaran yang dititipkan manajer kembali ke pemain
+    for (const p of state.manager_proposals ?? []) if (p.group_id === groupId) returnOffer(state, p);
     delete g.manager_id;
     delete g.manager_plan;
     state.manager_proposals = (state.manager_proposals ?? []).filter((p) => p.group_id !== groupId);
@@ -86,18 +97,45 @@ function promoIdea(state: GameState, g: Group, idea: number, reason: 'release' |
   return { kind: 'promo', group_id: g.id, idea, kinds, shows, weeks: balance.comeback.promo_weeks, reason };
 }
 
+/** Konser paling menguntungkan yang sanggup diisi grup ini; `idea` ke-n = pilihan terbaik ke-n. */
+function concertIdea(state: GameState, g: Group, idea: number): Omit<Extract<ManagerProposal, { kind: 'concert' }>, 'id' | 'created' | 'expires'> | null {
+  if (!hasUnlock(state, 'concert')) return null;
+  const skill = managerById(g.manager_id)!.skill;
+  const mults = [1, 0.8, 1.2, 0.7, 1.4].slice(0, skill * 2 - 1); // manajer ahli lebih jeli memasang harga tiket
+  const options = MARKETS.flatMap((market) => venuesIn(market).map((venue) => ({ market, venue })))
+    .filter((x) => !concertAllowed(state, g.id, x.venue) && VENUES[x.venue].cost <= player(state).money * 0.4)
+    .map((x) => mults.map((m) => ({ ...x, f: concertForecast(state, g.id, x.venue, x.market, m)! })).sort((a, b) => b.f.profit - a.f.profit)[0]!)
+    .filter((x) => x.f.profit > 0 && x.f.fill >= 0.4)
+    .sort((a, b) => b.f.profit - a.f.profit);
+  const pick = options[(idea - 1) % Math.max(1, options.length)];
+  return pick ? { kind: 'concert', group_id: g.id, idea, venue: pick.venue, market: pick.market, price: pick.f.price, reason: 'stage' } : null;
+}
+
+/** Tawaran kolab & brand untuk grup yang diurus manajer menjadi proposal: tinggal setujui/tolak. */
+function takeOffers(state: GameState, g: Group): void {
+  const add = (p: Record<string, unknown>, expires: number) => (state.manager_proposals ??= []).push({ ...p, id: uid(state, 'mp'), group_id: g.id, created: state.week, expires } as ManagerProposal);
+  for (const o of (state.collab_offers ?? []).filter((x) => x.my_group === g.id)) add({ kind: 'collab', offer: o, idea: cfg().max_ideas, reason: 'collab' }, o.expires);
+  state.collab_offers = (state.collab_offers ?? []).filter((x) => x.my_group !== g.id);
+  const mine = (id: ID) => g.member_ids.includes(id);
+  // default: kontrak terpanjang (total bayaran terbesar)
+  for (const o of (state.brand_offers ?? []).filter((x) => mine(x.idol_id))) add({ kind: 'brand', offer: o, option: Math.max(0, (o.options?.length ?? 1) - 1), idea: 1, reason: 'brand' }, o.expires);
+  state.brand_offers = (state.brand_offers ?? []).filter((x) => !mine(x.idol_id));
+}
+
 /** Ajukan proposal bila waktunya (maks. satu yang menunggu per grup). */
 function propose(state: GameState, g: Group): void {
-  if ((state.manager_proposals ?? []).some((p) => p.group_id === g.id)) return;
+  if ((state.manager_proposals ?? []).some((p) => p.group_id === g.id && p.kind !== 'collab' && p.kind !== 'brand')) return;
   if (g.status !== 'active' && g.status !== 'predebut') return;
   const wait = g.manager_wait ?? {};
   const since = g.last_release_week === null ? Infinity : state.week - g.last_release_week;
   const planned = !!g.manager_plan && g.manager_plan.until > state.week;
   const busy = Object.values(state.productions).some((p) => p.group_id === g.id && p.stage < 8);
   const promoFree = g.status === 'active' && !planned && state.week >= (wait.promo ?? 0);
-  let idea: ReturnType<typeof comebackIdea> | ReturnType<typeof promoIdea> = null;
+  let idea: ReturnType<typeof comebackIdea> | ReturnType<typeof promoIdea> | ReturnType<typeof concertIdea> = null;
   if (promoFree && since < balance.comeback.promo_weeks) idea = promoIdea(state, g, 1, 'release');
   if (!idea && !busy && since >= cfg().comeback_gap && state.week >= (wait.comeback ?? 0) && stamina(state, g) >= 40) idea = comebackIdea(state, g, 1);
+  const shows = state.concerts.filter((c) => (c.group_ids ?? [c.group_id]).includes(g.id));
+  if (!idea && g.status === 'active' && state.week >= (wait.concert ?? 0) && shows.every((c) => c.result && state.week - c.week >= cfg().concert_gap) && stamina(state, g) >= 60) idea = concertIdea(state, g, 1);
   if (!idea && promoFree && since >= balance.comeback.promo_weeks && stamina(state, g) >= 50) idea = promoIdea(state, g, 1, 'idle');
   if (idea) (state.manager_proposals ??= []).push({ ...idea, id: uid(state, 'mp'), created: state.week, expires: state.week + cfg().proposal_weeks } as ManagerProposal);
 }
@@ -108,7 +146,12 @@ export function answerProposal(state: GameState, id: ID, answer: 'approve' | 're
   if (!p || !g || !g.manager_id) throw new GameError('err.notFound');
   if (answer === 'other') {
     if (p.idea >= cfg().max_ideas) throw new GameError('err.mgr.noIdea');
-    const next = p.kind === 'comeback' ? comebackIdea(state, g, p.idea + 1) : promoIdea(state, g, p.idea + 1, p.reason);
+    if (p.kind === 'brand') {
+      p.option = (p.option + 1) % (p.offer.options?.length ?? 1);
+      p.idea++;
+      return;
+    }
+    const next = p.kind === 'comeback' ? comebackIdea(state, g, p.idea + 1) : p.kind === 'promo' ? promoIdea(state, g, p.idea + 1, p.reason) : concertIdea(state, g, p.idea + 1);
     if (!next) throw new GameError('err.mgr.noIdea');
     state.manager_proposals = state.manager_proposals!.map((x) => (x === p ? ({ ...next, id: p.id, created: p.created, expires: p.expires } as ManagerProposal) : x));
     return;
@@ -119,12 +162,19 @@ export function answerProposal(state: GameState, id: ID, answer: 'approve' | 're
       const prod = startProduction(state, g.id, p.format, p.title, 'balanced', p.market);
       prod.managed = { budget, concept: p.concept, theme: p.theme };
       workStage(state, prod);
+    } else if (p.kind === 'concert') planConcert(state, g.id, p.venue, p.market, 1, { price: p.price });
+    else if (p.kind === 'collab') {
+      returnOffer(state, p);
+      acceptCollabOffer(state, p.offer.id);
+    } else if (p.kind === 'brand') {
+      returnOffer(state, p);
+      acceptBrand(state, p.offer.id, p.option);
     } else {
       g.manager_plan = { kinds: p.kinds, shows: p.shows, until: state.week + p.weeks };
       applyPlan(state, g);
     }
   }
-  const pause = answer === 'reject' ? cfg().reject_cooldown : p.kind === 'promo' ? cfg().promo_idle_gap : 0;
+  const pause = answer === 'reject' ? cfg().reject_cooldown : p.kind === 'concert' ? cfg().concert_gap : p.kind === 'promo' ? cfg().promo_idle_gap : 0;
   g.manager_wait = { ...g.manager_wait, [p.kind]: state.week + pause };
   state.manager_proposals = state.manager_proposals!.filter((x) => x !== p);
 }
@@ -204,6 +254,7 @@ export function runManagers(state: GameState, report: WeekReport): void {
         if (!(e instanceof GameError)) throw e;
       }
     }
+    takeOffers(state, g);
     propose(state, g);
   }
 }

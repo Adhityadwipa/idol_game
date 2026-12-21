@@ -7,8 +7,12 @@ import { makeRng } from '@/engine/core';
 import { makeAppearance } from '@/engine/idol';
 import { managerById, managerLoad, proposalCost } from '@/engine/managers';
 import { productionWeeks } from '@/engine/comeback';
+import { brandById } from '@/engine/brands';
+import { collabCost, collabInfo, defaultProd, sideName } from '@/engine/collab';
+import { idolTag } from '@/engine/idol';
+import { concertForecast, VENUES } from '@/engine/stage';
 import { useGame } from '@/game/store';
-import { AlbumCover, Logo } from './assets';
+import { AlbumCover, BrandLogo, Logo } from './assets';
 import { Modal, Portrait, PxIcon, Tag, useGameT } from './kit';
 
 function ManagerFace({ id, scale = 2 }: { id: string; scale?: number }) {
@@ -26,6 +30,7 @@ function ProposalCard({ s, p }: { s: GameState; p: ManagerProposal }) {
   const m = managerById(g?.manager_id);
   if (!g || !m) return null;
   const cash = s.agencies[s.player_agency_id]!.money;
+  const cost = p.kind === 'comeback' ? proposalCost(p.format, budget) : p.kind === 'concert' ? VENUES[p.venue].cost : 0;
   const answer = (a: 'approve' | 'reject' | 'other') => dispatch({ type: 'answer_proposal', proposal_id: p.id, answer: a, budget });
   return (
     <div className="flex flex-col gap-2 border-2 border-gold bg-night/70 p-2" data-testid="mgr-proposal">
@@ -36,7 +41,7 @@ function ProposalCard({ s, p }: { s: GameState; p: ManagerProposal }) {
           <p>{t(`mgr.say.${p.reason}`, { group: g.name, concept: p.kind === 'comeback' ? p.concept : '' })}</p>
         </div>
       </div>
-      <div className="flex items-center gap-2">
+      {p.kind !== 'comeback' && p.kind !== 'promo' ? <DealSummary s={s} g={g} p={p} /> : <div className="flex items-center gap-2">
         {p.kind === 'comeback' ? <AlbumCover s={s} g={g} title={p.title} concept={p.concept} seed={hashString(p.title)} scale={1} /> : <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} />}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <b className="truncate">{p.kind === 'comeback' ? `${g.name} · “${p.title}”` : `${g.name} · ${t('mgr.promoPlan', { n: p.weeks })}`}</b>
@@ -49,7 +54,7 @@ function ProposalCard({ s, p }: { s: GameState; p: ManagerProposal }) {
             </>}
           </div>
         </div>
-      </div>
+      </div>}
       {p.kind === 'comeback' && (
         <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label={t('mgr.budget')}>
           {MANAGER_BUDGETS.map((b) => {
@@ -65,11 +70,51 @@ function ProposalCard({ s, p }: { s: GameState; p: ManagerProposal }) {
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        <button className="px-btn flex-1" disabled={p.kind === 'comeback' && cash < proposalCost(p.format, budget)} onClick={() => answer('approve')} data-testid="mgr-approve"><PxIcon name="check" /> {t('mgr.approve')}</button>
+        <button className="px-btn flex-1" disabled={cash < cost} onClick={() => answer('approve')} data-testid="mgr-approve"><PxIcon name="check" /> {t('mgr.approve')}</button>
         <button className="px-btn secondary" disabled={p.idea >= balance.manager.max_ideas} onClick={() => answer('other')} data-testid="mgr-other">{t('mgr.other')}</button>
         <button className="px-btn secondary" onClick={() => answer('reject')} data-testid="mgr-reject"><PxIcon name="cross" /> {t('choice.decline')}</button>
       </div>
     </div>
+  );
+}
+
+/** Ringkasan proposal konser / kolab / brand: gambar, judul, dan angka penting. */
+function DealSummary({ s, g, p }: { s: GameState; g: Group; p: Extract<ManagerProposal, { kind: 'concert' | 'collab' | 'brand' }> }) {
+  const { t, money, num } = useGameT();
+  const row = (label: string, value: string, tone = '') => <><dt className="text-lilac">{label}</dt><dd className={`text-right tabular-nums ${tone}`}>{value}</dd></>;
+  if (p.kind === 'concert') {
+    const f = concertForecast(s, g.id, p.venue, p.market, 1, { price: p.price });
+    return (
+      <>
+        <div className="flex items-center gap-2"><PxIcon name="concert" scale={2} /><b className="min-w-0 flex-1">{g.name} · {t(`venue.${p.venue}`)}</b><Tag tone="sky">{t(`market.${p.market}`)}</Tag></div>
+        {f && <dl className="grid grid-cols-2 gap-x-3">{row(t('con.ticket'), money(p.price))}{row(t('con.forecast'), `${num(f.attendance)}/${num(f.capacity)}`)}{row(t('con.rental'), `−${money(f.rental)}`, 'text-ruby')}{row(t('con.profit'), money(f.profit), f.profit >= 0 ? 'text-mint' : 'text-ruby')}</dl>}
+      </>
+    );
+  }
+  if (p.kind === 'collab') {
+    const o = p.offer;
+    const theirs = s.groups[o.their_group];
+    if (!theirs) return null;
+    const info = collabInfo(o.type);
+    return (
+      <>
+        <div className="flex items-center gap-2">
+          <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={1} /><b className="text-gold">×</b><Logo name={theirs.name} color={theirs.official_colors[0]!} style={theirs.logo_style} scale={1} />
+          <b className="min-w-0 flex-1">{sideName(s, { group_id: g.id, idol_id: o.my_idol })} × {sideName(s, { group_id: theirs.id, idol_id: o.their_idol })}</b>
+        </div>
+        <p><PxIcon name={info.icon} /> {t(`collab.${o.type}`)} · {t('coff.share', { p: Math.round(o.profit_split * 100), cost: money(collabCost(o.type, o.profit_split * 0.6, info.song ? defaultProd(theirs) : undefined)), weeks: info.weeks })}</p>
+      </>
+    );
+  }
+  const b = brandById(p.offer.brand_id);
+  const i = s.idols[p.offer.idol_id];
+  if (!b || !i) return null;
+  const op = p.offer.options?.[p.option] ?? p.offer;
+  return (
+    <>
+      <div className="flex items-center gap-2"><BrandLogo brand={b} scale={1} /><b className="min-w-0 flex-1">{b.name} · {idolTag(s, i)}</b><Tag>{t(`brandcat.${b.category}`)}</Tag></div>
+      <p>{t('common.weeks', { n: op.weeks })} · <span className="text-gold">{money(op.fee_week)}/{t('brand.week')}</span> · <span className="text-mint">{t('brand.total', { v: money(op.fee_week * op.weeks) })}</span></p>
+    </>
   );
 }
 

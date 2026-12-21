@@ -241,7 +241,7 @@ export function rollCollabOffers(state: GameState, report: WeekReport): void {
   if (state.collab_offers.length >= 3) return;
   const rng = rngFor(state, state.week, 'collab-offer');
   if (!rng.chance(balance.collab.offer_weekly)) return;
-  const mine = Object.values(state.groups).filter((g) => g.agency_id === state.player_agency_id && g.status === 'active' && isFocusGroup(state, g.id) && !busyGroup(state, g.id));
+  const mine = Object.values(state.groups).filter((g) => g.agency_id === state.player_agency_id && g.status === 'active' && (isFocusGroup(state, g.id) || !!g.manager_id) && !busyGroup(state, g.id));
   if (!mine.length) return;
   const types = collabDefs().filter((d) => hasUnlock(state, d.unlock));
   if (!types.length) return;

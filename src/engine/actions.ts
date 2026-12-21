@@ -102,7 +102,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('register_survival'), idol_ids: z.array(id).max(5) }),
   z.object({ type: z.literal('train_session'), idol_id: id, room: z.enum(['vocal', 'dance', 'rap', 'studio', 'gym', 'content']) }),
   z.object({ type: z.literal('set_focus_groups'), group_ids: z.array(id).min(1).max(2) }),
-  z.object({ type: z.literal('plan_tour'), kind: z.enum(['world', 'agency']), group_ids: z.array(id).min(1).max(12), stops: z.array(z.object({ market: z.enum(MARKETS), venue: z.enum(VENUE_LIST) })).min(1).max(5), ticket_mult: z.number().min(0.5).max(2), idol_share: z.number().min(0).max(0.6) }),
+  z.object({ type: z.literal('plan_tour'), kind: z.enum(['world', 'agency', 'label']), group_ids: z.array(id).min(1).max(12), stops: z.array(z.object({ market: z.enum(MARKETS), venue: z.enum(VENUE_LIST) })).min(1).max(5), ticket_mult: z.number().min(0.5).max(2), idol_share: z.number().min(0).max(0.6) }),
   z.object({ type: z.literal('accept_wish'), wish_id: id }),
   z.object({ type: z.literal('decline_wish'), wish_id: id }),
   z.object({ type: z.literal('celebrate_moment'), moment_id: id, option: z.string().max(40) }),

@@ -185,7 +185,7 @@ export interface Group {
   /** Rencana promosi manajer yang sudah disetujui, dijalankan tiap minggu sampai `until`. */
   manager_plan?: { kinds: string[]; shows: ShowId[]; until: Week };
   /** Manajer baru mengajukan lagi mulai minggu ini (per jenis). */
-  manager_wait?: Partial<Record<'comeback' | 'promo', Week>>;
+  manager_wait?: Partial<Record<ManagerProposal['kind'], Week>>;
   predebut?: { kind: 'cover' | 'reality' | 'showcase'; weeks_left: number; quality: number };
   preset_outfit_id?: string;
   rival_ids: ID[];
@@ -318,6 +318,9 @@ export type ManagerBudget = (typeof MANAGER_BUDGETS)[number];
 export type ManagerProposal = { id: ID; group_id: ID; created: Week; expires: Week; idea: number } & (
   | { kind: 'comeback'; format: ReleaseFormat; title: string; concept: Concept; theme: string; market: ReleaseMarket; reason: 'debut' | 'trend' | 'identity' }
   | { kind: 'promo'; kinds: string[]; shows: ShowId[]; weeks: number; reason: 'release' | 'idle' }
+  | { kind: 'concert'; venue: VenueId; market: Market; price: number; reason: 'stage' }
+  | { kind: 'collab'; offer: CollabOffer; reason: 'collab' }
+  | { kind: 'brand'; offer: import('./brands').BrandOffer; option: number; reason: 'brand' }
 );
 
 export const RELEASE_MARKETS = ['KR', 'JP', 'GLOBAL'] as const;
@@ -451,14 +454,14 @@ export interface Concert {
   ticket_price: number;
   /** Bagian pendapatan tiket untuk idol (0–0,6); sisanya untuk agensi. */
   idol_share?: number;
-  result?: { attendance: number; capacity: number; revenue: number; merch: number; fans_gain: number; perf: number; idol_pay?: number };
+  result?: { attendance: number; capacity: number; revenue: number; merch: number; fans_gain: number; perf: number; idol_pay?: number; /** Bagian agensi rekanan (konser label). */ partner_pay?: number };
   /** Tur agensi: semua grup yang tampil (group_id = grup pertama). */
   group_ids?: ID[];
   tour_id?: ID;
 }
 export interface Tour {
   id: ID;
-  kind: 'world' | 'agency';
+  kind: 'world' | 'agency' | 'label';
   name: string;
   group_ids: ID[];
   concert_ids: ID[];

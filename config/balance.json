@@ -114,7 +114,7 @@
     "mv": { "sales": 0.9, "streams": 0.95, "mv": 1.7 },
     "chart": { "sales": 0.85, "streams": 1.35, "mv": 0.95 }
   },
-  "concert": { "ticket_min": 10000, "ticket_max": 500000, "ticket_step": 5000, "idol_share_default": 0.2, "idol_share_max": 0.6, "venue_cut": 0.4 },
+  "concert": { "ticket_min": 10000, "ticket_max": 500000, "ticket_step": 5000, "idol_share_default": 0.2, "idol_share_max": 0.6, "venue_cut": 0.4, "label_partner_share": 0.7, "label_gap": 12 },
   "facility_cost": [30000000, 80000000, 200000000, 500000000, 1200000000, 2000000000, 3200000000, 5000000000, 7500000000, 11000000000],
   "facility_max_level": 10,
   "facility_upkeep": 600000,
@@ -137,6 +137,7 @@
     "comeback_gap": 8,
     "reject_cooldown": 6,
     "promo_idle_gap": 8,
+    "concert_gap": 20,
     "proposal_weeks": 4,
     "max_ideas": 4,
     "budgets": {
