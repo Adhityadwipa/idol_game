@@ -329,3 +329,4 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] V2.8: fokus wilayah grup (KR/JP/CN/Global) mengarahkan fans & pasar rilis; transfer trainee (terima/tolak, label/akuisisi lebih mudah); artis sendiri jadi produser & koreografer.
 - [x] V2.9: manajer artis (data/managers.json, src/engine/managers.ts): grup di luar fokus tetap berlatih, comeback & promosi lewat proposal setujui/ide lain/tolak; produksi manajer tidak memblokir minggu.
 - [x] V3.0: konser label (tour kind `label`, grup agensi lain di label, bagi hasil + jeda 12 minggu); manajer mengajukan konser, kolab, brand; perkiraan laba konser memakai potongan pemasukan yang sebenarnya.
+- [x] V3.1: manajer lebih kalem (jarak comeback 16 minggu, jeda antar-usulan 6 minggu, job maks 1/4 minggu, pop-up sekali per usulan). Angka simulasi V3.0 di DECISIONS diukur sebelum perubahan ini.

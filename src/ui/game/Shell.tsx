@@ -690,7 +690,7 @@ function BrandGate({ s }: { s: GameState }) {
   if ((s.fan_moments ?? []).some((m) => m.status === 'pending' && m.week === s.week) && !momentSeen[s.week]) return <FanMomentModal s={s} onDone={() => setMomentSeen({ ...momentSeen, [s.week]: true })} />;
   if ((s.idol_wishes ?? []).some((w) => w.created === s.week - 1) && !wishSeen[s.week]) return <IdolWishModal s={s} onDone={() => setWishSeen({ ...wishSeen, [s.week]: true })} />;
   if ((s.collab_offers ?? []).some((o) => o.expires === s.week + 2) && !collabSeen[s.week]) return <CollabOfferModal s={s} onDone={() => setCollabSeen({ ...collabSeen, [s.week]: true })} />;
-  if ((s.manager_proposals ?? []).length > 0 && !mgrSeen[s.week]) return <ManagerProposalModal s={s} onDone={() => setMgrSeen({ ...mgrSeen, [s.week]: true })} />;
+  if ((s.manager_proposals ?? []).some((p) => p.created === s.week) && !mgrSeen[s.week]) return <ManagerProposalModal s={s} onDone={() => setMgrSeen({ ...mgrSeen, [s.week]: true })} />;
   if ((s.promo_offers ?? []).some((o) => o.created === s.week) && !promoSeen[s.week]) return <PromoOfferModal s={s} onDone={() => setPromoSeen({ ...promoSeen, [s.week]: true })} />;
   return <BrandOfferModal s={s} />;
 }

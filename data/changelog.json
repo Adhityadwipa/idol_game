@@ -1,5 +1,25 @@
 [
   {
+    "version": "3.1",
+    "notes": {
+      "id": [
+        "Manajer lebih kalem: comeback baru diusulkan minimal 16 minggu setelah rilisan terakhir dan hanya bila grup sedang bugar.",
+        "Manajer baru mengenal grup dulu sebelum mengajukan apa pun. Pop-up hanya muncul sekali per usulan, dan usulan yang diabaikan tidak langsung diajukan lagi.",
+        "Job kecil dibatasi maksimal 1 per 4 minggu untuk tiap grup."
+      ],
+      "en": [
+        "Calmer managers: a comeback is only proposed at least 16 weeks after the last release, and only when the group is well rested.",
+        "New managers get to know the group before proposing anything. Each proposal pops up only once, and ignored ones are not sent again right away.",
+        "Small jobs are limited to 1 every 4 weeks per group."
+      ],
+      "ko": [
+        "매니저가 더 차분해졌습니다. 컴백은 마지막 발매 후 최소 16주가 지나고 그룹 컨디션이 좋을 때만 제안합니다.",
+        "새 매니저는 먼저 그룹을 파악한 뒤 제안합니다. 제안 팝업은 한 번만 나타나며, 무시한 제안을 바로 다시 보내지 않습니다.",
+        "소규모 일정은 그룹당 4주에 최대 1건으로 제한됩니다."
+      ]
+    }
+  },
+  {
     "version": "3.0",
     "notes": {
       "id": [

@@ -914,6 +914,15 @@ describe('grup proyek survival & grup fokus', () => {
     expect(t.project_end_offer ?? null).toBeNull();
   });
   describe('manajer artis', () => {
+    /** Tugaskan manajer dan lewati masa perkenalan supaya usulan pertama langsung muncul. */
+    const assign = async (s0: GameState, group_id: string, manager_id: string) => {
+      const { runManagers } = await import('./managers');
+      const s = applyAction(s0, { type: 'assign_manager', group_id, manager_id }).state;
+      expect(s.manager_proposals ?? []).toEqual([]); // tidak langsung mengajukan
+      s.groups[group_id]!.manager_wait = {};
+      runManagers(s, { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] });
+      return s;
+    };
     /** 3 grup aktif; grup ketiga di luar fokus. */
     const three = async () => {
       const { focusGroupIds } = await import('./focus');
@@ -931,13 +940,14 @@ describe('grup proyek survival & grup fokus', () => {
       const { isFrozenIdol } = await import('./focus');
       const start = await three();
       const gid = start.idle;
-      let s = applyAction(start.s, { type: 'assign_manager', group_id: gid, manager_id: 'm_yerim' }).state;
+      let s = await assign(start.s, gid, 'm_yerim');
       expect(s.manager_proposals).toMatchObject([{ group_id: gid, kind: 'comeback', reason: 'debut' }]);
       const other = applyAction(s, { type: 'answer_proposal', proposal_id: s.manager_proposals![0]!.id, answer: 'other' }).state;
       expect(other.manager_proposals![0]!.idea).toBe(2);
       const approved: string[] = [];
       let shows = 0;
-      for (let w = 0; w < 36; w++) {
+      const releases: number[] = [];
+      for (let w = 0; w < 48; w++) {
         for (const p of s.manager_proposals ?? []) {
           const r = applyAction(s, { type: 'answer_proposal', proposal_id: p.id, answer: 'approve', budget: 'save' });
           expect(r.error).toBeUndefined();
@@ -949,7 +959,10 @@ describe('grup proyek survival & grup fokus', () => {
         expect(r.error).toBeUndefined(); // tidak pernah memblokir minggu
         s = r.state;
       }
-      expect(s.groups[gid]!.release_ids.length).toBeGreaterThanOrEqual(2);
+      // lagu kolab bukan comeback
+      releases.push(...s.groups[gid]!.release_ids.map((id) => s.releases[id]!).filter((r) => !r.partner_group_ids?.length).map((r) => r.release_week).sort((x, y) => x - y));
+      expect(releases.length).toBeGreaterThanOrEqual(2);
+      expect(releases[1]! - releases[0]!).toBeGreaterThanOrEqual(16); // comeback tidak dipaksakan
       expect(approved).toContain('promo');
       expect(shows).toBeGreaterThan(0);
       expect(isFrozenIdol(s, s.idols[s.groups[gid]!.member_ids[0]!]!)).toBe(false);
@@ -961,11 +974,12 @@ describe('grup proyek survival & grup fokus', () => {
       const g = s.groups[gid]!;
       g.status = 'active';
       g.last_release_week = s.week - 6; // terlalu dekat untuk comeback, promosi rilis sudah lewat
-      g.release_ids = ['x', 'y'];
+      g.release_ids = Object.keys(s.releases).slice(0, 2);
+      for (const id of g.release_ids) s.releases[id]!.release_week = s.week - 6;
       g.fans.by_country.KR = 60_000;
       g.fans.core = 20_000;
       s.idols[g.member_ids[0]!]!.status = 'active';
-      s = applyAction(s, { type: 'assign_manager', group_id: gid, manager_id: 'm_yerim' }).state;
+      s = await assign(s, gid, 'm_yerim');
       const con = s.manager_proposals![0]!;
       expect(con.kind).toBe('concert');
       const booked = applyAction(s, { type: 'answer_proposal', proposal_id: con.id, answer: 'approve' }).state;
@@ -976,6 +990,7 @@ describe('grup proyek survival & grup fokus', () => {
       const { brands } = await import('@/data/catalog');
       const { runManagers } = await import('./managers');
       s.manager_proposals = [];
+      s.groups[gid]!.manager_wait = {};
       s.collab_offers = [{ id: 'co1', type: collabDefs()[0]!.id, their_group: npc.id, my_group: gid, profit_split: 0.5, expires: s.week + 3 }];
       s.brand_offers = [{ id: 'bo1', brand_id: brands()[0]!.id, idol_id: g.member_ids[0]!, weeks: 8, fee_week: 1_000_000, expires: s.week + 3, options: [{ weeks: 4, fee_week: 1_200_000 }, { weeks: 8, fee_week: 1_000_000 }] }];
       runManagers(s, { week: s.week, money_delta: 0, fans_delta: 0, lines: [], new_events: [] });
@@ -1027,13 +1042,16 @@ describe('grup proyek survival & grup fokus', () => {
       const { managerSalaries } = await import('./managers');
       const { s, idle } = await three();
       expect(applyAction(s, { type: 'assign_manager', group_id: idle, manager_id: 'm_doshik' }).error?.key).toBe('err.mgr.level');
-      const a = applyAction(s, { type: 'assign_manager', group_id: idle, manager_id: 'm_dain' }).state;
+      const a = await assign(s, idle, 'm_dain');
       expect(player(a).money).toBe(player(s).money);
       expect(managerSalaries(a)).toBe(2_000_000);
       let b = applyAction(a, { type: 'answer_proposal', proposal_id: a.manager_proposals![0]!.id, answer: 'reject' }).state;
       b = applyAction(b, { type: 'advance_week' }).state;
       expect(b.manager_proposals).toEqual([]);
       expect(Object.values(b.productions)).toHaveLength(0);
+      let ig = a; // dibiarkan kedaluwarsa = ditolak, tidak diajukan ulang
+      for (let w = 0; w < 5; w++) ig = applyAction(ig, { type: 'advance_week' }).state;
+      expect(ig.manager_proposals!.some((p) => p.kind === 'comeback')).toBe(false);
       const c = applyAction(a, { type: 'assign_manager', group_id: idle, manager_id: null }).state;
       expect(c.manager_proposals).toEqual([]);
       player(a).money = 1_000_000;

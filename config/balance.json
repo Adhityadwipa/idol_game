@@ -134,10 +134,13 @@
   },
   "manager": {
     "max_groups": 3,
-    "comeback_gap": 8,
-    "reject_cooldown": 6,
-    "promo_idle_gap": 8,
-    "concert_gap": 20,
+    "comeback_gap": 16,
+    "reject_cooldown": 12,
+    "promo_idle_gap": 16,
+    "concert_gap": 32,
+    "quiet_weeks": 6,
+    "collab_gap": 16,
+    "job_gap": 4,
     "proposal_weeks": 4,
     "max_ideas": 4,
     "budgets": {

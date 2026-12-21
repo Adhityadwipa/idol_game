@@ -185,7 +185,7 @@ export interface Group {
   /** Rencana promosi manajer yang sudah disetujui, dijalankan tiap minggu sampai `until`. */
   manager_plan?: { kinds: string[]; shows: ShowId[]; until: Week };
   /** Manajer baru mengajukan lagi mulai minggu ini (per jenis). */
-  manager_wait?: Partial<Record<ManagerProposal['kind'], Week>>;
+  manager_wait?: Partial<Record<ManagerProposal['kind'] | 'next' | 'job', Week>>;
   predebut?: { kind: 'cover' | 'reality' | 'showcase'; weeks_left: number; quality: number };
   preset_outfit_id?: string;
   rival_ids: ID[];

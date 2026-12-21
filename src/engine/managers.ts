@@ -47,9 +47,9 @@ export function assignManager(state: GameState, groupId: ID, managerId: string |
   if (player(state).level < m.min_level) throw new GameError('err.mgr.level', { n: m.min_level });
   if (g.manager_id !== m.id && managerLoad(state, m.id) >= cfg().max_groups) throw new GameError('err.mgr.full', { n: cfg().max_groups });
   g.manager_id = m.id;
-  g.manager_wait = {};
+  // manajer baru mengenal grup dulu; tidak langsung mengajukan apa pun
+  g.manager_wait = { next: state.week + cfg().quiet_weeks };
   addLog(state, 'log.mgr.assign', { name: m.name, group: g.name });
-  propose(state, g);
 }
 
 /** Perkiraan biaya maksimal produksi per tingkat anggaran. */
@@ -128,16 +128,22 @@ function propose(state: GameState, g: Group): void {
   if (g.status !== 'active' && g.status !== 'predebut') return;
   const wait = g.manager_wait ?? {};
   const since = g.last_release_week === null ? Infinity : state.week - g.last_release_week;
+  // lagu kolab tidak menunda comeback grup sendiri
+  const own = Math.max(-Infinity, ...g.release_ids.map((id) => state.releases[id]).map((r) => (r && !r.partner_group_ids?.length ? r.release_week : -Infinity)));
   const planned = !!g.manager_plan && g.manager_plan.until > state.week;
   const busy = Object.values(state.productions).some((p) => p.group_id === g.id && p.stage < 8);
   const promoFree = g.status === 'active' && !planned && state.week >= (wait.promo ?? 0);
   let idea: ReturnType<typeof comebackIdea> | ReturnType<typeof promoIdea> | ReturnType<typeof concertIdea> = null;
   if (promoFree && since < balance.comeback.promo_weeks) idea = promoIdea(state, g, 1, 'release');
-  if (!idea && !busy && since >= cfg().comeback_gap && state.week >= (wait.comeback ?? 0) && stamina(state, g) >= 40) idea = comebackIdea(state, g, 1);
+  // selain promosi lagu baru, beri jarak antar-usulan agar tidak menumpuk
+  if (!idea && state.week < (wait.next ?? 0)) return;
+  if (!idea && !busy && state.week - own >= cfg().comeback_gap && state.week >= (wait.comeback ?? 0) && stamina(state, g) >= 60) idea = comebackIdea(state, g, 1);
   const shows = state.concerts.filter((c) => (c.group_ids ?? [c.group_id]).includes(g.id));
   if (!idea && g.status === 'active' && state.week >= (wait.concert ?? 0) && shows.every((c) => c.result && state.week - c.week >= cfg().concert_gap) && stamina(state, g) >= 60) idea = concertIdea(state, g, 1);
   if (!idea && promoFree && since >= balance.comeback.promo_weeks && stamina(state, g) >= 50) idea = promoIdea(state, g, 1, 'idle');
-  if (idea) (state.manager_proposals ??= []).push({ ...idea, id: uid(state, 'mp'), created: state.week, expires: state.week + cfg().proposal_weeks } as ManagerProposal);
+  if (!idea) return;
+  g.manager_wait = { ...wait, next: state.week + cfg().quiet_weeks };
+  (state.manager_proposals ??= []).push({ ...idea, id: uid(state, 'mp'), created: state.week, expires: state.week + cfg().proposal_weeks } as ManagerProposal);
 }
 
 export function answerProposal(state: GameState, id: ID, answer: 'approve' | 'reject' | 'other', budget: ManagerBudget = 'standard'): void {
@@ -174,7 +180,7 @@ export function answerProposal(state: GameState, id: ID, answer: 'approve' | 're
       applyPlan(state, g);
     }
   }
-  const pause = answer === 'reject' ? cfg().reject_cooldown : p.kind === 'concert' ? cfg().concert_gap : p.kind === 'promo' ? cfg().promo_idle_gap : 0;
+  const pause = answer === 'reject' ? cfg().reject_cooldown : p.kind === 'concert' ? cfg().concert_gap : p.kind === 'collab' ? cfg().collab_gap : p.kind === 'promo' ? cfg().promo_idle_gap : 0;
   g.manager_wait = { ...g.manager_wait, [p.kind]: state.week + pause };
   state.manager_proposals = state.manager_proposals!.filter((x) => x !== p);
 }
@@ -235,6 +241,8 @@ function applyPlan(state: GameState, g: Group): void {
 export function runManagers(state: GameState, report: WeekReport): void {
   const groups = playerGroups(state).filter((g) => managerById(g.manager_id));
   const mine = new Set(groups.map((g) => g.id));
+  // proposal yang dibiarkan kedaluwarsa dianggap ditolak, tidak langsung diajukan ulang
+  for (const p of state.manager_proposals ?? []) if (mine.has(p.group_id) && p.expires <= state.week) state.groups[p.group_id]!.manager_wait = { ...state.groups[p.group_id]!.manager_wait, [p.kind]: state.week + cfg().reject_cooldown };
   state.manager_proposals = (state.manager_proposals ?? []).filter((p) => mine.has(p.group_id) && p.expires > state.week);
   for (const g of groups) {
     const name = managerById(g.manager_id)!.name;
@@ -246,9 +254,10 @@ export function runManagers(state: GameState, report: WeekReport): void {
     // job & promosi tawaran: diterima manajer selama stamina cukup
     for (const o of [...(state.promo_offers ?? [])]) {
       const ids = o.target === 'group' ? [o.target_id] : state.idols[o.target_id]?.group_ids ?? [];
-      if (!ids.includes(g.id) || stamina(state, g) < 45) continue;
+      if (!ids.includes(g.id) || stamina(state, g) < 60 || state.week < (g.manager_wait?.job ?? 0)) continue;
       try {
         acceptPromoOffer(state, o.id);
+        g.manager_wait = { ...g.manager_wait, job: state.week + cfg().job_gap };
         report.lines.push({ key: 'rep.mgr.job', vars: { name, target: o.target === 'group' ? g.name : state.idols[o.target_id]!.stage_name, gig: o.kind === 'gig' ? o.ref : `promo:${o.ref}` }, group_id: g.id });
       } catch (e) {
         if (!(e instanceof GameError)) throw e;
