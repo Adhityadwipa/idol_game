@@ -1,6 +1,7 @@
 // Keuangan (SPEC §14.3): biaya bulanan, laporan laba-rugi, pinjaman, kebangkrutan.
 import { addLog, addMoney, balance, calendar, player } from './core';
 import { STAFF_ROLES, type GameState, type MonthReport, type WeekReport, type FacilityId } from './types';
+import { managerSalaries } from './managers';
 import { GameError } from './recruit';
 
 export function staffSalary(role: (typeof STAFF_ROLES)[number], level: number): number {
@@ -14,7 +15,7 @@ export function monthlyCosts(state: GameState): Record<string, number> {
   const roster = Object.values(state.idols).filter((i) => i.agency_id === a.id);
   const trainees = roster.filter((i) => i.status === 'trainee').length;
   const actives = roster.filter((i) => i.status === 'active' || i.status === 'hiatus');
-  const staff = STAFF_ROLES.reduce((s, r) => s + staffSalary(r, a.staff[r]), 0);
+  const staff = STAFF_ROLES.reduce((s, r) => s + staffSalary(r, a.staff[r]), 0) + managerSalaries(state);
   const upkeep = Object.values(a.facilities).reduce((s, l) => s + l, 0) * balance.facility_upkeep;
   const interest = a.loans.reduce((s, l) => s + l.principal * l.rate, 0);
   return {

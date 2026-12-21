@@ -46,3 +46,7 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - Pemilik meminta karakter persis seperti sheet referensinya; VISUAL_ASSET_SPEC melarang menggambar ulang. Sprite dipotong dari sheet (bukan digambar) dan dipakai apa adanya.
 - Ukuran: 48×64 piksel dengan `PixelBuffer.res = 2` sehingga ukuran logis 24×32 (tata letak adegan tidak berubah). PixiJS dirender di resolution 2 agar detail 2× terlihat. Spec menyebut 32×48; karakter di sheet ±50 px tinggi, jadi 60 px tinggi menjaga detail tanpa smoothing.
 - Variasi idol: warna rambut & kulit dipetakan per piksel (luminans relatif) — bentuk, outline, pakaian tidak diubah. Gaya rambut, bentuk mata, makeup, aksesori, ekspresi belum dari PNG (sheet layer terpisah belum bisa dipotong andal).
+
+## Manajer artis (V2.9)
+- Grup Fokus tetap maks 2 (dikerjakan sendiri & tampil di gedung). Grup lain tidak lagi "diam" bila punya manajer (`isFrozenIdol` vs `isUnfocusedIdol`).
+- Comeback/debut dan rencana promosi selalu butuh persetujuan; latihan, 7 tahap produksi, dan tawaran job untuk grup itu diputuskan manajer. Anggaran & jeda di `balance.manager`.

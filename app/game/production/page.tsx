@@ -394,9 +394,12 @@ function ActiveProduction({ s, p }: { s: GameState; p: Production }) {
       default: return true;
     }
   })();
+  // produksi yang ditangani manajer tampil ringkas (tanpa adegan) agar halaman tetap ringan
+  const byManager = decided && !!p.managed && !!g.manager_id;
   return (
     <Card>
       <div className="mb-2 flex flex-wrap items-center gap-2">
+        {byManager && <Tag tone="mint">{t('mgr.managed')}</Tag>}
         <h2 className="flex-1 text-xl font-bold text-gold">“{p.title}” · {g.name} · {t(`format.${p.format}`)}</h2>
         <span className="text-sm text-lilac">{t('common.cost')}: {money(p.spent)}</span>
       </div>
@@ -405,8 +408,8 @@ function ActiveProduction({ s, p }: { s: GameState; p: Production }) {
           <li key={k} className={`p-1 text-center ${k < p.stage ? 'bg-mint text-night' : k === p.stage ? 'bg-pink text-night' : 'bg-night'}`}>{k}. {t(`stage.${k}`)}</li>
         ))}
       </ol>
-      {p.stage < 8 && <StageScene s={s} g={g} p={p} />}
-      {p.stage < 8 && <SongNeedsCard s={s} g={g} p={p} />}
+      {p.stage < 8 && !byManager && <StageScene s={s} g={g} p={p} />}
+      {p.stage < 8 && !byManager && <SongNeedsCard s={s} g={g} p={p} />}
       <div className="mt-3">
         {p.stage < 8 && (decided ? (
           <p className="text-mint">{t('prod.waiting', { weeks: Math.max(1, stageWeeks(p.format, p.stage) - p.weeks_in_stage) })}</p>

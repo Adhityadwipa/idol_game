@@ -327,3 +327,4 @@ Tanda 👀 = setelah tugas ini, pemilik sebaiknya membuka browser dan mereview.
 - [x] V2.6: daftar artis per agensi (grade, member, fans, trofi, trainee) di investasi & label; 10.114 nama grup + ±31 rb kombinasi nama karakter.
 - [x] V2.7: filter negara (multi-pilih) di rekrutmen.
 - [x] V2.8: fokus wilayah grup (KR/JP/CN/Global) mengarahkan fans & pasar rilis; transfer trainee (terima/tolak, label/akuisisi lebih mudah); artis sendiri jadi produser & koreografer.
+- [x] V2.9: manajer artis (data/managers.json, src/engine/managers.ts): grup di luar fokus tetap berlatih, comeback & promosi lewat proposal setujui/ide lain/tolak; produksi manajer tidak memblokir minggu.

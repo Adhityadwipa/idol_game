@@ -368,7 +368,7 @@ export function pendingProduction(state: GameState): Production | undefined {
       default: return 0;
     }
   };
-  return Object.values(state.productions).find((p) => state.groups[p.group_id]?.agency_id === state.player_agency_id && p.stage < 8 && !stageDecided(p) && money >= cheapest(p));
+  return Object.values(state.productions).find((p) => state.groups[p.group_id]?.agency_id === state.player_agency_id && p.stage < 8 && !stageDecided(p) && !(p.managed && state.groups[p.group_id]!.manager_id) && money >= cheapest(p));
 }
 
 export function stageCost(state: GameState, p: Production, d: StageDecision): number {

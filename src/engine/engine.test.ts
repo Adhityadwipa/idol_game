@@ -913,6 +913,64 @@ describe('grup proyek survival & grup fokus', () => {
     for (const id of mine) expect(t.idols[id]!.status).toBe('trainee');
     expect(t.project_end_offer ?? null).toBeNull();
   });
+  describe('manajer artis', () => {
+    /** 3 grup aktif; grup ketiga di luar fokus. */
+    const three = async () => {
+      const { focusGroupIds } = await import('./focus');
+      let s = applyAction(fresh(9), { type: 'recruit', channel: 'open_audition' }).state;
+      for (const c of s.candidates.slice(0, 3)) s = applyAction(s, { type: 'sign_candidate', idol_id: c }).state;
+      player(s).level = 8;
+      player(s).money = 3e9;
+      const ids = Object.values(s.idols).filter((i) => i.agency_id === s.player_agency_id).map((i) => i.id);
+      ids.forEach((id, k) => createGroup(s, { name: `G${k}`, member_ids: [id], fandom_name: 'F', colors: ['#FF6FA8'], concept: 'Fresh', logo_style: 0, lightstick: 'star' }));
+      const focus = focusGroupIds(s);
+      const idle = Object.values(s.groups).find((g) => g.agency_id === s.player_agency_id && !focus.includes(g.id))!;
+      return { s, idle: idle.id };
+    };
+    it('grup di luar fokus debut, comeback & promosi hanya lewat persetujuan', async () => {
+      const { isFrozenIdol } = await import('./focus');
+      const start = await three();
+      const gid = start.idle;
+      let s = applyAction(start.s, { type: 'assign_manager', group_id: gid, manager_id: 'm_yerim' }).state;
+      expect(s.manager_proposals).toMatchObject([{ group_id: gid, kind: 'comeback', reason: 'debut' }]);
+      const other = applyAction(s, { type: 'answer_proposal', proposal_id: s.manager_proposals![0]!.id, answer: 'other' }).state;
+      expect(other.manager_proposals![0]!.idea).toBe(2);
+      const approved: string[] = [];
+      let shows = 0;
+      for (let w = 0; w < 36; w++) {
+        for (const p of s.manager_proposals ?? []) {
+          const r = applyAction(s, { type: 'answer_proposal', proposal_id: p.id, answer: 'approve', budget: 'save' });
+          expect(r.error).toBeUndefined();
+          s = r.state;
+          approved.push(p.kind);
+        }
+        if (s.show_attendance[gid]?.length) shows++;
+        const r = applyAction(s, { type: 'advance_week' });
+        expect(r.error).toBeUndefined(); // tidak pernah memblokir minggu
+        s = r.state;
+      }
+      expect(s.groups[gid]!.release_ids.length).toBeGreaterThanOrEqual(2);
+      expect(approved).toContain('promo');
+      expect(shows).toBeGreaterThan(0);
+      expect(isFrozenIdol(s, s.idols[s.groups[gid]!.member_ids[0]!]!)).toBe(false);
+    });
+    it('tolak → jeda, tanpa persetujuan tidak ada uang keluar; batas level & kapasitas', async () => {
+      const { managerSalaries } = await import('./managers');
+      const { s, idle } = await three();
+      expect(applyAction(s, { type: 'assign_manager', group_id: idle, manager_id: 'm_doshik' }).error?.key).toBe('err.mgr.level');
+      const a = applyAction(s, { type: 'assign_manager', group_id: idle, manager_id: 'm_dain' }).state;
+      expect(player(a).money).toBe(player(s).money);
+      expect(managerSalaries(a)).toBe(2_000_000);
+      let b = applyAction(a, { type: 'answer_proposal', proposal_id: a.manager_proposals![0]!.id, answer: 'reject' }).state;
+      b = applyAction(b, { type: 'advance_week' }).state;
+      expect(b.manager_proposals).toEqual([]);
+      expect(Object.values(b.productions)).toHaveLength(0);
+      const c = applyAction(a, { type: 'assign_manager', group_id: idle, manager_id: null }).state;
+      expect(c.manager_proposals).toEqual([]);
+      player(a).money = 1_000_000;
+      expect(applyAction(a, { type: 'answer_proposal', proposal_id: a.manager_proposals![0]!.id, answer: 'approve' }).error?.key).toBe('err.money');
+    });
+  });
   it('maks 2 grup fokus: grup lain diam & tidak bisa promosi', async () => {
     const { focusGroupIds, isFrozenIdol } = await import('./focus');
     let s = applyAction(fresh(9), { type: 'recruit', channel: 'open_audition' }).state;

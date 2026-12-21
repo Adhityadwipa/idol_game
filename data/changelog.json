@@ -1,5 +1,25 @@
 [
   {
+    "version": "2.9",
+    "notes": {
+      "id": [
+        "Sistem manajer: tugaskan manajer ke grup mana pun (menu Grup). Grup di luar Grup Fokus kini tetap berlatih, comeback, dan promosi.",
+        "Manajer mengajukan rencana debut, comeback, dan promosi; kamu cukup Setujui (hemat/standar/premium), minta Ide lain, atau Tolak. Semua tahap produksi, latihan, dan job kecil mereka urus sendiri.",
+        "Delapan manajer dengan kemampuan, gaya, dan gaji berbeda; satu manajer bisa memegang 3 grup."
+      ],
+      "en": [
+        "Manager system: assign a manager to any group (Groups menu). Groups outside your focus now keep training, making comebacks and promoting.",
+        "Managers propose debuts, comebacks and promotions; you just Approve (saver/standard/premium), ask for Another idea, or Decline. They handle every production step, training and small jobs.",
+        "Eight managers with different skill, style and salary; one manager can handle 3 groups."
+      ],
+      "ko": [
+        "매니저 시스템: 그룹 메뉴에서 원하는 그룹에 매니저를 배정하세요. 포커스 그룹이 아니어도 연습·컴백·프로모션을 계속합니다.",
+        "매니저가 데뷔, 컴백, 프로모션을 제안하면 승인(절약/표준/프리미엄), 다른 아이디어 요청, 거절만 하면 됩니다. 제작 단계, 연습, 소규모 일은 매니저가 처리합니다.",
+        "능력, 스타일, 월급이 다른 매니저 8명. 한 명이 3개 그룹까지 맡을 수 있습니다."
+      ]
+    }
+  },
+  {
     "version": "2.8",
     "notes": {
       "id": [

@@ -16,6 +16,7 @@ import { Lightstick, Logo } from '@/ui/game/assets';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
 import { GROUP_COLORS } from '@/ui/game/palette';
 import { HiatusButton } from '@/ui/game/Hiatus';
+import { ManagerProposals, ManagerRow } from '@/ui/game/Manager';
 import { WorkLog } from '@/ui/game/WorkResults';
 import { groupWorks } from '@/engine/works';
 
@@ -189,15 +190,16 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
   const [pos, setPos] = useState<Record<string, Position[]>>(g.positions);
   const chem = chemistry(s, g);
   const isFocus = !focus || focus.includes(g.id);
+  const managed = !isFocus && !!g.manager_id;
   return (
-    <Card className={isFocus ? '' : 'opacity-70'}>
+    <Card className={isFocus || managed ? '' : 'opacity-70'}>
       {focus && (
         <div className="mb-2 flex flex-wrap items-center gap-2" data-testid="focus-row">
           {isFocus ? (
             <Tag tone="gold">★ {t('focus.on')}</Tag>
           ) : (
             <>
-              <Tag>{t('focus.off')}</Tag>
+              <Tag tone={managed ? 'mint' : undefined}>{t(managed ? 'mgr.managed' : 'focus.off')}</Tag>
               {focus.map((fid) => (
                 <button key={fid} className="px-btn secondary" data-testid="focus-swap" onClick={() => dispatch({ type: 'set_focus_groups', group_ids: [...focus.filter((x) => x !== fid), g.id] })}>
                   ★ {t('focus.swap', { name: s.groups[fid]?.name ?? '' })}
@@ -231,6 +233,7 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
           </div>
         </div>
       </div>
+      <ManagerRow s={s} g={g} />
       {s.project_renewal?.group_id === g.id && (
         <div className="mt-2 flex flex-wrap items-center gap-2 border-4 border-gold bg-night/70 p-2" data-testid="renew-reminder">
           <PxIcon name="contract" />
@@ -309,6 +312,12 @@ export default function GroupsPage() {
         <div className="flex items-start gap-2 border-4 border-gold bg-night/70 p-2 text-sm" data-testid="focus-info">
           <PxIcon name="star" /> <span>{t('focus.info', { max: FOCUS_MAX })}</span>
         </div>
+      )}
+      {(s.manager_proposals ?? []).length > 0 && (
+        <Card>
+          <h2 className="mb-2 text-xl font-bold text-gold">{t('mgr.inbox')}</h2>
+          <ManagerProposals s={s} />
+        </Card>
       )}
       {[...groups].sort((a, b) => Number(!!focus && !focus.includes(a.id)) - Number(!!focus && !focus.includes(b.id))).map((g) => <GroupCard key={g.id} g={g} focus={focus} />)}
       <CreateGroup />

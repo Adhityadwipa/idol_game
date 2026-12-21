@@ -29,14 +29,19 @@ export function isFocusGroup(state: GameState, groupId: ID): boolean {
   return focusGroupIds(state).includes(groupId);
 }
 
-/** Idol pemain yang "diam": sudah debut dan semua grupnya bukan grup fokus pemain
- *  (termasuk grup proyek yang dikelola penyelenggara — idol sedang bertugas di luar). Trainee tidak pernah diam. */
-export function isFrozenIdol(state: GameState, i: Idol): boolean {
+/** Idol pemain di luar grup fokus: sudah debut dan semua grupnya bukan grup fokus pemain
+ *  (termasuk grup proyek yang dikelola penyelenggara — idol sedang bertugas di luar). Trainee tidak termasuk. */
+export function isUnfocusedIdol(state: GameState, i: Idol): boolean {
   if (i.agency_id !== state.player_agency_id || i.status === 'trainee') return false;
   const gs = i.group_ids.map((g) => state.groups[g]).filter((g): g is Group => !!g && g.status !== 'disbanded');
   if (!gs.length) return false;
   const focus = focusGroupIds(state);
   return !gs.some((g) => focus.includes(g.id));
+}
+
+/** Idol "diam" (tidak berlatih/berkembang): di luar fokus dan tidak ada manajer yang mengurus grupnya. */
+export function isFrozenIdol(state: GameState, i: Idol): boolean {
+  return isUnfocusedIdol(state, i) && !i.group_ids.some((id) => state.groups[id]?.manager_id && state.groups[id]!.status !== 'disbanded');
 }
 
 export function assertFocusGroup(state: GameState, groupId: ID): void {

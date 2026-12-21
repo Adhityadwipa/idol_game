@@ -12,6 +12,7 @@ import chartEventsRaw from '@data/chart_events.json';
 import merchRaw from '@data/merch.json';
 import workTitlesRaw from '@data/work_titles.json';
 import staffRaw from '@data/production_staff.json';
+import managersRaw from '@data/managers.json';
 import titlesRaw from '@data/titles.json';
 import collabsRaw from '@data/collabs.json';
 import overseasRaw from '@data/overseas_artists.json';
@@ -65,3 +66,8 @@ export const productionStaff = lazy(() => z.object({
   choreographers: z.array(StaffSchema),
   sets: z.array(z.object({ id: z.string(), cost: z.number(), bonus: z.number(), fits: z.array(z.string()), backdrop: z.string() })),
 }).parse(staffRaw));
+
+/** Manajer artis fiktif yang bisa ditugaskan ke grup (data/managers.json). */
+export const managerDefs = lazy(() => z.array(z.object({
+  id: z.string(), name: z.string(), gender: z.enum(['female', 'male']), skill: z.number().int().min(1).max(3), salary: z.number(), min_level: z.number(), styles: z.array(z.string()),
+})).parse(managersRaw));

@@ -2,7 +2,7 @@
 import { idolWishDefs } from '@/data/catalog';
 import type { IdolWishDef } from '@/data/schemas';
 import { addLog, addMoney, balance, clamp, player, rngFor, uid } from './core';
-import { isFrozenIdol } from './focus';
+import { isUnfocusedIdol } from './focus';
 import { addWork, hasTrait, idolTag } from './idol';
 import { GameError } from './recruit';
 import { makeCreation, WISH_CREATION } from './creations';
@@ -26,7 +26,7 @@ export function rollIdolWishes(state: GameState, report: WeekReport): void {
   if (state.idol_wishes.length >= 3) return;
   const rng = rngFor(state, state.week, 'idol-wish');
   if (!rng.chance(balance.wishes.weekly_chance)) return;
-  const roster = Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && (i.status === 'active' || i.status === 'trainee') && !isFrozenIdol(state, i) && !state.idol_wishes!.some((w) => w.idol_id === i.id));
+  const roster = Object.values(state.idols).filter((i) => i.agency_id === state.player_agency_id && (i.status === 'active' || i.status === 'trainee') && !isUnfocusedIdol(state, i) && !state.idol_wishes!.some((w) => w.idol_id === i.id));
   if (!roster.length) return;
   const i = rng.pick(roster);
   const recent = new Set((i.wish_history ?? []).slice(-4));

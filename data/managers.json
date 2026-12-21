@@ -1,0 +1,10 @@
+[
+  {"id":"m_dain","name":"Oh Dain","gender":"female","skill":1,"salary":2000000,"min_level":1,"styles":["Cute","Fresh"]},
+  {"id":"m_taeho","name":"Baek Taeho","gender":"male","skill":1,"salary":2000000,"min_level":1,"styles":["Hip-hop","Sporty"]},
+  {"id":"m_sunhwa","name":"Noh Sunhwa","gender":"female","skill":1,"salary":2500000,"min_level":2,"styles":["Pure","Classic"]},
+  {"id":"m_kihoon","name":"Pyo Kihoon","gender":"male","skill":2,"salary":5000000,"min_level":4,"styles":["Dark","Rock"]},
+  {"id":"m_yerim","name":"Eom Yerim","gender":"female","skill":2,"salary":5000000,"min_level":4,"styles":["Girl Crush","Y2K"]},
+  {"id":"m_junsang","name":"Gil Junsang","gender":"male","skill":2,"salary":6000000,"min_level":6,"styles":["Boy Crush","Retro"]},
+  {"id":"m_miran","name":"Heo Miran","gender":"female","skill":3,"salary":12000000,"min_level":8,"styles":["Elegant","Fantasy"]},
+  {"id":"m_doshik","name":"Cha Doshik","gender":"male","skill":3,"salary":12000000,"min_level":10,"styles":["Hip-hop","Dark"]}
+]

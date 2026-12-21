@@ -132,6 +132,19 @@
     "counselor": [2000000, 5000000],
     "marketing": [5000000, 12500000]
   },
+  "manager": {
+    "max_groups": 3,
+    "comeback_gap": 8,
+    "reject_cooldown": 6,
+    "promo_idle_gap": 8,
+    "proposal_weeks": 4,
+    "max_ideas": 4,
+    "budgets": {
+      "save": { "demo": 5000000, "choreo": 2, "style": 0, "mv": 1, "versions": 1, "pre": ["spoiler", "photos"] },
+      "standard": { "demo": 12000000, "choreo": 3, "style": 1, "mv": 2, "versions": 2, "pre": ["spoiler", "photos", "teaser", "medley"] },
+      "premium": { "demo": 40000000, "choreo": 5, "style": 3, "mv": 4, "versions": 3, "pre": ["photos", "teaser", "medley", "mv_teaser"] }
+    }
+  },
   "invest": { "per_fan": 1500, "per_rep": 20000000, "dividend_rate": 0.003, "label_bonus": 1.25, "label_fee": 0.0005, "label_cost": 1500000000, "partner_relation": 15 },
   "levels": {
     "exp": [0,  60,  160,  350,  650,  1100,  1700,  2500,  3600,  5000,  6800,  9000,  12000,  15500,  20000], "promo_exp": 15, "promo_extra_exp": 25, "gig_exp": 12,

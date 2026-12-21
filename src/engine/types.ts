@@ -180,6 +180,12 @@ export interface Group {
   positions: Record<ID, Position[]>;
   relations: Record<string, number>; // kunci "a|b"
   last_release_week: Week | null;
+  /** Manajer artis yang mengurus grup ini (data/managers.json). */
+  manager_id?: string;
+  /** Rencana promosi manajer yang sudah disetujui, dijalankan tiap minggu sampai `until`. */
+  manager_plan?: { kinds: string[]; shows: ShowId[]; until: Week };
+  /** Manajer baru mengajukan lagi mulai minggu ini (per jenis). */
+  manager_wait?: Partial<Record<'comeback' | 'promo', Week>>;
   predebut?: { kind: 'cover' | 'reality' | 'showcase'; weeks_left: number; quality: number };
   preset_outfit_id?: string;
   rival_ids: ID[];
@@ -302,7 +308,17 @@ export interface Production {
   pre_weeks?: number;
   pre_release_id?: ID;
   pre_title?: string;
+  /** Digarap manajer: konsep & tema dari proposal yang disetujui + batas anggaran. */
+  managed?: { budget: ManagerBudget; concept: Concept; theme: string };
 }
+
+export const MANAGER_BUDGETS = ['save', 'standard', 'premium'] as const;
+export type ManagerBudget = (typeof MANAGER_BUDGETS)[number];
+/** Usulan manajer yang menunggu persetujuan pemain. */
+export type ManagerProposal = { id: ID; group_id: ID; created: Week; expires: Week; idea: number } & (
+  | { kind: 'comeback'; format: ReleaseFormat; title: string; concept: Concept; theme: string; market: ReleaseMarket; reason: 'debut' | 'trend' | 'identity' }
+  | { kind: 'promo'; kinds: string[]; shows: ShowId[]; weeks: number; reason: 'release' | 'idle' }
+);
 
 export const RELEASE_MARKETS = ['KR', 'JP', 'GLOBAL'] as const;
 export type ReleaseMarket = (typeof RELEASE_MARKETS)[number];
@@ -622,6 +638,7 @@ export interface GameState {
   holdings?: Record<ID, number>;
   /** Label induk milik pemain. */
   label?: { name: string; color: string; logo: number; founded_week: number; members: ID[] } | null;
+  manager_proposals?: ManagerProposal[];
   survival_popup?: { episode: number; cut: number } | null;
   creation_offer?: import('./creations').CreationOffer | null;
   creation_nego?: 'sold' | 'declined' | 'countered' | 'walked' | null;
