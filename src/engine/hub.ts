@@ -2,11 +2,10 @@
 import { z } from 'zod';
 import { hubData } from '@/data/catalog';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
-import { EYE_COLORS, EYE_SHAPE_IDS } from '@/sprites/body/head';
 import type { Appearance } from '@/sprites/character';
-import { HAIR_STYLE_IDS } from '@/sprites/hair';
 import { addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { runAlumni, type Alumnus, type Reunion } from './alumni';
+import { fromCode, LookSchema, packLook, toCode, unpackLook } from './craft';
 import type { DemoItem } from './demos';
 import { addFans } from './fans';
 import { changeRelation, members } from './group';
@@ -16,6 +15,8 @@ import type { Memory } from './memories';
 import { remember } from './memories';
 import { publish } from './news';
 import { GameError } from './recruit';
+import { runStudio, type StudioState } from './studio';
+import { runTown, type TownState } from './town';
 import { createNpcGroup, newAgency } from './world';
 import { CONCEPTS, GENRES, type GameState, type Group, type ID, type Idol, type StatKey, type Week, type WeekReport } from './types';
 
@@ -29,7 +30,7 @@ export interface Auction { id: string; week: Week; until: Week; demo: DemoItem; 
 export interface Sports { year: number; results: { event: string; idol_id: ID; rank: number; field: { name: string; score: number; mine?: boolean }[] }[] }
 export interface Cafe { level: number; menu: string[]; taste: string; staff?: ID; last?: { visitors: number; profit: number; hits: number }; total: number }
 export interface Legacy { gen: number; money: number; reputation: number; halls: { agency: string; years: number; trophies: number; groups: { name: string; color: string; logo: number; trophies: number }[] }[] }
-export interface Hub {
+export interface Hub extends StudioState, TownState {
   live?: Live | null; chats?: Chat[]; fan?: FanStory; fans_done?: { name: string; ending: string }[]; swap?: SwapDay; lore?: Record<ID, Lore>; auction?: Auction | null; sports?: Sports; cafe?: Cafe;
   friends?: { agency_id: ID; group_id: ID }[]; legacy?: Legacy; memories?: Memory[]; memory_seq?: number; alumni?: Alumnus[]; reunion?: Reunion | null;
 }
@@ -383,7 +384,7 @@ const FriendSchema = z.object({
   q: N(0, 5_000_000), t: N(0, 999).int(), r: N(0, 100),
   m: z.array(z.object({
     n: z.string().trim().min(1).max(20), g: z.enum(['f', 'm']), y: N(14, 60).int(),
-    p: z.tuple([N(0, 7).int(), N(0, 2).int(), z.enum(EYE_SHAPE_IDS as [string, ...string[]]), N(0, EYE_COLORS.length - 1).int(), z.enum(HAIR_STYLE_IDS as [string, ...string[]]), z.string().regex(/^#[0-9A-Fa-f]{6}(\/#[0-9A-Fa-f]{6})?$/)]),
+    p: LookSchema,
     s: z.tuple([N(1, 100), N(1, 100), N(1, 100), N(1, 100)]),
   })).min(1).max(13),
 });
@@ -394,23 +395,11 @@ export function friendCode(state: GameState, groupId: ID): string {
   const r = (n: number) => Math.round(clamp(n, 1, 100));
   const data: z.infer<typeof FriendSchema> = {
     a: me.name.slice(0, 30), n: g.name.slice(0, 20), f: g.fandom_name.slice(0, 20), c: g.official_colors.slice(0, 5), k: g.identity_concept, l: g.logo_style, s: g.lightstick, q: Math.round(Math.min(5e6, groupFans(g))), t: Math.min(999, g.trophies), r: Math.round(me.reputation),
-    m: members(state, g).slice(0, 13).map((m) => ({ n: m.stage_name.slice(0, 20), g: m.gender === 'female' ? 'f' : 'm', y: clamp(m.age, 14, 60), p: [m.appearance.skin, m.appearance.height, m.appearance.eyeShape, m.appearance.eyeColor, m.appearance.hairStyle, m.appearance.hairColor], s: [r(m.stats.vocal), r(m.stats.dance), r(m.stats.rap), r(m.stats.stage)] })),
+    m: members(state, g).slice(0, 13).map((m) => ({ n: m.stage_name.slice(0, 20), g: m.gender === 'female' ? 'f' : 'm', y: clamp(m.age, 14, 60), p: packLook(m.appearance), s: [r(m.stats.vocal), r(m.stats.dance), r(m.stats.rap), r(m.stats.stage)] })),
   };
-  let bin = '';
-  for (const b of new TextEncoder().encode(JSON.stringify(data))) bin += String.fromCharCode(b);
-  return PREFIX + btoa(bin);
+  return toCode(PREFIX, data);
 }
-export function readFriendCode(code: string): z.infer<typeof FriendSchema> | null {
-  try {
-    const raw = code.replace(/\s/g, '');
-    if (!raw.startsWith(PREFIX)) return null;
-    const bytes = Uint8Array.from(atob(raw.slice(PREFIX.length)), (c) => c.charCodeAt(0));
-    const p = FriendSchema.safeParse(JSON.parse(new TextDecoder().decode(bytes)));
-    return p.success ? p.data : null;
-  } catch {
-    return null;
-  }
-}
+export const readFriendCode = (code: string): z.infer<typeof FriendSchema> | null => fromCode(PREFIX, code, FriendSchema);
 export function importFriend(state: GameState, code: string): void {
   const d = readFriendCode(code);
   if (!d) throw new GameError('err.friend.code');
@@ -430,8 +419,7 @@ export function importFriend(state: GameState, code: string): void {
   g.member_ids.forEach((id, n) => {
     const i = state.idols[id]!;
     const m = d.m[n]!;
-    const [skin, height, eyeShape, eyeColor, hairStyle, hairColor] = m.p;
-    Object.assign(i, { name: m.n, stage_name: m.n, gender: m.g === 'f' ? 'female' : 'male', age: m.y, appearance: { skin, height: height as 0 | 1 | 2, eyeShape, eyeColor, hairStyle, hairColor, feminine: m.g === 'f' } });
+    Object.assign(i, { name: m.n, stage_name: m.n, gender: m.g === 'f' ? 'female' : 'male', age: m.y, appearance: unpackLook(m.p, m.g === 'f') });
     (['vocal', 'dance', 'rap', 'stage'] as const).forEach((k, x) => { i.stats[k] = m.s[x]!; i.potential[k] = Math.max(i.potential[k], m.s[x]!); });
   });
   (h.friends ??= []).push({ agency_id: a.id, group_id: g.id });
@@ -468,4 +456,6 @@ export function runHub(state: GameState, report: WeekReport): void {
   rollAuction(state);
   runCafe(state);
   runAlumni(state, report);
+  runStudio(state);
+  runTown(state, report);
 }

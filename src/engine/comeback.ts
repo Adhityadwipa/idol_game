@@ -7,6 +7,7 @@ import { outfitFits, owns } from './style';
 import { titleWords } from '@/data/catalog';
 import { addLog, addMoney, avg, balance, clamp, player, rngFor, uid } from './core';
 import { chemistry, defaultLines, lineGap, members, moveSkill, positionHarmony } from './group';
+import { tuneBonus } from './craft';
 import { trendMatch } from './market';
 import { addFans } from './fans';
 import { GameError } from './recruit';
@@ -700,6 +701,10 @@ function releaseProduction(state: GameState, p: Production): Release {
     score.grade = gradeOf(score.total);
     g.fans.general += Math.round(p.feat.pop * 0.3);
   }
+  if (p.tune) {
+    score.total = Math.round(Math.min(100, score.total + tuneBonus(p.tune, input.demo.genre)) * 10) / 10;
+    score.grade = gradeOf(score.total);
+  }
   const rel = createRelease(state, g, {
     title: p.title,
     format: p.format,
@@ -710,6 +715,7 @@ function releaseProduction(state: GameState, p: Production): Release {
     versions: p.styling?.versions ?? 1,
     focus: p.focus,
   });
+  if (p.tune) rel.tune = p.tune;
   if (p.feat) rel.feat = { idol_id: p.feat.idol_id, pop: p.feat.pop };
   // lagu ciptaan idol sendiri → dihitung untuk award produser/penulis lagu
   const maker = p.demo?.member_id ? state.idols[p.demo.member_id] : undefined;

@@ -41,5 +41,9 @@
   {"id": "lore", "cat": "release", "tone": "good", "titles": 2, "art": "theater", "anim": "idle"},
   {"id": "auction", "cat": "industry", "tone": "neutral", "titles": 2, "art": "radio", "anim": "sing"},
   {"id": "sports", "cat": "industry", "tone": "good", "titles": 2, "art": "festival", "anim": "celebrate"},
-  {"id": "friend", "cat": "industry", "tone": "good", "titles": 2, "art": "music_show", "anim": "wave"}
+  {"id": "friend", "cat": "industry", "tone": "good", "titles": 2, "art": "music_show", "anim": "wave"},
+  {"id": "poster", "cat": "release", "tone": "good", "titles": 2, "art": "street", "anim": "wave"},
+  {"id": "musical", "cat": "industry", "tone": "good", "titles": 2, "art": "theater", "anim": "celebrate"},
+  {"id": "coverswap", "cat": "industry", "tone": "good", "titles": 2, "art": "music_show", "anim": "dance-2"},
+  {"id": "sleeper", "cat": "chart", "tone": "good", "titles": 2, "art": "sns", "anim": "celebrate"}
 ]

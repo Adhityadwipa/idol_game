@@ -507,3 +507,7 @@ body {
 }
 :root[data-reduce-motion='true'] .px-btn.gold { animation: none; }
 @media (prefers-reduced-motion: reduce) { .px-btn.gold { animation: none; } }
+
+/* Salju, kelopak, dan hujan musiman (V3.4) */
+.px-fall { position: absolute; top: 0; opacity: 0.8; animation: px-fall linear infinite; }
+@keyframes px-fall { from { transform: translate(0, -5vh); } to { transform: translate(var(--sway, 0), 100vh); } }

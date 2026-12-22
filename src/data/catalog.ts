@@ -79,6 +79,8 @@ export const hubData = lazy(() => z.object({
   symbols: z.array(z.object({ id: z.string(), story: z.string() })),
   sports: z.array(z.object({ id: z.string(), stats: z.array(stat) })),
   menu: z.array(z.object({ id: z.string(), tag: z.string(), color: z.string(), top: z.string() })),
+  musicals: z.array(z.string()),
+  calls: z.array(z.object({ id: z.string(), good: z.array(z.number()) })),
   careers: z.array(z.object({ id: z.enum(['trainer', 'actor', 'producer', 'mc', 'ceo']), stats: z.array(stat) })),
 }).parse(hubRaw));
 /** Jenis berita & gosip kanal berita (teks di i18n `art.*`). */

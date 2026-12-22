@@ -4,7 +4,9 @@ import { PageTitle, PxIcon, useGameT } from '@/ui/game/kit';
 import { ChatTab, FanTab, LiveTab } from '@/ui/game/hub/Fans';
 import { AuctionTab, LoreTab, ReunionTab, SportsTab, SwapTab } from '@/ui/game/hub/Stage';
 import { AlumniTab, CafeTab, FriendTab, MemoryTab, MuseumTab } from '@/ui/game/hub/World';
-import { HUB_TABS, hubTodo, useHubTab, type HubTab } from '@/ui/game/hub';
+import { CardsTab, ContestTab, CoverTab, MusicalTab, PosterTab, SeasonTab, SleeperTab, SongTab } from '@/ui/game/hub/Create';
+import { CapsuleTab, DinerTab, GhostTab, KidsTab, RadioTab, TownTab, WhatifTab } from '@/ui/game/hub/Town';
+import { HUB_SECTIONS, hubTodo, useHubTab, type HubTab } from '@/ui/game/hub';
 import type { HubProps } from '@/ui/game/hub/art';
 
 const VIEW: Record<HubTab, { icon: string; color: string; C: (p: HubProps) => React.ReactNode }> = {
@@ -21,6 +23,21 @@ const VIEW: Record<HubTab, { icon: string; color: string; C: (p: HubProps) => Re
   reunion: { icon: 'concert', color: '#8A3B8F', C: ReunionTab },
   friend: { icon: 'collab', color: '#2F7FA0', C: FriendTab },
   museum: { icon: 'crown', color: '#7A5F14', C: MuseumTab },
+  song: { icon: 'music', color: '#7A3FA8', C: SongTab },
+  poster: { icon: 'camera', color: '#C2447A', C: PosterTab },
+  musical: { icon: 'ticket', color: '#8A3B4F', C: MusicalTab },
+  cover: { icon: 'vote', color: '#3F6FC4', C: CoverTab },
+  sleeper: { icon: 'lock', color: '#3A4B8F', C: SleeperTab },
+  contest: { icon: 'outfit', color: '#A8633C', C: ContestTab },
+  season: { icon: 'calendar', color: '#2F8F7A', C: SeasonTab },
+  cards: { icon: 'album', color: '#B9852A', C: CardsTab },
+  whatif: { icon: 'info', color: '#5B3FA0', C: WhatifTab },
+  capsule: { icon: 'clock', color: '#4F6F8F', C: CapsuleTab },
+  radio: { icon: 'radio', color: '#4B3A9B', C: RadioTab },
+  town: { icon: 'building', color: '#2F7FA0', C: TownTab },
+  ghost: { icon: 'mood', color: '#46406B', C: GhostTab },
+  diner: { icon: 'money', color: '#8A5A1F', C: DinerTab },
+  kids: { icon: 'star', color: '#C46A2F', C: KidsTab },
 };
 
 export default function HubPage() {
@@ -40,8 +57,11 @@ export default function HubPage() {
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="star">{t('nav.hub')}</PageTitle>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="hub-tiles">
-        {HUB_TABS.map((id) => (
+      <div className="flex flex-col gap-3" data-testid="hub-tiles">
+      {HUB_SECTIONS.map((sec) => <section key={sec.id} className="flex flex-col gap-1">
+      <h2 className="text-lg font-bold text-gold">{t(`hub.s.${sec.id}`)}</h2>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {sec.tabs.map((id) => (
           <button key={id} onClick={() => open(id)} data-testid={`hub-${id}`} className="relative flex min-h-28 flex-col gap-1 border-4 border-[#1b1429] p-2 text-left text-snow shadow-[inset_0_-6px_0_0_rgba(0,0,0,0.25)]" style={{ background: VIEW[id].color }}>
             <PxIcon name={VIEW[id].icon} scale={3} />
             <b className="leading-tight">{t(`hub.t.${id}`)}</b>
@@ -49,6 +69,8 @@ export default function HubPage() {
             {!!todo[id] && <span className="absolute top-1 right-1 bg-gold px-2 font-bold text-night">{todo[id]}</span>}
           </button>
         ))}
+      </div>
+      </section>)}
       </div>
     </div>
   );

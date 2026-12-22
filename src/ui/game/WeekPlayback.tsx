@@ -4,6 +4,8 @@ import { calendar } from '@/engine';
 import { PxIcon, useGameT } from './kit';
 import { PerformanceView } from './PerformanceView';
 import { usePlayback } from './playback';
+import { useSettings } from '../settings';
+import { playTune } from '../tune';
 import { sceneSeconds, type WeekScene } from './weekScenes';
 
 function ResultsBoard({ sc, elapsed }: { sc: WeekScene; elapsed: number }) {
@@ -64,6 +66,8 @@ function Playback({ scenes, week }: { scenes: WeekScene[]; week: number }) {
     return () => window.removeEventListener('keydown', k);
   }, [stop]);
   const sc = scenes[Math.min(idx, n - 1)]!;
+  const volume = useSettings((x) => x.sfx);
+  useEffect(() => (sc.tune ? playTune(sc.tune, volume) : undefined), [sc.tune, volume]);
   const c = calendar(week);
   const vars = { ...sc.vars };
   if (typeof vars.show === 'string') vars.show = t(`show.${vars.show}`).replace(/ \(.*\)$/, '');

@@ -1,4 +1,5 @@
 // Konser & tur, musim award, survival show (SPEC §9.5–9.6, Fase 11).
+import { posterBoost } from './craft';
 import { addLog, addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans } from './fans';
 import { autoPositions, groupType, members, moveSkill } from './group';
@@ -30,7 +31,7 @@ function concertDemand(state: GameState, g: Group, venue: VenueId, market: Marke
   const marketFans = venue === 'online' ? Object.values(g.fans.by_country).reduce((s, n) => s + (n ?? 0), 0) * 0.6 : venue.includes('tour') ? v.markets.reduce((s, m) => s + (g.fans.by_country[m as Market] ?? 0), 0) : g.fans.by_country[market] ?? 0;
   const base = marketFans * 0.35 + g.fans.casual * 0.03 * (market === 'KR' ? 1 : 0.3) + g.fans.core * 0.1 + 60;
   // fans inti tidak terlalu peka harga; penonton kasual sangat peka
-  return base * Math.pow(1 / Math.max(0.1, ticketMult), 1.4);
+  return base * posterBoost(state, g.id) * Math.pow(1 / Math.max(0.1, ticketMult), 1.4);
 }
 
 /** Bagi hasil tiket: pendapatan bersih (setelah potongan venue) dibagi idol & agensi. */

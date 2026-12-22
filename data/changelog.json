@@ -1,5 +1,37 @@
 [
   {
+    "version": "3.4",
+    "notes": {
+      "id": [
+        "15 menu baru di Dunia Idol, sekarang dikelompokkan supaya mudah dicari",
+        "Studio lapis lagu: susun drum, bass, akor, dan melodi, lalu dengar lagunya saat grupmu tampil",
+        "Studio poster, sayembara kostum fans, drama musikal, dan tukar lagu dengan grup lain",
+        "Rilisan lama bisa bangun lagi, dan lagu musiman kembali ke chart tiap tahun",
+        "Buku kartu foto: buka paket, lengkapi set, dan tukar kartu lewat kode",
+        "Kapsul waktu, radio tengah malam, hantu studio, kedai tengah malam, kota yang mengingat, kelas bintang kecil, dan Bagaimana jika",
+        "Salju, kelopak, dan hujan turun di gedung sesuai musim"
+      ],
+      "en": [
+        "15 new menus in Idol World, now grouped so they're easy to find",
+        "Song layer studio: stack drums, bass, chords and melody, then hear it when your group performs",
+        "Poster studio, fan outfit contest, agency musicals and song swaps with rivals",
+        "Old releases can wake up, and seasonal songs return to the chart each year",
+        "Photocard binder: open packs, finish sets and trade cards by code",
+        "Time capsule, midnight radio, studio ghost, midnight diner, the town that remembers, little stars class and What if",
+        "Snow, petals and rain fall on your building with the seasons"
+      ],
+      "ko": [
+        "아이돌 월드에 새 메뉴 15개, 찾기 쉽게 분류했어요",
+        "레이어 작곡실: 드럼, 베이스, 코드, 멜로디를 쌓고 무대에서 들어 보세요",
+        "포스터 스튜디오, 팬 의상 공모전, 뮤지컬, 노래 바꿔 부르기",
+        "옛 노래가 다시 뜨고, 계절 노래는 해마다 차트로 돌아와요",
+        "포토카드 바인더: 팩을 열고 세트를 모으고 코드로 교환",
+        "타임캡슐, 심야 라디오, 스튜디오 유령, 심야 식당, 기억하는 도시, 꼬마 스타 교실, 만약에",
+        "계절에 따라 건물에 눈, 꽃잎, 비가 내려요"
+      ]
+    }
+  },
+  {
     "version": "3.3",
     "notes": {
       "id": [

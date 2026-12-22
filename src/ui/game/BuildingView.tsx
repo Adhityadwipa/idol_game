@@ -1,4 +1,5 @@
 'use client';
+import { SeasonFx } from './SeasonFx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BuildingScene } from '@/scenes/building';
 import { PixelStage, type StageInfo } from '@/scenes/PixelStage';
@@ -76,6 +77,7 @@ export function BuildingView({ className = '' }: { className?: string }) {
   return (
     <div className={className}>
       <PixelStage onLayout={onLayout} fit="fill" className="h-full w-full" />
+      {state && <SeasonFx week={state.week} />}
       {hidden > 0 && (
         <div className="pointer-events-none absolute top-2 left-2 z-10 max-w-[45%] bg-night/85 px-2 py-1 text-xs leading-tight text-mint" data-testid="offscreen-trainees">
           {translate(useSettings.getState().locale, 'bld.offscreen', { n: hidden })}

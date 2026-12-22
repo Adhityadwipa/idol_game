@@ -7,6 +7,9 @@ import { advanceWeek } from './advance';
 import { answerLabel, askConcert, inviteToLabel } from './label';
 import { askReunion, cancelReunion, CAREERS, hireAlumnus, holdReunion, meetAlumnus, retireIdol, REUNION_WAYS, startReunion } from './alumni';
 import { addSymbol, answerLive, answerTheory, bidAuction, enterSports, importFriend, passAuction, replyChat, replyFan, runSwapDay, setCafe, startLive, upgradeCafe } from './hub';
+import { POSTER_LAYOUTS, POSTER_TAGS, TuneSchema } from './craft';
+import { answerSleeper, holdMusical, openContest, openPack, pickContest, promoteSeason, receiveCard, savePoster, saveTune, sendCard, swapSongs } from './studio';
+import { answerCall, DINER_SHARES, noteCapsule, openCapsule, openKids, peekWhatIf, setKidsTeacher, startGhost, stepGhost, talkDiner, WHATIF_KINDS } from './town';
 import { editMemory, STICKERS } from './memories';
 import { NEWS_RESPONSES, respondArticle } from './news';
 import { acceptCollabOffer, answerCounter, declineCollabOffer, proposeCollab } from './collab';
@@ -170,6 +173,26 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('reunion_ask'), idol_id: id, way: z.enum(REUNION_WAYS) }),
   z.object({ type: z.literal('reunion_hold') }),
   z.object({ type: z.literal('reunion_cancel') }),
+  z.object({ type: z.literal('save_tune'), target: id, tune: TuneSchema }),
+  z.object({ type: z.literal('save_poster'), group_id: id, look: id, layout: z.enum(POSTER_LAYOUTS), tag: z.number().int().min(0).max(POSTER_TAGS - 1), star: id.nullable() }),
+  z.object({ type: z.literal('musical'), show: id, cast: z.object({ lead: id, villain: id, clown: id }) }),
+  z.object({ type: z.literal('swap_songs'), group_id: id, other_id: id }),
+  z.object({ type: z.literal('sleeper_answer'), guess: id, push: z.boolean() }),
+  z.object({ type: z.literal('contest_open'), group_id: id }),
+  z.object({ type: z.literal('contest_pick'), n: z.number().int().min(0).max(2) }),
+  z.object({ type: z.literal('season_song'), release_id: id }),
+  z.object({ type: z.literal('card_pack'), release_id: id }),
+  z.object({ type: z.literal('card_send'), key: z.string().max(60) }),
+  z.object({ type: z.literal('card_receive'), code: z.string().min(10).max(1500) }),
+  z.object({ type: z.literal('what_if'), kind: z.enum(WHATIF_KINDS), ref: id }),
+  z.object({ type: z.literal('capsule_note'), group_id: id, note: z.string().max(80) }),
+  z.object({ type: z.literal('capsule_open'), group_id: id }),
+  z.object({ type: z.literal('radio_answer'), idol_id: id, choice: z.number().int().min(0).max(2) }),
+  z.object({ type: z.literal('ghost_start'), idol_id: id }),
+  z.object({ type: z.literal('ghost_step'), room: id }),
+  z.object({ type: z.literal('diner_talk'), agency_id: id, share: z.enum(DINER_SHARES) }),
+  z.object({ type: z.literal('kids_open') }),
+  z.object({ type: z.literal('kids_teacher'), idol_id: id.nullable() }),
   z.object({ type: z.literal('set_option'), key: z.enum(['realism_military', 'offline_stamina']), value: z.boolean() }),
 ]);
 export type Action = z.infer<typeof ActionSchema>;
@@ -575,6 +598,66 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'survival_strategy':
         setSurvivalStrategy(state, action.strategy);
+        break;
+      case 'save_tune':
+        saveTune(state, action.target, action.tune);
+        break;
+      case 'save_poster':
+        savePoster(state, action.group_id, action.look, action.layout, action.tag, action.star);
+        break;
+      case 'musical':
+        holdMusical(state, action.show, action.cast);
+        break;
+      case 'swap_songs':
+        swapSongs(state, action.group_id, action.other_id);
+        break;
+      case 'sleeper_answer':
+        answerSleeper(state, action.guess, action.push);
+        break;
+      case 'contest_open':
+        openContest(state, action.group_id);
+        break;
+      case 'contest_pick':
+        pickContest(state, action.n);
+        break;
+      case 'season_song':
+        promoteSeason(state, action.release_id);
+        break;
+      case 'card_pack':
+        openPack(state, action.release_id);
+        break;
+      case 'card_send':
+        sendCard(state, action.key);
+        break;
+      case 'card_receive':
+        receiveCard(state, action.code);
+        break;
+      case 'what_if':
+        peekWhatIf(state, action.kind, action.ref);
+        break;
+      case 'capsule_note':
+        noteCapsule(state, action.group_id, action.note);
+        break;
+      case 'capsule_open':
+        openCapsule(state, action.group_id);
+        break;
+      case 'radio_answer':
+        answerCall(state, action.idol_id, action.choice);
+        break;
+      case 'ghost_start':
+        startGhost(state, action.idol_id);
+        break;
+      case 'ghost_step':
+        stepGhost(state, action.room);
+        break;
+      case 'diner_talk':
+        talkDiner(state, action.agency_id, action.share);
+        break;
+      case 'kids_open':
+        openKids(state);
+        break;
+      case 'kids_teacher':
+        setKidsTeacher(state, action.idol_id);
         break;
       case 'set_option':
         state.options[action.key] = action.value;

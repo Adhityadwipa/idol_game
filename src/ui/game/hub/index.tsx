@@ -3,12 +3,22 @@ import { useRouter } from 'next/navigation';
 import { create } from 'zustand';
 import type { GameState } from '@/engine';
 import { sportsOpen, swapOpen } from '@/engine/hub';
+import { pendingCall } from '@/engine/town';
 import { demoGrade } from '@/engine/demos';
 import { Modal, PxIcon, useGameT } from '../kit';
 
-export const HUB_TABS = ['live', 'chat', 'fan', 'memory', 'lore', 'auction', 'swap', 'sports', 'cafe', 'alumni', 'reunion', 'friend', 'museum'] as const;
+export const HUB_TABS = ['live', 'chat', 'fan', 'memory', 'lore', 'auction', 'swap', 'sports', 'cafe', 'alumni', 'reunion', 'friend', 'museum',
+  'song', 'poster', 'musical', 'cover', 'sleeper', 'contest', 'season', 'cards', 'whatif', 'capsule', 'radio', 'town', 'ghost', 'diner', 'kids'] as const;
 export type HubTab = (typeof HUB_TABS)[number];
 export const useHubTab = create<{ tab: HubTab | null; open: (t: HubTab | null) => void }>((set) => ({ tab: null, open: (tab) => set({ tab }) }));
+
+/** Menu dikelompokkan supaya mudah dicari. */
+export const HUB_SECTIONS: { id: string; tabs: HubTab[] }[] = [
+  { id: 'music', tabs: ['song', 'poster', 'cover', 'sleeper', 'season', 'auction', 'lore'] },
+  { id: 'fans', tabs: ['cards', 'radio', 'contest', 'live', 'fan'] },
+  { id: 'team', tabs: ['musical', 'capsule', 'chat', 'swap', 'sports', 'kids', 'alumni', 'reunion'] },
+  { id: 'world', tabs: ['town', 'ghost', 'diner', 'whatif', 'cafe', 'friend', 'memory', 'museum'] },
+];
 
 /** Hal yang menunggu keputusan pemain, per menu. */
 export function hubTodo(s: GameState): Partial<Record<HubTab, number>> {
@@ -20,6 +30,10 @@ export function hubTodo(s: GameState): Partial<Record<HubTab, number>> {
     auction: h.auction && !h.auction.result ? 1 : 0,
     swap: swapOpen(s) ? 1 : 0,
     sports: sportsOpen(s) ? 1 : 0,
+    sleeper: h.sleeper && !h.sleeper.guess ? 1 : 0,
+    radio: pendingCall(s) ? 1 : 0,
+    contest: h.contest && h.contest.pick === undefined ? 1 : 0,
+    capsule: (h.capsules ?? []).filter((c) => !c.opened && s.week >= c.open).length,
     lore: Object.entries(h.lore ?? {}).filter(([id, l]) => l.theory === 'wait' && s.groups[id]?.status === 'active').length,
   };
 }

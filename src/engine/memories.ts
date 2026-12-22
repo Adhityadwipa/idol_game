@@ -21,7 +21,7 @@ export interface Memory {
 /** Jenis yang diabadikan; `once` = hanya pertama kali per grup. */
 const KINDS: Record<string, { once?: boolean }> = {
   debut: {}, win: { once: true }, chart: { once: true }, award: {}, newMember: {}, projectGroup: {}, disband: {}, project_end: {}, concert: { once: true }, soldout: { once: true },
-  retire: {}, reunion: {}, sports: {}, lore: {}, swap: { once: true },
+  retire: {}, reunion: {}, sports: {}, lore: {}, swap: { once: true }, musical: {}, capsule: {},
 };
 export const MEMORY_KINDS = Object.keys(KINDS);
 const MAX = 60;

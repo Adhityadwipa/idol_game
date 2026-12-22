@@ -6,7 +6,7 @@ type Sfx = 'click' | 'coin' | 'cheer' | 'trophy' | 'notify' | 'error';
 let ctx: AudioContext | null = null;
 let bgm: HTMLAudioElement | null = null;
 
-function audio(): AudioContext | null {
+export function audio(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!ctx) {
     const C = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -17,7 +17,7 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
-function tone(c: AudioContext, freq: number, start: number, dur: number, type: OscillatorType, vol: number) {
+export function tone(c: AudioContext, freq: number, start: number, dur: number, type: OscillatorType, vol: number) {
   const o = c.createOscillator();
   const g = c.createGain();
   o.type = type;

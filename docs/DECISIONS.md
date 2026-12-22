@@ -66,3 +66,11 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - Kode teman (`KAS1.` + base64 JSON) divalidasi Zod ketat; fans dibatasi maksimal sebesar grup terbesar di dunia penerima.
 - Warisan tidak pernah menimpa save: dihitung dari slot lama (di server pada mode akun) saat membuat save baru. Batas modal 500 jt dan reputasi +20.
 - Angka ada di `balance.hub`; efek ekonomi jangka panjang belum disimulasikan khusus.
+
+## Dunia Idol tahap 2 (V3.4)
+- Tidak ada pop-up baru. Lencana hanya untuk hal yang punya batas waktu atau menunggu pilihan: lagu tertidur, telepon radio, sayembara, kapsul siap dibuka.
+- Lagu berlapis menambah skor rilis maksimal +4 dan hanya sebelum rilis. Di rekap mingguan hanya lagu yang aransemennya disimpan pemain yang berbunyi, mengikuti volume efek suara.
+- "Bagaimana jika" tidak menyentuh data grup asli; hadiahnya kecil (EXP atau mood).
+- Kartu foto memotret wajah dan kostum panggung saat rilis. Maksimal 14 set; set terlama tanpa kartu dilepas lebih dulu. Kode kartu (`KAC1.`) divalidasi Zod. Tanpa server bersama, kode yang sama bisa dipakai lebih dari satu teman.
+- Murid kelas anak hanya berupa nama, wajah, dan kemajuan; baru menjadi idol (kandidat) saat lulus di usia 14+.
+- Landmark kota dihitung dari keadaan save, tidak disimpan.

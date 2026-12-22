@@ -1,4 +1,5 @@
 'use client';
+import { PosterArt } from './hub/art';
 import { useState } from 'react';
 import type { GameState } from '@/engine';
 import { calendar } from '@/engine';
@@ -32,6 +33,7 @@ export function useArticle(s: GameState, a: Article) {
   if (typeof v.lost === 'number') v.lost = num(v.lost);
   if (typeof v.career === 'string') v.career = t(`alu.c.${v.career}`);
   if (typeof v.story === 'string') v.story = t(`lore.story.${v.story}`);
+  if (a.def === 'musical') v.show = t(`msc.s.${a.vars.show}`);
   if (a.def === 'sports') v.event = t(`sport.${a.vars.event}`);
   if (a.def === 'reunion') v.n = num(Number(a.vars.n));
   // pengumuman resmi (hiatus, bubar, dll.) memakai teks pop-up-nya
@@ -97,7 +99,9 @@ export function ArticleView({ s, a }: { s: GameState; a: Article }) {
       <h2 className="text-2xl leading-tight font-bold">{x.title}</h2>
       <p className="text-[#5b4b86]">{x.reporter} · {t('hud.week', { year: c.year, month: t(`month.${c.month}`), week: c.weekOfMonth })} · {x.views}</p>
       <figure>
-        {x.cast.length
+        {a.def === 'poster' && x.group && s.hub?.posters?.[x.group.id]
+          ? <div className="flex justify-center bg-[#2a1f40] p-3"><PosterArt s={s} g={x.group} p={s.hub.posters[x.group.id]!} w={190} /></div>
+          : x.cast.length
           ? <PerformanceView options={{ backdrop: x.backdrop, anim: x.anim, members: x.cast.map((i) => ({ id: i.id, app: i.appearance, outfit: outfitSprite(i) })), crowd: 0.6, accent: x.group?.official_colors[0] }} className="aspect-video max-h-[34dvh] w-full" />
           : <div className="flex justify-center p-6" style={{ background: THUMB[catOf(a)] }}><Logo name={String(a.vars.label ?? a.vars.group ?? a.vars.agency ?? 'NEWS').slice(0, 12)} color="#FFC857" style={0} scale={2} /></div>}
         <figcaption className="flex items-center gap-2 bg-[#1b1429] px-2 py-1 text-snow">

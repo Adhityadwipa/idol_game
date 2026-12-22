@@ -265,6 +265,8 @@ export interface Release {
   plagiarism?: boolean;
   revenue: number;
   cover_seed: number;
+  /** Aransemen berlapis buatan pemain. */
+  tune?: import('./craft').Tune;
   focus?: ReleaseFocus;
   feat?: { idol_id: ID; pop: number };
 }
@@ -289,6 +291,8 @@ export interface Production {
   format: ReleaseFormat;
   stage: number; // 1–8 (8 = promosi setelah rilis)
   weeks_in_stage: number;
+  /** Aransemen berlapis buatan pemain (menambah skor rilis sampai +4). */
+  tune?: import('./craft').Tune;
   started_week: Week;
   title: string;
   demo?: { genre: Genre; quality: number; hook: number; composer: string; cheap: boolean; member_id?: ID };

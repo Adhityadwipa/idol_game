@@ -157,7 +157,7 @@
     "alumni_gap": 8, "trainer_salary": 1500000, "trainer_max": 2, "trainer_gain": 0.12,
     "reunion_wait": 24, "reunion_cost": 60000000, "reunion_ticket": 110000, "reunion_margin": 0.35,
     "lore_weeks": 8, "auction_gap": 10, "auction_weeks": 2,
-    "cafe_cost": [50000000, 150000000, 400000000], "cafe_visit": 6000, "friends_max": 3
+    "cafe_cost": [50000000, 150000000, 400000000], "cafe_visit": 6000, "friends_max": 3, "poster_gap": 8, "musical_gap": 24, "musical_cost": 40000000, "cover_gap": 12, "sleeper_age": 24, "sleeper_gap": 16, "sleeper_push": 20000000, "contest_gap": 12, "contest_prize": 5000000, "season_score": 55, "season_cost": 10000000, "card_pack": 1000000, "card_rare": 0.15, "capsule_weeks": 144, "ghost_gap": 6, "diner_gap": 4, "diner_cost": 2000000, "kids_cost": 30000000, "kids_gap": 8, "kids_weeks": [48, 96]
   },
   "news": {
     "npc_weekly": [1, 3], "mine_chance": 0.25, "mine_gap": 3, "answer_weeks": 2, "sue_cost": 15000000, "expose_chance": 0.45,

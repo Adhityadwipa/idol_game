@@ -74,7 +74,7 @@ export function AlumniTab({ s }: HubProps) {
   );
 }
 
-const MEM_BG: Record<string, string> = { debut: '#7A5FA3', win: '#B9852A', chart: '#3F6FC4', award: '#8A6B14', disband: '#4B4B5E', retire: '#4F6F8F', reunion: '#C2447A', concert: '#8A3B6B', soldout: '#C2447A', sports: '#2F8F7A', lore: '#3A2A6B', swap: '#C46A2F' };
+const MEM_BG: Record<string, string> = { debut: '#7A5FA3', win: '#B9852A', chart: '#3F6FC4', award: '#8A6B14', disband: '#4B4B5E', retire: '#4F6F8F', reunion: '#C2447A', concert: '#8A3B6B', soldout: '#C2447A', sports: '#2F8F7A', lore: '#3A2A6B', swap: '#C46A2F', musical: '#8A3B8F', capsule: '#4B6FA8' };
 const PASTEL = '#7A5FA3';
 function Photo({ m, scale = 2 }: { m: Memory; scale?: number }) {
   return (

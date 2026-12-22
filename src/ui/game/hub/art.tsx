@@ -1,8 +1,13 @@
 'use client';
 // Gambar pixel kecil untuk Dunia Idol: simbol cerita MV, minuman kafe, dan pilihan bersama.
 import type { GameState, Group, Idol } from '@/engine';
+import { outfits } from '@/data/catalog';
+import type { OutfitSprite } from '@/data/schemas';
+import { POSTER_LOOKS, type Poster } from '@/engine/craft';
+import { members } from '@/engine/group';
+import type { Appearance } from '@/sprites/character';
 import { outfitSprite } from '@/engine/style';
-import { Portrait, PxIcon } from '../kit';
+import { IdolSprite, Portrait, PxIcon, useGameT } from '../kit';
 
 const PAL: Record<string, string> = { k: '#1b1429', w: '#F4EEFF', g: '#FFC857', p: '#FF6FA8', r: '#E0475B', b: '#4FA3FF', v: '#7A5FA3', c: '#9BE7FF', n: '#8A5A3B', m: '#5ED6A0', s: '#C0C0C8' };
 const SYMBOLS: Record<string, string[]> = {
@@ -18,7 +23,7 @@ const SYMBOLS: Record<string, string[]> = {
 };
 const CUP = ['..kkkkkkkk..', '..kttttttk..', '..kttttttk..', '..kllllllkkk', '..kllllllk.k', '..kllllllk.k', '..kllllllkkk', '..kllllllk..', '...kllllk...', '.kkkkkkkkkk.'];
 
-function Grid({ rows, pal, size, label }: { rows: string[]; pal: Record<string, string>; size: number; label: string }) {
+export function Grid({ rows, pal, size, label }: { rows: string[]; pal: Record<string, string>; size: number; label: string }) {
   const w = Math.max(...rows.map((r) => r.length));
   return (
     <svg width={size} height={(size * rows.length) / w} viewBox={`0 0 ${w} ${rows.length}`} shapeRendering="crispEdges" role="img" aria-label={label}>
@@ -55,3 +60,64 @@ export function Empty({ icon, children }: { icon: string; children: React.ReactN
   return <p className="flex items-center gap-2 bg-night/60 p-3 text-lilac"><PxIcon name={icon} scale={2} /> <span>{children}</span></p>;
 }
 export type HubProps = { s: GameState };
+
+const ART: Record<string, string[]> = {
+  capsule: ['...ssssss...', '..swwwwwws..', '.swwwwwwwws.', '.ssssssssss.', '.spppppppps.', '.spppggppps.', '.spppggppps.', '..spppppps..', '...ssssss...'],
+  ghost: ['...wwww...', '..wwwwww..', '.wwkwwkww.', '.wwkwwkww.', '.wwwwwwww.', '.wwwkkwww.', '.wwwwwwww.', '.wwwwwwww.', '.w.ww.ww..'],
+  table: ['wwwwwwwwwwwwwwwwwwww', 'nnnnnnnnnnnnnnnnnnnn', '.n................n.', '.n................n.'],
+  lantern: ['...kk...', '..rrrr..', '.rrggrr.', '.rrggrr.', '.rrggrr.', '..rrrr..', '...kk...', '...gg...'],
+  mic: ['..kkkk..', '.kwsssk.', '.kssssk.', '.kssssk.', '.krrrrk.', '..kkkk..', '...ss...', '...ss...', '...ss...', '.kkkkkk.'],
+  cassette: ['kkkkkkkkkkkk', 'kwwwwwwwwwwk', 'kwppppppppwk', 'kwwwwwwwwwwk', 'kwkkwwwwkkwk', 'kwkkwsswkkwk', 'kwwwwwwwwwwk', 'kkkkkkkkkkkk'],
+  bench: ['nnnnnnnnnnnnnn', 'nwwwwwggwwwwwn', 'nnnnnnnnnnnnnn', '.k..........k.', 'nnnnnnnnnnnnnn', '.k..........k.', '.k..........k.'],
+  statue: ['....gggg....', '...gggggg...', '...gkggkg...', '...gggggg...', '....gggg....', '..gggggggg..', '.gg.gggg.gg.', '.gg.gggg.gg.', '....gggg....', '....g..g....', '....g..g....', '...gg..gg...', 'ssssssssssss', 'sswwwwwwwwss', 'ssssssssssss'],
+  sign: ['mmmmmmmmmmmmmm', 'mwwwwwwwwwwwwm', 'mwggwwwwwwggwm', 'mwwwwwwwwwwwwm', 'mmmmmmmmmmmmmm', '......kk......', '......kk......', '......kk......', '......kk......', '......kk......', '......kk......', '......kk......'],
+  shop: ['rwrwrwrwrwrwrw', 'rwrwrwrwrwrwrw', 'nnnnnnnnnnnnnn', 'nccccnnnnccccn', 'nccccnggnccccn', 'nccccnggnccccn', 'nnnnnnggnnnnnn', 'nnnnnnggnnnnnn'],
+};
+const TREE = ['....t....', '...ttt...', '..ttttt..', '.ttttttt.', '.ttttttt.', 'ttttttttt', '.ttttttt.', '...ttt...', '....n....', '....n....', '....n....'];
+export const PixelArt = ({ id, label, size }: { id: string; label: string; size: number }) => <Grid rows={ART[id] ?? []} pal={PAL} size={size} label={label} />;
+export const TreeArt = ({ color, size = 60 }: { color: string; size?: number }) => <Grid rows={TREE} pal={{ t: color, n: '#6B4630' }} size={size} label="" />;
+
+let byId: Map<string, OutfitSprite> | null = null;
+export const spriteById = (id?: string): OutfitSprite | null => (id ? ((byId ??= new Map(outfits().map((o) => [o.id, o.sprite]))).get(id) ?? null) : null);
+
+/** Poster konser rancangan pemain. */
+export function PosterArt({ s, g, p, w = 220 }: { s: GameState; g: Group; p: Pick<Poster, 'look' | 'layout' | 'tag' | 'star'>; w?: number }) {
+  const { t } = useGameT();
+  const l = POSTER_LOOKS.find((x) => x.id === p.look) ?? POSTER_LOOKS[0]!;
+  const ms = members(s, g);
+  const star = ms.find((m) => m.id === p.star) ?? ms[0];
+  const solo = p.layout === 'solo';
+  const cast = solo ? (star ? [star] : []) : ms.slice(0, p.layout === 'side' ? 4 : 5);
+  // sprite selebar 24 px dengan tepi kosong 8 px: satu baris selalu muat di lebar poster
+  const k = solo ? w / 40 : p.layout === 'side' ? w / 74 : (0.78 * w) / Math.max(48, 16 * cast.length + 8);
+  const title = (
+    <div className="relative z-10 w-full text-center" style={{ color: l.ink, textShadow: `${w / 110}px ${w / 110}px 0 rgba(0,0,0,.55)` }}>
+      <b className="block leading-none break-words" style={{ fontSize: Math.min(w * 0.2, (w * 1.5) / Math.max(4, g.name.length)) }}>{g.name}</b>
+      <span className="block leading-tight" style={{ fontSize: Math.max(12, w * 0.075) }}>{t(`pst.g.${p.tag}`)}</span>
+    </div>
+  );
+  return (
+    <div className="relative flex shrink-0 flex-col justify-between overflow-hidden border-4 border-[#1b1429]" style={{ width: w, height: w * 1.4, background: `linear-gradient(${l.from}, ${l.to})`, padding: w * 0.05 }} data-testid="poster-art">
+      <div className="absolute inset-x-0 bottom-0 h-1/4" style={{ background: 'rgba(27,20,41,.28)' }} />
+      {p.layout !== 'bottom' && title}
+      <div className="mx-auto flex flex-wrap items-end justify-center" style={{ maxWidth: p.layout === 'side' ? k * 50 : undefined }}>
+        {cast.map((m, n) => <div key={m.id} style={{ marginLeft: n && !solo && p.layout !== 'side' ? -8 * k : 0 }}><IdolSprite app={m.appearance} outfit={outfitSprite(m, 'stage')} anim={n % 2 ? 'wave' : 'idle'} scale={k} title={m.stage_name} /></div>)}
+      </div>
+      {p.layout === 'bottom' && title}
+    </div>
+  );
+}
+
+/** Kartu foto koleksi: bingkai emas untuk versi langka, siluet bila belum punya. */
+export function CardArt({ name, group, color, app, outfit, rare, count = 1, rareLabel }: { name: string; group: string; color: string; app: Appearance; outfit?: string; rare: boolean; count?: number; rareLabel: string }) {
+  return (
+    <div className={`relative flex w-full flex-col items-center border-4 ${rare ? 'border-gold' : 'border-snow'} ${count ? '' : 'opacity-60'}`} style={{ background: rare ? `linear-gradient(135deg, #FFF3C4, ${color} 45%, #9BE7FF)` : color }}>
+      <div style={count ? undefined : { filter: 'brightness(0)' }}><Portrait app={app} outfit={spriteById(outfit)} scale={2} bg={rare ? '#5B3FA0' : '#3A2D55'} title={count ? name : ''} /></div>
+      <span className="w-full truncate bg-[#1b1429] px-1 text-center text-snow">{count ? name : '???'}</span>
+      <span className="w-full truncate bg-[#1b1429] px-1 text-center text-sm text-lilac">{rare ? rareLabel : group}</span>
+      {count > 1 && <b className="absolute top-0 right-0 bg-gold px-1 text-night">×{count}</b>}
+    </div>
+  );
+}
+/** Panggung kecil dengan latar gradasi untuk adegan sprite. */
+export const Room = ({ bg, children, className = 'h-44' }: { bg: string; children: React.ReactNode; className?: string }) => <div className={`relative flex items-end justify-center gap-1 overflow-hidden border-4 border-night ${className}`} style={{ background: bg }}>{children}</div>;

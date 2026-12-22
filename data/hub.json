@@ -42,6 +42,12 @@
     {"id":"yuzu","tag":"fruit","color":"#FFB347","top":"#FFE9B0"},{"id":"macaron","tag":"cute","color":"#FFB3D1","top":"#B8F0D8"},
     {"id":"caramel","tag":"sweet","color":"#D98E3F","top":"#FFE2B8"},{"id":"coldbrew","tag":"bitter","color":"#2E1D18","top":"#8A6A55"}
   ],
+  "musicals": ["lighthouse","masquerade","bakery"],
+  "calls": [
+    {"id":"teacher","good":[0,1]},{"id":"exam","good":[0,2]},{"id":"crush","good":[2]},{"id":"moving","good":[0]},
+    {"id":"stage","good":[1,2]},{"id":"friend","good":[0,2]},{"id":"dream","good":[0,2]},{"id":"cat","good":[0,1]},
+    {"id":"job","good":[2,0]},{"id":"song","good":[1,0]}
+  ],
   "careers": [
     {"id":"trainer","stats":["vocal","dance"]},{"id":"actor","stats":["acting","visual"]},{"id":"producer","stats":["songwriting","producing"]},
     {"id":"mc","stats":["mc","variety"]},{"id":"ceo","stats":["charisma","stage"]}
