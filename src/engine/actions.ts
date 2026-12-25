@@ -36,6 +36,7 @@ import { acceptBrand, declineBrand } from './brands';
 import { acceptPromoOffer, declinePromoOffer, setGigs } from './gigs';
 import { planTour, closeProjectOffer, declineSurvivalInvite, externalProjectGroup, manageProjectGroup, signProjectMember, planConcert, prepareAwardStage, respondAwardInvite, registerSurvival, setSurvivalStrategy, setSurvivalSupport } from './stage';
 import { applyGroupOutfit, buyItem, gachaPull, equipHair, equipMakeup, equipOutfit, setStyleSlot } from './style';
+import { LookSchema, saveLook, StickSchema } from './atelier';
 import {
   ACTIVITIES, CONCEPTS, GROUP_FOCUS, MANAGER_BUDGETS, GENRES, RELEASE_MARKETS, FACILITIES, MARKETS, VENUE_LIST, RELEASE_FOCUS, STYLE_SLOTS, POSITIONS, SHOWS, STAFF_ROLES, type GameState, type WeekReport,
 } from './types';
@@ -86,7 +87,8 @@ export const ActionSchema = z.discriminatedUnion('type', [
     band: z.boolean().optional(), focus: z.enum(GROUP_FOCUS).optional(),
   }),
   z.object({ type: z.literal('set_positions'), group_id: id, positions: z.record(z.string(), z.array(z.enum(POSITIONS))) }),
-  z.object({ type: z.literal('update_group'), group_id: id, fandom_name: z.string().max(24).optional(), colors: z.array(hex).max(2).optional(), logo_style: z.number().int().min(0).max(LOGO_STYLES - 1).optional(), lightstick: lightstick.optional() }),
+  z.object({ type: z.literal('update_group'), group_id: id, fandom_name: z.string().max(24).optional(), colors: z.array(hex).min(1).max(3).optional(), logo_style: z.number().int().min(0).max(LOGO_STYLES - 1).optional(), lightstick: lightstick.optional(), stick: StickSchema.optional() }),
+  z.object({ type: z.literal('save_looks'), looks: z.array(z.object({ idol_id: id, look: LookSchema })).min(1).max(40) }),
   z.object({ type: z.literal('start_predebut'), group_id: id, kind: z.enum(['cover', 'reality', 'showcase']) }),
   z.object({ type: z.literal('start_production'), group_id: id, format: z.enum(['digital_single', 'single', 'mini', 'full', 'repackage', 'ost', 'japanese']), title: z.string().max(40), focus: z.enum(RELEASE_FOCUS).optional() , market: z.enum(RELEASE_MARKETS).optional(), pre_weeks: z.number().int().min(0).max(3).optional(), pre_title: z.string().max(40).optional() }),
   z.object({ type: z.literal('decide_stage'), production_id: id, decision: z.record(z.string(), z.unknown()) }),
@@ -385,7 +387,11 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
           ...(action.colors && { official_colors: action.colors }),
           ...(action.logo_style !== undefined && { logo_style: action.logo_style }),
           ...(action.lightstick && { lightstick: action.lightstick }),
+          ...(action.stick && { stick: action.stick }),
         });
+        break;
+      case 'save_looks':
+        for (const x of action.looks) saveLook(state, x.idol_id, x.look);
         break;
       case 'start_predebut':
         startPredebut(state, action.group_id, action.kind);

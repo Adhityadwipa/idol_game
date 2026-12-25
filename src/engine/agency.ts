@@ -123,7 +123,7 @@ export function setPositions(state: GameState, groupId: ID, positions: Record<ID
   for (const m of members(state, g)) if (hasTrait(m, 'ambitious') && !g.positions[m.id]!.includes('center')) m.condition.mood -= 5;
 }
 
-export function updateGroupInfo(state: GameState, groupId: ID, info: Partial<Pick<Group, 'fandom_name' | 'official_colors' | 'logo_style' | 'lightstick'>>): void {
+export function updateGroupInfo(state: GameState, groupId: ID, info: Partial<Pick<Group, 'fandom_name' | 'official_colors' | 'logo_style' | 'lightstick' | 'stick'>>): void {
   const g = state.groups[groupId];
   if (!g || g.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
   Object.assign(g, info);

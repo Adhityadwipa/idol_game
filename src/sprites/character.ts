@@ -14,6 +14,7 @@ import { browStyleFrom, drawMakeup, type MakeupLayer } from './makeup';
 import { rasterizeTemplate } from './template';
 import type { OutfitSprite } from '@/data/schemas';
 import { pngCharacter } from './pngChar';
+import { withAddons, type AddonLook } from './atelier';
 
 export const FRAME_W = 24;
 export const FRAME_H = 32;
@@ -28,6 +29,9 @@ export interface Appearance {
   hairColor: string;
   feminine: boolean;
   makeup?: MakeupLayer[];
+  /** Hiasan atelier (data/atelier.json). */
+  headAddon?: AddonLook;
+  backAddon?: AddonLook;
 }
 
 export interface RenderOptions {
@@ -180,7 +184,7 @@ function drawProps(main: PixelBuffer, pose: Pose, where: 'behind' | 'front'): vo
 }
 
 function accStyle(o: OutfitSprite, skin: string): GarmentStyle {
-  return { primary: o.secondary, secondary: o.primary, skin, material: 'jersey' };
+  return { primary: o.acc_color ?? o.secondary, secondary: o.primary, skin, material: 'jersey' };
 }
 
 /** Render satu frame karakter. */
@@ -204,7 +208,7 @@ export function composeCharacter(
   const topDef = TOPS[o.top] ?? TOPS['graphic-tee']!;
   const botDef = BOTTOMS[o.bottom] ?? BOTTOMS['jogger-pants']!;
   const shoeDef = SHOES[o.shoes] ?? SHOES['dance-sneakers']!;
-  const acc = ACCESSORIES[o.accessory];
+  const accs = [o.accessory, ...(o.extra ?? [])].map((k) => ACCESSORIES[k]).filter((a) => !!a);
   const phase = frame;
   const pattern = o.motif_render === 'pattern' ? o.motif : undefined;
   const trim = o.motif_render === 'trim' ? o.motif : undefined;
@@ -228,10 +232,13 @@ export function composeCharacter(
   const ovAcc = pieceOverride('accessory', o.accessory);
 
   const accOn = (l: AccLayer, b: PixelBuffer, side?: 'L' | 'R') => {
-    if (!acc || acc.layer !== l || ovAcc) return;
-    const g = new Garment();
-    acc.paint(g, { pose, side });
-    g.render(b, accStyle(o, skinHex));
+    if (ovAcc) return;
+    for (const acc of accs) {
+      if (acc.layer !== l) continue;
+      const g = new Garment();
+      acc.paint(g, { pose, side });
+      g.render(b, accStyle(o, skinHex));
+    }
   };
 
   const main = new PixelBuffer(FRAME_W, FRAME_H);
@@ -354,7 +361,8 @@ export function composeCharacter(
   if (ovAcc) main.draw(ovAcc, 0, 0);
   if (opts.injured) drawBandage(main, pose);
   drawProps(main, pose, 'front');
-  return pose.flip ? main.flipped() : main;
+  const full = withAddons(main, app.headAddon, app.backAddon, pose.anchors.head, pose.anchors.torso);
+  return pose.flip ? full.flipped() : full;
 }
 
 function drawBandage(main: PixelBuffer, pose: Pose): void {

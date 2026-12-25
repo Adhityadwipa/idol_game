@@ -79,3 +79,10 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - Ruang rias, manajer, lounge, dan panggung latihan hanya hiasan (terbuka menurut level agensi), tidak memengaruhi simulasi.
 - Angka memakai Jersey 10 (OFL) lewat `unicode-range`, karena 2/8 dan 5/S di Pixelify Sans mudah tertukar.
 - Layar "Minggu sukses" memakai angka asli minggu itu (selisih fans grup sendiri dan `money_delta`); komentar fans hanya hiasan.
+
+## V3.6
+- Racikan atelier gratis. Bonus kostum toko tidak berubah; memilih kostum harian dari toko menghapus racikan, memilih kostum panggung mengembalikan panggung ke kostum toko.
+- Tubuh dasar 24×32 tidak berubah. Hiasan memakai `PixelBuffer.pad` (9 px kiri-kanan, 12 px atas) sehingga jangkar kaki dan tata letak tetap; potret wajah tidak memuat hiasan punggung.
+- Grup lama tetap memakai lightstick bawaan sampai desain atelier disimpan (`Group.stick`). `official_colors` kini boleh tiga warna.
+- Gaya Cool/Cute/Pure/Sexy berasal dari kata kunci nama potongan (`flavors`), satu poin per potongan. Di tahap 5 produksi pemain memilih konsep visual; nilai visual rilisan berubah −4 sampai +14 (`comeback.look`), tergantung kelengkapan poin dan kecocokan dengan konsep lagu (`concepts`). Manajer memilih yang terbaik otomatis; NPC tidak memakainya.
+- Gaya Sexy hanya untuk member 18+: potongannya tidak ditawarkan di atelier, poinnya tidak dihitung, dan konsep visual Sexy terkunci bila ada member di bawah umur. Divalidasi di engine.

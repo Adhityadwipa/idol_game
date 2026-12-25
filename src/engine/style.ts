@@ -138,6 +138,7 @@ export function equipOutfit(state: GameState, idolId: ID, outfitId: string | nul
   const o = outfitId ? outfits().find((x) => x.id === outfitId) : undefined;
   if (o && !outfitFits(o, i)) throw new GameError('err.outfitLine');
   i.equipped_outfit_id = outfitId ?? undefined;
+  delete i.custom_outfit;
 }
 
 export function equipHair(state: GameState, idolId: ID, hairId: string): void {
@@ -177,13 +178,18 @@ export function applyGroupOutfit(state: GameState, groupId: ID, outfitId: string
   // grup campuran: outfit hanya dipasang pada anggota yang cocok dengan lininya
   const fit = g.member_ids.map((m) => state.idols[m]).filter((i) => i && (!o || outfitFits(o, i)));
   if (!fit.length) throw new GameError('err.outfitLine');
-  for (const i of fit) i!.equipped_outfit_id = outfitId;
+  for (const i of fit) {
+    i!.equipped_outfit_id = outfitId;
+    delete i!.custom_outfit;
+  }
   g.preset_outfit_id = outfitId;
 }
 
 /** Sprite outfit idol; `slot` memilih outfit per situasi (latihan/panggung), jatuh ke outfit harian bila kosong. */
 export function outfitSprite(i: Idol, slot?: StyleSlot) {
-  const id = (slot && slot !== 'daily' ? i.style_slots?.[slot] : null) ?? i.equipped_outfit_id;
+  const slotId = slot && slot !== 'daily' ? i.style_slots?.[slot] : null;
+  if (i.custom_outfit && (!slotId || (slot === 'stage' && i.custom_stage))) return i.custom_outfit;
+  const id = slotId ?? i.equipped_outfit_id;
   const o = id ? outfits().find((x) => x.id === id) : undefined;
   return o?.sprite ?? null;
 }
@@ -197,4 +203,5 @@ export function setStyleSlot(state: GameState, idolId: ID, slot: StyleSlot, outf
   if (outfitId && !o) throw new GameError('err.notFound');
   if (o && !outfitFits(o, i)) throw new GameError('err.outfitLine');
   i.style_slots = { ...i.style_slots, [slot]: outfitId };
+  if (slot === 'stage') i.custom_stage = false;
 }

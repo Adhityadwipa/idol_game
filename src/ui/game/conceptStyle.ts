@@ -44,3 +44,6 @@ export const HAIR_GROUPS: Record<string, string[]> = {
   tied: ['high-ponytail', 'low-ponytail', 'twin-tails', 'space-buns', 'half-up-half-down', 'braided-crown', 'messy-bun', 'bubble-ponytail', 'box-braids'],
   textured: ['wolf-cut', 'shag', 'mullet', 'perm-curls', 'afro-puff'],
 };
+
+/** Warna label gaya Cool, Cute, Pure, Sexy (urutan FLAVORS; kontras dengan teks putih). */
+export const FLAVOR_BG = ['#2468a8', '#b5357c', '#1c7568', '#a8243c'];

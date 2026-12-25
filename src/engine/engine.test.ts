@@ -1,13 +1,20 @@
 import { HIATUS_WEEKS } from './hiatus';
 import { describe, expect, it } from 'vitest';
+import { composeCharacter } from '@/sprites/character';
+import { composeStick, DEFAULT_STICK, HEAD_ADDONS, STICK, type StickPart } from '@/sprites/atelier';
+import { ACCESSORY_IDS } from '@/sprites/clothing/accessories';
+import { BOTTOM_IDS } from '@/sprites/clothing/bottoms';
+import { SHOE_IDS } from '@/sprites/clothing/shoes';
+import { TOP_IDS } from '@/sprites/clothing/tops';
 import { applyAction } from './actions';
+import { canLook, lookBonus, lookFit, StickSchema, stylePoints } from './atelier';
 import { advanceWeek } from './advance';
 import { runBot } from './bot';
 import { computeScore, gradeOf, themeFit, THEMES } from './comeback';
 import { acceptScore } from './collab';
 import { calendar, makeRng, player, rngFor } from './core';
 import { createGroup } from './agency';
-import { generateIdol, skillRank, fameRank, groupFans } from './idol';
+import { FEMALE_STYLES, generateIdol, hairFits, MALE_STYLES, skillRank, fameRank, groupFans } from './idol';
 import { capPromoGain } from './fandom';
 import { celebrateMoment, rollFanMoments } from './fanlife';
 import { rollReaction } from './reactions';
@@ -16,9 +23,9 @@ import { levelForExp } from './levels';
 import { trainingGain, conditionMult } from './training';
 import { newGame } from './world';
 import { hashString } from '@/sprites/color';
-import type { GameState } from './types';
+import { CONCEPTS, type GameState, type Group } from './types';
 import { outfits } from '@/data/catalog';
-import { outfitFits } from './style';
+import { outfitFits, outfitSprite } from './style';
 
 const fresh = (seed = 42) => newGame({ seed, agencyName: 'Test Ent' });
 
@@ -115,6 +122,54 @@ describe('rekrutmen tanpa gacha (SPEC §6.1)', () => {
     const r = applyAction(s, { type: 'recruit', channel: 'nope' });
     expect(r.error?.key).toBe('err.invalid');
     expect(r.state).toBe(s);
+  });
+});
+
+describe('atelier', () => {
+  it('racikan tersimpan, tampil di panggung, dan input asing ditolak', () => {
+    let s = applyAction(fresh(), { type: 'recruit', channel: 'open_audition' }).state;
+    s = applyAction(s, { type: 'sign_candidate', idol_id: s.candidates[0]! }).state;
+    const i = Object.values(s.idols).find((x) => x.agency_id === s.player_agency_id && x.status === 'trainee')!;
+    const { skin, eyeShape, eyeColor, hairStyle, hairColor } = i.appearance;
+    const outfit = { top: TOP_IDS[0]!, bottom: BOTTOM_IDS[0]!, shoes: SHOE_IDS[0]!, accessory: 'none', extra: [ACCESSORY_IDS[0]!], primary: '#ff0000', secondary: '#00ff00', material: 'cotton', motif: 'minimal', motif_render: 'trim' };
+    const look = { skin, eyeShape, eyeColor, hairStyle, hairColor, makeup: [], head: { id: HEAD_ADDONS[0]!, color: '#ffffff' }, back: null, outfit };
+    const act = (l: object, idol_id = i.id) => applyAction(s, { type: 'save_looks', looks: [{ idol_id, look: l }] });
+    const r = act(look);
+    expect(r.error).toBeUndefined();
+    const j = r.state.idols[i.id]!;
+    expect(outfitSprite(j, 'stage')).toEqual(outfit);
+    expect(j.equipped_outfit_id).toBe(i.equipped_outfit_id);
+    // hiasan melebarkan gambar tanpa menggeser tubuh
+    const b = composeCharacter(j.appearance, null, 'idle', 0);
+    expect([b.w, b.h, ...b.pad]).toEqual([42, 44, 9, 12]);
+    expect(act({ ...look, head: { id: 'asing', color: '#ffffff' } }).error).toBeTruthy();
+    expect(act({ ...look, hairStyle: (i.appearance.feminine ? MALE_STYLES : FEMALE_STYLES).find((h) => !hairFits(h, i.appearance.feminine))! }).error).toBeTruthy();
+    expect(act(look, Object.values(s.idols).find((x) => x.agency_id !== s.player_agency_id)!.id).error).toBeTruthy();
+  });
+  it('poin gaya: Sexy hanya 18+, kecocokan konsep menaikkan nilai visual', () => {
+    const o = { top: 'halter-top', bottom: 'hot-pants', shoes: 'combat-boots', accessory: 'gloves', primary: '#ff0000', secondary: '#00ff00', material: 'cotton', motif: 'minimal', motif_render: 'trim' as const };
+    let s = applyAction(fresh(), { type: 'recruit', channel: 'open_audition' }).state;
+    s = applyAction(s, { type: 'sign_candidate', idol_id: s.candidates[0]! }).state;
+    const i = Object.values(s.idols).find((x) => x.agency_id === s.player_agency_id && x.status === 'trainee')!;
+    const app = { ...i.appearance, hairStyle: 'lob' };
+    expect(stylePoints(app, o, true)).toEqual([2, 0, 0, 2]);
+    expect(stylePoints(app, o, false)).toEqual([2, 0, 0, 0]);
+    i.age = 16;
+    const { skin, eyeShape, eyeColor, hairStyle, hairColor } = i.appearance;
+    const act = () => applyAction(s, { type: 'save_looks', looks: [{ idol_id: i.id, look: { skin, eyeShape, eyeColor, hairStyle, hairColor, makeup: [], head: null, back: null, outfit: o } }] });
+    expect(act().error?.key).toBe('err.atelier.age');
+    i.age = 20;
+    expect(act().error).toBeUndefined();
+    const g = { member_ids: [i.id] } as Group;
+    expect(lookBonus(s, g, 'Rock', 0, () => o)).toBeGreaterThan(lookBonus(s, g, 'Pure', 0, () => o));
+    expect(canLook(s, g, 3)).toBe(true);
+    for (const c of CONCEPTS) expect([0, 1, 2]).toContain(lookFit(c, 0));
+    i.age = 17;
+    expect(canLook(s, g, 3)).toBe(false);
+  });
+  it('semua bagian lightstick tergambar', () => {
+    for (const k of Object.keys(STICK) as StickPart[]) for (const v of STICK[k]) expect(composeStick({ ...DEFAULT_STICK, [k]: v }, ['#ff4f93', '#ffffff']).data.some((c) => c !== 0)).toBe(true);
+    expect(StickSchema.safeParse({ ...DEFAULT_STICK, dome: 'asing' }).success).toBe(false);
   });
 });
 

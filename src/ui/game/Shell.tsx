@@ -114,6 +114,7 @@ export const GAME_NAV: { href: string; key: string; icon: string; unlock?: strin
   { href: '/game/shop', key: 'nav.shop', icon: 'gift' },
   { href: '/game/style', key: 'nav.style', icon: 'outfit' },
   { href: '/game/dressing', key: 'nav.dressing', icon: 'outfit' },
+  { href: '/game/atelier', key: 'nav.atelier', icon: 'lightstick' },
   { href: '/game/concert', key: 'nav.concert', icon: 'concert' },
   { href: '/game/survival', key: 'nav.survival', icon: 'pyramid' },
   { href: '/game/awards', key: 'nav.awards', icon: 'trophy' },
@@ -141,7 +142,7 @@ export const SECTIONS: { id: string; icon: string; routes: string[]; color: stri
   { id: 'production', icon: 'album', routes: ['/game/production', '/game/demos', '/game/results', '/game/collab'], color: '#4FA3FF' },
   { id: 'concert', icon: 'concert', routes: ['/game/concert'], color: '#FF8C42' },
   { id: 'promo', icon: 'mic', routes: ['/game/promo', '/game/shows', '/game/awards', '/game/charts', '/game/fandom', '/game/news'], color: '#5ED6A0' },
-  { id: 'shop', icon: 'gift', routes: ['/game/shop', '/game/style', '/game/dressing'], color: '#E879F9' },
+  { id: 'shop', icon: 'gift', routes: ['/game/shop', '/game/atelier', '/game/style', '/game/dressing'], color: '#E879F9' },
   { id: 'agency', icon: 'building', routes: ['/game/agency', '/game/hub', '/game/city', '/game/industry'], color: '#FFC857' },
   { id: 'system', icon: 'settings', routes: ['/game/inbox', '/game/achievements', '/game/settings'], color: '#B39DDB' },
 ];

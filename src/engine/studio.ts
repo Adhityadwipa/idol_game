@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { hubData, outfits } from '@/data/catalog';
 import { addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { fromCode, LookSchema, packLook, POSTER_LAYOUTS, POSTER_LOOKS, POSTER_TAGS, toCode, unpackLook, type Poster, type Tune } from './craft';
+import type { OutfitSprite } from '@/data/schemas';
 import type { Appearance } from '@/sprites/character';
 import { addFans } from './fans';
 import { members, moveSkill } from './group';
@@ -11,7 +12,7 @@ import { gainExp } from './levels';
 import { remember } from './memories';
 import { publish } from './news';
 import { GameError } from './recruit';
-import { grantItem, outfitFits, owns, setStyleSlot } from './style';
+import { grantItem, outfitFits, outfitSprite, owns, setStyleSlot } from './style';
 import type { GameState, Group, ID, Idol, Release, StatKey, Week } from './types';
 
 export const ROLES = ['lead', 'villain', 'clown'] as const;
@@ -20,7 +21,7 @@ export interface Musical { week: Week; show: string; cast: { role: Role; idol_id
 export interface CoverSwap { week: Week; mine: ID; theirs: ID; my_title: string; their_title: string; my_score: number; their_score: number; votes: number; win: boolean }
 export interface Sleeper { release_id: ID; week: Week; until: Week; cause: string; options: string[]; guess?: string; push?: boolean }
 export interface Contest { week: Week; group_id: ID; designs: { outfit: string; fan: string; why: number }[]; pick?: number }
-export interface CardSet { release_id: ID; group_id: ID; title: string; group: string; color: string; cast: { n: string; a: Appearance; o?: string }[]; done?: boolean }
+export interface CardSet { release_id: ID; group_id: ID; title: string; group: string; color: string; cast: { n: string; a: Appearance; o?: string; x?: OutfitSprite }[]; done?: boolean }
 export interface ForeignCard { n: string; g: string; t: string; c: string; a: Appearance; o?: string; rare: boolean }
 export interface StudioState {
   posters?: Record<ID, Poster>; musical?: Musical; cover?: CoverSwap; sleeper?: Sleeper | null; sleeper_next?: Week; contest?: Contest; season_song?: { key: string; release_id: ID };
@@ -251,7 +252,7 @@ export function addCardSet(state: GameState, r: Release): void {
   const c = (hub(state).cards ??= { sets: [], own: {} });
   const g = state.groups[r.group_id];
   if (!g || c.sets.some((x) => x.release_id === r.id)) return;
-  const cast = members(state, g).slice(0, 13).map((i) => { const o = i.style_slots?.stage ?? i.equipped_outfit_id; return { n: i.stage_name, a: i.appearance, ...(o ? { o } : {}) }; });
+  const cast = members(state, g).slice(0, 13).map((i) => { const o = i.style_slots?.stage ?? i.equipped_outfit_id; return { n: i.stage_name, a: i.appearance, ...(o ? { o } : {}), ...(i.custom_outfit && outfitSprite(i, 'stage') === i.custom_outfit ? { x: i.custom_outfit } : {}) }; });
   if (!cast.length) return;
   c.sets.unshift({ release_id: r.id, group_id: g.id, title: r.title, group: g.name, color: g.official_colors[0]!, cast });
   if (c.sets.length > MAX_SETS) {

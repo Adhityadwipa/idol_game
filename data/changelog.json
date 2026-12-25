@@ -1,5 +1,37 @@
 [
   {
+    "version": "3.6",
+    "notes": {
+      "id": [
+        "Atelier baru di menu belanja: racik kostum tiap member dari rambut, hiasan kepala, atasan, bawahan, sepatu, motif, dan sayap atau ransel",
+        "Gaya Cool, Cute, Pure, dan Sexy: poin kostum kini menentukan nilai visual rilisan lewat pilihan konsep visual di tahap kostum produksi",
+        "Sampai 4 aksesori sekaligus, dan semua warna bisa dipilih bebas",
+        "Ruang rias: warna kulit, bentuk dan warna mata, bibir, pipi, alis, serta hiasan wajah",
+        "Lightstick resmi rakitan sendiri: 77 lambang, 12 wadah, 12 gagang, 18 hiasan, dan 8 pola cahaya",
+        "Tiga warna resmi fandom dengan pratinjau lautan lightstick di konser",
+        "Hasilnya tampil di gedung, panggung, konser, album, dan kartu foto"
+      ],
+      "en": [
+        "New Atelier in the shop menu: build each member's outfit from hair, headwear, top, bottom, shoes, pattern, and wings or backpacks",
+        "Cool, Cute, Pure, and Sexy styles: outfit points now shape a release's visual score through the visual concept chosen at the costume stage",
+        "Up to 4 accessories at once, with any colour you like",
+        "Makeup room: skin tone, eye shape and colour, lips, cheeks, brows, and face extras",
+        "Design your own official lightstick: 77 emblems, 12 domes, 12 grips, 18 trims, and 8 light patterns",
+        "Three official fandom colours with a concert light-sea preview",
+        "Your designs appear in the building, on stage, at concerts, on albums, and on photocards"
+      ],
+      "ko": [
+        "상점 메뉴에 새 아틀리에: 헤어, 머리 장식, 상의, 하의, 신발, 무늬, 날개나 가방으로 멤버별 의상을 만들어요",
+        "Cool, Cute, Pure, Sexy 스타일: 의상 포인트가 제작 의상 단계의 비주얼 콘셉트를 통해 비주얼 점수에 반영돼요",
+        "액세서리는 최대 4개, 색상은 자유롭게 선택",
+        "메이크업 룸: 피부색, 눈매와 눈동자, 입술, 볼, 눈썹, 페이스 장식",
+        "나만의 공식 응원봉: 상징 77종, 돔 12종, 손잡이 12종, 장식 18종, 조명 8종",
+        "공식 팬덤 색상 3가지와 콘서트 응원봉 물결 미리보기",
+        "완성한 디자인은 사옥, 무대, 콘서트, 앨범, 포토카드에 나와요"
+      ]
+    }
+  },
+  {
     "version": "3.5",
     "notes": {
       "id": [

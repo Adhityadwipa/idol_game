@@ -3,7 +3,9 @@ import { productionStaff } from '@/data/catalog';
 import { isFocusGroup } from '@/engine/focus';
 import Link from 'next/link';
 import { demoGrade } from '@/engine/demos';
-import { conceptStyle, inkOn } from '@/ui/game/conceptStyle';
+import { conceptStyle, FLAVOR_BG, inkOn } from '@/ui/game/conceptStyle';
+import { bestLook, canLook, isAdult, lookBonus, lookFit, stylePoints } from '@/engine/atelier';
+import { FLAVORS } from '@/sprites/atelier';
 import { outfitFits, outfitLine } from '@/engine/style';
 import { groupType } from '@/engine/group';
 import { TrendCard } from '@/ui/game/TrendCard';
@@ -12,7 +14,7 @@ import { useMemo, useState } from 'react';
 import { CONCEPTS, GENRES, type Genre, RELEASE_FOCUS, RELEASE_MARKETS, type Concept, type GameState, type Group, type Production, type Release, type ReleaseFocus, type ReleaseFormat, type ReleaseMarket, type GroupFocus } from '@/engine';
 import { unlockLevel } from '@/engine/levels';
 import { REVEAL_IDS, REVEALS, revealCost } from '@/engine/reactions';
-import { choreographerById, ourCreators, staffFits, COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, PRE_OPT_IDS, PRE_OPTS, type Prerelease, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, productionWeeks, stageWeeks, themeFit, type StageDecision } from '@/engine/comeback';
+import { choreographerById, lookOf, ourCreators, staffFits, COMBO_LABELS, comboFit, comboLabel, REARRANGE_COST, PRE_RELEASE_COST, PRE_RELEASE_FORMATS, PRE_OPT_IDS, PRE_OPTS, type Prerelease, MARKET_LANG, marketAllowed, availableThemes, costMult, demoOptions, featOptions, memberStyleScore, songNeeds, formatAllowed, gapOk, randomTitle, stageCost, takenTitles, productionWeeks, stageWeeks, themeFit, type StageDecision } from '@/engine/comeback';
 import { balance, makeRng } from '@/engine/core';
 
 const FOCUS_ICON: Record<ReleaseFocus, string> = { balanced: 'star', sales: 'disc', mv: 'film', chart: 'chart' };
@@ -54,7 +56,7 @@ export function WhyPanel({ r }: { r: Release }) {
       <div className="grid grid-cols-[7rem_1fr_6rem] gap-2 text-sm text-ruby"><span>{t('score.competition')}</span><span /><span className="text-right">−{sc.competition.toFixed(1)}</span></div>
       <div className="text-xl font-bold text-gold">{t('score.total')}: {sc.total.toFixed(1)} · {sc.grade}</div>
       <ul className="flex flex-col gap-1 text-sm">
-        {sc.notes.map((n, i) => <li key={i} className="flex items-start gap-1.5 border-l-4 border-violet bg-night/50 px-2 py-0.5"><PxIcon name="info" /> {t(n.key, typeof n.vars?.pos === 'string' ? { ...n.vars, pos: t(`pos.${n.vars.pos}`) } : n.vars)}</li>)}
+        {sc.notes.map((n, i) => <li key={i} className="flex items-start gap-1.5 border-l-4 border-violet bg-night/50 px-2 py-0.5"><PxIcon name="info" /> {t(n.key, typeof n.vars?.pos === 'string' ? { ...n.vars, pos: t(`pos.${n.vars.pos}`) } : typeof n.vars?.style === 'string' ? { ...n.vars, style: t(`look.${n.vars.style}`) } : n.vars)}</li>)}
       </ul>
     </div>
   );
@@ -141,7 +143,8 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
   const [stylist, setStylist] = useState(1);
   const [versions, setVersions] = useState(2);
   const [outfitId, setOutfitId] = useState<string>('');
-  const [memberFits, setMemberFits] = useState<Record<string, string>>(() => Object.fromEntries(g.member_ids.map((id) => [id, s.idols[id]?.style_slots?.stage ?? s.idols[id]?.equipped_outfit_id ?? '']).filter(([, o]) => o)));
+  const [memberFits, setMemberFits] = useState<Record<string, string>>(() => Object.fromEntries(g.member_ids.map((id) => [id, s.idols[id]?.custom_stage && s.idols[id]?.custom_outfit ? '' : s.idols[id]?.style_slots?.stage ?? s.idols[id]?.equipped_outfit_id ?? '']).filter(([, o]) => o)));
+  const [look, setLook] = useState<number | null>(null);
   const [loc, setLoc] = useState('studio');
   const [choreo, setChoreo] = useState('');
   const [dirId, setDirId] = useState(productionStaff().directors[2]!.id);
@@ -283,8 +286,27 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
       // outfit panggung sesuai lini grup: girl group = feminin/unisex, boy group = maskulin/unisex, campuran = unisex
       const lineOk = (o: (typeof outfits extends () => (infer T)[] ? T : never)) => (gt === 'girl' ? outfitLine(o) !== 'boy' : gt === 'boy' ? outfitLine(o) !== 'girl' : outfitLine(o) === 'unisex');
       const stage = outfits().filter((o) => owns(s, o.id) && lineOk(o) && (o.usage === 'Stage' || o.usage === 'Music Video' || o.concept === (p.concept ?? '')));
+      const con = p.concept ?? g.identity_concept;
+      const chosen = Object.fromEntries(Object.entries(memberFits).filter(([, v]) => v));
+      const wear = lookOf(chosen);
+      const style = look ?? bestLook(s, g, con, wear);
       return (
         <div className="grid gap-3">
+          <b className="text-gold">{t('look.title')}</b>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={t('look.title')}>
+            {FLAVORS.map((f, k) => {
+              const ok = canLook(s, g, k);
+              const v = lookBonus(s, g, con, k, wear);
+              return (
+                <button key={f} role="radio" aria-checked={style === k} disabled={!ok} onClick={() => setLook(k)} data-testid={`look-${f}`} className={`flex min-h-20 flex-col items-center justify-center rounded-lg px-1 py-2 text-white disabled:opacity-50 ${style === k ? 'outline outline-4 outline-gold' : ''}`} style={{ background: FLAVOR_BG[k] }}>
+                  <b className="text-xl">{t(`look.${f}`)}</b>
+                  <span className="text-sm">{ok ? t(`look.fit.${lookFit(con, k)}`) : t('look.adult')}</span>
+                  {ok && <b className="text-sm">{t('look.bonus', { v: v > 0 ? `+${v}` : v })}</b>}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-sm text-lilac">{t('look.hint', { concept: con })} <Link href="/game/atelier" className="font-bold text-gold underline">{t('nav.atelier')}</Link></p>
           <div className="flex flex-wrap items-center gap-2">
             {[0, 1, 2, 3].map((k) => <button key={k} className={`px-btn ${stylist === k ? '' : 'secondary'}`} onClick={() => setStylist(k)}>{t(`prod.stylist.${k}`)}<span className="block text-xs font-normal">{cost({ stage: 5, stylist_tier: k, versions: 1 })}</span></button>)}
           </div>
@@ -313,15 +335,17 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
               {members(s, g).map((m) => {
                 const mine = outfits().filter((o) => owns(s, o.id) && outfitFits(o, m)).sort((a, b) => memberStyleScore(m, p.concept ?? g.identity_concept, b.id) - memberStyleScore(m, p.concept ?? g.identity_concept, a.id));
                 const cur = memberFits[m.id] || '';
-                const look = cur ? outfits().find((o) => o.id === cur)?.sprite ?? null : null;
+                const sprite = wear(m);
+                const pts = stylePoints(m.appearance, sprite, isAdult(m))[style]!;
                 const sc = Math.round(memberStyleScore(m, p.concept ?? g.identity_concept, cur || undefined));
                 return (
                   <div key={m.id} className="flex flex-col items-center gap-1 bg-night/60 p-2 text-center">
-                    <SpriteCanvas cacheKey={`st5|${m.id}|${cur}|${JSON.stringify(m.appearance)}`} frames={() => [0, 1].map((f) => composeCharacter(m.appearance, look, 'idle', f))} fps={2} scale={3} />
+                    <SpriteCanvas cacheKey={`st5|${m.id}|${JSON.stringify([sprite, m.appearance])}`} frames={() => [0, 1].map((f) => composeCharacter(m.appearance, sprite, 'idle', f))} fps={2} scale={3} />
                     <b className="text-sm">{m.stage_name}</b>
                     <span className={`px-1 text-xs font-bold text-[#1b1429] ${sc >= 70 ? 'bg-mint' : sc >= 45 ? 'bg-gold' : 'bg-ruby'}`}>{t('sty5.score', { n: sc })}</span>
+                    <span className="rounded px-1.5 text-sm font-bold text-white" style={{ background: FLAVOR_BG[style] }}>{t(`look.${FLAVORS[style]}`)} {pts}/{balance.comeback.look.need}</span>
                     <select className="px-input w-full text-sm" value={cur} aria-label={m.stage_name} data-testid="member-outfit" onChange={(e) => setMemberFits({ ...memberFits, [m.id]: e.target.value })}>
-                      <option value="">{t('sty5.none')}</option>
+                      <option value="">{t(m.custom_outfit ? 'look.custom' : 'sty5.none')}</option>
                       {mine.map((o) => <option key={o.id} value={o.id}>{o.concept === (p.concept ?? '') ? '★ ' : ''}{o.name} · {Math.round(memberStyleScore(m, p.concept ?? g.identity_concept, o.id))}</option>)}
                     </select>
                   </div>
@@ -334,7 +358,7 @@ function StageDecide({ s, g, p, onCombo }: { s: GameState; g: Group; p: Producti
             <AlbumCover s={s} g={g} title={p.title} concept={p.concept ?? g.identity_concept} seed={p.started_week * 7 + 1} />
             {g.member_ids.slice(0, 3).map((id, k) => <Photocard key={id} s={s} idolId={id} color={g.official_colors[k % g.official_colors.length]!} seed={k + p.started_week} scale={2} />)}
           </div>
-          <button className="px-btn" onClick={() => decide({ stage: 5, stylist_tier: stylist, versions, outfit_id: outfitId || undefined, outfits: Object.fromEntries(Object.entries(memberFits).filter(([, v]) => v)) })}>{t('common.save')} · {cost({ stage: 5, stylist_tier: stylist, versions })}</button>
+          <button className="px-btn" onClick={() => decide({ stage: 5, stylist_tier: stylist, versions, look: style, outfit_id: outfitId || undefined, outfits: chosen })}>{t('common.save')} · {cost({ stage: 5, stylist_tier: stylist, versions })}</button>
         </div>
       );
     }

@@ -5,7 +5,7 @@ import { hexToRgba, lighten } from './color';
 import type { OutfitSprite } from '@/data/schemas';
 
 export function composePortrait(app: Appearance, outfit: OutfitSprite | null, bg = '#7A5FA3'): PixelBuffer {
-  const body = composeCharacter(app, outfit, 'idle', 0);
+  const body = composeCharacter({ ...app, backAddon: undefined }, outfit, 'idle', 0);
   const r = body.res;
   const out = new PixelBuffer(32 * r, 32 * r);
   out.res = r;

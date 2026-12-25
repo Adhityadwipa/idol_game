@@ -83,7 +83,7 @@ export function SpriteCanvas({ cacheKey, frames, fps = 4, scale = 3, title, clas
       aria-label={title}
       role="img"
       className={`pixelated ${className ?? ''}`}
-      style={{ width: (w / res) * scale, height: (h / res) * scale }}
+      style={{ width: (w / res) * scale, height: (h / res) * scale, ...(first?.pad[0] ? { margin: `${-first.pad[1] * scale}px ${-first.pad[0] * scale}px 0`, maxWidth: 'none' } : {}) }}
     />
   );
 }

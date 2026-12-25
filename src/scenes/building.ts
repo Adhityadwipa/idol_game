@@ -608,7 +608,7 @@ export class BuildingScene {
       const t = activityTarget(state, i);
       const L = this.layoutOf(t.room);
       const tx = L.x + 18 + ((k * 37) % Math.max(10, L.w - 36));
-      const look = JSON.stringify([i.appearance, i.equipped_outfit_id, i.style_slots?.practice, i.condition.injury_weeks > 0]);
+      const look = JSON.stringify([i.appearance, i.equipped_outfit_id, i.custom_outfit, i.style_slots?.practice, i.condition.injury_weeks > 0]);
       let ag = this.agents.get(i.id);
       if (!ag) {
         const lobby = this.layoutOf('lobby');

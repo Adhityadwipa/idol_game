@@ -1,4 +1,5 @@
 'use client';
+import { crowdStick } from '@/scenes/performance';
 import { useState } from 'react';
 import { hubData } from '@/data/catalog';
 import { balance, player } from '@/engine/core';
@@ -183,7 +184,7 @@ export function ReunionTab({ s }: HubProps) {
     return (
       <Card className="flex flex-col gap-2 text-center">
         <b className="text-xl text-gold">{t('reu.done', { group: g.name })}</b>
-        <PerformanceView options={{ backdrop: 'concert', anim: 'celebrate', members: perf(r.result.cast.flatMap((id) => (s.idols[id] ? [s.idols[id]!] : []))), crowd: 1, lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], confetti: true }} />
+        <PerformanceView options={{ backdrop: 'concert', anim: 'celebrate', members: perf(r.result.cast.flatMap((id) => (s.idols[id] ? [s.idols[id]!] : []))), crowd: 1, lightstick: crowdStick(g), accent: g.official_colors[0], confetti: true }} />
         <p>{t('reu.result', { n: num(r.result.attendance), m: money(r.result.profit) })}</p>
         <p className="text-lilac">{t('reu.tears', { fandom: g.fandom_name })}</p>
         <button className="px-btn" onClick={() => dispatch({ type: 'reunion_cancel' })} data-testid="reunion-close">{t('common.close')}</button>

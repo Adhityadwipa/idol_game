@@ -327,7 +327,7 @@ export function CardsTab({ s }: HubProps) {
     const [id, n, rare] = key.split('|');
     const st = x?.release_id === id ? x : sets.find((y) => y.release_id === id);
     const m = st?.cast[Number(n)];
-    return st && m ? <CardArt name={m.n} group={st.group} color={st.color} app={m.a} outfit={m.o} rare={rare === '1'} count={count} rareLabel={t('crd.rare')} /> : null;
+    return st && m ? <CardArt name={m.n} group={st.group} color={st.color} app={m.a} outfit={m.o} look={m.x} rare={rare === '1'} count={count} rareLabel={t('crd.rare')} /> : null;
   };
   const all = set ? [false, true].flatMap((rare) => set.cast.map((_, n) => cardKey(set, n, rare))) : [];
   const have = all.filter((k) => c?.own[k]).length;

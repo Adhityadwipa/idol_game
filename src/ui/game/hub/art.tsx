@@ -109,10 +109,10 @@ export function PosterArt({ s, g, p, w = 220 }: { s: GameState; g: Group; p: Pic
 }
 
 /** Kartu foto koleksi: bingkai emas untuk versi langka, siluet bila belum punya. */
-export function CardArt({ name, group, color, app, outfit, rare, count = 1, rareLabel }: { name: string; group: string; color: string; app: Appearance; outfit?: string; rare: boolean; count?: number; rareLabel: string }) {
+export function CardArt({ name, group, color, app, outfit, look, rare, count = 1, rareLabel }: { name: string; group: string; color: string; app: Appearance; outfit?: string; /** Racikan atelier. */ look?: OutfitSprite; rare: boolean; count?: number; rareLabel: string }) {
   return (
     <div className={`relative flex w-full flex-col items-center border-4 ${rare ? 'border-gold' : 'border-snow'} ${count ? '' : 'opacity-60'}`} style={{ background: rare ? `linear-gradient(135deg, #FFF3C4, ${color} 45%, #9BE7FF)` : color }}>
-      <div style={count ? undefined : { filter: 'brightness(0)' }}><Portrait app={app} outfit={spriteById(outfit)} scale={2} bg={rare ? '#5B3FA0' : '#3A2D55'} title={count ? name : ''} /></div>
+      <div style={count ? undefined : { filter: 'brightness(0)' }}><Portrait app={app} outfit={look ?? spriteById(outfit)} scale={2} bg={rare ? '#5B3FA0' : '#3A2D55'} title={count ? name : ''} /></div>
       <span className="w-full truncate bg-[#1b1429] px-1 text-center text-snow">{count ? name : '???'}</span>
       <span className="w-full truncate bg-[#1b1429] px-1 text-center text-sm text-lilac">{rare ? rareLabel : group}</span>
       {count > 1 && <b className="absolute top-0 right-0 bg-gold px-1 text-night">×{count}</b>}

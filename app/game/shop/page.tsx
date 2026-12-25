@@ -4,7 +4,7 @@ import { idolTag } from '@/engine/idol';
 import { useEffect, useMemo, useState } from 'react';
 import { hair as hairCat, makeup as makeupCat, merchItems, outfits, pills } from '@/data/catalog';
 import { merchLinesOf, merchSlots, merchUnits } from '@/engine/shop';
-import { Lightstick, Logo } from '@/ui/game/assets';
+import { GroupStick, Logo } from '@/ui/game/assets';
 import type { Idol, StatKey } from '@/engine';
 import { skillRank } from '@/engine/idol';
 import { ConceptSchema, type Outfit } from '@/data/schemas';
@@ -360,7 +360,7 @@ function MerchShop() {
             <button key={m.id} aria-pressed={on} disabled={!on && lines.length >= slots} onClick={() => toggle(m.id)} data-testid={`merch-${m.id}`}
               className={`flex flex-col items-center gap-1 border-4 p-2 text-center disabled:opacity-50 ${on ? 'border-gold bg-violet' : 'border-night bg-night/60'}`}>
               <span className="flex h-12 w-12 items-center justify-center border-2 border-night" style={{ background: g.official_colors[0] }}>
-                {m.id === 'lightstick_official' ? <Lightstick shape={g.lightstick} color={g.official_colors[g.official_colors.length - 1]!} scale={1} /> : <PxIcon name={m.icon} scale={2} />}
+                {m.id === 'lightstick_official' ? <GroupStick g={g} scale={1} /> : <PxIcon name={m.icon} scale={2} />}
               </span>
               <b className="text-sm leading-tight">{t(`merch.${m.id}`)}</b>
               <span className="text-xs text-lilac">{money(m.price)} · {t('merch.margin', { m: money(m.price - m.cost) })}</span>

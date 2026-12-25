@@ -1,5 +1,6 @@
 // Adegan panggung serbaguna (VISUAL_SPEC §4, §4.2): studio, ruang dance, set MV per konsep,
 // music show, konser (laut lightstick), award, fansign, variety, survival, bandara.
+import { composeStick, stickLight, type StickDesign } from '@/sprites/atelier';
 import { AnimatedSprite, Container, Graphics, Sprite, type Application, type Texture } from 'pixi.js';
 import type { OutfitSprite } from '@/data/schemas';
 import { ANIMATIONS, type AnimationId } from '@/sprites/body/anchors';
@@ -25,7 +26,7 @@ export interface PerfOptions {
   members: PerfMember[];
   anim: AnimationId;
   crowd?: number; // 0–1 kepadatan penonton
-  lightstick?: { shape: LightstickShape; color: string };
+  lightstick?: CrowdStick;
   accent?: string;
   /** Urutan id anggota yang sedang menyanyi (maju & disorot), berganti tiap beberapa detik. */
   lines?: string[];
@@ -60,6 +61,15 @@ const MV_SETS: Record<string, [number, number, number]> = {
 };
 
 /** Formasi otomatis 1–13 anggota, center di depan tengah. */
+/** Lightstick penonton; `stick` = rakitan atelier dengan warna resmi grup. */
+export interface CrowdStick { shape: LightstickShape; color: string; stick?: StickDesign; colors?: string[] }
+export const crowdStick = (g: { lightstick: LightstickShape; official_colors: string[]; stick?: StickDesign }): CrowdStick => ({ shape: g.lightstick, color: g.official_colors[0]!, ...(g.stick ? { stick: g.stick, colors: g.official_colors } : {}) });
+function stickTexture(l: CrowdStick, t: number, i: number, xr: number): Texture {
+  const lit = stickLight(l.stick!, l.colors ?? [l.color], t, i, xr);
+  const on = Math.round(lit.on * 2) / 2;
+  return bufferTexture(`st|${JSON.stringify([l.stick, lit.colors, on])}`, () => composeStick(l.stick!, lit.colors, on));
+}
+
 export function formation(n: number, w: number, floorY: number): { x: number; y: number }[] {
   const rows = n <= 5 ? [n] : n <= 9 ? [n - Math.floor(n / 2), Math.floor(n / 2)] : [n - 2 * Math.floor(n / 3), Math.floor(n / 3), Math.floor(n / 3)];
   const out: { x: number; y: number }[] = [];
@@ -104,8 +114,11 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   // datang perlahan, membawa lightstick / banner / HP / tanda hati / handuk slogan.
   const crowd = new Container();
   const fans: { c: Container; at: number; base: number; bob: boolean }[] = [];
+  const sticks: { s: Sprite; i: number; xr: number }[] = [];
+  let stickTick = -1;
   if (o.crowd !== undefined && (['concert', 'music_show', 'fansign', 'survival', 'street', 'festival', 'fanmeeting'] as Backdrop[]).includes(o.backdrop)) {
     const tex = o.lightstick ? bufferTexture(`ls|${o.lightstick.shape}|${o.lightstick.color}`, () => composeLightstick(o.lightstick!.shape, o.lightstick!.color)) : null;
+    const design = o.lightstick?.stick;
     const lsColor = o.lightstick ? parseInt(o.lightstick.color.slice(1), 16) : accent;
     const vs = o.backdrop === 'concert' && o.venue ? venueSize(o.venue) : null;
     const rows = o.backdrop === 'fansign' ? 1 : vs ? vs.rows : o.backdrop === 'concert' ? 6 : 4;
@@ -133,12 +146,13 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
       if (pick === 'stick') {
         bob = true;
         if (tex && v % 3 !== 0) {
-          const ls = new Sprite(tex);
+          const ls = new Sprite(design ? stickTexture(o.lightstick!, 0, st.k, st.x / w) : tex);
           ls.anchor.set(0.5, 1);
-          ls.scale.set(0.5);
+          ls.scale.set(design ? 0.32 : 0.5);
           ls.x = 5;
-          ls.y = -2;
+          ls.y = design ? 2 : -2;
           c.addChild(ls);
+          if (design) sticks.push({ s: ls, i: st.k, xr: st.x / w });
         } else c.addChild(new Graphics().rect(4, -7, 1, 6).fill(0xf4eeff).rect(3, -10, 3, 3).fill(lsColor).rect(2, -11, 5, 5).fill({ color: lsColor, alpha: 0.35 }));
       } else if (pick === 'banner') {
         c.addChild(new Graphics().rect(-7, -11, 14, 6).fill(v % 2 ? accent : 0xffc857).rect(-5, -9, 10, 1).fill(0xffffff).rect(-5, -7, 6, 1).fill(0xffffff));
@@ -265,6 +279,11 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
       world.scale.set(1);
       world.x = 0;
       world.y = 0;
+    }
+    // nyala lightstick rakitan, 6× per detik
+    if (sticks.length && Math.floor(t / 10) !== stickTick) {
+      stickTick = Math.floor(t / 10);
+      for (const k of sticks) k.s.texture = stickTexture(o.lightstick!, t / 60, k.i, k.xr);
     }
     // penonton datang perlahan (naik & muncul), lalu lightstick bergoyang
     for (const f of fans) {

@@ -513,11 +513,11 @@ body {
 @keyframes px-fall { from { transform: translate(0, -5vh); } to { transform: translate(var(--sway, 0), 100vh); } }
 
 /* ===== V3.5: angka jelas, menu atas ringan, gelembung bicara, kios, perjalanan ===== */
-/* Angka Pixelify (2/8, 5/S) mudah tertukar; Jersey 10 (OFL) hanya dipakai untuk 0-9. */
+/* Angka Pixelify (2/8, 5/S) mudah tertukar; C terbaca seperti O; Jersey 10 (OFL) hanya dipakai untuk 0-9 dan C. */
 @font-face {
   font-family: 'Kas Digits';
   src: url('../node_modules/@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2') format('woff2');
-  unicode-range: U+30-39;
+  unicode-range: U+30-39, U+43;
   font-weight: 400 700;
   font-display: swap;
   size-adjust: 122%;
@@ -557,3 +557,5 @@ body {
 .px-burst { position: fixed; left: 50%; top: 45%; z-index: 90; pointer-events: none; }
 .px-burst i { position: absolute; width: 8px; height: 8px; animation: px-burst 1s ease-out both; }
 @keyframes px-burst { to { transform: translate(var(--x), calc(var(--y) + 120px)) rotate(260deg); opacity: 0; } }
+/* Atelier: ruang ganti dengan cermin berlampu */
+.px-mirror { background: radial-gradient(circle at 6px 6px, #fff3b0 4px, #2b1b4d 4px 6px, transparent 6px) 8px 8px / 22px 14px repeat-x, linear-gradient(115deg, transparent 0 30%, #ffffff66 30% 34%, transparent 34% 60%, #ffffff66 60% 62%, transparent 62%) center 22px / 88% 82px no-repeat, linear-gradient(#d9f3ff 0 0) center 22px / 88% 82px no-repeat, linear-gradient(#2b1b4d 0 0) center 19px / calc(88% + 6px) 88px no-repeat, linear-gradient(transparent 0 68%, #fff4e6 68% 70%, #e9a27e 70%), repeating-linear-gradient(90deg, #ffc6db 0 16px, #ffb7d1 16px 32px); }

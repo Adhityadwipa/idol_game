@@ -101,6 +101,10 @@ export interface Idol {
   loan_from?: ID;
   appearance: Appearance;
   equipped_outfit_id?: string;
+  /** Racikan atelier: memberi poin gaya untuk konsep visual; bonus kostum lain tetap dari outfit toko. */
+  custom_outfit?: import('@/data/schemas').OutfitSprite;
+  /** true = racikan juga dipakai di panggung (sampai kostum panggung dipilih lagi). */
+  custom_stage?: boolean;
   equipped_hair_id?: string;
   equipped_makeup_ids?: string[];
   activity: Activity;
@@ -167,6 +171,8 @@ export interface Group {
   identity_concept: Concept;
   logo_style: number;
   lightstick: import('@/sprites/assets').LightstickShape;
+  /** Lightstick rakitan atelier; menggantikan bentuk bawaan. */
+  stick?: import('@/sprites/atelier').StickDesign;
   debut_week: Week | null;
   /** Minggu debut Jepang (rilis format Jepang pertama). */
   jp_debut_week?: Week;
@@ -302,7 +308,7 @@ export interface Production {
   choreo_difficulty?: number;
   /** Koreografer yang dipilih (data/production_staff.json). */
   choreographer?: string;
-  styling?: { stylist_tier: number; versions: number; outfit_id?: string; outfits?: Record<ID, string> };
+  styling?: { stylist_tier: number; versions: number; /** Konsep visual (urutan FLAVORS). */ look?: number; outfit_id?: string; outfits?: Record<ID, string> };
   mv?: { tier: number; location: string; director?: string };
   prerelease?: Partial<Record<'spoiler' | 'photos' | 'teaser' | 'medley' | 'track_film' | 'mv_teaser' | 'countdown_live' | 'challenge', boolean>>;
   spent: number;

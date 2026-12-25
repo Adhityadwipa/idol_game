@@ -1,4 +1,5 @@
 'use client';
+import { crowdStick } from '@/scenes/performance';
 import { isFocusGroup } from '@/engine/focus';
 import { useState } from 'react';
 import { MARKETS, type GameState, type Group, type Market, type VenueId } from '@/engine';
@@ -177,7 +178,7 @@ export default function ConcertPage() {
           options={{
             backdrop: 'concert', venue: sceneVenue, anim: 'dance-4',
             members: sceneGroups.flatMap((x) => members(s, x).slice(0, sceneGroups.length > 1 ? 4 : 13)).slice(0, 12).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m, 'stage') })),
-            crowd, lightstick: { shape: lead.lightstick, color: lead.official_colors[0]! }, accent: lead.official_colors[0], lines: lead.member_ids,
+            crowd, lightstick: crowdStick(lead), accent: lead.official_colors[0], lines: lead.member_ids,
           }}
           className="aspect-[4/3] max-h-[38dvh] w-full"
         />

@@ -1,6 +1,7 @@
 // Manajer artis: mengurus grup sehari-hari (latihan, tahap produksi, job kecil). Keputusan besar diajukan sebagai proposal.
 import { managerDefs } from '@/data/catalog';
-import { availableThemes, comboFit, costMult, decideStage, demoOptions, formatAllowed, gapOk, marketAllowed, ourCreators, choreographerById, randomTitle, stageDecided, startProduction, takenTitles, themeFit, type StageDecision } from './comeback';
+import { bestLook } from './atelier';
+import { availableThemes, comboFit, costMult, decideStage, lookOf, demoOptions, formatAllowed, gapOk, marketAllowed, ourCreators, choreographerById, randomTitle, stageDecided, startProduction, takenTitles, themeFit, type StageDecision } from './comeback';
 import { acceptBrand } from './brands';
 import { acceptCollabOffer } from './collab';
 import { concertAllowed, concertForecast, planConcert, VENUES, venuesIn } from './stage';
@@ -206,7 +207,7 @@ function stageDecision(state: GameState, g: Group, p: Production, budget: Manage
       const difficulty = clamp(Math.floor(avg(members(state, g).map((i) => moveSkill(g, i))) / 15), 1, b.choreo);
       return { stage: 4, difficulty, ...(own && own.quality > 50 ? { choreographer: own.id } : {}) };
     }
-    case 5: return { stage: 5, stylist_tier: b.style, versions: b.versions };
+    case 5: return { stage: 5, stylist_tier: b.style, versions: b.versions, look: bestLook(state, g, concept, lookOf()) };
     case 6: return { stage: 6, tier: b.mv, location: 'studio' };
     default: return { stage: 7, ...Object.fromEntries(b.pre.map((k) => [k, true])) };
   }

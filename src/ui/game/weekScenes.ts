@@ -1,4 +1,5 @@
 // Menyusun "rekap animasi" satu minggu dari state sebelum & sesudah advance_week.
+import { crowdStick, type CrowdStick } from '@/scenes/performance';
 import { calendar, SHOWS, type GameState, type Idol, type Offer, type ShowId, type WeekReport } from '@/engine';
 import type { Tune } from '@/engine/craft';
 import { survivalBrand } from '@/engine/stage';
@@ -25,7 +26,7 @@ export interface WeekScene {
   icon: string;
   day: number; // 1–7
   crowd?: number;
-  lightstick?: { shape: LightstickShape; color: string };
+  lightstick?: CrowdStick;
   accent?: string;
   confetti?: boolean;
   lines?: string[];
@@ -93,7 +94,7 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
     const ms = members(after, g).slice(0, 6);
     if (!ms.length) continue;
     const kinds = before.group_promo[g.id] ?? [];
-    const ls = { shape: g.lightstick, color: g.official_colors[0]! };
+    const ls = crowdStick(g);
     for (const k of kinds) {
       const p = PROMO_SCENE[k];
       if (!p) continue;
@@ -110,7 +111,7 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
       // lagu kolab: anggota grup partner ikut tampil di panggung
       const cur = promotedRelease(before, g);
       const stage = cur?.partner_group_ids?.length ? releasePerformers(after, cur, 8) : ms;
-      out.push({ id: `ms-${g.id}`, backdrop: 'music_show', anim: 'dance-3', members: stage.map((m) => pm(m)), title: 'wk.show', tune: cur?.tune, vars: { show: first }, icon: 'mic', day: SHOW_DAYS[first], crowd: studioCrowd(g), lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], lines: g.member_ids });
+      out.push({ id: `ms-${g.id}`, backdrop: 'music_show', anim: 'dance-3', members: stage.map((m) => pm(m)), title: 'wk.show', tune: cur?.tune, vars: { show: first }, icon: 'mic', day: SHOW_DAYS[first], crowd: studioCrowd(g), lightstick: crowdStick(g), accent: g.official_colors[0], lines: g.member_ids });
     }
     for (const m of ms) busyIds.add(m.id);
   }
@@ -146,7 +147,7 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
     const g = after.groups[c.group_id]!;
     // tur agensi/konser label: wakil tiap grup ikut di panggung
     const cast = c.group_ids ? c.group_ids.flatMap((id) => (after.groups[id] ? members(after, after.groups[id]!).slice(0, 4) : [])).slice(0, 12) : members(after, g);
-    out.push({ id: `con-${c.id}`, backdrop: 'concert', anim: 'dance-4', members: cast.map((m) => pm(m)), title: 'wk.concert', tune: g.release_ids.map((x) => after.releases[x]?.tune).filter(Boolean).at(-1), vars: { venue: c.venue }, venue: c.venue, icon: 'concert', day: 6, crowd: c.result!.attendance / c.result!.capacity, lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], confetti: c.result!.attendance >= c.result!.capacity, lines: g.member_ids });
+    out.push({ id: `con-${c.id}`, backdrop: 'concert', anim: 'dance-4', members: cast.map((m) => pm(m)), title: 'wk.concert', tune: g.release_ids.map((x) => after.releases[x]?.tune).filter(Boolean).at(-1), vars: { venue: c.venue }, venue: c.venue, icon: 'concert', day: 6, crowd: c.result!.attendance / c.result!.capacity, lightstick: crowdStick(g), accent: g.official_colors[0], confetti: c.result!.attendance >= c.result!.capacity, lines: g.member_ids });
   }
 
   // 5. survival show (bila trainee pemain masih ikut)
@@ -181,7 +182,7 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
     const rel = after.releases[top.winner_release];
     const g = rel ? after.groups[rel.group_id] : undefined;
     if (g) {
-      scenes.push({ id: 'results', backdrop: 'music_show', anim: 'celebrate', members: members(after, g).map((m) => pm(m)), title: 'wk.results', icon: 'trophy', day: 7, crowd: studioCrowd(g), lightstick: { shape: g.lightstick, color: g.official_colors[0]! }, accent: g.official_colors[0], confetti: true, results });
+      scenes.push({ id: 'results', backdrop: 'music_show', anim: 'celebrate', members: members(after, g).map((m) => pm(m)), title: 'wk.results', icon: 'trophy', day: 7, crowd: studioCrowd(g), lightstick: crowdStick(g), accent: g.official_colors[0], confetti: true, results });
     }
   }
   void report;

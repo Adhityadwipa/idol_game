@@ -12,7 +12,7 @@ import { FOCUS_MAX, focusGroupIds } from '@/engine/focus';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Card, IdolSprite, Modal, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
-import { Lightstick, Logo } from '@/ui/game/assets';
+import { GroupStick, Lightstick, Logo } from '@/ui/game/assets';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
 import { GROUP_COLORS } from '@/ui/game/palette';
 import { GroupExit } from '@/ui/game/GroupExit';
@@ -212,7 +212,7 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
       )}
       <div className="flex flex-wrap items-center gap-3">
         <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={2} />
-        <Lightstick shape={g.lightstick} color={g.official_colors[g.official_colors.length - 1]!} scale={2} />
+        <GroupStick g={g} scale={2} />
         <div className="flex-1">
           <div className="flex flex-wrap gap-1">
             <Tag tone={g.status === 'active' ? 'mint' : 'gold'}>{t(`grp.status.${g.status}`)}</Tag>

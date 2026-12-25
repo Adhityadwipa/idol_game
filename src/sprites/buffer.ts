@@ -10,6 +10,8 @@ export class PixelBuffer {
   readonly tag: Uint8Array;
   /** Piksel per unit logis (2 = sprite PNG detail; ukuran tampil = w / res). */
   res = 1;
+  /** Ruang ekstra [kiri & kanan, atas] di luar bingkai standar 24×32 (hiasan atelier). */
+  pad: [number, number] = [0, 0];
 
   constructor(
     readonly w: number,
@@ -93,6 +95,7 @@ export class PixelBuffer {
     b.data.set(this.data);
     b.tag.set(this.tag);
     b.res = this.res;
+    b.pad = this.pad;
     return b;
   }
 
@@ -100,6 +103,7 @@ export class PixelBuffer {
     const b = new PixelBuffer(this.w, this.h);
     b.draw(this, 0, 0, true);
     b.res = this.res;
+    b.pad = this.pad;
     return b;
   }
 

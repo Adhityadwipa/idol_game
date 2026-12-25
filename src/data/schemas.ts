@@ -22,6 +22,9 @@ export const OutfitSpriteSchema = z.object({
   material: z.string(),
   motif: z.string(),
   motif_render: z.enum(['trim', 'pattern']),
+  /** Aksesori tambahan & warnanya (racikan atelier). */
+  extra: z.array(z.string()).max(4).optional(),
+  acc_color: hex.optional(),
 });
 
 export const OutfitSchema = z.object({

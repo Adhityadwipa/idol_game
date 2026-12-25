@@ -72,6 +72,7 @@
     },
     "recording_cost": 3000000,
     "choreo_cost": [1400000, 2800000, 4900000, 8400000, 14000000],
+    "look": { "need": 4, "max": 18, "base": 4, "fit": [1, 0.75, 0.35] },
     "styling_cost": [3500000, 8400000, 15400000, 28000000],
     "mv_cost": [6000000, 15000000, 30000000, 60000000, 120000000],
     "reveal_cost": { "concept_photo": 1500000, "mood_film": 2500000, "logo_reveal": 800000, "schedule_poster": 300000 },
