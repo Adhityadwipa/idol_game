@@ -95,8 +95,8 @@ export function Modal({ title, children, onClose, wide, actions }: { title: stri
   return (
     <Overlay label={title} onClick={onClose}>
       <div className={`px-panel flex max-h-[90dvh] w-full min-w-0 flex-col ${wide ? 'max-w-3xl' : 'max-w-lg'}`} onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2 border-b-2 border-violet p-3">
-          <h2 className="flex-1 text-xl font-bold text-gold">{title}</h2>
+        <div className="flex items-center gap-2 p-3 pb-2">
+          <h2 className="px-bubble flex-1 text-lg leading-tight font-bold">{title}</h2>
           {onClose && (
             <button className="px-btn secondary" onClick={onClose} aria-label="Tutup">
               ✕
@@ -114,7 +114,7 @@ export function Modal({ title, children, onClose, wide, actions }: { title: stri
  * Lapisan pop-up: dirender ke <body> lewat portal agar selalu tepat di tengah layar
  * (tidak ikut panel yang sedang di-scroll / ditransformasi), konten panjang di-scroll di dalam kotak.
  */
-export function Overlay({ children, label, onClick, z = 'z-50', dim = 'bg-night/75', testid }: { children: React.ReactNode; label: string; onClick?: () => void; z?: string; dim?: string; testid?: string }) {
+export function Overlay({ children, label, onClick, z = 'z-50', dim = 'px-dim', testid }: { children: React.ReactNode; label: string; onClick?: () => void; z?: string; dim?: string; testid?: string }) {
   const node = (
     <div className={`fixed inset-0 ${z} flex items-center justify-center overflow-hidden ${dim} p-2 sm:p-4`} role="dialog" aria-modal="true" aria-label={label} onClick={onClick} data-testid={testid}>
       {children}

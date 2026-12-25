@@ -7,8 +7,9 @@ import { members } from '@/engine/group';
 import { outfitSprite } from '@/engine/style';
 import { AlbumCover, Logo } from './assets';
 import { IdolSprite, PxIcon, useGameT } from './kit';
+import { PerformanceView } from './PerformanceView';
 
-export type MilestoneKind = 'pak' | 'first_no1' | 'first_win' | 'million' | 'debut' | 'solo_debut' | 'jp_debut' | 'global_debut' | 'collab';
+export type MilestoneKind = 'pak' | 'first_no1' | 'first_win' | 'million' | 'debut' | 'solo_debut' | 'jp_debut' | 'global_debut' | 'collab' | 'award';
 export interface Milestone { kind: MilestoneKind; group_id: string; release_id?: string; collab_id?: string }
 
 export const useMilestones = create<{ queue: Milestone[]; push: (m: Milestone[]) => void; next: () => void }>((set) => ({
@@ -37,6 +38,9 @@ export function detectMilestones(before: GameState, after: GameState): Milestone
     if (g.global_debut_week && !pg?.global_debut_week) out.push({ kind: 'global_debut', group_id: g.id, release_id: g.release_ids[g.release_ids.length - 1] });
     if (g.trophies > 0 && (pg?.trophies ?? 0) === 0) out.push({ kind: 'first_win', group_id: g.id, release_id: g.release_ids[g.release_ids.length - 1] });
   }
+  // piala penghargaan: satu pesta per grup pemenang
+  const won = new Set(after.awards.slice(before.awards.length).map((a) => a.winner_group).filter((id) => after.groups[id]?.agency_id === me));
+  for (const id of won) out.push({ kind: 'award', group_id: id });
   // kolab selesai minggu ini → pop-up hasil seperti selesai produksi
   for (const c of Object.values(after.collabs)) {
     if (c.status !== 'released' || before.collabs[c.id]?.status === 'released') continue;
@@ -47,6 +51,8 @@ export function detectMilestones(before: GameState, after: GameState): Milestone
 }
 
 /** Gaya per jenis momen: warna latar, sinar, ikon, judul. */
+/** Momen yang dirayakan dengan pesta di atap agensi. */
+const PARTY: MilestoneKind[] = ['debut', 'solo_debut', 'first_win', 'first_no1', 'pak', 'award'];
 const STYLE: Record<MilestoneKind, { bg: string; ray: string; icon: string; border: string }> = {
   pak: { bg: 'linear-gradient(160deg,#3B1F00,#FFC857 45%,#FF6FA8 75%,#4FA3FF)', ray: '#FFF6A8', icon: 'crown', border: '#FFC857' },
   first_no1: { bg: 'linear-gradient(160deg,#3A0F2A,#FF6FA8 60%,#FFC857)', ray: '#FFD6E8', icon: 'chart', border: '#FF6FA8' },
@@ -56,6 +62,7 @@ const STYLE: Record<MilestoneKind, { bg: string; ray: string; icon: string; bord
   solo_debut: { bg: 'linear-gradient(160deg,#1B1429,#4FA3FF 50%,#B39DDB)', ray: '#9BE7FF', icon: 'user', border: '#4FA3FF' },
   jp_debut: { bg: 'linear-gradient(160deg,#2A0E18,#E0475B 45%,#F4EEFF)', ray: '#FFD6DC', icon: 'plane', border: '#E0475B' },
   global_debut: { bg: 'linear-gradient(160deg,#0E1A3A,#2B5FD9 45%,#9BE7FF)', ray: '#CDEBFF', icon: 'plane', border: '#4FA3FF' },
+  award: { bg: 'linear-gradient(160deg,#2A1408,#D99A2B 50%,#FFE08A)', ray: '#FFF6C8', icon: 'trophy', border: '#FFC857' },
   collab: { bg: 'linear-gradient(160deg,#0E1A2E,#4FA3FF 45%,#FF6FA8)', ray: '#F4EEFF', icon: 'collab', border: '#4FA3FF' },
 };
 
@@ -103,9 +110,15 @@ export function MilestoneModal({ s }: { s: GameState }) {
             {(['melodyon', 'global', 'cirque'] as const).map((c) => <span key={c} className="bg-gold px-2 py-0.5 text-xs font-bold text-[#1b1429]">#1 {t(`chart.${c}`)}</span>)}
           </div>
         )}
-        <div className="relative flex flex-wrap items-end justify-center gap-1">
-          {ms.map((i) => <IdolSprite key={i.id} app={i.appearance} outfit={outfitSprite(i, 'stage')} anim="celebrate" scale={2} />)}
-        </div>
+        {PARTY.includes(m.kind) ? (
+          <div className="relative w-full" data-testid="rooftop-party">
+            <PerformanceView options={{ backdrop: 'rooftop_party', anim: 'celebrate', confetti: true, members: ms.map((i) => ({ id: i.id, app: i.appearance, outfit: outfitSprite(i, 'stage') })) }} className="h-52 w-full" />
+          </div>
+        ) : (
+          <div className="relative flex flex-wrap items-end justify-center gap-1">
+            {ms.map((i) => <IdolSprite key={i.id} app={i.appearance} outfit={outfitSprite(i, 'stage')} anim="celebrate" scale={2} />)}
+          </div>
+        )}
         <p className="relative bg-night/70 px-2 py-1 text-sm text-snow">{t(`ms.${m.kind}.d`, { group: g.name, title: r?.title ?? '', type: c ? t(`collab.${c.type}`) : '' })}</p>
         <button className="px-btn gold relative" onClick={next} data-testid="milestone-ok">{t('ms.ok')}</button>
       </div>

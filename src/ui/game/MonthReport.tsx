@@ -5,7 +5,10 @@ import { create } from 'zustand';
 import type { GameState, Release } from '@/engine';
 import { releaseFeedback } from '@/engine/feedback';
 import { AlbumCover } from './assets';
-import { Modal, PxIcon, useGameT } from './kit';
+import { members } from '@/engine/group';
+import { outfitSprite } from '@/engine/style';
+import { useCountUp } from './LivePanels';
+import { IdolSprite, Modal, PxIcon, useGameT } from './kit';
 import { iconForKey } from './iconMap';
 import { MiniChart } from './ReleaseResults';
 
@@ -121,6 +124,29 @@ function FeedbackBlock({ s, r }: { s: GameState; r: Release }) {
   );
 }
 
+/** Kartu hasil penjualan: anggota menari di tepi atas, angka dihitung naik. */
+function SalesCard({ s, r }: { s: GameState; r: Release }) {
+  const { t, num, money } = useGameT();
+  const g = s.groups[r.group_id];
+  const digital = r.format === 'digital_single';
+  const main = useCountUp(0, digital ? r.streams_total : r.physical_total, 1800);
+  const streams = useCountUp(0, r.streams_total, 2200);
+  const cash = useCountUp(0, r.revenue, 2600);
+  return (
+    <div className="mb-3" data-testid="sales-card">
+      <div className="flex items-end justify-center" aria-hidden>
+        {g && members(s, g).slice(0, 7).map((i) => <IdolSprite key={i.id} app={i.appearance} outfit={outfitSprite(i, 'stage')} anim="dance-2" scale={2} />)}
+      </div>
+      <div className="rounded-lg bg-gold p-3 text-[#1b1429]">
+        <div className="text-center font-bold">{t(digital ? 'res.streams' : 'res.albums')}</div>
+        <div className="text-center text-4xl leading-tight font-bold tabular-nums">{num(main)}</div>
+        {!digital && <div className="mt-1 flex justify-between border-t-2 border-[#1b1429]/20 pt-1"><span>{t('res.streams')}</span><b className="tabular-nums">{num(streams)}</b></div>}
+        <div className="mt-2 flex justify-between rounded bg-[#1b1429] px-2 py-1 text-snow"><span>{t('res.revenue')}</span><b className="tabular-nums text-[#ffc857]">{money(cash)}</b></div>
+      </div>
+    </div>
+  );
+}
+
 export function MonthReportModal({ s }: { s: GameState }) {
   const { t, num } = useGameT();
   const head = useMonthReport((x) => x.queue[0]);
@@ -146,6 +172,7 @@ export function MonthReportModal({ s }: { s: GameState }) {
   const close = next;
   return (
     <Modal title={t('month.finalTitle', { title: r.title })} onClose={close} wide actions={<><Link href="/game/results" className="px-btn secondary" onClick={close}>{t('month.full')}</Link><button className="px-btn" onClick={close}>OK</button></>}>
+      <SalesCard key={r.id} s={s} r={r} />
       <div className="mb-3 flex items-center gap-3">
         {g && <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={2} />}
         <div>

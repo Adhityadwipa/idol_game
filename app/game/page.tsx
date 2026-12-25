@@ -25,7 +25,7 @@ function Onboarding() {
     setHidden(true);
   };
   return (
-    <Card className="max-w-sm bg-plum/95">
+    <Card className="max-w-sm">
       <div className="flex items-center gap-2">
         <PxIcon name="info" />
         <h2 className="flex-1 text-lg font-bold text-gold">{t('tut.title')}</h2>

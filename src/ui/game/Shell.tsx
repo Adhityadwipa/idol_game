@@ -31,6 +31,7 @@ import { IdolWishModal } from './IdolWish';
 import { AuditionResultModal } from './Audition';
 import { CreationOfferModal } from './Creations';
 import { WhatsNew } from './WhatsNew';
+import { QuestCard } from './QuestCard';
 import { SurvivalCutModal } from './SurvivalCut';
 import { ReactionModal } from './LivePanels';
 import { storyEvents } from '@/data/catalog';
@@ -61,7 +62,10 @@ async function advanceWeek(auto: boolean) {
   const st = useGame.getState();
   if (!ok || !st.state) return;
   const r = st.report;
-  if (useSettings.getState().weekAnim) usePlayback.getState().start(buildWeekScenes(before, st.state, r), before.week);
+  if (useSettings.getState().weekAnim) {
+    const fans = (x: GameState) => Object.values(x.groups).filter((g) => g.agency_id === x.player_agency_id).reduce((n, g) => n + groupFans(g), 0);
+    usePlayback.getState().start(buildWeekScenes(before, st.state, r), before.week, { fans: fans(st.state) - fans(before), money: r?.money_delta ?? 0 });
+  }
   // pop-up hasil rilis: pre-order saat rilis, hasil minggu pertama, hasil akhir setelah sebulan promosi
   for (const x of Object.values(st.state.releases)) {
     if (x.agency_id !== st.state.player_agency_id) continue;
@@ -194,9 +198,9 @@ function Hud({ s, compact }: { s: GameState; compact?: boolean }) {
   const expPct = next ? Math.min(100, ((a.exp - prev) / (next - prev)) * 100) : 100;
   const local = getAuthMode() === 'local';
   return (
-    <div className="z-30 flex flex-col gap-1 bg-plum/95 px-2 pt-2 pb-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2 lg:pb-2">
+    <div className="px-hud z-30 flex flex-col gap-1 px-2 pt-1.5 pb-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2 lg:pb-2">
       <div className="flex items-center gap-1 lg:w-[30rem] lg:shrink-0">
-        <span className="flex min-h-9 shrink-0 flex-col justify-center border-2 border-gold bg-night/90 px-1.5 font-bold leading-none text-gold" title={`EXP ${a.exp}${next ? ` / ${next}` : ''}`}>
+        <span className="flex min-h-9 shrink-0 flex-col justify-center rounded-md border-2 border-gold/70 bg-night/70 px-1.5 font-bold leading-none text-gold" title={`EXP ${a.exp}${next ? ` / ${next}` : ''}`}>
           <span className="flex items-center gap-1"><PxIcon name="star" /> {t('hud.level', { level: a.level })}</span>
           <span className="mt-0.5 h-1.5 w-full bg-violet" aria-hidden><span className="block h-full bg-gold" style={{ width: `${expPct}%` }} /></span>
         </span>
@@ -204,7 +208,7 @@ function Hud({ s, compact }: { s: GameState; compact?: boolean }) {
         <Pill icon="fans" color="#FF6FA8" className="flex-1" title={`${t('hud.fans')}: ${num(fans)}`}>{new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(fans)}</Pill>
       </div>
       <div className="flex items-center gap-1 lg:min-w-[26rem] lg:flex-1">
-        <span className="relative flex min-h-11 min-w-0 flex-1 items-center gap-1 overflow-hidden border-2 border-violet bg-night/90 px-2 font-semibold">
+        <span className="relative flex min-h-11 min-w-0 flex-1 items-center gap-1 overflow-hidden rounded-md border-2 border-white/15 bg-night/60 px-2 font-semibold">
           <span className="absolute inset-y-0 left-0 bg-violet/60" style={{ width: `${progress * 100}%` }} aria-hidden />
           <span className="relative flex min-w-0 items-center gap-1"><PxIcon name="calendar" /> <span className="truncate">{t('hud.week', { year: c.year, month: t(`month.${c.month}`), week: c.weekOfMonth })}</span></span>
         </span>
@@ -239,15 +243,15 @@ function Toolbar({ s, hidden }: { s: GameState; hidden?: boolean }) {
   const path = useGamePath();
   const inbox = pendingEvents(s).length + s.offers.filter((o) => o.active_until === undefined).length;
   return (
-    <nav className={`z-20 grid-cols-8 gap-1 bg-plum/80 px-2 pt-0.5 pb-1.5 lg:flex lg:justify-end lg:gap-1.5 lg:py-1.5 ${hidden ? 'hidden' : 'grid'}`} aria-label={t('dock.system')}>
+    <nav className={`px-toolbar pointer-events-none absolute inset-x-0 top-0 z-20 grid-cols-8 gap-0.5 px-1 pt-1 [&>*]:pointer-events-auto lg:flex lg:justify-end lg:gap-1.5 lg:py-1.5 ${hidden ? 'hidden' : 'grid'}`} aria-label={t('dock.system')}>
       {TOOLBAR.map((href) => {
         const n = navOf(href);
         return (
           <Link key={href} href={href} className="px-tool relative flex h-11 w-full min-w-0 items-center justify-center lg:w-11 lg:shrink-0" style={{ '--accent': SECTIONS.find((x) => x.routes.includes(href))?.color } as React.CSSProperties} aria-current={path === href ? 'page' : undefined} aria-label={t(n.key)} title={t(n.key)}>
             <PxIcon name={n.icon} scale={2} />
-            {href === '/game/news' && pendingArticles(s).length > 0 && <span className="absolute -top-1 -right-1 bg-ruby px-1 text-sm leading-tight text-snow">{pendingArticles(s).length}</span>}
-            {href === '/game/hub' && hubBadge(s) > 0 && <span className="absolute -top-1 -right-1 bg-ruby px-1 text-sm leading-tight text-snow">{hubBadge(s)}</span>}
-            {href === '/game/inbox' && inbox > 0 && <span className="absolute -top-1 -right-1 bg-ruby px-1 text-sm leading-tight text-snow">{inbox}</span>}
+            {href === '/game/news' && pendingArticles(s).length > 0 && <span className="absolute top-0 right-0 rounded-sm bg-ruby px-1 text-sm leading-tight text-snow">{pendingArticles(s).length}</span>}
+            {href === '/game/hub' && hubBadge(s) > 0 && <span className="absolute top-0 right-0 rounded-sm bg-ruby px-1 text-sm leading-tight text-snow">{hubBadge(s)}</span>}
+            {href === '/game/inbox' && inbox > 0 && <span className="absolute top-0 right-0 rounded-sm bg-ruby px-1 text-sm leading-tight text-snow">{inbox}</span>}
           </Link>
         );
       })}
@@ -259,7 +263,7 @@ function Dock({ s }: { s: GameState }) {
   const { t } = useGameT();
   const path = useGamePath();
   return (
-    <nav className="z-30 grid grid-cols-6 gap-0.5 border-t-4 border-[#1b1429] bg-plum px-0.5 pt-1.5 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:w-32 lg:shrink-0 lg:grid-cols-1 lg:content-start lg:gap-2 lg:border-t-0 lg:border-r-4 lg:px-2 lg:pt-2" aria-label="Menu game">
+    <nav className="z-30 grid grid-cols-6 gap-0.5 border-t-2 border-[#1b1429] bg-plum px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:w-32 lg:shrink-0 lg:grid-cols-1 lg:content-start lg:gap-2 lg:border-t-0 lg:border-r-4 lg:px-2 lg:pt-2" aria-label="Menu game">
       {SECTIONS.filter((x) => x.id !== 'system').map((sec) => {
         const active = sec.routes.includes(path);
         const locked = sec.id === 'production' && !hasUnlock(s, 'debut');
@@ -267,13 +271,13 @@ function Dock({ s }: { s: GameState }) {
           <Link
             key={sec.id}
             href={active ? '/game' : sec.routes[0]!}
-            className={`px-dock flex min-h-[72px] flex-col lg:min-h-24 items-center justify-center gap-0.5 ${locked ? 'opacity-60 grayscale' : ''}`}
+            className={`px-dock flex min-h-[58px] flex-col lg:min-h-24 items-center justify-center gap-0.5 ${locked ? 'opacity-60 grayscale' : ''}`}
             style={{ '--accent': sec.color } as React.CSSProperties}
             aria-current={active ? 'page' : undefined}
             data-testid={`dock-${sec.id}`}
           >
             <span className="px-dock-icon"><PxIcon name={locked ? 'lock' : sec.icon} scale={2} /></span>
-            <span className="block max-w-full truncate text-base leading-none font-bold tracking-[-0.07em] max-[380px]:text-sm max-[340px]:text-xs lg:tracking-normal">{t(`dock.${sec.id}`)}</span>
+            <span className="block max-w-full truncate text-[0.95rem] leading-tight font-bold tracking-[-0.09em] max-[380px]:text-sm max-[340px]:text-xs lg:tracking-normal">{t(`dock.${sec.id}`)}</span>
           </Link>
         );
       })}
@@ -377,7 +381,7 @@ function Banners() {
   const speed = useClock((c) => c.speed);
   const waiting = s && speed > 0 && pendingEvents(s).length > 0;
   return (
-    <div className="pointer-events-none absolute inset-x-2 top-2 z-20 flex flex-col gap-1" aria-live="polite">
+    <div className="pointer-events-none absolute inset-x-2 top-14 z-20 flex flex-col gap-1" aria-live="polite">
       {waiting && <div className="bg-tangerine px-2 text-[#1b1429]">{t('clock.waitEvent')}</div>}
       {banners.map((b) => <BannerItem key={b.id} b={b} />)}
     </div>
@@ -627,15 +631,15 @@ function StaminaButton({ s }: { s: GameState }) {
   const full = list.every((i) => i.condition.stamina >= 100);
   if (full)
     return (
-      <span className="absolute top-2 right-2 z-10 flex items-center gap-1">
+      <span className="absolute top-14 right-2 z-10 flex items-center gap-1">
         <span className="flex min-h-9 items-center gap-1 bg-night/85 px-2 text-xs text-mint" data-testid="stamina-refill"><PxIcon name="stamina" /> {t('stm.full')}</span>
         <AutoToggle on={auto} />
       </span>
     );
   return (
-    <span className="absolute top-2 right-2 z-10 flex max-w-[60%] items-start gap-1">
+    <span className="absolute top-14 right-2 z-10 flex max-w-[60%] items-start gap-1">
     <button
-      className="px-btn gold flex min-h-11 items-center gap-1.5 px-2 shadow-[0_0_10px_#FFC857] disabled:shadow-none"
+      className="px-quest gold flex min-h-11 items-center gap-1.5 px-2 disabled:opacity-60"
       disabled={s.agencies[s.player_agency_id]!.money < cost}
       onClick={() => dispatch({ type: 'refill_stamina' })}
       title={t('stm.hint', { n: list.length })}
@@ -657,7 +661,7 @@ function AutoToggle({ on }: { on: boolean }) {
   const { t } = useGameT();
   const dispatch = useGame((x) => x.dispatch);
   return (
-    <button className={`flex min-h-11 min-w-11 flex-col items-center justify-center px-1 text-[0.65rem] leading-tight font-bold ${on ? 'bg-mint text-[#1b1429]' : 'bg-night/85 text-lilac'}`}
+    <button className={`flex min-h-11 min-w-11 flex-col items-center justify-center rounded-lg px-1 text-xs leading-tight font-bold ${on ? 'bg-mint text-[#1b1429]' : 'bg-night/85 text-lilac'}`}
       onClick={() => dispatch({ type: 'set_auto_stamina', on: !on })} aria-pressed={on} title={t('stm.autoHint')} data-testid="stamina-auto">
       AUTO<span>{on ? 'ON' : 'OFF'}</span>
     </button>
@@ -732,11 +736,12 @@ export function GameShell({ children }: { children: React.ReactNode }) {
     <div className="fixed inset-0 flex justify-center bg-[#0e0a18]">
       <div className="relative flex h-full w-full max-w-[640px] flex-col overflow-hidden bg-night shadow-[0_0_0_4px_#4b3a6b] md:max-w-none 2xl:max-w-[1800px]">
         <Hud s={s} compact={!home} />
-        <Toolbar s={s} hidden={!home} />
         <div className="flex min-h-0 flex-1 flex-col lg:flex-row-reverse">
         <div className="relative min-h-0 flex-1">
           <BuildingView className="absolute inset-0" />
+          <Toolbar s={s} hidden={!home} />
           {home && <StaminaButton s={s} />}
+          {home && <div className="absolute top-14 left-2 z-10"><QuestCard s={s} /></div>}
           <Banners />
           <WeekPlayback />
           {home ? <div className="pointer-events-none absolute inset-x-2 bottom-2 z-10 [&>*]:pointer-events-auto">{children}</div> : <Sheet s={s}>{children}</Sheet>}

@@ -32,6 +32,8 @@ export interface WeekScene {
   venue?: string;
   /** Aransemen buatan pemain, terdengar selama adegan. */
   tune?: Tune;
+  /** Tiga besar survival minggu ini. */
+  top?: { id: string; name: string; points: number; rank: number }[];
   /** Adegan rangkuman: daftar pemenang music show per hari. */
   results?: { day: number; show: ShowId; group: string; title: string; mine: boolean }[];
 }
@@ -152,7 +154,8 @@ export function buildWeekScenes(before: GameState, after: GameState, report: Wee
   if (sv && sv.year === calendar(before.week).year && (sv.episode ?? 0) > (before.survival?.year === sv.year ? before.survival.episode ?? 0 : 0)) {
     const mine = sv.contestants.filter((c) => c.agency_id === me).map((c) => after.idols[c.idol_id]).filter(Boolean) as Idol[];
     if (mine.length) {
-      out.push({ id: 'surv', backdrop: 'survival', anim: 'dance-2', members: mine.slice(0, 5).map((m) => pm(m)), title: 'wk.survival', vars: { n: sv.episode ?? 0, show: survivalBrand(sv.year).name }, icon: 'pyramid', day: 5, crowd: 0.6 });
+      out.push({ id: 'surv', backdrop: 'survival', anim: 'dance-2', members: mine.slice(0, 5).map((m) => pm(m)), title: 'wk.survival', vars: { n: sv.episode ?? 0, show: survivalBrand(sv.year).name }, icon: 'pyramid', day: 5, crowd: 0.6, accent: survivalBrand(sv.year).color,
+        top: [...sv.contestants].filter((c) => c.eliminated_round === null).sort((a, b) => a.rank - b.rank).slice(0, 3).map((c) => ({ id: c.idol_id, name: after.idols[c.idol_id]?.stage_name ?? '?', points: c.points ?? c.votes ?? 0, rank: c.rank })) });
       for (const m of mine) busyIds.add(m.id);
     }
   }

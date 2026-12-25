@@ -116,7 +116,7 @@ function Discography({ s, releases, onOpen }: { s: GameState; releases: Release[
               return (
                 <li key={r.id}>
                   <button className="flex w-full items-center gap-2 bg-night/60 p-1.5 text-left hover:bg-violet" onClick={() => onOpen(r.id)} data-testid="disco-row">
-                    <span className="flex w-12 shrink-0 flex-col items-center text-xs leading-tight"><b className="text-base text-snow">{t(`month.${c.month}`)}</b>{t('res.week', { w: c.weekOfMonth })}</span>
+                    <span className="flex w-12 shrink-0 flex-col items-center text-xs leading-tight"><b className="text-base text-snow">{t(`month.${c.month}`)}</b>{t('res.week', { n: c.weekOfMonth })}</span>
                     <AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={0.5} />
                     <div className="min-w-0 flex-1">
                       <b className="block truncate text-pink">“{r.title}”</b>

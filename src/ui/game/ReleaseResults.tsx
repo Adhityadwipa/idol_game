@@ -112,6 +112,14 @@ export function ReleaseResults({ s, r }: { s: GameState; r: Release }) {
   const wl = (k: number) => t('res.week', { n: k + 1 });
   const wins = Object.values(r.show_wins).reduce((a, b) => a + (b ?? 0), 0);
   const hasHistory = sales.length + streams.length + ranks.length > 0;
+  const charts = [
+    { id: 'chart', icon: 'chart', on: ranks.length > 0 },
+    { id: 'album', icon: 'album', on: sales.some((v) => v > 0) && r.format !== 'digital_single' },
+    { id: 'stream', icon: 'music', on: streams.length > 0 },
+    { id: 'mv', icon: 'camera', on: mv.length > 0 },
+  ].filter((c) => c.on);
+  const [tab, setTab] = useState('chart');
+  const cur = charts.find((c) => c.id === tab) ?? charts[0];
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between text-sm">
@@ -132,11 +140,21 @@ export function ReleaseResults({ s, r }: { s: GameState; r: Release }) {
         <Milestone label={t('res.mvGoal')} value={r.mv_views} steps={MV_MILESTONES} fmt={compact} />
       </div>
       {hasHistory ? (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {ranks.length > 0 && <MiniChart title={t('res.rankChart')} icon="chart" values={ranks} kind="line" rank color="var(--color-mint)" fmt={String} weekLabel={wl} />}
-          {sales.some((v) => v > 0) && r.format !== 'digital_single' && <MiniChart title={t('res.salesChart')} icon="album" values={sales} kind="bar" color="var(--color-gold)" fmt={compact} weekLabel={wl} />}
-          {streams.length > 0 && <MiniChart title={t('res.streamsChart')} icon="music" values={streams} kind="bar" color="var(--color-sky)" fmt={compact} weekLabel={wl} />}
-          {mv.length > 0 && <MiniChart title={t('res.mvChart')} icon="camera" values={mv} kind="line" color="var(--color-pink)" fmt={compact} weekLabel={wl} />}
+        <div>
+          <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${charts.length}, minmax(0, 1fr))` }} role="tablist">
+            {charts.map((c) => (
+              <button key={c.id} role="tab" aria-selected={cur?.id === c.id} className={`flex min-h-11 items-center justify-center gap-1 rounded-t-lg px-1 text-sm font-bold ${cur?.id === c.id ? 'bg-gold text-[#1b1429]' : 'bg-violet/60'}`} onClick={() => setTab(c.id)} data-testid={`res-tab-${c.id}`}>
+                <PxIcon name={c.icon} /> <span className="truncate">{t(`res.tab.${c.id}`)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="grid gap-2 border-4 border-gold p-1 sm:grid-cols-2">
+            {cur?.id === 'chart' && <MiniChart title={t('res.rankChart')} icon="chart" values={ranks} kind="line" rank color="var(--color-mint)" fmt={String} weekLabel={wl} />}
+            {cur?.id === 'chart' && (r.weekly_global_rank ?? []).some((v) => v > 0) && <MiniChart title={t('chart.global')} icon="plane" values={r.weekly_global_rank!} kind="line" rank color="var(--color-sky)" fmt={String} weekLabel={wl} />}
+            {cur?.id === 'album' && <MiniChart title={t('res.salesChart')} icon="album" values={sales} kind="bar" color="var(--color-gold)" fmt={compact} weekLabel={wl} />}
+            {cur?.id === 'stream' && <MiniChart title={t('res.streamsChart')} icon="music" values={streams} kind="bar" color="var(--color-sky)" fmt={compact} weekLabel={wl} />}
+            {cur?.id === 'mv' && <MiniChart title={t('res.mvChart')} icon="camera" values={mv} kind="line" color="var(--color-pink)" fmt={compact} weekLabel={wl} />}
+          </div>
         </div>
       ) : <p className="text-sm text-lilac">{t('res.noHistory')}</p>}
       {hasHistory && (

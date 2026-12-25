@@ -1,5 +1,37 @@
 [
   {
+    "version": "3.5",
+    "notes": {
+      "id": [
+        "Gedung agensi baru: ruangan terang dan ramai perabot, lebih banyak idol terlihat, halaman dan jalan raya yang hidup",
+        "Empat ruangan hias terbuka seiring level: ruang rias, ruang manajer, lounge langit, dan panggung latihan",
+        "Menu atas lebih ringan dengan susunan yang sama, dok bawah lebih ringkas, dan angka lebih mudah dibaca",
+        "Jadwal mingguan: mobil agensi berangkat ke tiap acara, fans berkomentar, lalu hasil minggu ditutup layar SUKSES",
+        "Kios CD kecil menghitung penjualan album, hasil rilis kini bertab Chart, Album, Streaming, dan MV",
+        "Panggung survival baru dengan formasi berganti, permata di atas penyanyi, dan podium tiga besar",
+        "Debut, kemenangan pertama, dan piala dirayakan dengan pesta di atap agensi"
+      ],
+      "en": [
+        "New agency building: bright furnished rooms, more idols on screen, a living street out front",
+        "Four decorative rooms open as you level up: salon, managers' room, sky lounge, and practice stage",
+        "A lighter top menu in the same layout, a slimmer bottom dock, and easier-to-read numbers",
+        "Weekly schedule: the agency van drives to each event, fans comment, and the week ends with a success screen",
+        "A small CD kiosk counts album sales, and release results now have Chart, Album, Streaming, and MV tabs",
+        "New survival stage with changing formations, a gem above the singer, and a top-three podium",
+        "Debuts, first wins, and awards are celebrated with a rooftop party"
+      ],
+      "ko": [
+        "새로운 사옥: 밝고 가구가 가득한 방, 더 많은 아이돌, 살아 있는 거리",
+        "레벨에 따라 열리는 장식 방 네 곳: 메이크업실, 매니저실, 스카이 라운지, 연습 무대",
+        "같은 배치의 더 가벼운 상단 메뉴, 작아진 하단 메뉴, 읽기 쉬운 숫자",
+        "주간 스케줄: 회사 차량이 행사장으로 이동하고 팬들이 댓글을 달며 성공 화면으로 마무리",
+        "작은 CD 가게가 앨범 판매를 집계하고, 발매 결과는 차트·앨범·스트리밍·MV 탭으로 표시",
+        "대형이 바뀌는 새 서바이벌 무대, 노래하는 멤버 위의 보석, 톱3 시상대",
+        "데뷔, 첫 1위, 시상식 수상을 옥상 파티로 축하"
+      ]
+    }
+  },
+  {
     "version": "3.4",
     "notes": {
       "id": [

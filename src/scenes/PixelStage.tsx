@@ -44,8 +44,9 @@ export function PixelStage({ onLayout, mode = 'auto', background = 0x1b1429, cla
       const { clientWidth: cw, clientHeight: ch } = box;
       if (fit === 'fill') {
         if (cw < 10 || ch < 10) return;
-        // HP: ±195 px lebar internal (skala 2); tablet/desktop: ≥ ±400 px agar seluruh lebar gedung terlihat
-        const sc = Math.max(1, cw < 480 ? Math.floor(cw / 190) : Math.max(2, Math.floor(cw / 440)));
+        // HP layar rapat (3×): ±235 px lebar internal, tetap kelipatan piksel layar; HP lain skala 2; tablet/desktop ≥ ±400 px
+        const dpr = window.devicePixelRatio || 1;
+        const sc = cw < 480 ? (dpr >= 2.5 ? Math.round(1.65 * dpr) / dpr : Math.max(1, Math.floor(cw / 190))) : Math.max(2, Math.floor(cw / 440));
         const w = Math.floor(cw / sc);
         const h = Math.floor(ch / sc);
         setScale(sc);
@@ -76,8 +77,8 @@ export function PixelStage({ onLayout, mode = 'auto', background = 0x1b1429, cla
         height: size.h,
         background,
         antialias: false,
-        // 2×: sprite karakter PNG (detail 2×) tetap tajam
-        resolution: 2,
+        // 2×: sprite karakter PNG (detail 2×) tetap tajam; skala pecahan digambar di resolusi asli layar
+        resolution: Number.isInteger(scale) ? 2 : Math.round(scale * (window.devicePixelRatio || 1)),
         roundPixels: true,
         autoDensity: false,
       })
@@ -99,6 +100,7 @@ export function PixelStage({ onLayout, mode = 'auto', background = 0x1b1429, cla
         app.destroy({ removeView: true, releaseGlobalResources: false }, { children: true });
       });
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- skala selalu berubah bersama ukuran
   }, [size, background]);
 
 

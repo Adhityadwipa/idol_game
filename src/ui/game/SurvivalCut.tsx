@@ -5,7 +5,7 @@ import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { survivalBrand } from '@/engine/stage';
 import { Logo } from './assets';
-import { Modal, Portrait, PxIcon, Tag, useGameT } from './kit';
+import { IdolSprite, Modal, Portrait, PxIcon, Tag, useGameT } from './kit';
 
 /** Logo + nama acara survival musim itu (unik per tahun). */
 export function ShowBadge({ year, scale = 2 }: { year: number; scale?: number }) {
@@ -42,12 +42,28 @@ export function SurvivalCutModal({ s }: { s: GameState }) {
   const field = (sv?.contestants ?? []).filter((c) => c.eliminated_round === null || c.out_episode === p.episode).sort((a, b) => a.rank - b.rank);
   const isMine = (c: SurvivalContestant) => c.agency_id === s.player_agency_id;
   const mine = field.filter(isMine);
+  const podium = [1, 0, 2].map((k) => field[k]).filter((c): c is SurvivalContestant => !!c);
   return (
     <Modal title={t('scut.title', { ep: p.episode, name: survivalBrand(sv?.year ?? 1).name })} onClose={close} wide actions={<>
       <button className="px-btn secondary" aria-pressed={all} onClick={() => setAll(!all)}>{t(all ? 'scut.mineOnly' : 'scut.all', { n: field.length })}</button>
       <button className="px-btn gold" onClick={close}>{t('common.close')}</button>
     </>}>
       <div className="mb-2"><ShowBadge year={sv?.year ?? 1} /></div>
+      <div className="px-dots mb-3 flex items-end justify-center gap-2 rounded-lg px-2 pt-3" data-testid="podium">
+        {podium.map((c) => {
+          const i = s.idols[c.idol_id]!;
+          const k = field.indexOf(c);
+          return (
+            <div key={c.idol_id} className="px-boing flex min-w-0 flex-1 flex-col items-center" style={{ animationDelay: `${(2 - k) * 0.5}s` }}>
+              <IdolSprite app={i.appearance} outfit={outfitSprite(i)} anim={k ? 'wave' : 'celebrate'} scale={2} />
+              <div className={`w-full rounded-t-md p-1 text-center text-[#1b1429] ${['bg-gold', 'bg-[#dfe4ef]', 'bg-[#e0a070]'][k]}`} style={{ height: [84, 68, 58][k] }}>
+                <b className="block text-lg leading-none">#{k + 1}</b>
+                <span className="block truncate text-sm font-bold">{i.stage_name}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
       <p className="mb-2 text-lilac">{t('scut.info', { cut: p.cut })} {t('scut.rankRule')}</p>
       <ol className="flex flex-col gap-1">
         {(all ? field : mine).map((c) => <Row key={c.idol_id} s={s} c={c} mine={isMine(c)} out={c.eliminated_round !== null} />)}

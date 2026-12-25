@@ -9,6 +9,8 @@ import { useClock } from './clock';
 import { SESSION_MS, useSessions } from './sessions';
 import { translate } from '@/i18n';
 import type { SessionRoom } from '@/engine/training';
+import { outfitSprite } from '@/engine/style';
+import { Portrait } from './kit';
 
 const GRADE_COLOR = { good: '#F4EEFF', great: '#5ED6A0', perfect: '#FFC857' } as const;
 
@@ -33,6 +35,12 @@ export function BuildingView({ className = '' }: { className?: string }) {
   const sceneRef = useRef<BuildingScene | null>(null);
   const [hint, setHint] = useState(false);
   const [hidden, setHidden] = useState(0);
+  const [chat, setChat] = useState<{ a: string; b: string; rel: number; k: number } | null>(null);
+  useEffect(() => {
+    if (!chat) return;
+    const id = window.setTimeout(() => setChat(null), 4500);
+    return () => window.clearTimeout(id);
+  }, [chat]);
   const onLayout = useCallback(
     ({ app, width, height }: StageInfo) => {
       const scene = new BuildingScene(app, width, height, {
@@ -40,6 +48,7 @@ export function BuildingView({ className = '' }: { className?: string }) {
         onRoom: (r) => useGame.getState().selectRoom(r),
         onSessionDone: (id) => void finishSession(scene, id),
         onHidden: (n) => setHidden(n),
+        onChat: (a, b, rel) => setChat((c) => ({ a, b, rel, k: (c?.k ?? 0) + 1 })),
         reduceMotion,
       });
       sceneRef.current = scene;
@@ -79,8 +88,15 @@ export function BuildingView({ className = '' }: { className?: string }) {
       <PixelStage onLayout={onLayout} fit="fill" className="h-full w-full" />
       {state && <SeasonFx week={state.week} />}
       {hidden > 0 && (
-        <div className="pointer-events-none absolute top-2 left-2 z-10 max-w-[45%] bg-night/85 px-2 py-1 text-xs leading-tight text-mint" data-testid="offscreen-trainees">
+        <div className="pointer-events-none absolute bottom-2 left-2 z-[5] max-w-[45%] rounded bg-night/75 px-2 py-1 text-xs leading-tight text-mint" data-testid="offscreen-trainees">
           {translate(useSettings.getState().locale, 'bld.offscreen', { n: hidden })}
+        </div>
+      )}
+      {chat && state?.idols[chat.a] && state.idols[chat.b] && (
+        <div className="px-bubble px-boing pointer-events-none absolute bottom-3 left-1/2 z-[6] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap" data-testid="chat-pop" key={chat.k}>
+          <Portrait app={state.idols[chat.a]!.appearance} outfit={outfitSprite(state.idols[chat.a]!)} scale={1} bg="#ffd6e8" />
+          <span className="text-center text-sm leading-tight"><b className="block">{state.idols[chat.a]!.stage_name} & {state.idols[chat.b]!.stage_name}</b>{translate(useSettings.getState().locale, chat.rel < 0 ? 'chat.bad' : `chat.${1 + (chat.k % 4)}`)}</span>
+          <Portrait app={state.idols[chat.b]!.appearance} outfit={outfitSprite(state.idols[chat.b]!)} scale={1} bg="#cfe6ff" />
         </div>
       )}
       {hint && (

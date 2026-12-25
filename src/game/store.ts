@@ -5,6 +5,7 @@ import { migrateState } from '@/engine/idol';
 import type { Action, GameState, WeekReport } from '@/engine';
 import type { OfflineSummary } from '@/engine/offline';
 import { playSfx } from '@/ui/sfx';
+import { burst } from '@/ui/game/confetti';
 import { useSettings } from '@/ui/settings';
 import { createLocalClient, type GameClient, type Slot } from './client';
 
@@ -79,6 +80,8 @@ export const useGame = create<GameStore>((set, get) => ({
         const keys = r.report.lines.map((l) => l.key);
         playSfx(keys.includes('rep.showWin') || keys.includes('rep.award') ? 'trophy' : keys.includes('rep.concert') ? 'cheer' : r.report.money_delta > 0 ? 'coin' : 'notify', vol);
       } else playSfx('click', vol);
+      const act = action as { type: string; choice?: unknown; accept?: unknown; answer?: unknown; attend?: unknown };
+      if (act.type.startsWith('accept_') || act.choice === 'accept' || act.accept === true || act.answer === 'approve' || act.attend === true) burst();
       set({ state: r.state, ...(r.report ? { report: r.report } : {}) });
       return true;
     } finally {

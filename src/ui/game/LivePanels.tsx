@@ -6,14 +6,14 @@ import { CHARTS, type GameState, type Group } from '@/engine';
 import { stageWeeks } from '@/engine/comeback';
 import { useGame } from '@/game/store';
 import { AlbumCover } from './assets';
-import { Card, IdolSprite, Modal, useGameT } from './kit';
+import { IdolSprite, Modal, useGameT } from './kit';
 import { outfitSprite } from '@/engine/style';
 
 const CITIES = ['Seoul', 'Busan', 'Tokyo', 'Osaka', 'Jakarta', 'Manila', 'Bangkok', 'Taipei', 'Shanghai', 'Los Angeles', 'Paris', 'London', 'São Paulo', 'Kuala Lumpur'];
 const HANDLES = ['moon', 'star', 'luv', 'stan', 'bias', 'peach', 'neon', 'sunny', 'cloud', 'mint'];
 
 /** Angka yang naik halus dari `from` ke `to` selama `ms`. */
-function useCountUp(from: number, to: number, ms = 25_000) {
+export function useCountUp(from: number, to: number, ms = 25_000) {
   const [v, setV] = useState(from);
   useEffect(() => {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -48,6 +48,28 @@ function BuyerFeed({ max, unit = 'live.copies' }: { max: number; unit?: string }
   );
 }
 
+/** Kios CD kecil di atas gedung: pegawai, tumpukan CD, dan angka berjalan. Ketuk untuk rincian. */
+function CdShop({ s, g, value, label, done, testid, children }: { s: GameState; g: Group; value: string; label: string; done: boolean; testid: string; children: React.ReactNode }) {
+  const { t } = useGameT();
+  const [open, setOpen] = useState(false);
+  const clerk = s.idols[g.member_ids[0] ?? ''];
+  return (
+    <>
+      <button className="px-kiosk flex min-h-14 w-fit max-w-full items-end gap-2 text-left" onClick={() => setOpen(true)} data-testid={testid}>
+        <span className="flex h-12 w-10 items-end justify-center overflow-hidden" aria-hidden>{clerk && <IdolSprite app={clerk.appearance} outfit={outfitSprite(clerk)} scale={1.5} anim="wave" />}</span>
+        <span className="px-cds" aria-hidden />
+        <span className="min-w-0 pb-1">
+          <span className="block truncate text-sm leading-tight font-bold">{g.name}</span>
+          <span className="block text-xl leading-tight font-bold tabular-nums">{value}</span>
+          <span className="block truncate text-xs leading-tight">{label} · {t(done ? 'kiosk.done' : 'kiosk.count')}</span>
+        </span>
+        <span className="mb-1 self-end rounded bg-[#1b1429] px-2 py-1 text-xs text-snow">{t('kiosk.detail')}</span>
+      </button>
+      {open && <Modal title={g.name} onClose={() => setOpen(false)}>{children}</Modal>}
+    </>
+  );
+}
+
 const Live = () => <span className="animate-pulse bg-ruby px-1.5 text-sm font-bold text-snow">● LIVE</span>;
 
 function ComebackLive({ s, g, rid }: { s: GameState; g: Group; rid: string }) {
@@ -59,8 +81,8 @@ function ComebackLive({ s, g, rid }: { s: GameState; g: Group; rid: string }) {
   const streams = useCountUp(Math.max(0, r.streams_total - lastStreams), r.streams_total);
   const ranks = CHARTS.map((c) => ({ c, e: s.charts[c]?.entries.find((x) => x.release_id === rid) })).filter((x) => x.e);
   return (
-    <Card className="w-full max-w-sm bg-plum/95" >
-      <div className="flex items-center gap-2" data-testid="live-comeback">
+    <CdShop s={s} g={g} testid="live-comeback" value={num(r.physical_total > 0 ? sales : streams)} label={t(r.physical_total > 0 ? 'live.copies' : 'live.streams')} done={r.physical_total > 0 ? sales >= r.physical_total : streams >= r.streams_total}>
+      <div className="flex items-center gap-2">
         <Live />
         <b className="min-w-0 flex-1 truncate text-gold">{t('live.comeback', { group: g.name })}</b>
       </div>
@@ -87,7 +109,7 @@ function ComebackLive({ s, g, rid }: { s: GameState; g: Group; rid: string }) {
         </div>
       )}
       <div className="mt-2"><BuyerFeed max={Math.max(3, Math.round(lastSales / 20_000))} unit={r.physical_total > 0 ? 'live.copies' : 'live.plays'} /></div>
-    </Card>
+    </CdShop>
   );
 }
 
@@ -99,8 +121,8 @@ function PreorderLive({ s, pid }: { s: GameState; pid: string }) {
   const target = Math.round(g.fans.core * (0.4 + g.buzz / 120) * Math.sqrt(p.styling?.versions ?? 1));
   const v = useCountUp(Math.round(target * 0.15), target, 40_000);
   return (
-    <Card className="w-full max-w-sm bg-plum/95">
-      <div className="flex items-center gap-2" data-testid="live-preorder">
+    <CdShop s={s} g={g} testid="live-preorder" value={num(v)} label={t('kiosk.pre')} done={v >= target}>
+      <div className="flex items-center gap-2">
         <Live />
         <b className="min-w-0 flex-1 truncate text-gold">{t('live.preorder', { group: g.name })}</b>
       </div>
@@ -109,7 +131,7 @@ function PreorderLive({ s, pid }: { s: GameState; pid: string }) {
       <div className="text-3xl font-bold tabular-nums text-gold">{num(v)}</div>
       <div className="mt-1 h-2 bg-night"><div className="h-full bg-pink" style={{ width: `${target ? (v / target) * 100 : 0}%` }} /></div>
       <div className="mt-2"><BuyerFeed max={Math.max(2, Math.round(target / 15_000))} /></div>
-    </Card>
+    </CdShop>
   );
 }
 
@@ -120,7 +142,7 @@ export function LivePanels() {
   const pre = Object.values(s.productions).find((p) => mine(p.group_id) && p.stage === 7 && p.format !== 'digital_single' && stageWeeks(p.format, 7) - p.weeks_in_stage <= 1);
   if (!rel && !pre) return null;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col items-start gap-2">
       {pre && <PreorderLive s={s} pid={pre.id} />}
       {rel && <ComebackLive s={s} g={s.groups[rel.group_id]!} rid={rel.id} />}
     </div>

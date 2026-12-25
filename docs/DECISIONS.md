@@ -74,3 +74,8 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - Kartu foto memotret wajah dan kostum panggung saat rilis. Maksimal 14 set; set terlama tanpa kartu dilepas lebih dulu. Kode kartu (`KAC1.`) divalidasi Zod. Tanpa server bersama, kode yang sama bisa dipakai lebih dari satu teman.
 - Murid kelas anak hanya berupa nama, wajah, dan kemajuan; baru menjadi idol (kandidat) saat lulus di usia 14+.
 - Landmark kota dihitung dari keadaan save, tidak disimpan.
+
+## V3.5
+- Ruang rias, manajer, lounge, dan panggung latihan hanya hiasan (terbuka menurut level agensi), tidak memengaruhi simulasi.
+- Angka memakai Jersey 10 (OFL) lewat `unicode-range`, karena 2/8 dan 5/S di Pixelify Sans mudah tertukar.
+- Layar "Minggu sukses" memakai angka asli minggu itu (selisih fans grup sendiri dan `money_delta`); komentar fans hanya hiasan.

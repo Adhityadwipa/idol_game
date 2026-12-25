@@ -10,7 +10,7 @@ import { bufferTexture, characterTexture } from '@/sprites/render';
 export type Backdrop =
   | 'studio' | 'dance' | 'music_show' | 'concert' | 'award' | 'fansign' | 'variety' | 'survival' | 'airport'
   | 'drama' | 'photo' | 'radio' | 'theater' | 'tv_desk' | 'street' | 'festival' | 'fanmeeting' | 'sns'
-  | 'red_carpet' | 'award_hall'
+  | 'red_carpet' | 'award_hall' | 'rooftop_party'
   | `mv:${string}`;
 
 export interface PerfMember {
@@ -70,6 +70,22 @@ export function formation(n: number, w: number, floorY: number): { x: number; y:
   // urutkan: tengah depan lebih dulu (index 0 = center)
   return out.sort((a, b) => b.y - a.y || Math.abs(a.x - w / 2) - Math.abs(b.x - w / 2));
 }
+
+/** Variasi formasi saat tampil: V, garis menyerong, dan kembali ke formasi dasar (indeks 0 = center). */
+export function formationShape(base: { x: number; y: number }[], shape: number, w: number, floorY: number): { x: number; y: number }[] {
+  if (shape === 0 || base.length < 3) return base;
+  const n = base.length;
+  const gap = Math.min(40, (w - 60) / n);
+  return base.map((_, i) => {
+    const side = i % 2 ? 1 : -1;
+    const step = Math.ceil(i / 2);
+    if (shape === 1) return { x: Math.round(w / 2 + side * step * gap), y: floorY - Math.min(26, step * 7) };
+    const k = i - (n - 1) / 2;
+    return { x: Math.round(w / 2 + k * gap), y: floorY - Math.round((k + (n - 1) / 2) * Math.min(5, 24 / n)) };
+  });
+}
+
+const HEART = [[1, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2], [2, 3]] as const;
 
 export function buildPerformance(app: Application, w: number, h: number, o: PerfOptions): { destroy: () => void; setSpeed: (s: number) => void } {
   const root = new Container();
@@ -146,6 +162,9 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   // anggota
   const perf = new Container();
   const pos = formation(o.members.length, w, floorY);
+  const dancing = ['music_show', 'concert', 'survival', 'festival'].includes(o.backdrop) && o.anim.startsWith('dance') && !o.walkIn;
+  const shapes = dancing ? [0, 1, 2].map((k) => formationShape(pos, k, w, floorY)) : [pos];
+  const lines = o.lines ?? (o.backdrop === 'survival' && dancing ? o.members.map((m) => m.id) : undefined);
   const sprites: { s: AnimatedSprite; home: { x: number; y: number }; id: string }[] = [];
   o.members.forEach((m, i) => {
     const a = m.anim ?? o.anim;
@@ -177,7 +196,25 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   });
   perf.children.sort((a, b) => a.y - b.y);
   const spot = new Graphics();
-  world.addChild(spot, perf, fx);
+  // panel LED di belakang penampil & permata berputar di atas penyanyi
+  const panel = new Graphics();
+  const gem = new Graphics();
+  const showPanel = o.backdrop === 'survival' || o.backdrop === 'music_show';
+  const drawPanel = (k: number) => {
+    const c = [0x8a4fe0, 0xff5fa2, 0x3f8cff][k % 3]!;
+    panel.clear();
+    for (let i = 0; i < 7; i++) {
+      const ph = Math.round((floorY - 30) * (0.55 + 0.45 * Math.abs(Math.sin(i * 1.3 + k))));
+      const px = Math.round(w * 0.12 + (i * w * 0.76) / 7);
+      panel.rect(px, floorY - 6 - ph, Math.round((w * 0.76) / 7) - 3, ph).fill({ color: c, alpha: 0.35 }).rect(px, floorY - 6 - ph, Math.round((w * 0.76) / 7) - 3, 2).fill({ color: 0xffffff, alpha: 0.7 });
+    }
+    for (let i = 0; i < w; i += 12) panel.rect(i, floorY + 8, 10, 4).fill({ color: (i / 12 + k) % 2 ? c : 0xffffff, alpha: 0.5 });
+  };
+  if (showPanel) drawPanel(0);
+  let panelK = 0;
+  const hearts: { x: number; y: number; big: boolean }[] = [];
+  const sky: { x: number; y: number; age: number; c: number }[] = [];
+  world.addChild(panel, spot, perf, gem, fx);
   root.addChild(crowd);
 
   let t = 0;
@@ -198,11 +235,23 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
       }
     }
     // line aktif: maju satu langkah + sorot
-    const lineIdx = o.lines?.length ? Math.floor(t / 150) % o.lines.length : -1;
-    const active = lineIdx >= 0 ? o.lines![lineIdx] : undefined;
+    const lineIdx = lines?.length ? Math.floor(t / 150) % lines.length : -1;
+    const active = lineIdx >= 0 ? lines![lineIdx] : undefined;
     spot.clear();
+    gem.clear();
+    const form = shapes[Math.floor(t / 150) % shapes.length]!;
+    if (showPanel && Math.floor(t / 150) !== panelK) drawPanel((panelK = Math.floor(t / 150)));
+    if (dancing) sprites.forEach((sp, i) => {
+      sp.home = form[i]!;
+      sp.s.x += (sp.home.x - sp.s.x) * Math.min(1, 0.06 * dt);
+    });
     for (const sp of sprites) {
       const on = sp.id === active;
+      if (on) {
+        const gy = sp.s.y - sp.s.height - 8 + Math.round(Math.sin(t / 12) * 2);
+        const gw = 1 + Math.round(Math.abs(Math.cos(t / 14)) * 4);
+        gem.poly([sp.s.x, gy - 6, sp.s.x + gw, gy, sp.s.x, gy + 6, sp.s.x - gw, gy]).fill(0xff3558).rect(sp.s.x - Math.ceil(gw / 2), gy - 2, 1, 3).fill(0xffffff);
+      }
       sp.s.y += ((on ? sp.home.y + 6 : sp.home.y) - sp.s.y) * 0.1;
       if (on) spot.poly([sp.s.x - 4, 0, sp.s.x + 4, 0, sp.s.x + 20, sp.s.y, sp.s.x - 20, sp.s.y]).fill({ color: 0xfff6a8, alpha: 0.18 });
     }
@@ -227,6 +276,29 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
     if (o.confetti && particles.length < 90 && Math.floor(t) % 3 === 0)
       particles.push({ x: Math.random() * w, y: -4, vx: (Math.random() - 0.5) * 0.6, vy: 0.6 + Math.random() * 0.8, c: [0xff6fa8, 0xffc857, 0x5ed6a0, 0x4fa3ff, 0xffffff][Math.floor(Math.random() * 5)]! });
     if (o.backdrop !== 'red_carpet' && o.backdrop !== 'award_hall') fx.clear();
+    // hati dari penonton & kembang api pesta atap
+    if (fans.length && Math.random() < 0.07 * dt) hearts.push({ x: Math.random() * w, y: h - 20, big: Math.random() < 0.3 });
+    for (const q of hearts) {
+      q.y -= 0.7 * dt;
+      const z = q.big ? 2 : 1;
+      for (const [a, b] of HEART) fx.rect(Math.round(q.x + Math.sin(q.y / 9) * 2) + a * z, Math.round(q.y) + b * z, z, z).fill({ color: 0xff5f95, alpha: Math.max(0, Math.min(1, (q.y - floorY * 0.25) / 40)) });
+    }
+    for (let k = hearts.length - 1; k >= 0; k--) if (hearts[k]!.y < floorY * 0.25) hearts.splice(k, 1);
+    if (o.backdrop === 'rooftop_party') {
+      if (Math.random() < 0.03 * dt && sky.length < 4) sky.push({ x: w * (0.12 + Math.random() * 0.76), y: h * (0.1 + Math.random() * 0.25), age: 0, c: [0xff6fa8, 0xffd15c, 0x6be0ff, 0x8dffae][Math.floor(Math.random() * 4)]! });
+      for (const q of sky) {
+        q.age += dt / 60;
+        for (let k = 0; k < 18; k++) {
+          const a = (k / 18) * Math.PI * 2;
+          const rad = Math.min(1, q.age * 1.6) * 24;
+          // selang-seling: bulat & bentuk hati
+          const hx = q.c === 0xff6fa8 ? Math.sin(a) ** 3 * rad : Math.cos(a) * rad;
+          const hy = q.c === 0xff6fa8 ? (-(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16) * rad : Math.sin(a) * rad;
+          fx.rect(Math.round(q.x + hx), Math.round(q.y + hy), 2, 2).fill({ color: q.c, alpha: Math.max(0, 1 - q.age / 1.6) });
+        }
+      }
+      for (let k = sky.length - 1; k >= 0; k--) if (sky[k]!.age > 1.6) sky.splice(k, 1);
+    }
     for (const p of particles) {
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -444,11 +516,43 @@ function drawBackdrop(g: Graphics, b: Backdrop, w: number, h: number, floorY: nu
       break;
     }
     case b === 'survival': {
-      g.rect(0, 0, w, h).fill(0x141a2e);
-      for (let r = 0; r < 6; r++) g.rect(w / 2 - (r + 1) * 30, 20 + r * 14, (r + 1) * 60, 12).fill({ color: 0x2b5fd9, alpha: 0.4 + r * 0.08 }); // piramida
-      g.rect(10, 10, 60, 40).fill(0x2b2b3a); // layar ranking
-      for (let k = 0; k < 5; k++) g.rect(14, 14 + k * 7, 52 - k * 6, 4).fill(0xffc857);
-      floor(0x2e2244);
+      // studio gelap: rangka lampu, layar peringkat di samping, panggung bertingkat bercahaya
+      g.rect(0, 0, w, h).fill(0x120d26);
+      g.rect(0, 6, w, 7).fill(0x3a3358).rect(0, 6, w, 1).fill(0x8d83c4);
+      for (let x = 0; x < w; x += 10) g.rect(x, 7, 1, 6).fill(0x1f1a3d);
+      for (let x = 14, k = 0; x < w - 8; x += 34, k++) g.rect(x, 13, 8, 5).fill(0x8d83c4).rect(x + 2, 18, 4, 2).fill(0xfff6a8).poly([x + 2, 20, x + 6, 20, x + 22, floorY, x - 14, floorY]).fill({ color: k % 2 ? 0xff6fa8 : 0x6be0ff, alpha: 0.09 });
+      for (const x of [4, w - 30]) {
+        g.rect(x, 26, 26, 34).fill(0x3a3358).rect(x + 2, 28, 22, 30).fill(accent);
+        for (let k = 0; k < 4; k++) g.rect(x + 4, 31 + k * 7, 18 - k * 4, 3).fill(0xffffff);
+      }
+      floor(0x2a1f52);
+      g.rect(0, floorY, w, 3).fill(0xffd15c);
+      g.rect(0, floorY + 14, w, 3).fill(accent).rect(0, floorY + 17, w, h - floorY - 17).fill(0x1a1338);
+      break;
+    }
+    case b === 'rooftop_party': {
+      // pesta atap agensi: kota malam, lampu untai, kolam, payung, meja kue
+      for (let y = 0; y < floorY; y += 4) g.rect(0, y, w, 4).fill(y < floorY * 0.35 ? 0x1b1b52 : y < floorY * 0.7 ? 0x37307e : 0x6a4aa8);
+      for (let k = 0; k < 26; k++) g.rect((k * 47) % w, (k * 23) % (floorY * 0.5), 1, 1).fill(0xffffff);
+      for (let x = 0, k = 0; x < w; k++) {
+        const bw = 16 + ((k * 13) % 14);
+        const bh = 26 + ((k * 29) % 34);
+        g.rect(x, floorY - bh, bw - 1, bh).fill(k % 2 ? 0x232058 : 0x2c2868);
+        for (let wy = floorY - bh + 4; wy < floorY - 8; wy += 7) for (let wx = x + 3; wx < x + bw - 4; wx += 6) if ((wx * wy + k) % 3) g.rect(wx, wy, 2, 3).fill(0xffd76a);
+        x += bw;
+      }
+      for (let x = 0, k = 0; x < w; x += 8, k++) {
+        const ly = Math.round(12 + Math.abs(Math.sin((x / w) * Math.PI * 2)) * 12);
+        g.rect(x, ly, 8, 1).fill(0x1f1a3d).rect(x + 3, ly + 1, 3, 4).fill([0xffe08a, 0xff8fb1, 0x8fd8ff, 0x8dffae][k % 4]!);
+      }
+      g.rect(0, floorY - 13, w, 2).fill(0xffffff);
+      for (let x = 2; x < w; x += 10) g.rect(x, floorY - 13, 1, 13).fill(0xffffff);
+      floor(0xd9a066);
+      for (let y = floorY; y < h; y += 6) g.rect(0, y, w, 1).fill(0xb87f4a);
+      g.rect(w * 0.05, floorY - 34, 2, 34).fill(0x1f1a3d);
+      for (let k = 0; k < 6; k++) g.rect(w * 0.05 - 3 - k * 3, floorY - 36 + k, 8 + k * 6, 1).fill(k % 2 ? 0xffffff : 0xff4f8b);
+      g.rect(w - 34, floorY - 12, 28, 3).fill(0xffffff).rect(w - 30, floorY - 9, 2, 9).fill(0x1f1a3d).rect(w - 12, floorY - 9, 2, 9).fill(0x1f1a3d);
+      g.rect(w - 28, floorY - 18, 16, 6).fill(0xff8fb1).rect(w - 25, floorY - 22, 10, 4).fill(0xfff6e0).rect(w - 21, floorY - 26, 2, 4).fill(0xffd15c);
       break;
     }
     case b === 'airport': {
