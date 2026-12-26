@@ -142,6 +142,11 @@ describe('atelier', () => {
     // hiasan melebarkan gambar tanpa menggeser tubuh
     const b = composeCharacter(j.appearance, null, 'idle', 0);
     expect([b.w, b.h, ...b.pad]).toEqual([42, 44, 9, 12]);
+    // aksesori toko yang sedang dipakai & teknik warna rambut ikut tersimpan; aksesori yang tidak dipakai ditolak
+    const pin = { overlay: 'acc-star-clip', color: '#ffffff' };
+    expect(act({ ...look, makeup: [pin] }).error).toBeTruthy();
+    i.appearance.makeup = [pin];
+    expect(act({ ...look, makeup: [pin], hairColor: '#111111/#ffffff@money' }).error).toBeUndefined();
     expect(act({ ...look, head: { id: 'asing', color: '#ffffff' } }).error).toBeTruthy();
     expect(act({ ...look, hairStyle: (i.appearance.feminine ? MALE_STYLES : FEMALE_STYLES).find((h) => !hairFits(h, i.appearance.feminine))! }).error).toBeTruthy();
     expect(act(look, Object.values(s.idols).find((x) => x.agency_id !== s.player_agency_id)!.id).error).toBeTruthy();
