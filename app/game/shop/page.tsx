@@ -9,14 +9,16 @@ import type { Idol, StatKey } from '@/engine';
 import { skillRank } from '@/engine/idol';
 import { ConceptSchema, type Outfit } from '@/data/schemas';
 import { balance } from '@/engine/core';
-import { GACHA_RARITIES, gachaPool, outfitLine, outfitSprite, owns, type GachaBanner } from '@/engine/style';
+import { makeupLayers, GACHA_RARITIES, gachaPool, outfitLine, outfitSprite, owns, type GachaBanner } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { composeCharacter, DEFAULT_APPEARANCE, type Appearance } from '@/sprites/character';
+import { hairForGirl } from '@/sprites/hair';
+import { isAccessoryType } from '@/sprites/headwear';
 import { SpriteCanvas } from '@/ui/SpriteCanvas';
 import { conceptStyle, inkOn } from '@/ui/game/conceptStyle';
 import { Card, PageTitle, Portrait, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 
-type TabId = 'gacha' | 'pill' | 'merch' | 'outfit' | 'hair' | 'makeup';
+type TabId = 'gacha' | 'pill' | 'merch' | 'outfit' | 'hair' | 'accessory' | 'makeup';
 type Line = 'girl' | 'boy' | 'unisex';
 const PER = 24;
 const RARITY_COLOR: Record<string, string> = { Common: '#B39DDB', Rare: '#4FA3FF', Epic: '#FF6FA8', Legendary: '#FFC857' };
@@ -54,11 +56,21 @@ export default function ShopPage() {
     () => outfits().filter((o) => o.unlock === 'shop' && (!line || outfitLine(o) === line) && (!concept || o.concept === concept)).sort((a, b) => a.price - b.price),
     [line, concept],
   );
-  const hairList = [...hairCat()].filter((h) => h.rarity !== 'Legendary').sort((a, b) => a.price - b.price);
-  const mkList = [...makeupCat()].sort((a, b) => a.price - b.price);
+  const hairList = [...hairCat()].filter((h) => h.rarity !== 'Legendary' && (!line || line === 'unisex' || (hairForGirl(h.sprite.style) ? 'girl' : 'boy') === line)).sort((a, b) => a.price - b.price);
+  const isAcc = tab === 'accessory';
+  const mkList = makeupCat().filter((m) => isAccessoryType(m.type) === isAcc).sort((a, b) => a.price - b.price);
   const len = tab === 'outfit' ? shopList.length : tab === 'hair' ? hairList.length : mkList.length;
   const pages = Math.max(1, Math.ceil(len / PER));
   const cur = Math.min(page, pages);
+  const linePicker = (lines: (Line | '')[]) => (
+    <div className="flex gap-1 *:flex-1">
+      {lines.map((l) => (
+        <button key={l || 'all'} aria-pressed={line === l} className={`px-btn ${line === l ? '' : 'secondary'}`} onClick={() => { setLine(l); setPage(1); }}>
+          <PxIcon name={LINE_ICON[l || 'all']!} /> {l ? t(`dr.line.${l}`) : t('dr.fit.all')}
+        </button>
+      ))}
+    </div>
+  );
   const slice = <T,>(a: T[]) => a.slice((cur - 1) * PER, cur * PER);
   const ownedOutfits = outfits().filter((o) => owns(s, o.id)).length;
 
@@ -74,10 +86,10 @@ export default function ShopPage() {
   return (
     <div className="flex flex-col gap-3">
       <PageTitle icon="outfit" right={<Tag tone="gold">{t('shop.collection', { n: ownedOutfits, total: outfits().length })}</Tag>}>{t('nav.shop')}</PageTitle>
-      <div className="grid grid-cols-3 gap-1 sm:grid-cols-6" role="tablist">
-        {(['gacha', 'pill', 'merch', 'outfit', 'hair', 'makeup'] as TabId[]).map((k) => (
+      <div className="grid grid-cols-3 gap-1 sm:grid-cols-7" role="tablist">
+        {(['gacha', 'pill', 'merch', 'outfit', 'hair', 'accessory', 'makeup'] as TabId[]).map((k) => (
           <button key={k} role="tab" aria-selected={tab === k} data-testid={`shop-tab-${k}`} className={`px-btn ${tab === k ? '' : 'secondary'}`} onClick={() => { setTab(k); setPage(1); }}>
-            <PxIcon name={k === 'gacha' ? 'gift' : k === 'pill' ? 'heart' : k === 'merch' ? 'lightstick' : k} /> <span className="text-sm">{t(`shop.tab.${k}`)}</span>
+            <PxIcon name={k === 'gacha' ? 'gift' : k === 'pill' ? 'heart' : k === 'merch' ? 'lightstick' : k === 'accessory' ? 'star' : k} /> <span className="text-sm">{t(`shop.tab.${k}`)}</span>
           </button>
         ))}
       </div>
@@ -100,7 +112,7 @@ export default function ShopPage() {
             <ul className="flex flex-col gap-1 text-sm">
               {GACHA_RARITIES.map((r) => (
                 <li key={r} className="flex items-center gap-2">
-                  <span className="w-24 font-bold" style={{ color: RARITY_COLOR[r] }}>{r}</span>
+                  <span className="px-rarity w-24 font-bold" style={{ color: RARITY_COLOR[r] }}>{r}</span>
                   <span className="h-3 flex-1 bg-night"><span className="block h-3" style={{ width: `${Math.max(2, g.rates[r] * 100)}%`, background: RARITY_COLOR[r] }} /></span>
                   <b className="w-12 text-right">{Math.round(g.rates[r] * 100)}%</b>
                   <span className="w-20 text-right text-xs text-lilac">{t('shop.items', { n: poolCount[r] ?? 0 })}</span>
@@ -142,13 +154,7 @@ export default function ShopPage() {
 
       {tab === 'outfit' && (
         <>
-          <div className="grid grid-cols-4 gap-1">
-            {(['', 'girl', 'boy', 'unisex'] as const).map((l) => (
-              <button key={l || 'all'} aria-pressed={line === l} className={`px-btn ${line === l ? '' : 'secondary'}`} onClick={() => { setLine(l); setPage(1); }}>
-                <PxIcon name={LINE_ICON[l || 'all']!} /> {l ? t(`dr.line.${l}`) : t('dr.fit.all')}
-              </button>
-            ))}
-          </div>
+          {linePicker(['', 'girl', 'boy', 'unisex'])}
           <div className="flex flex-wrap gap-1">
             {['', ...ConceptSchema.options].map((c) => {
               const col = c ? conceptStyle(c).color : '#3B2F5C';
@@ -177,25 +183,30 @@ export default function ShopPage() {
         </>
       )}
 
+      {tab === 'hair' && linePicker(['', 'girl', 'boy'])}
       {tab === 'hair' && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {slice(hairList).map((h) => (
             <div key={h.id} className="flex flex-col items-center gap-1 bg-night/60 p-2 text-center">
-              <SpriteCanvas cacheKey={`shoph|${h.id}`} frames={() => [composeCharacter({ ...MANNEQUIN.girl, hairStyle: h.sprite.style, hairColor: h.sprite.color }, null, 'idle', 0)]} scale={2} />
+              <SpriteCanvas cacheKey={`shoph|${h.id}`} frames={() => [composeCharacter({ ...MANNEQUIN[hairForGirl(h.sprite.style) ? 'girl' : 'boy'], hairStyle: h.sprite.style, hairColor: h.sprite.color }, null, 'idle', 0)]} scale={2} />
               <div className="text-sm leading-tight">{h.style}</div>
-              <div className="flex items-center gap-1 text-xs"><span className="inline-block h-3 w-3 border border-night" style={{ background: h.color.hex }} /> {h.color.name}</div>
+              <div className="flex items-center gap-1 text-xs">{h.color.hex.split('/').map((c) => <span key={c} className="inline-block h-3 w-3 border border-night" style={{ background: c }} />)} {h.color.name}</div>
               <BuyBtn id={h.id} price={h.price} />
             </div>
           ))}
         </div>
       )}
 
-      {tab === 'makeup' && (
+      {(tab === 'makeup' || isAcc) && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
           {slice(mkList).map((m) => (
             <div key={m.id} className="flex flex-col items-center gap-1 bg-night/60 p-2 text-center">
-              <PxIcon name="makeup" scale={3} />
-              <div className="text-sm leading-tight">{m.type} · {m.style}</div>
+              {isAcc ? (
+                <SpriteCanvas cacheKey={`shopa|${m.id}`} frames={() => [composeCharacter({ ...MANNEQUIN.girl, makeup: makeupLayers([m.id]) }, null, 'idle', 0).cropLogical(0, 0, 24, 20)]} scale={3} />
+              ) : (
+                <PxIcon name="makeup" scale={3} />
+              )}
+              <div className="text-sm leading-tight">{isAcc ? m.style : `${m.type} · ${m.style}`}</div>
               <div className="text-xs text-lilac">{m.color_label}</div>
               <BuyBtn id={m.id} price={m.price} />
             </div>

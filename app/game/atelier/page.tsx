@@ -59,7 +59,7 @@ function Chips<T extends string>({ items, value, onPick, label, count }: { items
       {items.map((k) => (
         <button key={k} aria-pressed={k === value} onClick={() => onPick(k)} data-testid={`atl-${k}`} className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 font-bold ${k === value ? 'bg-gold text-[#1b1429]' : 'bg-violet/70'}`}>
           {label(k)}
-          {count && <span className="rounded bg-night px-1.5 text-sm text-snow">{count(k)}</span>}
+          {count && <span className="rounded bg-night px-1.5 text-sm text-mist">{count(k)}</span>}
         </button>
       ))}
     </div>

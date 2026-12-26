@@ -97,12 +97,36 @@ export interface FrameSpec {
   headDown?: number;
   props?: Prop[];
   armsBehind?: ('L' | 'R')[];
+  /** Frame antara: titik tubuh di tengah-tengah menuju pose ini. */
+  to?: FrameSpec;
 }
 
 const GROUND_Y = 29; // baris pergelangan kaki
 const BASE = { hipY: 24, shoulderY: 18, torsoTop: 17, neckY: 16 }; // kepala chibi 14×12, kaki pendek
 
+/** Sisipkan frame antara di setiap langkah agar gerakan mengalir, kecuali saat tubuh berbalik arah. */
+function smooth(frames: FrameSpec[]): FrameSpec[] {
+  return frames.flatMap((f, i) => {
+    const next = frames[(i + 1) % frames.length]!;
+    const turns = (f.facing ?? 'front') !== (next.facing ?? 'front') || !!f.flip !== !!next.flip;
+    return [f, turns ? f : { ...f, to: next }];
+  });
+}
+
+function midPose(a: Pose, b: Pose): Pose {
+  const mid = (p: Pt, q: Pt): Pt => [Math.round((p[0] + q[0]) / 2), Math.round((p[1] + q[1]) / 2)];
+  const { head, torso, hips, footL, footR, handL, handR } = a.anchors;
+  const n = b.anchors;
+  return {
+    ...a,
+    anchors: { head: mid(head, n.head), torso: mid(torso, n.torso), hips: mid(hips, n.hips), footL: mid(footL, n.footL), footR: mid(footR, n.footR), handL: mid(handL, n.handL), handR: mid(handR, n.handR) },
+    shoulderL: mid(a.shoulderL, b.shoulderL), shoulderR: mid(a.shoulderR, b.shoulderR), elbowL: mid(a.elbowL, b.elbowL), elbowR: mid(a.elbowR, b.elbowR),
+    hipL: mid(a.hipL, b.hipL), hipR: mid(a.hipR, b.hipR), kneeL: mid(a.kneeL, b.kneeL), kneeR: mid(a.kneeR, b.kneeR),
+  };
+}
+
 export function buildPose(spec: FrameSpec, height: 0 | 1 | 2): Pose {
+  if (spec.to) return midPose(buildPose({ ...spec, to: undefined }, height), buildPose(spec.to, height));
   const bob = spec.bob ?? 0;
   const dx = spec.dx ?? 0;
   const lift = height; // tubuh atas naik sesuai tinggi
@@ -189,7 +213,7 @@ const S = (f: FrameSpec): FrameSpec => f;
 const side = (f: FrameSpec): FrameSpec => ({ facing: 'side', armsBehind: ['L'], ...f });
 
 export const ANIMATIONS: Record<AnimationId, AnimationDef> = {
-  idle: { id: 'idle', fps: 2, loop: true, frames: [S({}), S({ bob: 1, eyes: 'open' })] },
+  idle: { id: 'idle', fps: 2, loop: true, frames: [S({}), S({ bob: 1 }), S({}), S({ bob: 1 }), S({}), S({ bob: 1, eyes: 'closed' })] },
   walk: {
     id: 'walk',
     fps: 8,
@@ -212,14 +236,14 @@ export const ANIMATIONS: Record<AnimationId, AnimationDef> = {
   },
   rap: {
     id: 'rap',
-    fps: 8,
+    fps: 14,
     loop: true,
-    frames: [
+    frames: smooth([
       S({ armL: 'mouth', armR: 'point', mouth: 'open', props: ['mic'] }),
       S({ bob: 1, armL: 'mouth', armR: 'lowout', legR: 'bend', mouth: 'grin', props: ['mic'] }),
       S({ armL: 'mouth', armR: 'out', mouth: 'open', props: ['mic'] }),
       S({ bob: 1, armL: 'mouth', armR: 'point', legL: 'bend', mouth: 'flat', eyes: 'focus', props: ['mic'] }),
-    ],
+    ]),
   },
   workout: {
     id: 'workout',
@@ -261,24 +285,24 @@ export const ANIMATIONS: Record<AnimationId, AnimationDef> = {
   },
   wave: {
     id: 'wave',
-    fps: 6,
+    fps: 10,
     loop: true,
-    frames: [
+    frames: smooth([
       S({ armR: 'wave1', mouth: 'grin', eyes: 'happy' }),
       S({ armR: 'wave2', mouth: 'grin', eyes: 'happy' }),
       S({ armR: 'up', mouth: 'open', eyes: 'happy' }),
-    ],
+    ]),
   },
   celebrate: {
     id: 'celebrate',
-    fps: 8,
+    fps: 14,
     loop: true,
-    frames: [
+    frames: smooth([
       S({ armL: 'up', armR: 'up', mouth: 'open', eyes: 'happy' }),
       S({ bob: -2, armL: 'vee', armR: 'vee', legL: 'tuck', legR: 'tuck', mouth: 'grin', eyes: 'happy' }),
       S({ bob: -2, armL: 'up', armR: 'up', legL: 'tuck', legR: 'tuck', mouth: 'open', eyes: 'closed' }),
       S({ bob: 1, armL: 'vee', armR: 'vee', legL: 'bend', legR: 'bend', mouth: 'grin', eyes: 'happy' }),
-    ],
+    ]),
   },
   sad: {
     id: 'sad',
@@ -292,9 +316,9 @@ export const ANIMATIONS: Record<AnimationId, AnimationDef> = {
   // Koreografi: tingkat kesulitan naik dari 1 ke 5.
   'dance-1': {
     id: 'dance-1',
-    fps: 8,
+    fps: 14,
     loop: true,
-    frames: [
+    frames: smooth([
       S({}),
       S({ bob: 1, dx: -1, armL: 'clap', armR: 'clap', legL: 'bend', legR: 'bend' }),
       S({ armL: 'out', eyes: 'happy' }),
@@ -303,13 +327,13 @@ export const ANIMATIONS: Record<AnimationId, AnimationDef> = {
       S({ bob: 1, dx: -1, armL: 'clap', armR: 'clap', legL: 'bend', legR: 'bend' }),
       S({ armL: 'hip', armR: 'hip', mouth: 'grin' }),
       S({ bob: 1, armL: 'hip', armR: 'hip', legL: 'bend', legR: 'bend', mouth: 'grin' }),
-    ],
+    ]),
   },
   'dance-2': {
     id: 'dance-2',
-    fps: 8,
+    fps: 14,
     loop: true,
-    frames: [
+    frames: smooth([
       S({ armL: 'point', legL: 'apart' }),
       S({ bob: 1, armL: 'chest', armR: 'chest', legL: 'bend', legR: 'bend' }),
       S({ armR: 'point', legR: 'apart' }),
@@ -318,13 +342,13 @@ export const ANIMATIONS: Record<AnimationId, AnimationDef> = {
       S({ dx: 1, armL: 'lowout', armR: 'out', legL: 'cross', legR: 'apart' }),
       S({ armL: 'up', armR: 'hip', mouth: 'grin' }),
       S({ bob: 1, armL: 'hip', armR: 'up', legL: 'bend', legR: 'bend', mouth: 'grin' }),
-    ],
+    ]),
   },
   'dance-3': {
     id: 'dance-3',
-    fps: 9,
+    fps: 15,
     loop: true,
-    frames: [
+    frames: smooth([
       S({ armL: 'vee', armR: 'vee', legL: 'apart', legR: 'apart', mouth: 'open' }),
       S({ bob: 1, armL: 'clap', armR: 'clap', legL: 'bend', legR: 'bend' }),
       S({ armL: 'out', armR: 'out', legL: 'kick', mouth: 'grin' }),
@@ -333,13 +357,13 @@ export const ANIMATIONS: Record<AnimationId, AnimationDef> = {
       S({ bob: 1, armL: 'chest', armR: 'chest', legL: 'bend', legR: 'bend' }),
       S({ dx: -1, armL: 'point', armR: 'hip', legL: 'apart', eyes: 'wink' }),
       S({ armL: 'up', armR: 'up', legL: 'apart', legR: 'apart', mouth: 'open' }),
-    ],
+    ]),
   },
   'dance-4': {
     id: 'dance-4',
-    fps: 10,
+    fps: 17,
     loop: true,
-    frames: [
+    frames: smooth([
       S({ bob: 2, armL: 'lowout', armR: 'lowout', legL: 'squat', legR: 'squat', eyes: 'focus' }),
       S({ bob: -2, armL: 'vee', armR: 'vee', legL: 'tuck', legR: 'tuck', mouth: 'open' }),
       S({ armL: 'out', armR: 'up', legL: 'lift' }),
@@ -348,13 +372,13 @@ export const ANIMATIONS: Record<AnimationId, AnimationDef> = {
       side({ dx: 1, bob: 1, armL: 'swingB', armR: 'out', legL: 'bend', legR: 'bend', flip: true }),
       S({ bob: 1, armL: 'clap', armR: 'clap', legL: 'bend', legR: 'bend' }),
       S({ armL: 'point', armR: 'hip', legL: 'apart', legR: 'apart', mouth: 'grin', eyes: 'wink' }),
-    ],
+    ]),
   },
   'dance-5': {
     id: 'dance-5',
-    fps: 10,
+    fps: 17,
     loop: true,
-    frames: [
+    frames: smooth([
       S({ armL: 'up', armR: 'up', legL: 'apart', legR: 'apart', mouth: 'open', eyes: 'focus' }),
       side({ bob: -2, armL: 'swingF', armR: 'up', legL: 'tuck', legR: 'kick', mouth: 'grin' }),
       side({ bob: -2, armL: 'up', armR: 'vee', legL: 'tuck', legR: 'tuck', flip: true }),
@@ -363,7 +387,7 @@ export const ANIMATIONS: Record<AnimationId, AnimationDef> = {
       S({ armL: 'lowout', armR: 'vee', legR: 'kick', mouth: 'open' }),
       side({ dx: -1, armL: 'point', armR: 'chest', legL: 'fwd', legR: 'back', flip: true }),
       S({ armL: 'head', armR: 'point', legL: 'apart', legR: 'cross', eyes: 'wink', mouth: 'grin' }),
-    ],
+    ]),
   },
 };
 

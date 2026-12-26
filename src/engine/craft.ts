@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { EYE_COLORS, EYE_SHAPE_IDS } from '@/sprites/body/head';
 import type { Appearance } from '@/sprites/character';
+import { HAIR_COLOR_RE } from '@/sprites/color';
 import { HAIR_STYLE_IDS } from '@/sprites/hair';
 import { clamp, makeRng } from './core';
 import type { Concept, GameState, ID, Release, Week } from './types';
@@ -63,7 +64,7 @@ export const posterBoost = (state: GameState, groupId: ID): number => {
 };
 
 // ---------- Kode berbagi ----------
-export const LookSchema = z.tuple([z.number().int().min(0).max(7), z.number().int().min(0).max(2), z.enum(EYE_SHAPE_IDS as [string, ...string[]]), z.number().int().min(0).max(EYE_COLORS.length - 1), z.enum(HAIR_STYLE_IDS as [string, ...string[]]), z.string().regex(/^#[0-9A-Fa-f]{6}(\/#[0-9A-Fa-f]{6})?$/)]);
+export const LookSchema = z.tuple([z.number().int().min(0).max(7), z.number().int().min(0).max(2), z.enum(EYE_SHAPE_IDS as [string, ...string[]]), z.number().int().min(0).max(EYE_COLORS.length - 1), z.enum(HAIR_STYLE_IDS as [string, ...string[]]), z.string().regex(HAIR_COLOR_RE)]);
 export type Look = z.infer<typeof LookSchema>;
 export const packLook = (a: Appearance): Look => [a.skin, a.height, a.eyeShape, a.eyeColor, a.hairStyle, a.hairColor];
 export const unpackLook = ([skin, height, eyeShape, eyeColor, hairStyle, hairColor]: Look, feminine: boolean): Appearance => ({ skin, height: height as 0 | 1 | 2, eyeShape, eyeColor, hairStyle, hairColor, feminine });

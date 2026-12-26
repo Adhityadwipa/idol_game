@@ -52,6 +52,13 @@ describe('template valid', () => {
       expect(rasterizeTemplate(front, { hair: '#333333' }).countOpaque()).toBeGreaterThan(10);
     }
   });
+  it('setiap gaya rambut tren punya siluet sendiri, dan teknik warna mengubah gambar', () => {
+    const shape = (id: string) => JSON.stringify([hairTemplates(id).front.frames, hairTemplates(id).back.frames]);
+    expect(new Set(HAIR_STYLE_IDS.map(shape)).size).toBe(HAIR_STYLE_IDS.length);
+    const sum = (hairColor: string) => composeCharacter({ ...DEFAULT_APPEARANCE, hairStyle: 'long-hush', hairColor }, null, 'idle', 0).checksum();
+    const sums = ['', '@money', '@inner', '@split', '@tips', '@streak'].map((m) => sum(`#1A1A1A/#F8C8DC${m}`));
+    expect(new Set([...sums, sum('#1A1A1A')]).size).toBe(7);
+  });
   it('setiap ikon berbeda satu sama lain', () => {
     const sums = new Set(ICON_IDS.map((id) => rasterizeTemplate(iconTemplate(id), { primary: '#ff0000' }).checksum()));
     expect(sums.size).toBe(ICON_IDS.length);
@@ -71,11 +78,11 @@ describe('tabel anchor', () => {
           }
   });
   it('jumlah frame sesuai VISUAL_SPEC §3.3', () => {
-    expect(ANIMATIONS.idle.frames).toHaveLength(2);
+    expect(ANIMATIONS.idle.frames).toHaveLength(6);
     expect(ANIMATIONS.walk.frames).toHaveLength(4);
-    for (let i = 1; i <= 5; i++) expect(ANIMATIONS[`dance-${i}` as 'dance-1'].frames).toHaveLength(8);
-    expect(ANIMATIONS.wave.frames).toHaveLength(3);
-    expect(ANIMATIONS.celebrate.frames).toHaveLength(4);
+    for (let i = 1; i <= 5; i++) expect(ANIMATIONS[`dance-${i}` as 'dance-1'].frames).toHaveLength(16);
+    expect(ANIMATIONS.wave.frames).toHaveLength(6);
+    expect(ANIMATIONS.celebrate.frames).toHaveLength(8);
   });
   it('kaki menapak tanah saat berdiri di semua tinggi', () => {
     for (const h of [0, 1, 2] as const) {

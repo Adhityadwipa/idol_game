@@ -1,5 +1,6 @@
 // Komposisi karakter paper-doll 24×32 (VISUAL_SPEC §3.2): tubuh per bagian, pakaian
 // mengikuti tabel anchor tiap frame, outline otomatis per kelompok bagian.
+import { drawHeadAccessories } from './headwear';
 import { ANIMATIONS, buildPose, type AnimationId, type Pose, type Pt } from './body/anchors';
 import { drawBrows, drawFace, drawHead, EYE_COLORS, headOrigin, SKIN_TONES } from './body/head';
 import { PixelBuffer, Tag } from './buffer';
@@ -8,7 +9,7 @@ import { BOTTOMS, paintBottomHips, paintBottomLeg, paintBottomOverTop } from './
 import { applySleeveTrim, applyTrim, Garment, type GarmentStyle, type TopGeom } from './clothing/garment';
 import { paintShoe, SHOES } from './clothing/shoes';
 import { paintSleeve, paintTopTorso, TOPS } from './clothing/tops';
-import { darken, hashString, hexToRgba, lighten, luminance, mix, OUTLINE_DARK, type RGBA } from './color';
+import { darken, hashString, hexToRgba, lighten, luminance, mix, OUTLINE_DARK, parseHairColor, type RGBA } from './color';
 import { hairTemplates } from './hair';
 import { browStyleFrom, drawMakeup, type MakeupLayer } from './makeup';
 import { rasterizeTemplate } from './template';
@@ -16,6 +17,8 @@ import type { OutfitSprite } from '@/data/schemas';
 import { pngCharacter } from './pngChar';
 import { withAddons, type AddonLook } from './atelier';
 
+/** Baris puncak kepala di grid template rambut. */
+const HEAD_TOP = 3;
 export const FRAME_W = 24;
 export const FRAME_H = 32;
 
@@ -25,7 +28,7 @@ export interface Appearance {
   eyeShape: string;
   eyeColor: number; // indeks EYE_COLORS
   hairStyle: string;
-  /** '#RRGGBB' atau dua tone '#atas/#bawah' */
+  /** '#RRGGBB', dua tone '#atas/#bawah', atau dengan teknik '#a/#b@money' (lihat parseHairColor). */
   hairColor: string;
   feminine: boolean;
   makeup?: MakeupLayer[];
@@ -95,14 +98,9 @@ function layer(main: PixelBuffer, draw: (b: PixelBuffer) => void): void {
   main.draw(b, 0, 0);
 }
 
-function splitHair(color: string): [string, string] {
-  const [a, b] = color.split('/');
-  return [a!, b ?? a!];
-}
-
 function drawHair(main: PixelBuffer, which: 'front' | 'back', app: Appearance, pose: Pose): void {
   const t = hairTemplates(app.hairStyle)[which];
-  const [c1, c2] = splitHair(app.hairColor);
+  const { a: c1, b: c2, mode } = parseHairColor(app.hairColor);
   const top = rasterizeTemplate(t, { hair: c1 });
   const bottom = c1 === c2 ? top : rasterizeTemplate(t, { hair: c2 });
   const [hx, hy] = pose.anchors.head;
@@ -110,17 +108,33 @@ function drawHair(main: PixelBuffer, which: 'front' | 'back', app: Appearance, p
   const dy = hy - t.anchor[1];
   // Dua tone: bagian atas warna pertama, mulai sejajar mata warna kedua.
   const split = 9;
+  const second = (x: number, y: number): boolean => {
+    switch (mode) {
+      case 'money': return which === 'front' && (y > 8 || (x >= 7 && x <= 8) || (x >= 15 && x <= 16));
+      case 'inner': return which === 'back' ? y > 7 : y > 11;
+      case 'split': return x >= 12;
+      case 'tips': return y > 5 && (top.get(x, y + 4) & 255) === 0;
+      case 'streak': return x % 4 === 2;
+      default: return y >= split;
+    }
+  };
   for (let y = 0; y < t.h; y++)
     for (let x = 0; x < t.w; x++) {
-      const src = y < split ? top : bottom;
+      const src = second(x, y) ? bottom : top;
       const c = src.get(x, y);
       if ((c & 255) === 0) continue;
       const ol = src.getTag(x, y) === Tag.Outline;
-      // kilau rambut: pita terang di baris ke-2 dari atas tiap kolom, bayangan di ujung bawah
-      const above = y > 0 && (src.get(x, y - 1) & 255) && src.getTag(x, y - 1) !== Tag.Outline;
-      const above2 = y > 1 && (src.get(x, y - 2) & 255) && src.getTag(x, y - 2) !== Tag.Outline;
       const below = y + 1 < t.h && (src.get(x, y + 1) & 255) && src.getTag(x, y + 1) !== Tag.Outline;
-      const shade = ol ? c : !below ? darken(c, 0.18) : above && !above2 && which === 'front' && x % 4 !== 0 ? lighten(c, 0.3) : c;
+      // cahaya dari kiri atas: pita kilau melengkung di mahkota, helai gelap di poni, sisi kanan & ujung lebih gelap
+      const ring = HEAD_TOP + 2 + (x < 8 || x > 15 ? 1 : 0);
+      const shade = ol ? c
+        : which === 'back' ? darken(c, x % 3 === 0 || !below ? 0.24 : 0.12)
+        : y === ring && x >= 6 && x <= 16 && x !== 13 ? lighten(c, 0.42)
+        : y === ring + 1 && x >= 7 && x <= 11 ? lighten(c, 0.2)
+        : !below || x >= 18 ? darken(c, 0.2)
+        : y > ring + 1 && x % 4 === 1 ? darken(c, 0.14)
+        : y < ring && x < 14 ? lighten(c, 0.1)
+        : c;
       main.set(x + dx, y + dy, shade, ol ? Tag.Outline : Tag.Hair);
     }
 }
@@ -338,7 +352,7 @@ export function composeCharacter(
       mouth: pose.mouth,
       tear: pose.tear,
       side: pose.facing === 'side',
-      browColor: splitHair(app.hairColor)[0],
+      browColor: parseHairColor(app.hairColor).a,
       browStyle: browStyleFrom(makeup),
       masculine: !app.feminine,
     };
@@ -353,6 +367,7 @@ export function composeCharacter(
   layer(main, (b) => {
     accOn('face', b);
     accOn('head', b);
+    drawHeadAccessories(b, pose.anchors.head, pose.facing === 'side', makeup);
     if (trim === 'angel') {
       const [ox, oy] = headOrigin(pose.anchors.head);
       for (let x = ox + 4; x <= ox + 9; x++) b.set(x, oy - 3, hexToRgba('#FFE680'), Tag.Other);

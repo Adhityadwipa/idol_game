@@ -102,7 +102,7 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('gacha_pull'), count: z.union([z.literal(1), z.literal(10)]), banner: z.enum(['girl', 'boy', 'all']) }),
   z.object({ type: z.literal('equip_outfit'), idol_id: id, outfit_id: id.nullable() }),
   z.object({ type: z.literal('equip_hair'), idol_id: id, hair_id: id }),
-  z.object({ type: z.literal('equip_makeup'), idol_id: id, makeup_ids: z.array(id).max(5) }),
+  z.object({ type: z.literal('equip_makeup'), idol_id: id, makeup_ids: z.array(id).max(10) }),
   z.object({ type: z.literal('apply_group_outfit'), group_id: id, outfit_id: id }),
   z.object({ type: z.literal('set_staff'), role: z.enum(STAFF_ROLES), level: z.number().int().min(0).max(5) }),
   z.object({ type: z.literal('upgrade_facility'), facility: z.enum(FACILITIES) }),
