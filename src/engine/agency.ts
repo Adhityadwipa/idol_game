@@ -12,7 +12,7 @@ import { assignManager } from './managers';
 import { post } from './fandom';
 import { GameError } from './recruit';
 import { survivalBusy } from './stage';
-import { CONCEPTS, type Concept, type GroupFocus, type GameState, type Group, type ID, type Idol, type StaffRole, type WeekReport, type Position } from './types';
+import { CONCEPTS, type Concept, type GroupFocus, type GameState, type Group, type ID, type Idol, type StaffRole, type Week, type WeekReport, type Position } from './types';
 
 // ---------- Staf ----------
 const STAFF_UNLOCK: Partial<Record<StaffRole, string>> = { ar: 'staff_ar_pr', pr: 'staff_ar_pr', marketing: 'japan', legal: 'staff_ar_pr' };
@@ -177,6 +177,21 @@ export function weeklyAgency(state: GameState, report: WeekReport): void {
   }
   contracts(state, report);
   military(state, report);
+}
+
+/** Kontrak artis yang sudah debut: masa kontrak utama dan, bila ikut, grup project. Trainee: daftar kosong. */
+export function contractTerms(state: GameState, i: Idol): { kind: 'main' | 'project'; start: Week; end: Week }[] {
+  const out: { kind: 'main' | 'project'; start: Week; end: Week }[] = [];
+  const gs = Object.values(state.groups).filter((g) => g.status !== 'disbanded' && g.debut_week !== null && g.member_ids.includes(i.id));
+  const g = gs.find((x) => (x.type === 'group' || x.type === 'solo') && x.agency_id === i.agency_id);
+  const c = i.contract?.type === 'trainee' ? null : i.contract;
+  // sebelum perpanjangan, seluruh anggota diputuskan bersama pada tahun ke-7 grup (lihat contracts)
+  if (g && c?.type !== 'renewal') {
+    const start = g.debut_week!;
+    out.push({ kind: 'main', start, end: (g.agency_id !== state.player_agency_id && g.contract_end_week) || start + balance.contract.length_weeks });
+  } else if (c) out.push({ kind: 'main', start: c.start_week, end: c.start_week + c.length_weeks });
+  for (const p of gs) if (p.type === 'project' && p.contract_end_week !== null) out.push({ kind: 'project', start: p.debut_week!, end: p.contract_end_week });
+  return out;
 }
 
 function contracts(state: GameState, report: WeekReport): void {

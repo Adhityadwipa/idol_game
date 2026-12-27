@@ -16,6 +16,7 @@ import { useGame } from '@/game/store';
 import { Bar, IdolSprite, Modal, Portrait, PxIcon, Tag, useGameT } from './kit';
 import { roomBonusPct, SESSION_ROOMS, SESSION_STAMINA, SESSION_STATS, sessionRoomOpen, sessionsLeft, type SessionRoom } from '@/engine/training';
 import { balance } from '@/engine/core';
+import { contractTerms } from '@/engine/agency';
 import { shopUnits, MERCH_PRICE } from '@/engine/shop';
 import { useSessions } from './sessions';
 import { bondLabel, bondsOf } from '@/engine/romance';
@@ -225,6 +226,29 @@ export function ActivitySelect({ idol }: { idol: Idol }) {
   );
 }
 
+/** Sisa kontrak artis yang sudah debut (juga masa grup project). */
+function ContractLeft({ s, idol }: { s: GameState; idol: Idol }) {
+  const { t } = useGameT();
+  return contractTerms(s, idol).map(({ kind, start, end }) => {
+    const left = Math.max(0, end - s.week);
+    const [y, m] = [Math.floor(left / 48), Math.floor((left % 48) / 4)];
+    const span = [y && t('ctr.years', { n: y }), m && t('ctr.months', { n: m })].filter(Boolean).join(' ') || t('common.weeks', { n: left });
+    const c = calendar(Math.max(1, end));
+    const soon = left <= 24;
+    return (
+      <div key={`${kind}${end}`} className="flex items-center gap-2 border-2 border-violet bg-night/70 p-2" data-testid={`contract-${kind}`}>
+        <PxIcon name="contract" scale={2} />
+        <div className="min-w-0 flex-1">
+          <div className="text-sm text-lilac">{t(`ctr.${kind}`)}</div>
+          <div className={`text-lg leading-tight font-bold ${soon ? 'text-ruby' : 'text-gold'}`}>{left ? span : t('ctr.over')}</div>
+          <div className="my-1 h-2 bg-night" aria-hidden><div className={`h-full ${soon ? 'bg-ruby' : 'bg-mint'}`} style={{ width: `${Math.min(100, (left / Math.max(1, end - start)) * 100)}%` }} /></div>
+          {left > 0 && <div className="text-sm text-lilac">{t('ctr.until', { month: t(`month.${c.month}`), year: c.year })}</div>}
+        </div>
+      </div>
+    );
+  });
+}
+
 export function IdolProfile({ s, idol }: { s: GameState; idol: Idol }) {
   const { t, num, money } = useGameT();
   const g = idol.group_ids.map((id) => s.groups[id]).find(Boolean);
@@ -274,6 +298,7 @@ export function IdolProfile({ s, idol }: { s: GameState; idol: Idol }) {
           <Tag key={p} tone="mint">{t(`pos.${p}`)}</Tag>
         ))}
       </div>
+      {!candidate && <ContractLeft s={s} idol={idol} />}
       {!candidate && (
         <div className="grid gap-1">
           <Bar label={t('cond.stamina')} value={cond.stamina} color={cond.stamina < 20 ? 'bg-ruby' : 'bg-mint'} hint="< 20: performa ×0,7 · < 5: risiko cedera" />

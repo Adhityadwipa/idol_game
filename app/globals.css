@@ -541,9 +541,6 @@ body {
 .px-boing { animation: px-boing 420ms ease-out both; }
 [role='dialog'] > .px-panel { animation: px-boing 320ms ease-out both; }
 .px-rise { animation: px-rise 300ms ease-out both; }
-.px-kiosk { background: #ffe3ad; color: #1b1429; border-radius: 10px; padding: 14px 8px 2px; box-shadow: 0 0 0 2px #1b1429, inset 0 -6px 0 0 #b9743c; position: relative; }
-.px-kiosk::before { content: ''; position: absolute; inset: 0 0 auto; height: 10px; border-radius: 10px 10px 0 0; background: repeating-linear-gradient(90deg, #ff4f8b 0 12px, #fff 12px 24px); }
-.px-cds { width: 26px; height: 30px; margin-bottom: 8px; background: repeating-linear-gradient(180deg, #57b8ff 0 3px, #1b1429 3px 4px, #ff8fb1 4px 7px, #1b1429 7px 8px); box-shadow: 0 0 0 2px #1b1429; }
 .px-dots { background: #c9a8ff radial-gradient(#e6d5ff 2px, transparent 2.5px) 0 0 / 12px 12px; }
 .px-corners { background: linear-gradient(#fff 0 0) 0 0 / 18px 3px, linear-gradient(#fff 0 0) 0 0 / 3px 18px, linear-gradient(#fff 0 0) 100% 0 / 18px 3px, linear-gradient(#fff 0 0) 100% 0 / 3px 18px, linear-gradient(#fff 0 0) 0 100% / 18px 3px, linear-gradient(#fff 0 0) 0 100% / 3px 18px, linear-gradient(#fff 0 0) 100% 100% / 18px 3px, linear-gradient(#fff 0 0) 100% 100% / 3px 18px; background-repeat: no-repeat; opacity: 0.75; }
 .px-road { background: linear-gradient(180deg, #6fd16a 0 30%, #dfe4ef 30% 34%, #565c74 34% 66%, #dfe4ef 66% 70%, #6fd16a 70%); }

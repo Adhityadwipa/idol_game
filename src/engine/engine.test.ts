@@ -13,7 +13,7 @@ import { runBot } from './bot';
 import { computeScore, gradeOf, themeFit, THEMES } from './comeback';
 import { acceptScore } from './collab';
 import { calendar, makeRng, player, rngFor } from './core';
-import { createGroup } from './agency';
+import { contractTerms, createGroup } from './agency';
 import { FEMALE_STYLES, generateIdol, hairFits, MALE_STYLES, skillRank, fameRank, groupFans } from './idol';
 import { capPromoGain } from './fandom';
 import { celebrateMoment, rollFanMoments } from './fanlife';
@@ -123,6 +123,21 @@ describe('rekrutmen tanpa gacha (SPEC §6.1)', () => {
     expect(r.error?.key).toBe('err.invalid');
     expect(r.state).toBe(s);
   });
+});
+
+it('sisa kontrak: trainee kosong, ikut grup sampai tahun ke-7, lalu masa perpanjangan dan grup project', () => {
+  const s = setupGroup();
+  const g = Object.values(s.groups).find((x) => x.agency_id === s.player_agency_id)!;
+  const i = s.idols[g.member_ids[0]!]!;
+  expect(contractTerms(s, i)).toEqual([]);
+  g.debut_week = 10;
+  g.status = 'active';
+  // anggota yang bergabung belakangan tetap diputuskan bersama grupnya
+  i.contract = { ...i.contract!, type: 'standard', start_week: 100 };
+  expect(contractTerms(s, i)).toEqual([{ kind: 'main', start: 10, end: 346 }]);
+  i.contract = { ...i.contract!, type: 'renewal', start_week: 346, length_weeks: 144 };
+  s.groups.pj = { ...g, id: 'pj', type: 'project', debut_week: 400, contract_end_week: 496 };
+  expect(contractTerms(s, i)).toEqual([{ kind: 'main', start: 346, end: 490 }, { kind: 'project', start: 400, end: 496 }]);
 });
 
 describe('atelier', () => {

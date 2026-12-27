@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { idolTag } from '@/engine/idol';
 import { useState } from 'react';
+import { contractTerms } from '@/engine/agency';
 import { calendar, FACILITIES, MARKETS, STAFF_ROLES, type Market, type VenueId } from '@/engine';
 import { facilityCost, monthlyCosts, staffSalary } from '@/engine/finance';
 import { members } from '@/engine/group';
@@ -145,7 +146,7 @@ export default function AgencyPage() {
         <ul className="grid gap-1 text-sm sm:grid-cols-2">
           {contracts.map((i) => {
             const c = i.contract!;
-            const end = c.start_week + c.length_weeks;
+            const end = contractTerms(s, i).find((x) => x.kind === 'main')?.end ?? c.start_week + c.length_weeks;
             const pct = Math.min(100, ((s.week - c.start_week) / Math.max(1, c.length_weeks)) * 100);
             return (
               <li key={i.id} className="flex items-center gap-2 border-2 border-violet bg-night/60 p-1.5">

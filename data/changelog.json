@@ -1,5 +1,31 @@
 [
   {
+    "version": "3.7",
+    "notes": {
+      "id": [
+        "Panggung baru: rangka lampu, speaker, lantai panggung, dan penonton dari belakang; gerakan idol lebih halus dan wajah lebih jelas",
+        "56 gaya rambut baru, 5 teknik warna rambut, dan tab Aksesori di toko: 49 model topi, kacamata, dan jepit",
+        "Panel menu krem yang lebih terang, dan idol di gedung berdiri lebih berjarak",
+        "Profil setiap artis yang sudah debut kini menampilkan sisa kontrak, termasuk kontrak grup project",
+        "Panel LIVE comeback dan pre-order di gedung kembali ke desain lama yang langsung menampilkan rincian"
+      ],
+      "en": [
+        "New stage: light rig, speakers, stage floor, and a crowd seen from behind; smoother idol moves and clearer faces",
+        "56 new hairstyles, 5 hair colour techniques, and an Accessories tab in the shop with 49 hats, glasses, and hairpins",
+        "Brighter cream menu panels, and idols stand further apart in the building",
+        "Every debuted artist's profile now shows the time left on their contract, including project groups",
+        "The LIVE comeback and pre-order panels are back to the earlier design with all details in view"
+      ],
+      "ko": [
+        "새 무대: 조명 트러스, 스피커, 무대 바닥, 뒤에서 본 관객, 더 부드러운 동작과 또렷한 얼굴",
+        "새 헤어 56종, 염색 기법 5종, 상점 액세서리 탭에 모자·안경·헤어핀 49종",
+        "더 밝은 크림색 메뉴 패널, 사옥의 아이돌 간격도 넓어졌어요",
+        "데뷔한 모든 아티스트 프로필에 남은 계약 기간이 표시돼요 (프로젝트 그룹 포함)",
+        "사옥의 LIVE 컴백·예약 판매 패널이 모든 정보를 바로 보여주는 이전 디자인으로 돌아왔어요"
+      ]
+    }
+  },
+  {
     "version": "3.6",
     "notes": {
       "id": [
