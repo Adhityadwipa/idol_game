@@ -51,7 +51,7 @@ function Mixer({ s, cur }: HubProps & { cur: ReturnType<typeof tuneTargets>[numb
   const note = (step: number, row: number) => setTune({ ...tune, notes: tune.notes.map((n, k) => (k === step ? (n === row ? -1 : row) : n)) });
   return (
     <>
-      <Room bg="linear-gradient(#3a2a6b,#7A5FA3 70%,#2a1f40 70%)" className="h-36">
+      <Room bg="linear-gradient(#3a2a6b,#7A5FA3 70%,#2a1f40 70%)" className="h-36 px-dark">
         {g && members(s, g).slice(0, 6).map((m, n) => <IdolSprite key={m.id} app={m.appearance} outfit={outfitSprite(m)} anim={on ? 'dance-2' : n % 2 ? 'idle' : 'wave'} scale={2} title={m.stage_name} />)}
         <span className="absolute top-2 left-2"><PixelArt id="cassette" label="" size={48} /></span>
       </Room>
@@ -222,11 +222,11 @@ export function SleeperTab({ s }: HubProps) {
   const x = s.hub?.sleeper;
   const r = x && s.releases[x.release_id];
   const g = r && s.groups[r.group_id];
-  if (!x || !r || !g) return <Room bg="linear-gradient(#1a1440,#46306f)" className="h-56"><div className="flex flex-col items-center gap-3 self-center p-4 text-center"><PixelArt id="cassette" label="" size={96} /><p>{t('slp.empty')}</p></div></Room>;
+  if (!x || !r || !g) return <Room bg="linear-gradient(#1a1440,#46306f)" className="h-56 px-dark"><div className="flex flex-col items-center gap-3 self-center p-4 text-center"><PixelArt id="cassette" label="" size={96} /><p>{t('slp.empty')}</p></div></Room>;
   const right = x.guess === x.cause;
   return (
     <div className="flex flex-col gap-3">
-      <Room bg={x.guess ? 'linear-gradient(#FF9FB8,#7A5FA3)' : 'linear-gradient(#1a1440,#46306f)'} className="h-52"><div className="flex flex-col items-center gap-1 self-center"><AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={2} /><b className="text-xl">{r.title}</b><span className="text-lilac">{g.name} · {t('slp.old', { n: s.week - r.release_week })}</span></div>{!x.guess && <span className="absolute top-3 right-6 text-3xl font-bold text-gold">Zzz</span>}</Room>
+      <Room bg={x.guess ? 'linear-gradient(#FF9FB8,#7A5FA3)' : 'linear-gradient(#1a1440,#46306f)'} className={x.guess ? 'h-52' : 'h-52 px-dark'}><div className="flex flex-col items-center gap-1 self-center"><AlbumCover s={s} g={g} title={r.title} concept={r.concept} seed={r.cover_seed} scale={2} /><b className="text-xl">{r.title}</b><span className="text-lilac">{g.name} · {t('slp.old', { n: s.week - r.release_week })}</span></div>{!x.guess && <span className="absolute top-3 right-6 text-3xl font-bold text-gold">Zzz</span>}</Room>
       {x.guess ? (
         <Card className="flex flex-col gap-2"><b className={right ? 'text-mint' : 'text-gold'}>{t(x.guess === '-' ? 'slp.auto' : right ? 'slp.right' : 'slp.wrong', { cause: t(`cev.${x.cause}`) })}</b><p>{t(x.push ? 'slp.pushed' : 'slp.natural')}</p></Card>
       ) : (

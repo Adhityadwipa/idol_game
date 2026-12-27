@@ -75,7 +75,7 @@ export function RenewalModal({ s }: { s: GameState }) {
   const others = g.member_ids.filter((id) => { const i = s.idols[id]; return (i?.loan_from ?? i?.agency_id) !== s.player_agency_id; });
   const agencies = new Set(others.map((id) => s.idols[id]?.loan_from ?? s.idols[id]?.agency_id)).size;
   const head = (
-    <div className="flex items-center gap-3 border-4 border-gold p-2" style={{ background: 'linear-gradient(#3B2A5A,#1b1429)' }}>
+    <div className="flex items-center gap-3 border-4 border-gold p-2 px-dark" style={{ background: 'linear-gradient(#3B2A5A,#1b1429)' }}>
       <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={2} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-xl font-bold text-gold">{g.name}</div>

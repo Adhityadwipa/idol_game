@@ -607,3 +607,20 @@ body {
 }
 /* warna kelangkaan terang digelapkan di atas krem */
 :is(.px-sheet-body, [role='dialog'] > .px-panel) .px-rarity { filter: brightness(0.55) saturate(1.3); }
+
+/* Kotak yang memang gelap di dalam panel krem memakai kembali palet malam */
+:is(.px-sheet-body, [role='dialog'] > .px-panel) :is(.px-dark, [class*='bg-[#1b1429] ']) {
+  --color-night: #1b1429;
+  --color-plum: #2e2350;
+  --color-violet: #4b3a7a;
+  --color-mist: #f4eeff;
+  --color-lilac: #cdbdf0;
+  color: #f4eeff;
+}
+:is(.px-sheet-body, [role='dialog'] > .px-panel) :is(.px-dark, [class*='bg-[#1b1429] ']).text-gold { color: #ffc857; }
+:is(.px-sheet-body, [role='dialog'] > .px-panel) :is(.px-dark, [class*='bg-[#1b1429] ']) .text-gold { color: #ffc857; }
+:is(.px-sheet-body, [role='dialog'] > .px-panel) :is(.px-dark, [class*='bg-[#1b1429] ']) .text-mint { color: #5fd9a0; }
+:is(.px-sheet-body, [role='dialog'] > .px-panel) :is(.px-dark, [class*='bg-[#1b1429] ']) .text-pink { color: #ff8fbb; }
+:is(.px-sheet-body, [role='dialog'] > .px-panel) :is(.px-dark, [class*='bg-[#1b1429] ']) .text-sky { color: #8cc4ff; }
+/* bg-night menjadi krem di dalam panel, jadi teks putih di atasnya ikut digelapkan */
+:is(.px-sheet-body, [role='dialog'] > .px-panel) :is([class*='bg-night'].text-snow, [class*='bg-night'] > .text-snow) { color: var(--color-mist); }

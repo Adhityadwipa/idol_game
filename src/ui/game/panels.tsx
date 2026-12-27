@@ -140,7 +140,7 @@ export function BondList({ s, idol }: { s: GameState; idol: Idol }) {
                 <span className="absolute inset-y-0 left-1/2 w-px bg-lilac" aria-hidden />
                 <span className="absolute inset-y-0 left-0" style={{ width: `${pct}%`, background: BOND_COLOR[lb] }} />
               </span>
-              <span className="w-28 text-right" style={{ color: BOND_COLOR[lb] }}>{lb === 'dating' ? '♥ ' : ''}{t(`bond.${lb}`)} {Math.round(bond.rel)}{bond.public ? ` · ${t('bond.public')}` : ''}</span>
+              <span className="px-rarity w-28 text-right" style={{ color: BOND_COLOR[lb] }}>{lb === 'dating' ? '♥ ' : ''}{t(`bond.${lb}`)} {Math.round(bond.rel)}{bond.public ? ` · ${t('bond.public')}` : ''}</span>
             </li>
           );
         })}

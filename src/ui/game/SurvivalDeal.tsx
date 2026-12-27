@@ -71,7 +71,7 @@ export function SurvivalDealModal({ s }: { s: GameState }) {
         )
       }>
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3 border-4 border-gold p-2" style={{ background: 'linear-gradient(#5A2245,#1b1429)' }}>
+        <div className="flex items-center gap-3 border-4 border-gold p-2 px-dark" style={{ background: 'linear-gradient(#5A2245,#1b1429)' }}>
           <Logo name={mode === 'manage' ? name || 'LOGO' : g.name} color={c0} style={mode === 'manage' ? logo : g.logo_style} scale={2} />
           <div className="min-w-0">
             <div className="text-xl font-bold text-gold">{t('sdeal.head', { group: g.name, n: ms.length })}</div>

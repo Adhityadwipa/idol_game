@@ -147,7 +147,7 @@ export function AuctionTab({ s }: HubProps) {
   const name = (id: string | null) => (id === s.player_agency_id ? t('auc.you') : s.agencies[id ?? '']?.name ?? '—');
   return (
     <Card className="flex flex-col gap-3">
-      <div className="flex items-center gap-3 border-4 border-gold bg-[#3A1F0A] p-3">
+      <div className="flex items-center gap-3 border-4 border-gold bg-[#3A1F0A] px-dark p-3">
         <PxIcon name="disc" scale={4} />
         <div className="min-w-0 flex-1"><b className="text-xl text-gold">{t('auc.lot', { composer: a.demo.composer })}</b><p>{a.demo.genre} · {t('auc.grade', { g: demoGrade(a.demo) })}</p></div>
       </div>

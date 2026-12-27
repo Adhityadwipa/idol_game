@@ -100,7 +100,7 @@ export function RadioTab({ s }: HubProps) {
   const past = (s.hub?.radio?.calls ?? []).filter((c) => c.choice !== undefined);
   return (
     <div className="flex flex-col gap-3">
-      <Room bg="linear-gradient(#141030,#3a2a6b 70%,#241a3d 70%)" className="h-52">
+      <Room bg="linear-gradient(#141030,#3a2a6b 70%,#241a3d 70%)" className="h-52 px-dark">
         <span className="absolute top-3 right-4 h-8 w-8 rounded-full bg-[#FFE9A8]" />
         {h ? <IdolSprite app={h.appearance} outfit={outfitSprite(h)} anim={call ? 'idle' : 'wave'} scale={4} title={h.stage_name} /> : <div className="pb-6"><PxIcon name="radio" scale={6} /></div>}
         <div className="absolute bottom-0 left-1/2 ml-8"><PixelArt id="mic" label="" size={56} /></div>
@@ -177,7 +177,7 @@ export function GhostTab({ s }: HubProps) {
   const done = h.chapter >= GHOST_CHAPTERS;
   return (
     <div className="flex flex-col gap-3">
-      <Room bg="linear-gradient(#0E0A16,#2a2050 72%,#1a1430 72%)" className="h-52">
+      <Room bg="linear-gradient(#0E0A16,#2a2050 72%,#1a1430 72%)" className="h-52 px-dark">
         {who && <IdolSprite app={who.appearance} outfit={outfitSprite(who)} scale={3} title={who.stage_name} />}
         <div className="px-shine ml-6 pb-8" style={{ opacity: run ? 0.25 + run.right * 0.3 : 0.35 + h.chapter * 0.13 }}><PixelArt id="ghost" label={t('hub.t.ghost')} size={88} /></div>
         <b className="absolute top-3 left-3 bg-night/80 px-2">{t('gst.chapter', { n: h.chapter, max: GHOST_CHAPTERS })}</b>
@@ -213,7 +213,7 @@ export function DinerTab({ s }: HubProps) {
   const a = guests.find((x) => x.id === pick);
   return (
     <div className="flex flex-col gap-3">
-      <Room bg={NIGHT} className="h-52">
+      <Room bg={NIGHT} className="h-52 px-dark">
         {[8, 42, 76].map((x) => <span key={x} className="absolute top-0" style={{ left: `${x}%` }}><PixelArt id="lantern" label="" size={44} /></span>)}
         <div className="absolute inset-x-0 bottom-9 flex justify-center gap-3">{guests.map((x) => { const i = boss(s, x.id); return i && <button key={x.id} onClick={() => setPick(x.id)} aria-label={x.name} aria-pressed={pick === x.id} data-testid="diner-guest" className={pick === x.id ? '' : 'opacity-80'}><IdolSprite app={{ ...i.appearance, hairColor: '#4B4B5E' }} outfit={null} anim={pick === x.id ? 'wave' : 'idle'} scale={2.5} title={x.name} /></button>; })}</div>
         <div className="relative"><PixelArt id="table" label="" size={300} /></div>
