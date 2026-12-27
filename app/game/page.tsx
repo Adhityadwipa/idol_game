@@ -17,34 +17,25 @@ function Onboarding() {
     { done: trainees.length > 0 && trainees.some((i) => i.activity !== 'vocal'), key: 'tut.schedule', href: '/game/schedule' },
     { done: s.week > 4, key: 'tut.week', href: '/game' },
   ];
-  const allDone = steps.every((x) => x.done);
+  const next = steps.find((x) => !x.done);
   // panduan selesai & sudah lewat masa awal → tidak menutupi gedung lagi
-  if (allDone && s.week > 6) return null;
+  if (!next && s.week > 6) return null;
   const hide = () => {
     window.localStorage.setItem(`kas-tut-${s.seed}`, '1');
     setHidden(true);
   };
   return (
+    // satu langkah saja: panduan tidak boleh menutupi gedung
     <Card className="max-w-sm">
       <div className="flex items-center gap-2">
-        <PxIcon name="info" />
-        <h2 className="flex-1 text-lg font-bold text-gold">{t('tut.title')}</h2>
-        <button className="px-btn secondary" onClick={hide}>{t('tut.hide')}</button>
+        <PxIcon name={next ? 'arrow-up' : 'check'} />
+        {next ? (
+          <Link href={next.href} className="flex-1 underline">{steps.indexOf(next) + 1}/{steps.length} · {t(next.key)}</Link>
+        ) : (
+          <p className="flex-1 text-mint">{t('tut.done')}</p>
+        )}
+        <button className="px-btn secondary" aria-label={t('tut.hide')} onClick={hide}>✕</button>
       </div>
-      {allDone ? (
-        <p className="mt-2 text-mint">{t('tut.done')}</p>
-      ) : (
-        <ol className="mt-2 space-y-1">
-          {steps.map((x) => (
-            <li key={x.key} className="flex items-center gap-2">
-              <PxIcon name={x.done ? 'check' : 'arrow-up'} />
-              <Link href={x.href} className={x.done ? 'text-lilac line-through' : 'underline'}>
-                {t(x.key)}
-              </Link>
-            </li>
-          ))}
-        </ol>
-      )}
     </Card>
   );
 }

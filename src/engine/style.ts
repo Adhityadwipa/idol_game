@@ -152,7 +152,7 @@ export function equipHair(state: GameState, idolId: ID, hairId: string): void {
 export function equipMakeup(state: GameState, idolId: ID, ids: string[]): void {
   const i = idolOf(state, idolId);
   for (const id of ids) if (!owns(state, id)) throw new GameError('err.notOwned');
-  // satu item per tipe (lip, eye, brow, cheek, special)
+  // satu item per tipe (lip, eye, brow, cheek, special, dan aksesori kepala: Headwear, Eyewear, Hairpin)
   const byType = new Map<string, string>();
   for (const id of ids) {
     const m = makeup().find((x) => x.id === id);

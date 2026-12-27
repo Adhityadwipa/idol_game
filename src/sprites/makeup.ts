@@ -22,6 +22,16 @@ export const MAKEUP_COLORS: Record<string, string> = {
   Mauve: '#B07C9E',
   Silver: '#C0C0C8',
   Clear: '#FFFFFF',
+  // warna aksesori kepala
+  Charcoal: '#474356', // 'hitam' yang tetap terbaca di atas rambut hitam
+  White: '#F7F3EE',
+  Cream: '#EBD9B8',
+  Red: '#D8323F',
+  Orange: '#EE8038',
+  Lime: '#7ED957',
+  Mint: '#8FE0C4',
+  Sky: '#6FBCF0',
+  Navy: '#2E3F7A',
 };
 
 export interface MakeupLayer {

@@ -42,6 +42,8 @@ export interface PerfOptions {
   guests?: PerfMember[];
 }
 
+const INK = 0x2b1e2f;
+
 const MV_SETS: Record<string, [number, number, number]> = {
   'Girl Crush': [0x1b1429, 0xff3e7f, 0x4fa3ff], // gudang neon
   'Boy Crush': [0x141a2e, 0x2b5fd9, 0xe0475b],
@@ -108,7 +110,13 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   const floorY = Math.round(h * (o.backdrop === 'concert' || o.backdrop === 'music_show' || o.backdrop === 'festival' || o.backdrop === 'fanmeeting' ? 0.66 : o.backdrop === 'street' ? 0.74 : 0.84));
   drawBackdrop(bg, o.backdrop, w, h, floorY, accent);
   if (o.backdrop === 'concert' && o.venue) drawVenue(bg, o.venue, w, h, floorY, accent, o.lightstick ? parseInt(o.lightstick.color.slice(1), 16) : accent, o.crowd ?? 0.8);
-  world.addChild(bg);
+  // panggung berangka lampu; venue kecil punya panggungnya sendiri
+  const rigged = o.backdrop === 'music_show' || (o.backdrop === 'concert' && !['cafe_live', 'rooftop', 'online'].includes(o.venue ?? ''));
+  const led = rigged && o.backdrop !== 'music_show' && (!o.venue || venueSize(o.venue).rows >= 6) && o.venue !== 'open_air';
+  if (rigged) drawStageRig(bg, w, h, floorY, accent);
+  const rig = new Graphics();
+  if (rigged) drawRigLights(rig, w, floorY, accent, 0, led);
+  world.addChild(bg, rig);
 
   // penonton: kursi diisi dari depan sesuai kepadatan (konser = penonton/kapasitas),
   // datang perlahan, membawa lightstick / banner / HP / tanda hati / handuk slogan.
@@ -122,8 +130,8 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
     const lsColor = o.lightstick ? parseInt(o.lightstick.color.slice(1), 16) : accent;
     const vs = o.backdrop === 'concert' && o.venue ? venueSize(o.venue) : null;
     const rows = o.backdrop === 'fansign' ? 1 : vs ? vs.rows : o.backdrop === 'concert' ? 6 : 4;
-    const gap = vs ? vs.gap : o.backdrop === 'concert' ? 9 : 11;
-    const rowH = vs ? vs.rowH : o.backdrop === 'concert' ? 9 : 12;
+    const gap = (vs ? vs.gap : o.backdrop === 'concert' ? 9 : 11) + 3;
+    const rowH = (vs ? vs.rowH : o.backdrop === 'concert' ? 9 : 12) + 1;
     const density = Math.max(0, Math.min(1, o.crowd));
     const seats: { x: number; y: number; r: number; k: number }[] = [];
     for (let r = 0; r < rows; r++) for (let x = 5 + (r % 2) * Math.floor(gap / 2); x < w - 2; x += gap) seats.push({ x, y: h - 6 - r * rowH, r, k: (x * 37 + r * 101) % 97 });
@@ -133,14 +141,23 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
     const seatG = new Graphics();
     if (o.backdrop === 'concert') for (const st of seats) seatG.rect(st.x - 3, st.y + 2, 7, 6).fill(0x3a2d55).rect(st.x - 3, st.y + 2, 7, 2).fill(0x6b5a8f);
     crowd.addChild(seatG);
-    const hairs = [0x3b2a2a, 0x2b1d16, 0x6b4226, 0xb39ddb, 0x1c1c2e, 0xe5e4e2, 0xff6fa8];
-    const shirts = [0x2e2244, 0x4b3a6b, 0xf4eeff, 0x2b5fd9, 0x5ed6a0, lsColor];
+    const hairs = [0x5a3b34, 0x47302a, 0x8a5a3a, 0x9a86c8, 0x3a3658, 0xc9a86a, 0xc05a86];
+    const shirts = [0x4a3d78, 0x6a5796, 0xb9b0d8, 0x3f66b8, 0x4a9a80, 0xa84f7a];
     const back = [...order.slice(0, filled)].sort((a, b) => b.r - a.r); // belakang digambar dulu
     back.forEach((st) => {
       const v = (st.x * 13 + st.r * 7) % 100;
       const c = new Container();
-      const body = new Graphics().rect(-4, 4, 9, 8).fill(shirts[v % shirts.length]!).circle(0, 0, 3.6).fill(0xf2c9a0).rect(-4, -4, 8, 3).fill(hairs[v % hairs.length]!);
-      c.addChild(body);
+      // dilihat dari belakang: rambut penuh, bukan wajah
+      const hair = hairs[v % hairs.length]!;
+      const long = v % 3 === 0;
+      const body = new Graphics()
+        .rect(-7, 3, 14, 12).fill(INK).rect(-6, 4, 12, 11).fill(shirts[v % shirts.length]!)
+        .rect(-5, -6, 10, 10).fill(INK).rect(-6, -5, 12, long ? 13 : 8).fill(INK)
+        .rect(-4, -5, 8, 8).fill(hair).rect(-5, -4, 10, long ? 11 : 6).fill(hair)
+        .rect(-3, -4, 4, 1).fill({ color: 0xffffff, alpha: 0.35 });
+      const held = new Container();
+      held.position.set(1, -4);
+      c.addChild(held, body);
       const pick = o.backdrop === 'fansign' ? (v < 35 ? 'phone' : v < 65 ? 'heart' : v < 80 ? 'banner' : 'none') : o.backdrop === 'concert' ? (v < 58 ? 'stick' : v < 68 ? 'banner' : v < 78 ? 'phone' : v < 86 ? 'heart' : v < 92 ? 'towel' : 'none') : v < 38 ? 'stick' : v < 52 ? 'banner' : v < 70 ? 'phone' : v < 78 ? 'heart' : 'none';
       let bob = false;
       if (pick === 'stick') {
@@ -151,18 +168,18 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
           ls.scale.set(design ? 0.32 : 0.5);
           ls.x = 5;
           ls.y = design ? 2 : -2;
-          c.addChild(ls);
+          held.addChild(ls);
           if (design) sticks.push({ s: ls, i: st.k, xr: st.x / w });
-        } else c.addChild(new Graphics().rect(4, -7, 1, 6).fill(0xf4eeff).rect(3, -10, 3, 3).fill(lsColor).rect(2, -11, 5, 5).fill({ color: lsColor, alpha: 0.35 }));
+        } else held.addChild(new Graphics().rect(4, -7, 1, 6).fill(0xf4eeff).rect(3, -10, 3, 3).fill(lsColor).rect(2, -11, 5, 5).fill({ color: lsColor, alpha: 0.35 }));
       } else if (pick === 'banner') {
-        c.addChild(new Graphics().rect(-7, -11, 14, 6).fill(v % 2 ? accent : 0xffc857).rect(-5, -9, 10, 1).fill(0xffffff).rect(-5, -7, 6, 1).fill(0xffffff));
+        held.addChild(new Graphics().rect(-7, -11, 14, 6).fill(v % 2 ? accent : 0xffc857).rect(-5, -9, 10, 1).fill(0xffffff).rect(-5, -7, 6, 1).fill(0xffffff));
       } else if (pick === 'phone') {
-        c.addChild(new Graphics().rect(3, -6, 3, 4).fill(0x1b1429).rect(4, -5, 1, 2).fill(0xbfe8ff).rect(2, -8, 5, 8).fill({ color: 0xffffff, alpha: 0.12 }));
+        held.addChild(new Graphics().rect(3, -6, 3, 4).fill(0x1b1429).rect(4, -5, 1, 2).fill(0xbfe8ff).rect(2, -8, 5, 8).fill({ color: 0xffffff, alpha: 0.12 }));
       } else if (pick === 'heart') {
-        c.addChild(new Graphics().circle(-1, -8, 1.6).fill(0xff3e7f).circle(2, -8, 1.6).fill(0xff3e7f).poly([-3, -7.5, 4, -7.5, 0.5, -4]).fill(0xff3e7f));
+        held.addChild(new Graphics().circle(-1, -8, 1.6).fill(0xff3e7f).circle(2, -8, 1.6).fill(0xff3e7f).poly([-3, -7.5, 4, -7.5, 0.5, -4]).fill(0xff3e7f));
         bob = true;
       } else if (pick === 'towel') {
-        c.addChild(new Graphics().rect(-8, -6, 17, 4).fill(lsColor).rect(-6, -5, 13, 1).fill(0xffffff));
+        held.addChild(new Graphics().rect(-8, -6, 17, 4).fill(lsColor).rect(-6, -5, 13, 1).fill(0xffffff));
       }
       c.x = st.x;
       c.y = st.y;
@@ -190,7 +207,8 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
     const p = pos[i]!;
     s.x = o.walkIn && !o.reduceMotion ? -30 - i * 26 : p.x;
     s.y = p.y;
-    if (!o.reduceMotion) s.gotoAndPlay((i * 2) % tex.length);
+    // koreografi kompak: semua anggota menari di hitungan yang sama
+    if (!o.reduceMotion) s.gotoAndPlay(a.startsWith('dance') ? 0 : (i * 2) % tex.length);
     perf.addChild(s);
     sprites.push({ s, home: p, id: m.id });
   });
@@ -232,6 +250,7 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   root.addChild(crowd);
 
   let t = 0;
+  let rigFrame = 0;
   let speed = o.speed ?? 1;
   const particles: { x: number; y: number; vx: number; vy: number; c: number }[] = [];
   const tick = (tk: { deltaTime: number }) => {
@@ -291,6 +310,9 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
       f.c.alpha = k;
       f.c.y = f.base + Math.round((1 - k) * 8) + (k >= 1 && f.bob ? Math.round(Math.sin(t / 10 + f.c.x) * 1.5) : 0);
     }
+    // lampu & layar berganti ±7 frame per detik, seperti sprite
+    const rf = Math.floor(t / 9);
+    if (rigged && rf !== rigFrame) drawRigLights(rig, w, floorY, accent, (rigFrame = rf), led);
     // efek: confetti, flash, bintang
     if (o.confetti && particles.length < 90 && Math.floor(t) % 3 === 0)
       particles.push({ x: Math.random() * w, y: -4, vx: (Math.random() - 0.5) * 0.6, vy: 0.6 + Math.random() * 0.8, c: [0xff6fa8, 0xffc857, 0x5ed6a0, 0x4fa3ff, 0xffffff][Math.floor(Math.random() * 5)]! });
@@ -339,6 +361,54 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   };
 }
 
+/** Lantai panggung, bibir panggung, tumpukan speaker, dan rangka lampu. */
+function drawStageRig(g: Graphics, w: number, h: number, floorY: number, accent: number): void {
+  const top = floorY - 32;
+  const lip = floorY + 10;
+  g.rect(0, lip, w, h - lip).fill(0x1f1838); // area penonton
+  g.poly([w * 0.1, top - 1, w * 0.9, top - 1, w * 0.97, lip, w * 0.03, lip]).fill(INK);
+  for (let k = 0; k < 6; k++) {
+    const y0 = top + (k * (lip - top)) / 6;
+    const y1 = top + ((k + 1) * (lip - top)) / 6;
+    const inset = (y: number) => w * (0.1 - (0.07 * (y - top)) / (lip - top)) + 1;
+    g.poly([inset(y0), y0, w - inset(y0), y0, w - inset(y1), y1, inset(y1), y1]).fill(k % 2 ? 0xe9c79a : 0xf3d8b0);
+  }
+  g.rect(w * 0.03, lip, w * 0.94, 13).fill(INK).rect(w * 0.03 + 1, lip + 1, w * 0.94 - 2, 11).fill(accent).rect(w * 0.03 + 1, lip + 1, w * 0.94 - 2, 2).fill({ color: 0xffffff, alpha: 0.5 }).rect(w * 0.03 + 1, lip + 9, w * 0.94 - 2, 3).fill({ color: INK, alpha: 0.25 });
+  for (const sx of [Math.round(w * 0.03), Math.round(w * 0.97) - 24])
+    for (let k = 0; k < 3; k++) {
+      const y = floorY - 28 - k * 25;
+      g.rect(sx, y, 24, 26).fill(INK).rect(sx + 1, y + 1, 22, 24).fill(0x5a4f86).rect(sx + 1, y + 1, 22, 2).fill(0x8a7fc0);
+      g.rect(sx + 5, y + 6, 14, 14).fill(INK).rect(sx + 7, y + 8, 10, 10).fill(0x8a7fc0).rect(sx + 10, y + 11, 4, 4).fill(INK);
+    }
+  g.rect(0, 3, w, 12).fill(INK).rect(0, 4, w, 2).fill(0xa9a3bd).rect(0, 12, w, 2).fill(0xa9a3bd);
+  for (let x = 0; x < w; x += 12) g.poly([x, 12, x + 2, 12, x + 8, 6, x + 6, 6]).fill(0x8a84a8).poly([x + 6, 6, x + 8, 6, x + 14, 12, x + 12, 12]).fill(0x8a84a8);
+}
+
+/** Bagian panggung yang bergerak: lampu sorot menyapu, bohlam bibir panggung, equalizer LED. */
+function drawRigLights(g: Graphics, w: number, floorY: number, accent: number, f: number, led: boolean): void {
+  g.clear();
+  if (led) {
+    const n = Math.floor((w * 0.6) / 14);
+    for (let k = 0; k < n; k++) {
+      const bars = 2 + Math.round(2.5 + 2.5 * Math.sin(f * 0.7 + k * 1.3) * Math.cos(f * 0.23 + k));
+      for (let b = 0; b < bars; b++) g.rect(Math.round(w * 0.2) + k * 14, floorY - 44 - b * 7, 10, 5).fill({ color: b > 4 ? 0xffffff : b > 2 ? 0xffe08a : 0xffffff, alpha: 0.75 - b * 0.06 });
+    }
+  }
+  const COLORS = [0xfff1b8, accent, 0x8fd8ff, 0xfff1b8];
+  const n = Math.max(4, Math.round(w / 68));
+  for (let k = 0; k < n; k++) {
+    const x = Math.round(((k + 0.5) * w) / n);
+    const on = (Math.floor(f / 5) + k) % 3 !== 0;
+    const col = COLORS[k % 4]!;
+    if (on) {
+      const to = x + Math.round(Math.sin(f * 0.12 + k * 1.1) * 46);
+      g.poly([x - 4, 24, x + 4, 24, to + 26, floorY + 8, to - 26, floorY + 8]).fill({ color: col, alpha: 0.13 }).poly([x - 2, 24, x + 2, 24, to + 13, floorY + 8, to - 13, floorY + 8]).fill({ color: col, alpha: 0.14 });
+    }
+    g.rect(x - 7, 13, 14, 12).fill(INK).rect(x - 6, 14, 12, 6).fill(0x6a5f98).rect(x - 5, 20, 10, 4).fill(on ? col : 0x4a4270);
+  }
+  for (let k = 0, x = w * 0.03 + 7; x < w * 0.97 - 5; k++, x += 13) g.rect(Math.round(x), floorY + 14, 4, 4).fill((k + (f >> 2)) % 2 ? 0xffffff : 0xffe08a);
+}
+
 function drawBackdrop(g: Graphics, b: Backdrop, w: number, h: number, floorY: number, accent: number): void {
   const floor = (c: number) => g.rect(0, floorY, w, h - floorY).fill(c);
   switch (true) {
@@ -363,15 +433,12 @@ function drawBackdrop(g: Graphics, b: Backdrop, w: number, h: number, floorY: nu
     }
     case b === 'music_show':
     case b === 'concert': {
-      g.rect(0, 0, w, h).fill(0x0e0a16);
-      // LED backdrop berwarna konsep
-      for (let x = 20; x < w - 20; x += 10)
-        for (let y = 10; y < floorY - 20; y += 10) g.rect(x, y, 8, 8).fill({ color: (x + y) % 30 === 0 ? 0xffffff : accent, alpha: 0.25 + ((x * y) % 7) / 20 });
-      g.rect(0, floorY, w, 6).fill(accent);
-      floor(0x2e2244);
-      for (let k = 0; k < 5; k++) g.poly([w * (0.1 + k * 0.2) - 3, 0, w * (0.1 + k * 0.2) + 3, 0, w * (0.1 + k * 0.2) + 30, floorY, w * (0.1 + k * 0.2) - 30, floorY]).fill({ color: k % 2 ? 0x4fa3ff : 0xff6fa8, alpha: 0.12 });
-      // asap
-      for (let x = 0; x < w; x += 18) g.circle(x, floorY + 2, 10).fill({ color: 0xffffff, alpha: 0.08 });
+      // aula + layar LED berbingkai; panggung & lampu ada di drawStageRig
+      g.rect(0, 0, w, h).fill(0x2a2052);
+      for (let x = 0; x < w; x += 24) g.rect(x, 0, 12, floorY).fill(0x32275f);
+      const [lx, ly, lw, lh] = [Math.round(w * 0.16), 24, Math.round(w * 0.68), floorY - 58];
+      g.rect(lx - 4, ly - 4, lw + 8, lh + 8).fill(INK).rect(lx - 3, ly - 3, lw + 6, lh + 6).fill(0x8a7fc0).rect(lx - 1, ly - 1, lw + 2, lh + 2).fill(INK);
+      for (let y = 0; y < lh; y += 8) for (let x = 0; x < lw; x += 8) g.rect(lx + x, ly + y, Math.min(7, lw - x), Math.min(7, lh - y)).fill({ color: ((x + y) / 8) % 6 < 1 ? 0xffffff : accent, alpha: 0.28 + (y / lh) * 0.4 });
       break;
     }
     case b === 'award': {
@@ -681,8 +748,8 @@ function drawVenue(g: Graphics, venue: string, w: number, h: number, floorY: num
     case 'asia_tour':
     case 'world_tour': {
       // arena: layar samping besar & tribun berlapis dengan titik lightstick
-      for (const x of [4, w - 34]) g.rect(x, 10, 30, 22).fill(0x1b1429).rect(x + 2, 12, 26, 18).fill(accent);
-      for (let r = 0; r < 3; r++) for (let x = 0; x < w; x += 4) if ((x + r * 7) % 9 < crowd * 9) g.rect(x, 36 + r * 5, 2, 2).fill({ color: ls, alpha: 0.7 });
+      for (const x of [4, w - 34]) g.rect(x, 56, 30, 24).fill(INK).rect(x + 1, 57, 28, 22).fill(accent).rect(x + 1, 57, 28, 2).fill({ color: 0xffffff, alpha: 0.5 });
+      for (let r = 0; r < 3; r++) for (let x = 0; x < w; x += 4) if ((x < w * 0.14 || x > w * 0.85) && (x + r * 7) % 9 < crowd * 9) g.rect(x, 36 + r * 5, 2, 2).fill({ color: ls, alpha: 0.7 });
       break;
     }
     case 'dome':

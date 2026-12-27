@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GameState, Group, Idol } from '@/engine';
-import { isAdult, outfitPieces, stylePoints, type Look } from '@/engine/atelier';
+import { isAdult, outfitPieces, shopAccessories, stylePoints, type Look } from '@/engine/atelier';
 import { FLAVOR_BG } from '@/ui/game/conceptStyle';
 import { FEMALE_STYLES, groupFans, MALE_STYLES } from '@/engine/idol';
 import { members } from '@/engine/group';
@@ -59,7 +59,7 @@ function Chips<T extends string>({ items, value, onPick, label, count }: { items
       {items.map((k) => (
         <button key={k} aria-pressed={k === value} onClick={() => onPick(k)} data-testid={`atl-${k}`} className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 font-bold ${k === value ? 'bg-gold text-[#1b1429]' : 'bg-violet/70'}`}>
           {label(k)}
-          {count && <span className="rounded bg-night px-1.5 text-sm text-snow">{count(k)}</span>}
+          {count && <span className="rounded bg-night px-1.5 text-sm text-mist">{count(k)}</span>}
         </button>
       ))}
     </div>
@@ -224,7 +224,7 @@ function Studio({ s, g, cast }: { s: GameState; g?: Group; cast: Idol[] }) {
         hairStyle: pick(lists.hair)!, hairColor: pick(ATELIER.hair_colors), head: maybe(lists.head, 0.6), back: maybe(lists.back, 0.4),
         outfit: { ...look.outfit, top: pick(lists.top)!, bottom: pick(lists.bottom)!, shoes: pick(lists.shoes)!, accessory: pick(lists.acc)!, extra: [], primary: pick(ATELIER.colors), secondary: pick(ATELIER.colors), acc_color: pick(ATELIER.colors), ...motifOf(pick(ATELIER.motifs)) },
       });
-    } else if (tab === 'face') setLook({ eyeShape: pick(EYE_SHAPE_IDS), eyeColor: Math.floor(Math.random() * EYE_COLORS.length), makeup: Object.values(ATELIER.makeup).flatMap((l) => (Math.random() < 0.6 ? [{ overlay: pick(l), color: pick(PALETTE) }] : [])) });
+    } else if (tab === 'face') setLook({ eyeShape: pick(EYE_SHAPE_IDS), eyeColor: Math.floor(Math.random() * EYE_COLORS.length), makeup: [...Object.values(ATELIER.makeup).flatMap((l) => (Math.random() < 0.6 ? [{ overlay: pick(l), color: pick(PALETTE) }] : [])), ...shopAccessories(look.makeup)] });
     else if (tab === 'stick') setStick(Object.fromEntries(PARTS.map((k) => [k, pick(STICK[k])])));
     else setFandom({ colors: [...pick(ATELIER.palettes)] });
   };
@@ -232,7 +232,7 @@ function Studio({ s, g, cast }: { s: GameState; g?: Group; cast: Idol[] }) {
     ...d,
     looks: Object.fromEntries(cast.map((i) => {
       const o = d.looks[i.id]!;
-      if (tab === 'face') return [i.id, { ...o, makeup: look.makeup }];
+      if (tab === 'face') return [i.id, { ...o, makeup: [...look.makeup.filter((m) => !shopAccessories([m]).length), ...shopAccessories(o.makeup)] }];
       const sexy = !isAdult(i) && outfitPieces(look.outfit).some((x) => flavorOf(x) === SEXY);
       return i.appearance.feminine === fem && !sexy ? [i.id, { ...o, outfit: look.outfit, head: look.head, back: look.back }] : [i.id, o];
     })),

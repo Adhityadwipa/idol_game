@@ -9,7 +9,7 @@ import { SpriteCanvas } from '@/ui/SpriteCanvas';
 import { useT } from '@/ui/settings';
 
 const OUTFIT = { ...DEFAULT_OUTFIT, primary: '#FF6FA8', secondary: '#4B3A6B', accessory: 'none' };
-const HAIR_COLORS = ['#2B1D16', '#6B4226', '#E8C870', '#C0302A', '#F4B8D0', '#EEEEEE', '#6B4AA0', '#3A7BD5', '#5FD3A0', '#F4A6C6/#5A8FD8'];
+const HAIR_COLORS = ['#2B1D16', '#6B4226', '#E8C870', '#C0302A', '#F4B8D0', '#EEEEEE', '#6B4AA0', '#3A7BD5', '#5FD3A0', '#F4A6C6/#5A8FD8', '#1A1A1A/#F8C8DC@money', '#1A1A1A/#2F6BFF@inner', '#1A1A1A/#F3F4F8@split', '#E8C870/#FF4F9A@tips', '#5B3A29/#E8C870@streak'];
 
 export default function HairPreview() {
   const t = useT();
@@ -47,7 +47,7 @@ export default function HairPreview() {
           <div className="flex flex-wrap gap-2">
             {HAIR_COLORS.map((c) => (
               <button key={c} type="button" aria-label={c} onClick={() => L({ hairColor: c })} className={`size-11 border-2 ${look.hairColor === c ? 'border-gold' : 'border-night'}`}
-                style={{ background: c.includes('/') ? `linear-gradient(${c.split('/').join(',')})` : c }} />
+                style={{ background: c.includes('/') ? `linear-gradient(${c.split('@')[0]!.split('/').join(',')})` : c }} />
             ))}
           </div>
         </div>

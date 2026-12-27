@@ -71,3 +71,13 @@ export function rng(seed: number) {
 }
 
 export const OUTLINE_DARK = hexToRgba('#2B1E2F');
+
+/** Teknik warna kedua: tanpa tanda = ombre; money = helai depan; inner = lapisan dalam; split = kiri/kanan; tips = ujung; streak = garis-garis. */
+export const HAIR_COLOR_RE = /^#[0-9A-Fa-f]{6}(\/#[0-9A-Fa-f]{6}(@(money|inner|split|tips|streak))?)?$/;
+
+/** '#a', '#a/#b', atau '#a/#b@teknik'. */
+export function parseHairColor(color: string): { a: string; b: string; mode: string } {
+  const [hex, mode = 'ombre'] = color.split('@');
+  const [a, b] = hex!.split('/');
+  return { a: a!, b: b ?? a!, mode };
+}

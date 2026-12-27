@@ -181,6 +181,18 @@ export function visibleRoster(state: GameState, sessions: Record<string, unknown
   return { shown: mine.filter((i) => i.status !== 'trainee' || shownT.has(i.id)), hidden: trainees.filter((i) => !shownT.has(i.id)) };
 }
 
+/** Posisi terdekat dari x dengan jarak ≥ gap dari semua `taken`; bila penuh, yang paling longgar. */
+export function nearestFree(x: number, min: number, max: number, taken: number[], gap = 22): number {
+  let best = Math.max(min, Math.min(max, x));
+  let bestScore = -Infinity;
+  for (let c = min; c <= max; c += 2) {
+    const room = Math.min(gap, ...taken.map((t) => Math.abs(t - c)));
+    const score = room * 1000 - Math.abs(c - x);
+    if (score > bestScore) [best, bestScore] = [c, score];
+  }
+  return best;
+}
+
 /** Gedung agensi di PixiJS. `update(state)` dipanggil tiap state berubah. */
 export class BuildingScene {
   readonly root = new Container();
@@ -281,7 +293,7 @@ export class BuildingScene {
         ag.session = { room, started: null };
         ag.phase = 'session';
         ag.mode = ag.mode === 'elevator' ? 'elevator' : 'walk';
-        ag.target = { room, x: L.x + 18 + ((ag.id.charCodeAt(1) * 29) % Math.max(10, L.w - 36)), floor: L.floor };
+        ag.target = { room, x: this.spot(ag.id, room, L.x + 18 + ((ag.id.charCodeAt(1) * 29) % Math.max(10, L.w - 36))), floor: L.floor };
       } else if (!room && ag.session) {
         ag.session = undefined;
         ag.bar?.clear();
@@ -607,7 +619,7 @@ export class BuildingScene {
     idols.forEach((i, k) => {
       const t = activityTarget(state, i);
       const L = this.layoutOf(t.room);
-      const tx = L.x + 18 + ((k * 37) % Math.max(10, L.w - 36));
+      const tx = this.spot(i.id, t.room, L.x + 18 + ((k * 37) % Math.max(10, L.w - 36)));
       const look = JSON.stringify([i.appearance, i.equipped_outfit_id, i.custom_outfit, i.style_slots?.practice, i.condition.injury_weeks > 0]);
       let ag = this.agents.get(i.id);
       if (!ag) {
@@ -659,6 +671,13 @@ export class BuildingScene {
 
   private feetY(L: Layout): number {
     return L.y + L.h - SLAB - 1;
+  }
+
+  /** Titik berdiri terdekat dari x yang berjarak dari tujuan idol lain di ruangan yang sama. */
+  private spot(id: string, room: RoomId, x: number): number {
+    const L = this.layoutOf(room);
+    const taken = [...this.agents.values()].filter((o) => o.id !== id && o.target.room === room).map((o) => o.target.x);
+    return nearestFree(x, L.x + 14, L.x + L.w - 14, taken);
   }
 
   private floorY(floor: number): number {
@@ -774,12 +793,12 @@ export class BuildingScene {
               ag.phase = 'break';
               ag.breakAnim = dest.anim;
               ag.mode = 'walk';
-              ag.target = { room: dest.room, x: L.x + 14 + ((ag.id.charCodeAt(1) * 41 + Math.round(ag.x)) % Math.max(10, L.w - 28)), floor: L.floor };
+              ag.target = { room: dest.room, x: this.spot(ag.id, dest.room, L.x + 14 + ((ag.id.charCodeAt(1) * 41 + Math.round(ag.x)) % Math.max(10, L.w - 28))), floor: L.floor };
             } else {
               const L = this.layoutOf(target.room);
               ag.phase = 'work';
               ag.mode = 'walk';
-              ag.target = { room: target.room, x: L.x + 18 + Math.floor(((ag.x * 13 + dt * 7) % Math.max(10, L.w - 36))), floor: L.floor };
+              ag.target = { room: target.room, x: this.spot(ag.id, target.room, L.x + 18 + Math.floor(((ag.x * 13 + dt * 7) % Math.max(10, L.w - 36)))), floor: L.floor };
             }
           }
         }

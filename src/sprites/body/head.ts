@@ -1,6 +1,6 @@
 // Kepala, wajah, mata (8 bentuk), alis, mulut — digambar relatif ke anchor kepala.
 import { PixelBuffer, Tag } from '../buffer';
-import { darken, hexToRgba, lighten, type RGBA } from '../color';
+import { darken, hexToRgba, lighten, mix, type RGBA } from '../color';
 import type { Eyes, Mouth } from './anchors';
 
 export const SKIN_TONES = ['#FFE0C7', '#F6CBA6', '#E8B48A', '#D19A6A', '#B07A4F', '#8D5A3B', '#6B4129', '#4A2C1C'] as const;
@@ -27,14 +27,14 @@ export const EYE_COLORS = [
 ] as const;
 export const NEW_EYE_COLOR_FROM = 6;
 
-/** Mata kiri 3×4 gaya chibi: n = garis atas/bulu mata, e = iris gelap, w = kilau. Mata kanan dicerminkan. */
+/** Mata kiri 3×4 gaya chibi: n = garis atas/bulu mata, e = iris gelap, w = kilau. Mata kanan dicerminkan, kecuali kilau: cahaya selalu dari kiri. */
 export const EYE_SHAPES: Record<string, string[]> = {
-  round: ['nnn', 'nwe', 'eee', '.e.'],
-  big: ['nnn', 'nwe', 'ewe', 'eee'],
-  almond: ['...', 'nnn', 'nwe', '.ee'],
-  upturned: ['..n', 'nnw', 'nee', '.e.'],
-  droopy: ['n..', 'nnn', 'ewe', '.ee'],
-  monolid: ['...', 'nnn', 'nwe', '...'],
+  round: ['nnn', 'wnn', 'nee', '...'],
+  big: ['nnn', 'wnn', 'nee', '.nn'],
+  almond: ['...', 'nnn', 'wnn', '.ee'],
+  upturned: ['..n', 'nnn', 'wen', '.nn'],
+  droopy: ['n..', 'nnn', 'wen', 'nn.'],
+  monolid: ['...', 'nnn', 'wen', '...'],
   dot: ['...', '.n.', '.w.', '.e.'],
   sparkle: ['.n.', 'nwn', 'nen', '.e.'],
 };
@@ -113,9 +113,9 @@ function stampEye(buf: PixelBuffer, x: number, y: number, rows: string[], mirror
   if (lash && rows[0]?.includes('n')) buf.set(mirror ? x + 3 : x - 1, y, dark, Tag.Other);
   rows.forEach((row, ry) => {
     for (let rx = 0; rx < 3; rx++) {
-      const ch = row[mirror ? 2 - rx : rx];
-      // iris bergradasi: makin terang ke bawah agar mata tampak berkilau (gaya chibi)
-      const c = ch === 'n' ? dark : ch === 'e' ? (ry >= 3 ? lighten(eye, 0.45) : ry === 2 ? lighten(eye, 0.22) : eye) : ch === 'w' ? white : 0;
+      const shape = row[mirror ? 2 - rx : rx];
+      const ch = row[rx] === 'w' ? 'w' : shape === 'w' ? 'n' : shape;
+      const c = ch === 'n' ? dark : ch === 'e' ? lighten(eye, 0.22) : ch === 'w' ? white : 0;
       if (c) buf.set(x + rx, y + ry, c, Tag.Other);
     }
   });
@@ -140,7 +140,7 @@ export function drawFace(buf: PixelBuffer, anchor: [number, number], f: FaceSpec
   // Pose samping (3/4): mata jauh lebih sempit.
   stampEye(buf, ox + L.eyeR[0], oy + L.eyeR[1], exprR, true, eye, lash && !f.side);
   // rona pipi lembut khas chibi (lebih jelas pada karakter perempuan)
-  const blush = mixBlush(hexToRgba(f.skin), f.masculine ? 0.12 : 0.3);
+  const blush = mixBlush(hexToRgba(f.skin), f.masculine ? 0.24 : 0.42);
   buf.set(ox + L.cheekL[0], oy + L.cheekL[1], blush, Tag.Skin);
   if (!f.side) buf.set(ox + L.cheekR[0], oy + L.cheekR[1], blush, Tag.Skin);
   if (!f.masculine) {
@@ -150,14 +150,13 @@ export function drawFace(buf: PixelBuffer, anchor: [number, number], f: FaceSpec
 
   // mulut
   const [mx, my] = [ox + L.mouth[0], oy + L.mouth[1]];
-  const m = f.masculine ? darken(hexToRgba(f.skin), 0.5) : hexToRgba('#B0485B');
+  const m = f.masculine ? mix(darken(hexToRgba(f.skin), 0.42), hexToRgba('#B0485B'), 0.45) : hexToRgba('#B0485B');
   const dark = f.masculine ? darken(hexToRgba(f.skin), 0.6) : hexToRgba('#5A2333');
   const white = hexToRgba('#FFFFFF');
   switch (f.mouth) {
     case 'smile':
-      // pria: senyum kecil 1 px; wanita: bibir 2 px merah muda
       buf.set(mx, my, m, Tag.Other);
-      if (!f.masculine) buf.set(mx + 1, my, m, Tag.Other);
+      buf.set(mx + 1, my, m, Tag.Other);
       break;
     case 'open':
       buf.set(mx, my - 1, dark, Tag.Other);
@@ -203,7 +202,8 @@ export function drawFace(buf: PixelBuffer, anchor: [number, number], f: FaceSpec
 export function drawBrows(buf: PixelBuffer, anchor: [number, number], f: FaceSpec): void {
   const [ox, oy] = headOrigin(anchor);
   const L = faceLayout(f.side);
-  const c = darken(hexToRgba(f.browColor), 0.15);
+  // bercampur warna kulit: alis pekat tepat di atas mata membuat wajah tampak marah
+  const c = mix(hexToRgba(f.browColor), hexToRgba(f.skin), f.masculine ? 0.5 : 0.68);
   const y = oy + L.browY;
   const style = f.browStyle ?? 'straight';
   const sad = f.eyes === 'sad' || f.sad;
@@ -227,8 +227,6 @@ export function drawBrows(buf: PixelBuffer, anchor: [number, number], f: FaceSpe
       buf.set(inner, y, c, Tag.Other);
       buf.set(mid, y, c, Tag.Other);
       buf.set(outer, y, c, Tag.Other);
-      buf.set(mid, y - 1, c, Tag.Other);
-      buf.set(outer, y - 1, c, Tag.Other);
       continue;
     }
     switch (style) {

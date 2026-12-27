@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { HAIR_COLOR_RE } from '@/sprites/color';
 
 const hex = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 
@@ -52,7 +53,7 @@ export const HairSchema = z.object({
   rarity: RaritySchema,
   price: z.number().int().nonnegative(),
   look_points: z.number(),
-  sprite: z.object({ style: z.string(), color: z.string().regex(/^#[0-9A-Fa-f]{6}(\/#[0-9A-Fa-f]{6})?$/) }),
+  sprite: z.object({ style: z.string(), color: z.string().regex(HAIR_COLOR_RE) }),
 });
 
 export const MakeupSchema = z.object({

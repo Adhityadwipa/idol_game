@@ -1,5 +1,6 @@
 // Simpan racikan atelier. Hanya tampilan: nilai kostum tetap dihitung dari outfit toko yang dipakai.
 import { z } from 'zod';
+import { makeup } from '@/data/catalog';
 import { OutfitSpriteSchema } from '@/data/schemas';
 import { ATELIER, BACK_ADDONS, FINISHES, FLAVORS, flavorOf, HEAD_ADDONS, SEXY, STICK } from '@/sprites/atelier';
 import type { OutfitSprite } from '@/data/schemas';
@@ -9,6 +10,7 @@ import { ACCESSORY_IDS } from '@/sprites/clothing/accessories';
 import { BOTTOM_IDS } from '@/sprites/clothing/bottoms';
 import { SHOE_IDS } from '@/sprites/clothing/shoes';
 import { TOP_IDS } from '@/sprites/clothing/tops';
+import { HAIR_COLOR_RE } from '@/sprites/color';
 import { HAIR_STYLE_IDS } from '@/sprites/hair';
 import { avg, balance } from './core';
 import { members } from './group';
@@ -26,8 +28,8 @@ export const LookSchema = z.object({
   eyeShape: oneOf(EYE_SHAPE_IDS),
   eyeColor: z.number().int().min(0).max(EYE_COLORS.length - 1),
   hairStyle: oneOf(HAIR_STYLE_IDS),
-  hairColor: z.string().regex(/^#[0-9A-Fa-f]{6}(\/#[0-9A-Fa-f]{6})?$/),
-  makeup: z.array(z.object({ overlay: oneOf(Object.values(ATELIER.makeup).flat()), color: hex })).max(5),
+  hairColor: z.string().regex(HAIR_COLOR_RE),
+  makeup: z.array(z.object({ overlay: oneOf([...Object.values(ATELIER.makeup).flat(), ...makeup().map((m) => m.sprite.overlay)]), color: hex })).max(10),
   head: addon(HEAD_ADDONS),
   back: addon(BACK_ADDONS),
   outfit: OutfitSpriteSchema.extend({
@@ -41,11 +43,15 @@ export const StickSchema = z.object({
   emblem: oneOf(STICK.emblem), dome: oneOf(STICK.dome), grip: oneOf(STICK.grip), motif: oneOf(STICK.motif), deco: oneOf(STICK.deco), fx: oneOf(STICK.fx), finish: z.enum(FINISHES),
 });
 
+/** Aksesori kepala dari toko; tersimpan bersama riasan tetapi bukan riasan Atelier. */
+export const shopAccessories = (layers: Look['makeup']): Look['makeup'] => layers.filter((m) => !Object.values(ATELIER.makeup).flat().includes(m.overlay));
 /** `outfit: null` = kostum tidak diubah. */
 export function saveLook(state: GameState, idolId: ID, look: Look): void {
   const i = state.idols[idolId];
   if (!i || i.agency_id !== state.player_agency_id) throw new GameError('err.notFound');
   if (look.hairStyle !== i.appearance.hairStyle && !hairFits(look.hairStyle, i.appearance.feminine)) throw new GameError('err.outfitLine');
+  // aksesori kepala dibeli di toko: Atelier hanya boleh meneruskan yang sudah dipakai
+  if (shopAccessories(look.makeup).some((m) => !i.appearance.makeup?.some((x) => x.overlay === m.overlay))) throw new GameError('err.notOwned');
   // gaya Sexy hanya untuk member dewasa; potongan yang sudah dipakai dari toko tidak dipersoalkan
   const worn = outfitPieces(outfitSprite(i, 'stage'));
   if (!isAdult(i) && outfitPieces(look.outfit).some((x) => flavorOf(x) === SEXY && !worn.includes(x))) throw new GameError('err.atelier.age');

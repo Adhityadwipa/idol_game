@@ -1,3 +1,4 @@
+import { HAIR_STYLE_IDS, HAIR_STYLES } from '@/sprites/hair';
 // Warna & ikon per konsep agar kategori outfit/produksi mudah dikenali.
 export const CONCEPT_STYLE: Record<string, { color: string; icon: string }> = {
   'Girl Crush': { color: '#E0475B', icon: 'makeup' },
@@ -38,12 +39,16 @@ export function inkOn(hex: string): string {
 }
 
 /** Kategori gaya rambut (untuk tab Rambut). */
-export const HAIR_GROUPS: Record<string, string[]> = {
-  long: ['long-straight', 'long-wavy', 'hime-cut', 'ice-cream-waves', 'middle-part', 'curtain-bangs'],
-  short: ['bob', 'lob', 'pixie', 'buzz-cut', 'two-block', 'comma-hair', 'side-part', 'bowl-cut', 'undercut', 'slicked-back'],
-  tied: ['high-ponytail', 'low-ponytail', 'twin-tails', 'space-buns', 'half-up-half-down', 'braided-crown', 'messy-bun', 'bubble-ponytail', 'box-braids'],
-  textured: ['wolf-cut', 'shag', 'mullet', 'perm-curls', 'afro-puff'],
+/** Kategori dihitung dari bentuk & nama gaya, jadi gaya baru otomatis masuk filter. */
+const hairGroup = (id: string): string => {
+  const d = HAIR_STYLES[id]!;
+  if (/pony|tail|bun|braid|knot|updo|tied/.test(id)) return 'tied';
+  if (/mullet|cornrows/.test(id)) return 'textured';
+  if (d.back >= 18 || id === 'jellyfish-cut') return 'long';
+  return d.texture ? 'textured' : 'short';
 };
 
 /** Warna label gaya Cool, Cute, Pure, Sexy (urutan FLAVORS; kontras dengan teks putih). */
 export const FLAVOR_BG = ['#2468a8', '#b5357c', '#1c7568', '#a8243c'];
+export const HAIR_GROUPS: Record<string, string[]> = { long: [], short: [], tied: [], textured: [] };
+for (const id of HAIR_STYLE_IDS) HAIR_GROUPS[hairGroup(id)]!.push(id);

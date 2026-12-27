@@ -7,12 +7,13 @@ import { ConceptSchema, RaritySchema, UsageSchema, type Outfit } from '@/data/sc
 import { makeupLayers, outfitFits, outfitLine, outfitSprite, owns } from '@/engine/style';
 import { conceptStyle, HAIR_GROUPS, inkOn } from '@/ui/game/conceptStyle';
 import { composeCharacter } from '@/sprites/character';
+import { ACCESSORY_TYPES, isAccessoryType } from '@/sprites/headwear';
 import { hexToRgba } from '@/sprites/color';
 import { useGame } from '@/game/store';
 import { SpriteCanvas } from '@/ui/SpriteCanvas';
 import { Card, PageTitle, Portrait, PxIcon, Tag, useGameT } from '@/ui/game/kit';
 
-type TabId = 'outfit' | 'hair' | 'makeup';
+type TabId = 'outfit' | 'hair' | 'accessory' | 'makeup';
 const PER = 24;
 
 function colorDistance(a: string, b: string) {
@@ -56,7 +57,8 @@ export default function DressingPage() {
     .filter((h) => f.fit === 'all' || (f.fit === 'match' ? !idol || hairFits(h.sprite.style, idol.appearance.feminine) : hairLine(h.sprite.style) === f.fit))
     .filter((h) => !f.hairCat || (HAIR_GROUPS[f.hairCat] ?? []).includes(h.sprite.style))
     .sort((a, b) => a.price - b.price);
-  const makeupList = [...makeupCat()].filter((m) => !f.mkType || m.type === f.mkType).sort((a, b) => a.price - b.price);
+  const isAcc = tab === 'accessory';
+  const makeupList = [...makeupCat()].filter((m) => isAccessoryType(m.type) === isAcc && (!f.mkType || m.type === f.mkType)).sort((a, b) => a.price - b.price);
   // jumlah per konsep (mengikuti filter lini) untuk grid kategori
   const lineOk = (o: Outfit) => f.fit === 'all' || (f.fit === 'match' ? !idol || outfitFits(o, idol) : outfitLine(o) === f.fit);
   const conceptCount = Object.fromEntries(ConceptSchema.options.map((c) => [c, outfits().filter((o) => o.concept === c && lineOk(o)).length]));
@@ -133,8 +135,8 @@ export default function DressingPage() {
           <button className="px-btn secondary" onClick={() => dispatch({ type: 'equip_outfit', idol_id: idol.id, outfit_id: null })}>{t('dr.remove')}</button>
         </Card>
         <div className="flex flex-col gap-3">
-          <div className="flex gap-2">
-            {(['outfit', 'hair', 'makeup'] as TabId[]).map((k) => <button key={k} className={`px-btn ${tab === k ? '' : 'secondary'}`} onClick={() => { setTab(k); setPage(1); }}>{t(`dr.tab.${k}`)}</button>)}
+          <div className="flex flex-wrap gap-2">
+            {(['outfit', 'hair', 'accessory', 'makeup'] as TabId[]).map((k) => <button key={k} className={`px-btn ${tab === k ? '' : 'secondary'}`} onClick={() => { setTab(k); setFilter('mkType', ''); }}>{t(`dr.tab.${k}`)}</button>)}
           </div>
           {/* lini: cocok untuk idol ini / girl group / boy group / unisex / semua */}
           <div className="grid grid-cols-5 gap-1" role="tablist" aria-label={t('dr.f.fit')}>
@@ -185,11 +187,11 @@ export default function DressingPage() {
               ))}
             </div>
           )}
-          {tab === 'makeup' && (
-            <div className="grid grid-cols-6 gap-1" role="tablist">
-              {(['', 'Lip', 'Eye', 'Brow', 'Cheek', 'Special'] as const).map((k) => (
+          {(tab === 'makeup' || isAcc) && (
+            <div className="flex gap-1 *:flex-1" role="tablist">
+              {['', ...(isAcc ? ACCESSORY_TYPES : ['Lip', 'Eye', 'Brow', 'Cheek', 'Special'])].map((k) => (
                 <button key={k || 'all'} role="tab" aria-selected={f.mkType === k} className={`flex min-h-12 flex-col items-center justify-center border-2 text-xs ${f.mkType === k ? 'border-gold bg-violet text-gold' : 'border-violet bg-night'}`} onClick={() => setFilter('mkType', k)}>
-                  <PxIcon name="makeup" /> {k ? t(`dr.mk.${k}`) : t('common.all')}
+                  <PxIcon name={isAcc ? 'star' : 'makeup'} /> {k ? t(`dr.mk.${k}`) : t('common.all')}
                 </button>
               ))}
             </div>
@@ -222,7 +224,7 @@ export default function DressingPage() {
                     <SpriteCanvas cacheKey={`hr|${h.id}|${idol.appearance.skin}`} frames={() => [composeCharacter({ ...idol.appearance, hairStyle: h.sprite.style, hairColor: h.sprite.color }, look, 'idle', 0).cropLogical(2, 0, 20, 22)]} scale={3} />
                     <div className="text-sm">{h.style}</div>
                     <div className="flex items-center gap-1 text-xs">
-                      {h.sprite.color.split('/').map((c) => <span key={c} className="inline-block h-3 w-3 border border-night" style={{ background: c }} />)} {h.color.name}
+                      {h.sprite.color.split('@')[0]!.split('/').map((c) => <span key={c} className="inline-block h-3 w-3 border border-night" style={{ background: c }} />)} {h.color.name}
                     </div>
                     {own ? (
                       <button className="px-btn w-full" onClick={() => dispatch({ type: 'equip_hair', idol_id: idol.id, hair_id: h.id })}>{t('dr.wear')}</button>
@@ -234,14 +236,14 @@ export default function DressingPage() {
                   </div>
                 );
               })}
-            {tab === 'makeup' &&
+            {(tab === 'makeup' || isAcc) &&
               makeupList.slice((cur - 1) * PER, cur * PER).map((m) => {
                 const own = owns(s, m.id);
                 const on = idol.equipped_makeup_ids?.includes(m.id);
                 const next = on ? (idol.equipped_makeup_ids ?? []).filter((x) => x !== m.id) : [...(idol.equipped_makeup_ids ?? []), m.id];
                 return (
                   <div key={m.id} className={`flex flex-col items-center gap-1 bg-night/60 p-2 text-center ${on ? 'outline outline-4 outline-pink' : ''}`}>
-                    <SpriteCanvas cacheKey={`mk|${m.id}|${idol.id}`} frames={() => [composeCharacter({ ...idol.appearance, makeup: makeupLayers([m.id]) }, look, 'idle', 0).cropLogical(4, 2, 16, 14)]} scale={4} />
+                    <SpriteCanvas cacheKey={`mk|${m.id}|${idol.id}`} frames={() => [composeCharacter({ ...idol.appearance, makeup: makeupLayers([m.id]) }, look, 'idle', 0).cropLogical(isAcc ? 0 : 4, isAcc ? 0 : 2, isAcc ? 24 : 16, isAcc ? 20 : 14)]} scale={isAcc ? 3 : 4} />
                     <div className="text-sm">{m.type} · {m.style}</div>
                     <div className="text-xs">{m.color_label}</div>
                     {own ? (
