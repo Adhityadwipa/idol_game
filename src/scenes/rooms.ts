@@ -122,7 +122,10 @@ const FURNITURE: Record<string, (b: Brush, x: number, y: number, w: number, f: n
   stage: (b, x, y, w, f) => { for (let i = 0; i < w; i += 7) b.R(x + i, y + 9, Math.min(5, w - i), f - y - 14, i % 2 ? '#8c5fe6' : '#6335b8'); b.spk(x + 6, f, 24); b.spk(x + w - 17, f, 24); b.B(x + 19, f - 4, w - 38, 4, '#b06cff'); for (let i = 2; i < w - 40; i += 6) b.R(x + 19 + i, f - 3, 3, 1, '#fff2a0'); },
   lobby: (b, x, y, w, f, a) => {
     b.B(x + 8, f - 13, 30, 13, '#ffffff'); b.B(x + 7, f - 15, 32, 2, a); b.R(x + 19, f - 9, 8, 5, '#ffc53d'); b.B(x + w / 2 - 15, y + 11, 34, 11, a);
-    for (let i = 0; i < 4; i++) b.R(x + w / 2 - 11 + i * 7, y + 14, 5, 5, i % 2 ? '#ffe08a' : '#ffffff'); b.sofa(x + w - 42, f, 25, '#57b8ff'); b.plant(x + w - 12, f); b.plant(x + 43, f);
+    for (let i = 0; i < 4; i++) b.R(x + w / 2 - 11 + i * 7, y + 14, 5, 5, i % 2 ? '#ffe08a' : '#ffffff'); b.sofa(x + w - 42, f, 25, '#57b8ff');
+    // kertas pesan fans di dinding lobi
+    ['#ffe08a', '#ffb3d1', '#b9f2d0', '#cfe3ff', '#ffe08a', '#ffb3d1'].forEach((k, i) => { b.R(x + w - 34 + (i % 3) * 6, y + 13 + (i > 2 ? 6 : 0) + (i % 2), 4, 4, k); b.R(x + w - 33 + (i % 3) * 6, y + 14 + (i > 2 ? 6 : 0) + (i % 2), 2, 1, '#8d7f9e'); });
+    b.plant(x + w - 12, f); b.plant(x + 43, f);
   },
   shop: (b, x, y, w, f, a) => { for (let r = 0; r < 2; r++) { b.B(x + 7, y + 15 + r * 10, w * 0.45, 2, '#ffffff'); for (let i = 0; i < w * 0.45 - 5; i += 6) b.B(x + 9 + i, y + 11 + r * 10, 3, 3, [a, '#57b8ff', '#ffc53d'][(i / 6 + r) % 3]!); } b.B(x + w - 28, f - 11, 21, 11, '#b06cff'); b.B(x + w - 29, f - 13, 23, 2, '#ffffff'); b.B(x + w - 24, f - 19, 8, 5, '#3a3358'); },
 };

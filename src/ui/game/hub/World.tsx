@@ -92,7 +92,7 @@ export function MemoryTab({ s }: HubProps) {
   const [sticker, setSticker] = useState<(typeof STICKERS)[number] | null>(null);
   const list = [...(s.hub?.memories ?? [])].reverse();
   const date = (w: number) => { const c = calendar(w); return t('hud.week', { year: c.year, month: t(`month.${c.month}`), week: c.weekOfMonth }); };
-  const line = (m: Memory) => t(`mem.${m.kind}`, { ...m.vars, ...(typeof m.vars.nick === 'string' ? { nick: t(`nick.${m.vars.nick}`) } : {}), ...(typeof m.vars.venue === 'string' ? { venue: t(`venue.${m.vars.venue}`) } : {}), ...(m.kind === 'sports' ? { event: t(`sport.${m.vars.event}`) } : {}), ...(m.kind === 'win' ? { show: t(`show.${m.vars.show}`) } : {}), ...(typeof m.vars.ceremony === 'string' ? { ceremony: t(`ceremony.${m.vars.ceremony}`) } : {}), ...(m.vars.n !== undefined ? { n: num(Number(m.vars.n)) } : {}), ...(m.vars.att !== undefined ? { att: num(Number(m.vars.att)) } : {}) });
+  const line = (m: Memory) => t(`mem.${m.kind}`, { ...m.vars, ...(typeof m.vars.nick === 'string' ? { nick: t(`nick.${m.vars.nick}`) } : {}), ...(typeof m.vars.flavor === 'string' ? { flavor: t(`snk.f.${m.vars.flavor}`) } : {}), ...(typeof m.vars.venue === 'string' ? { venue: t(`venue.${m.vars.venue}`) } : {}), ...(m.kind === 'sports' ? { event: t(`sport.${m.vars.event}`) } : {}), ...(m.kind === 'win' ? { show: t(`show.${m.vars.show}`) } : {}), ...(typeof m.vars.ceremony === 'string' ? { ceremony: t(`ceremony.${m.vars.ceremony}`) } : {}), ...(m.vars.n !== undefined ? { n: num(Number(m.vars.n)) } : {}), ...(m.vars.att !== undefined ? { att: num(Number(m.vars.att)) } : {}) });
   const cur = list.find((m) => m.id === open);
   if (!list.length) return <Empty icon="camera">{t('mem.empty')}</Empty>;
   return (

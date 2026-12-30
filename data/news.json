@@ -52,5 +52,10 @@
   {"id": "duelLose", "cat": "industry", "tone": "neutral", "titles": 1, "art": "survival", "anim": "sad"},
   {"id": "popup", "cat": "industry", "tone": "good", "titles": 2, "art": "street", "anim": "wave"},
   {"id": "openhouse", "cat": "industry", "tone": "good", "titles": 1, "art": "street", "anim": "wave"},
-  {"id": "houseLeak", "cat": "industry", "tone": "bad", "titles": 1, "art": "street", "anim": "sad"}
+  {"id": "houseLeak", "cat": "industry", "tone": "bad", "titles": 1, "art": "street", "anim": "sad"},
+  {"id": "lookWin", "cat": "industry", "tone": "good", "titles": 1, "art": "variety", "anim": "celebrate"},
+  {"id": "lookLose", "cat": "industry", "tone": "neutral", "titles": 2, "art": "variety", "anim": "sad"},
+  {"id": "betHair", "cat": "industry", "tone": "neutral", "titles": 2, "art": "airport", "anim": "wave"},
+  {"id": "snackHit", "cat": "industry", "tone": "good", "titles": 2, "art": "street", "anim": "celebrate"},
+  {"id": "snackFlop", "cat": "industry", "tone": "bad", "titles": 1, "art": "street", "anim": "sad"}
 ]

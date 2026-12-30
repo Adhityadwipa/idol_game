@@ -87,6 +87,11 @@ export const hubData = lazy(() => z.object({
   era_symbols: z.array(z.string()),
   nicks: z.array(z.string()),
   house: z.object({ rooms: z.array(z.enum(FACILITIES)), leaks: z.array(z.string()), props: z.array(z.string()) }),
+  asks: z.array(z.object({ id: z.string(), best: z.number(), ok: z.number() })),
+  wall: z.array(z.string()),
+  foods: z.record(z.string(), z.array(z.string())),
+  bets: z.array(z.object({ id: z.string(), stat: stat.optional() })),
+  flavors: z.array(z.object({ id: z.string(), color: z.string(), weird: z.boolean().optional() })),
   calls: z.array(z.object({ id: z.string(), good: z.array(z.number()) })),
   careers: z.array(z.object({ id: z.enum(['trainer', 'actor', 'producer', 'mc', 'ceo']), stats: z.array(stat) })),
 }).parse(hubRaw));

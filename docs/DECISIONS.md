@@ -93,3 +93,9 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - Konser tanpa setlist berjalan seperti sebelumnya (pengali 1); setlist memberi pengali 0,85–1,2 untuk fans baru dan merch.
 - Duel dengan taruhan kontrak butuh konfirmasi, menolak trainee yang sudah di grup, dan butuh tempat kosong di gedung.
 - Hitung mundur rumah terbuka hanya di layar; bocoran yang tertutup dihitung di mesin.
+
+## V3.9
+- Enam kejadian ini hanya memberi tanda angka di Dunia Idol, tanpa pop-up, dan kedaluwarsa setelah 3 minggu tanpa hukuman.
+- Dinding pesan mengikuti berita agensi sendiri minggu itu. Balasan kiriman pemain memberi fans setelah ditemukan (2 minggu); balasan yang ditulis artis sendiri hanya hiasan.
+- Rambut hukuman kembali setelah seminggu, kecuali pemain sudah mengubahnya di salon. `Appearance.baseHair` menyimpan warna asli selama hukuman karena baju bawaan dipilih dari warna rambut.
+- Camilan: rasa biasa ditentukan desain dan karisma, rasa aneh hanya viral atau gagal dengan peluang yang ditampilkan. Modal mengikuti ukuran fans, supaya hasil "laku wajar" untung tipis dan gagal selalu rugi.

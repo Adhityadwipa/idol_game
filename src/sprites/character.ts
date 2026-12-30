@@ -30,6 +30,8 @@ export interface Appearance {
   hairStyle: string;
   /** '#RRGGBB', dua tone '#atas/#bawah', atau dengan teknik '#a/#b@money' (lihat parseHairColor). */
   hairColor: string;
+  /** Warna rambut asli selama rambut hukuman, supaya baju bawaannya tidak ikut berganti. */
+  baseHair?: string;
   feminine: boolean;
   makeup?: MakeupLayer[];
   /** Hiasan atelier (data/atelier.json). */
@@ -67,7 +69,7 @@ const PRACTICE_COLORS: [string, string][] = [
 
 /** Baju latihan default yang berbeda tiap idol (deterministik dari penampilan) agar trainee tidak kembar. */
 export function practiceOutfit(app: Appearance): OutfitSprite {
-  const h = hashString(`${app.hairStyle}|${app.hairColor}|${app.skin}|${app.eyeShape}|${app.eyeColor}|${app.height}`);
+  const h = hashString(`${app.hairStyle}|${app.baseHair ?? app.hairColor}|${app.skin}|${app.eyeShape}|${app.eyeColor}|${app.height}`);
   const pick = <T,>(a: T[], k: number) => a[Math.floor(h / k) % a.length]!;
   const [primary, secondary] = pick(PRACTICE_COLORS, 1);
   return { ...DEFAULT_OUTFIT, top: pick(app.feminine ? PRACTICE_TOPS_F : PRACTICE_TOPS, 8), bottom: pick(app.feminine ? PRACTICE_BOTTOMS_F : PRACTICE_BOTTOMS, 64), primary, secondary };

@@ -9,6 +9,7 @@ import { askReunion, cancelReunion, CAREERS, hireAlumnus, holdReunion, meetAlumn
 import { addSymbol, answerLive, answerTheory, bidAuction, enterSports, importFriend, passAuction, replyChat, replyFan, runSwapDay, setCafe, startLive, upgradeCafe } from './hub';
 import { POSTER_LAYOUTS, POSTER_TAGS, TuneSchema } from './craft';
 import { answerSleeper, holdMusical, openContest, openPack, pickContest, promoteSeason, receiveCard, savePoster, saveTune, sendCard, swapSongs } from './studio';
+import { answerFan, BET_PENALTIES, careParcel, joinLook, judgeBet, LOOK_WAYS, PARCEL_CARES, replyWall, sellSnack, SnackSchema } from './life';
 import { arrangePopup, BoxSchema, DUEL_STATS, EraSchema, hideRoom, NICK_REPLIES, openPopup, replyNick, saveBox, saveEra, setSetlist, startDuel, startHouse } from './brand';
 import { answerCall, DINER_SHARES, noteCapsule, openCapsule, openKids, peekWhatIf, setKidsTeacher, startGhost, stepGhost, talkDiner, WHATIF_KINDS } from './town';
 import { editMemory, STICKERS } from './memories';
@@ -204,6 +205,12 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('popup_open'), group_id: id, layout: z.string().max(40) }),
   z.object({ type: z.literal('popup_arrange'), layout: z.string().max(40) }),
   z.object({ type: z.literal('house_start') }),
+  z.object({ type: z.literal('fancall_answer'), answer: z.number().int().min(-1).max(2) }),
+  z.object({ type: z.literal('wall_reply'), note_id: id, idol_id: id }),
+  z.object({ type: z.literal('look_join'), way: z.enum(LOOK_WAYS) }),
+  z.object({ type: z.literal('parcel_care'), care: z.enum(PARCEL_CARES) }),
+  z.object({ type: z.literal('bet_judge'), guess: id, penalty: z.enum(BET_PENALTIES) }),
+  z.object({ type: z.literal('snack_sell'), group_id: id, design: SnackSchema }),
   z.object({ type: z.literal('house_hide'), hidden: z.array(z.number().int().min(0).max(20)).max(20) }),
   z.object({ type: z.literal('set_option'), key: z.enum(['realism_military', 'offline_stamina']), value: z.boolean() }),
 ]);
@@ -695,6 +702,24 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'popup_arrange':
         arrangePopup(state, action.layout);
+        break;
+      case 'fancall_answer':
+        answerFan(state, action.answer);
+        break;
+      case 'wall_reply':
+        replyWall(state, action.note_id, action.idol_id);
+        break;
+      case 'look_join':
+        joinLook(state, action.way);
+        break;
+      case 'parcel_care':
+        careParcel(state, action.care);
+        break;
+      case 'bet_judge':
+        judgeBet(state, action.guess, action.penalty);
+        break;
+      case 'snack_sell':
+        sellSnack(state, action.group_id, action.design);
         break;
       case 'house_start':
         startHouse(state);
