@@ -45,5 +45,12 @@
   {"id": "poster", "cat": "release", "tone": "good", "titles": 2, "art": "street", "anim": "wave"},
   {"id": "musical", "cat": "industry", "tone": "good", "titles": 2, "art": "theater", "anim": "celebrate"},
   {"id": "coverswap", "cat": "industry", "tone": "good", "titles": 2, "art": "music_show", "anim": "dance-2"},
-  {"id": "sleeper", "cat": "chart", "tone": "good", "titles": 2, "art": "sns", "anim": "celebrate"}
+  {"id": "sleeper", "cat": "chart", "tone": "good", "titles": 2, "art": "sns", "anim": "celebrate"},
+  {"id": "legend", "cat": "industry", "tone": "good", "titles": 2, "art": "concert", "anim": "celebrate"},
+  {"id": "nickname", "cat": "industry", "tone": "good", "titles": 2, "art": "photo", "anim": "wave"},
+  {"id": "duelWin", "cat": "industry", "tone": "good", "titles": 1, "art": "survival", "anim": "celebrate"},
+  {"id": "duelLose", "cat": "industry", "tone": "neutral", "titles": 1, "art": "survival", "anim": "sad"},
+  {"id": "popup", "cat": "industry", "tone": "good", "titles": 2, "art": "street", "anim": "wave"},
+  {"id": "openhouse", "cat": "industry", "tone": "good", "titles": 1, "art": "street", "anim": "wave"},
+  {"id": "houseLeak", "cat": "industry", "tone": "bad", "titles": 1, "art": "street", "anim": "sad"}
 ]

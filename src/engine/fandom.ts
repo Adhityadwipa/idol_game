@@ -274,6 +274,7 @@ export function generateFeed(state: GameState): void {
     for (let k = 0; k < n; k++) {
       const m = rng.pick(members(state, g));
       post(state, { kind: 'fan', key: rng.pick(FAN_POSTS), vars: { group: g.name, name: m?.stage_name ?? g.name, fandom: g.fandom_name }, group_id: g.id, idol_id: m?.id, likes: Math.round(rng.range(0.001, 0.02) * (fans + 50)) });
+      if (m?.nickname && k === 0 && rng.chance(0.5)) post(state, { kind: 'fan', key: rng.pick(['feed.fan.nick1', 'feed.fan.nick2']), vars: { group: g.name, name: m.stage_name, nick: m.nickname.id }, group_id: g.id, idol_id: m.id, likes: Math.round(rng.range(0.005, 0.02) * (fans + 50)) });
     }
     const rel = g.last_release_week !== null && state.week - g.last_release_week <= 3 ? state.releases[g.release_ids[g.release_ids.length - 1]!] : undefined;
     if (rel) {

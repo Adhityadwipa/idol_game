@@ -10,7 +10,7 @@ export function PerformanceView({ options, duration, onDone, className }: { opti
   const [speed, setSpeed] = useState(1);
   const [left, setLeft] = useState(duration ?? 0);
   const ctl = useRef<{ setSpeed: (s: number) => void } | null>(null);
-  const key = JSON.stringify([options.backdrop, options.members.map((m) => m.id), options.anim, options.crowd, options.lightstick, reduceMotion]);
+  const key = JSON.stringify([options.backdrop, options.members.map((m) => m.id), options.anim, options.crowd, options.lightstick, options.era, reduceMotion]);
   const onLayout = useCallback(
     ({ app, width, height }: StageInfo) => {
       const p = buildPerformance(app, width, height, { ...options, reduceMotion });

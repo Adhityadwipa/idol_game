@@ -1,4 +1,5 @@
 'use client';
+import type { Era } from '@/engine/brand';
 import { useEffect, useRef } from 'react';
 import type { GameState, Group } from '@/engine';
 import { members } from '@/engine/group';
@@ -38,9 +39,12 @@ export function GroupStick({ g, scale = 2 }: { g: Pick<Group, 'stick' | 'officia
 export function Lightstick({ shape, color, scale = 2 }: { shape: LightstickShape; color: string; scale?: number }) {
   return <Canvas k={`${shape}|${color}`} make={() => composeLightstick(shape, color)} scale={scale} label={shape} />;
 }
-export function AlbumCover({ s, g, title, concept, seed, scale = 3 }: { s: GameState; g: Group; title: string; concept: string; seed: number; scale?: number }) {
+export function AlbumCover({ s, g, title, concept, seed, scale = 3, era: draft }: { s: GameState; g: Group; title: string; concept: string; seed: number; scale?: number; /** Rancangan era yang belum disimpan. */ era?: Era }) {
+  // rilisan lama tetap memakai era saat dirilis; sampul yang belum rilis memakai era grup sekarang
+  const rel = g.release_ids.map((id) => s.releases[id]).find((r) => r?.cover_seed === seed);
+  const era = draft ?? (rel ? rel.era : g.era);
   const ms = members(s, g).map((m) => ({ app: m.appearance, outfit: outfitSprite(m) }));
-  return <Canvas k={`${title}|${concept}|${seed}|${g.id}|${ms.length}`} make={() => composeAlbumCover({ title, group: g.name, concept, seed, members: ms })} scale={scale} label={title} />;
+  return <Canvas k={`${title}|${concept}|${seed}|${g.id}|${ms.length}|${era ? JSON.stringify(era) : ''}`} make={() => composeAlbumCover({ title, group: g.name, concept, seed, era, members: ms })} scale={scale} label={title} />;
 }
 export function Photocard({ s, idolId, color, seed, scale = 3 }: { s: GameState; idolId: string; color: string; seed: number; scale?: number }) {
   const i = s.idols[idolId]!;

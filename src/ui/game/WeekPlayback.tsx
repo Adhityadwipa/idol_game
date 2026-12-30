@@ -1,4 +1,5 @@
 'use client';
+import { NickBanners } from './Era';
 import { useEffect, useState } from 'react';
 import { calendar } from '@/engine';
 import { useGame } from '@/game/store';
@@ -91,6 +92,7 @@ function Playback({ scenes, week }: { scenes: WeekScene[]; week: number }) {
   const [speed, setSpeed] = useState(1);
   const n = scenes.length;
   const per = sceneSeconds(n) + VAN;
+  const s = useGame((x) => x.state);
   const gain = usePlayback((p) => p.gain);
   const [done, setDone] = useState(false);
   useEffect(() => {
@@ -145,9 +147,10 @@ function Playback({ scenes, week }: { scenes: WeekScene[]; week: number }) {
       <div className="relative min-h-0 flex-1">
         <PerformanceView
           key={`${sc.id}|${speed}`}
-          options={{ backdrop: sc.backdrop, anim: sc.anim, members: sc.members, crowd: sc.crowd, lightstick: sc.lightstick, accent: sc.accent, confetti: sc.confetti, lines: sc.lines, venue: sc.venue, speed }}
+          options={{ backdrop: sc.backdrop, anim: sc.anim, members: sc.members, crowd: sc.crowd, lightstick: sc.lightstick, accent: sc.accent, era: sc.era, confetti: sc.confetti, lines: sc.lines, venue: sc.venue, speed }}
           className="h-full w-full"
         />
+        {sc.backdrop === 'concert' && s && <NickBanners s={s} ids={sc.members.map((m) => m.id)} />}
         <div className="absolute inset-x-2 top-2 flex items-center gap-2 bg-night/85 px-2 py-1">
           <PxIcon name={sc.icon} scale={2} />
           <div className="min-w-0 flex-1">

@@ -1,5 +1,8 @@
 'use client';
-import { crowdStick } from '@/scenes/performance';
+import { useRouter } from 'next/navigation';
+import { NickBanners, TicketArt } from '@/ui/game/Era';
+import { useHubTab } from '@/ui/game/hub';
+import { crowdStick, stageEra } from '@/scenes/performance';
 import { isFocusGroup } from '@/engine/focus';
 import { useState } from 'react';
 import { MARKETS, type GameState, type Group, type Market, type VenueId } from '@/engine';
@@ -91,6 +94,7 @@ function VenueCard({ s, k, gid, on, fill, onClick, songsOk }: { s: GameState; k:
 /** Layar konser & tur: pilih negara dulu → venue; konser tunggal, tur dunia (maks 5 negara), tur agensi (≥2 grup). */
 export default function ConcertPage() {
   const { t, money, num } = useGameT();
+  const router = useRouter();
   const s = useGame((x) => x.state)!;
   const dispatch = useGame((x) => x.dispatch);
   const a = s.agencies[s.player_agency_id]!;
@@ -178,10 +182,11 @@ export default function ConcertPage() {
           options={{
             backdrop: 'concert', venue: sceneVenue, anim: 'dance-4',
             members: sceneGroups.flatMap((x) => members(s, x).slice(0, sceneGroups.length > 1 ? 4 : 13)).slice(0, 12).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m, 'stage') })),
-            crowd, lightstick: crowdStick(lead), accent: lead.official_colors[0], lines: lead.member_ids,
+            crowd, lightstick: crowdStick(lead), ...stageEra(lead), lines: lead.member_ids,
           }}
           className="aspect-[4/3] max-h-[38dvh] w-full"
         />
+        <NickBanners s={s} ids={sceneGroups.flatMap((x) => x.member_ids).slice(0, 12)} />
         <div className="absolute top-2 left-2 flex items-center gap-2 bg-night/85 px-2 py-1">
           <PxIcon name={tour ? 'plane' : 'concert'} /> <span className="font-bold text-gold">{t(`venue.${sceneVenue}`)}</span>
         </div>
@@ -296,6 +301,7 @@ export default function ConcertPage() {
           ))}
 
           <Card>
+            <div className="mb-3"><TicketArt g={g} venue={preview} price={money(tour ? Math.round(VENUES[preview].ticket * mult) : price)} /></div>
             {!tour ? (
               <>
                 <div className="flex items-center gap-2">
@@ -378,6 +384,7 @@ export default function ConcertPage() {
 
       {pending.length > 0 && (
         <Card>
+          <button className="px-btn gold mb-2 w-full" onClick={() => { useHubTab.getState().open('setlist'); router.push('/game/hub'); }} data-testid="open-setlist"><PxIcon name="music" /> {t('set.open')}</button>
           <h2 className="font-bold text-gold">{t('con.pending')}</h2>
           <ul className="text-sm">{pending.map((c) => <li key={c.id}>⏳ {(c.group_ids ?? [c.group_id]).map((id) => s.groups[id]?.name).join(' · ')} · {t(`venue.${c.venue}`)} · {t(`market.${c.market}`)} · {money(c.ticket_price)} · {t('ag.onWeek', { week: c.week - s.week })}</li>)}</ul>
         </Card>

@@ -25,6 +25,7 @@ function Post({ p }: { p: FeedPost }) {
   const s = useGame((x) => x.state)!;
   const idol = p.idol_id ? s.idols[p.idol_id] : undefined;
   const vars: Record<string, string | number> = { ...p.vars };
+  if (typeof vars.nick === 'string') vars.nick = t(`nick.${vars.nick}`);
   if (typeof vars.show === 'string') vars.show = t(`show.${vars.show}`);
   if (typeof vars.ceremony === 'string') vars.ceremony = t(`ceremony.${vars.ceremony}`);
   if (typeof vars.ev === 'string') vars.ev = t(`cev.${vars.ev}`);

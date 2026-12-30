@@ -62,6 +62,18 @@ export function Empty({ icon, children }: { icon: string; children: React.ReactN
 export type HubProps = { s: GameState };
 
 const ART: Record<string, string[]> = {
+  b_photobook: ['kkkkkkkkkk', 'kppppppppk', 'kpwwwwwwpk', 'kpwccccwpk', 'kpwcnncwpk', 'kpwcvvcwpk', 'kpwwwwwwpk', 'kppppppppk', 'kpggggggpk', 'kppppppppk', 'kkkkkkkkkk'],
+  b_cards: ['..kkkkkkk.', '..kbbbbbk.', 'kkkkkkkbk.', 'kwwwwwkbk.', 'kwppnwkbk.', 'kwpnnwkbk.', 'kwpvvwkbk.', 'kwgggwkbk.', 'kwwwwwkkk.', 'kkkkkkk...'],
+  b_poster: ['kk......kk', 'kvkkkkkkvk', 'kvvvvvvvvk', 'kvvvggvvvk', 'kvvggggvvk', 'kvvvggvvvk', 'kvvvvvvvvk', 'kvwwwwwwvk', 'kvvvvvvvvk', 'kkkkkkkkkk'],
+  p_shelf: ['kkkkkkkkkkkk', 'knnnnnnnnnnk', 'knppkbbkggnk', 'knppkbbkggnk', 'knnnnnnnnnnk', 'knmmkrrkppnk', 'knmmkrrkppnk', 'knnnnnnnnnnk', 'knbbkggkmmnk', 'knbbkggkmmnk', 'knnnnnnnnnnk', 'kk........kk'],
+  p_cash: ['............', '...kkkkkk...', '...kccccck..', '...kccccck..', '...kkkkkkk..', '..kssssssk..', '.kkkkkkkkkk.', '.krrrrrrrrk.', '.krwwwwwwrk.', '.krwwggwwrk.', '.krrrrrrrrk.', '.kkkkkkkkkk.'],
+  p_photo: ['.kkkkkkkkkk.', '.kppppppppk.', '.kpwppppwpk.', '.kwwwppwwwk.', '.kpwppppwpk.', '.kpppggpppk.', '.kppggggppk.', '.kpppggpppk.', '.kppppppppk.', '.kkkkkkkkkk.', '..k......k..', '.kk......kk.'],
+  h_plant: ['...m..m...', '.mm.mm.mm.', '..mmmmmm..', '.mmmmmmmm.', '...mmmm...', '....nn....', '..kkkkkk..', '..krrrrk..', '...krrk...', '...kkkk...'],
+  h_bottle: ['...kkk....', '...kbk....', '..kkkkk...', '..kccck...', '..kcwck...', '..kbbbk...', '..kbbbk...', '..kcwck...', '..kccck...', '..kkkkk...'],
+  h_snack: ['.k.kkkk.k.', '.kkrrrrkk.', '..krrrrk..', '..kwwwwk..', '..kwggwk..', '..kwggwk..', '..kwwwwk..', '..krrrrk..', '.kkrrrrkk.', '.k.kkkk.k.'],
+  h_towel: ['nnnnnnnnnn', 'n.wwwwww.n', '..wwwwww..', '..wccccw..', '..wwwwww..', '..wwwwww..', '..wccccw..', '..wwwwww..', '..w.ww.w..', '..........'],
+  h_lamp: ['...kkkk...', '..kggggk..', '.kggwwggk.', '.kggggggk.', 'kkkkkkkkkk', '....kk....', '....kk....', '....kk....', '...kkkk...', '..kkkkkk..'],
+  h_cloth: ['...kkkk...', '..kvvvvk..', '.kvvvvvvk.', '.kvpvvpvk.', 'kvvvvvvvvk', 'kvpvvvvpvk', 'kvvvvvvvvk', 'kvvpvvpvvk', 'kvkvvkvvkk', 'kk.kk.kk.k'],
   capsule: ['...ssssss...', '..swwwwwws..', '.swwwwwwwws.', '.ssssssssss.', '.spppppppps.', '.spppggppps.', '.spppggppps.', '..spppppps..', '...ssssss...'],
   ghost: ['...wwww...', '..wwwwww..', '.wwkwwkww.', '.wwkwwkww.', '.wwwwwwww.', '.wwwkkwww.', '.wwwwwwww.', '.wwwwwwww.', '.w.ww.ww..'],
   table: ['wwwwwwwwwwwwwwwwwwww', 'nnnnnnnnnnnnnnnnnnnn', '.n................n.', '.n................n.'],

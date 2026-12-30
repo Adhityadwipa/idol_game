@@ -26,7 +26,8 @@ import { useGame } from '@/game/store';
 import { Card, Overlay, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
 import { AlbumCover, Photocard } from '@/ui/game/assets';
 import { PerformanceView } from '@/ui/game/PerformanceView';
-import type { Backdrop } from '@/scenes/performance';
+import { stageEra, type Backdrop } from '@/scenes/performance';
+import { BrandLinks } from '@/ui/game/hub';
 import type { AnimationId } from '@/sprites/body/anchors';
 import { composeCharacter } from '@/sprites/character';
 import { SpriteCanvas } from '@/ui/SpriteCanvas';
@@ -75,7 +76,7 @@ function StageScene({ s, g, p }: { s: GameState; g: Group; p: Production }) {
     7: { backdrop: 'variety', anim: 'wave' },
   };
   const sc = map[p.stage] ?? map[1]!;
-  return <PerformanceView options={{ ...sc, members: ms, accent: g.official_colors[0], lines: p.stage >= 3 ? lead.slice(0, 4) : undefined, closeups: p.stage === 6 }} className="aspect-video max-h-[42dvh] w-full" />;
+  return <PerformanceView options={{ ...sc, members: ms, ...stageEra(g), lines: p.stage >= 3 ? lead.slice(0, 4) : undefined, closeups: p.stage === 6 }} className="aspect-video max-h-[42dvh] w-full" />;
 }
 
 const COMBO_SIGN = ['✗✗', '✗', '–', '✓', '✓✓'];
@@ -433,6 +434,7 @@ function ActiveProduction({ s, p }: { s: GameState; p: Production }) {
         ))}
       </ol>
       {p.stage < 8 && !byManager && <StageScene s={s} g={g} p={p} />}
+      {p.stage < 8 && !byManager && <BrandLinks g={g} />}
       {p.stage < 8 && !byManager && <SongNeedsCard s={s} g={g} p={p} />}
       <div className="mt-3">
         {p.stage < 8 && (decided ? (

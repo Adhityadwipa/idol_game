@@ -12,6 +12,7 @@ import { FOCUS_MAX, focusGroupIds } from '@/engine/focus';
 import { outfitSprite } from '@/engine/style';
 import { useGame } from '@/game/store';
 import { Card, IdolSprite, Modal, PageTitle, Portrait, Tag, useGameT, PxIcon } from '@/ui/game/kit';
+import { EraBand } from '@/ui/game/Era';
 import { GroupStick, Lightstick, Logo } from '@/ui/game/assets';
 import { LIGHTSTICK_SHAPES, LOGO_STYLES } from '@/sprites/assets';
 import { GROUP_COLORS } from '@/ui/game/palette';
@@ -210,7 +211,8 @@ function GroupCard({ g, focus }: { g: Group; focus: string[] | null }) {
           )}
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-3">
+      {g.era && <EraBand era={g.era}>{t('era.now')}</EraBand>}
+      <div className="mt-2 flex flex-wrap items-center gap-3">
         <Logo name={g.name} color={g.official_colors[0]!} style={g.logo_style} scale={2} />
         <GroupStick g={g} scale={2} />
         <div className="flex-1">

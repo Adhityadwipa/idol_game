@@ -1,5 +1,31 @@
 [
   {
+    "version": "3.8",
+    "notes": {
+      "id": [
+        "Setlist konser: urutkan lima lagu dan lihat grafik energi penonton, dari malam biasa sampai malam legendaris",
+        "Identitas era dan kotak album: rancang pola, dua warna, simbol, dan isi album; dipakai di panggung, sampul, tiket, menu grup, dan lemari agensi",
+        "Julukan dari fans: terima, balas bercanda, atau lawan; julukannya muncul di profil, berita, komentar, dan spanduk konser",
+        "Duel trainee tiap musim melawan agensi lain, dengan taruhan gengsi atau kontrak",
+        "Toko pop-up empat minggu yang tata letaknya kamu atur, dan rumah terbuka setahun sekali: sembunyikan bocoran sebelum fans masuk"
+      ],
+      "en": [
+        "Concert setlist: order five songs and watch the crowd energy graph, from an ordinary night to a legendary one",
+        "Era identity and album box: design a pattern, two colours, a symbol and the album contents, used on stage, covers, tickets, the group menu and the agency cabinet",
+        "Fan nicknames: accept, joke back or push back; they show up in profiles, news, comments and concert banners",
+        "A trainee duel every season against another agency, for pride or a contract",
+        "A four-week pop-up store you lay out yourself, and a yearly open house where you hide leaks before fans walk in"
+      ],
+      "ko": [
+        "콘서트 세트리스트: 다섯 곡의 순서를 정하고 관객 에너지 그래프로 평범한 밤부터 전설의 밤까지 만들어 보세요",
+        "컴백 아이덴티티와 앨범 박스: 무늬, 두 가지 색, 심볼, 앨범 구성을 디자인하면 무대, 커버, 티켓, 그룹 메뉴, 진열장에 쓰여요",
+        "팬들이 지은 별명: 받아들이거나 받아치거나 거절하세요. 프로필, 뉴스, 댓글, 플래카드에 나와요",
+        "시즌마다 다른 기획사와 벌이는 연습생 대결, 자존심 또는 계약을 걸 수 있어요",
+        "직접 배치하는 4주 팝업 스토어와 일 년에 한 번, 스포일러를 숨기는 오픈 하우스"
+      ]
+    }
+  },
+  {
     "version": "3.7",
     "notes": {
       "id": [

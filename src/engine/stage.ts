@@ -1,5 +1,6 @@
 // Konser & tur, musim award, survival show (SPEC §9.5–9.6, Fase 11).
 import { posterBoost } from './craft';
+import { playNight } from './brand';
 import { addLog, addMoney, avg, balance, calendar, clamp, player, rngFor, uid } from './core';
 import { addFans } from './fans';
 import { autoPositions, groupType, members, moveSkill } from './group';
@@ -235,8 +236,10 @@ export function runConcerts(state: GameState, report: WeekReport): void {
     const sp = split(attendance, c.ticket_price, share);
     const revenue = sp.gross;
     const idolPay = Math.round(sp.idol);
-    const merch = attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3) * (c.venue === 'online' ? 0.2 : 1);
-    const fansGain = Math.round(attendance * (perf / 100) * 0.4);
+    const { night, mult: vibe } = playNight(state, c, gs);
+    if (night) c.night = night;
+    const merch = vibe * attendance * balance.economy.merch_per_attendee * (hasUnlock(state, 'merch') ? 1 : 0.3) * (c.venue === 'online' ? 0.2 : 1);
+    const fansGain = Math.round(attendance * (perf / 100) * 0.4 * vibe);
     const shares = partnerShares(state, gs, each);
     const partnerPay = Math.round((sp.agency + merch) * sum(shares));
     const earned = sp.agency + merch - partnerPay;

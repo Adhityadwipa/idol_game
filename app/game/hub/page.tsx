@@ -5,6 +5,7 @@ import { ChatTab, FanTab, LiveTab } from '@/ui/game/hub/Fans';
 import { AuctionTab, LoreTab, ReunionTab, SportsTab, SwapTab } from '@/ui/game/hub/Stage';
 import { AlumniTab, CafeTab, FriendTab, MemoryTab, MuseumTab } from '@/ui/game/hub/World';
 import { CardsTab, ContestTab, CoverTab, MusicalTab, PosterTab, SeasonTab, SleeperTab, SongTab } from '@/ui/game/hub/Create';
+import { BoxTab, DuelTab, EraTab, HouseTab, NickTab, PopupTab, SetlistTab } from '@/ui/game/hub/Brand';
 import { CapsuleTab, DinerTab, GhostTab, KidsTab, RadioTab, TownTab, WhatifTab } from '@/ui/game/hub/Town';
 import { HUB_SECTIONS, hubTodo, useHubTab, type HubTab } from '@/ui/game/hub';
 import type { HubProps } from '@/ui/game/hub/art';
@@ -37,6 +38,13 @@ const VIEW: Record<HubTab, { icon: string; color: string; C: (p: HubProps) => Re
   town: { icon: 'building', color: '#2F7FA0', C: TownTab },
   ghost: { icon: 'mood', color: '#46406B', C: GhostTab },
   diner: { icon: 'money', color: '#8A5A1F', C: DinerTab },
+  setlist: { icon: 'concert', color: '#7A3FA8', C: SetlistTab },
+  box: { icon: 'gift', color: '#A8633C', C: BoxTab },
+  era: { icon: 'crown', color: '#C2447A', C: EraTab },
+  nick: { icon: 'sns', color: '#3F6FC4', C: NickTab },
+  duel: { icon: 'mic', color: '#B23A48', C: DuelTab },
+  popup: { icon: 'money', color: '#2F8F7A', C: PopupTab },
+  house: { icon: 'home', color: '#8A5A1F', C: HouseTab },
   kids: { icon: 'star', color: '#C46A2F', C: KidsTab },
 };
 

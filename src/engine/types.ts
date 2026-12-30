@@ -118,6 +118,10 @@ export interface Idol {
   past_groups?: ID[];
   hiatus_weeks: number;
   military_done: boolean;
+  /** Julukan dari fans, menempel seumur karier. */
+  nickname?: import('./brand').Nickname;
+  /** Duel trainee: [menang, kalah]. */
+  duels?: [number, number];
   /** Jumlah pekerjaan individu tahun ini (drama, OST, MC, …) untuk award film/variety. */
   /** Karya tahun ini untuk nominasi award: jenis tawaran + 'produce', 'lyrics', 'choreo', 'content', 'collab', 'global', 'cover', 'charity'. */
   year_works?: Partial<Record<string, number>>;
@@ -183,6 +187,9 @@ export interface Group {
   status: GroupStatus;
   fans: FanBase;
   buzz: number; // 0–100
+  /** Identitas era & kotak album yang sedang dipakai. */
+  era?: import('./brand').Era;
+  box?: import('./brand').AlbumBox;
   trophies: number;
   release_ids: ID[];
   positions: Record<ID, Position[]>;
@@ -268,6 +275,9 @@ export interface Release {
   pre_release_of?: ID;
   /** Pasar rilis (Korea / Jepang / global). */
   market?: ReleaseMarket | 'CN';
+  /** Kotak album & identitas era saat dirilis. */
+  box?: import('./brand').AlbumBox;
+  era?: import('./brand').Era;
   plagiarism?: boolean;
   revenue: number;
   cover_seed: number;
@@ -472,6 +482,9 @@ export interface Concert {
   /** Tur agensi: semua grup yang tampil (group_id = grup pertama). */
   group_ids?: ID[];
   tour_id?: ID;
+  /** Urutan lagu pilihan pemain. */
+  setlist?: ID[];
+  night?: import('./brand').Night;
 }
 export interface Tour {
   id: ID;

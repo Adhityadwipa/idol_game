@@ -1,4 +1,5 @@
 // Chart fiktif (SPEC §9.1): streaming domestik, global, fisik mingguan, penjualan minggu pertama.
+import { albumNet, boxAgain } from './brand';
 import { chartEventDefs } from '@/data/catalog';
 import { addMoney, balance, clamp, rngFor, uid } from './core';
 import { payDebt } from './comeback';
@@ -142,10 +143,10 @@ export function updateCharts(state: GameState, report: WeekReport): void {
     const g = state.groups[r.group_id]!;
     if (age === 0) first.push({ release_id: r.id, value: r.first_week_sales });
     else if (r.format !== 'digital_single' && r.format !== 'ost') {
-      const sales = Math.round((g.fans.core * 0.05 + g.fans.casual * 0.004) * Math.exp(-age / 3) * (0.5 + r.score.total / 100) * fm.sales);
+      const sales = Math.round((g.fans.core * 0.05 + g.fans.casual * 0.004) * Math.exp(-age / 3) * (0.5 + r.score.total / 100) * fm.sales * boxAgain(r.box));
       r.weekly_sales.push(sales);
       r.physical_total += sales;
-      const rev = sales * balance.economy.album_price * balance.economy.album_agency_cut;
+      const rev = sales * albumNet(r);
       addMoney(state, g.agency_id, rev, 'album');
       r.revenue += rev;
     }

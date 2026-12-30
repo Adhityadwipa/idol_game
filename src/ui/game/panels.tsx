@@ -268,6 +268,8 @@ export function IdolProfile({ s, idol }: { s: GameState; idol: Idol }) {
             <Tag>{t(`status.${idol.status}`)}</Tag>
             {cond.injury_weeks > 0 && <Tag tone="ruby">{t('status.injured')} · {t('common.weeks', { n: cond.injury_weeks })}</Tag>}
             {g && <Tag tone="pink">{g.name}</Tag>}
+            {idol.nickname && <Tag tone="gold">♥ {t(`nick.${idol.nickname.id}`)}</Tag>}
+            {idol.duels && <Tag tone="sky">{t('duel.record', { w: idol.duels[0], l: idol.duels[1] })}</Tag>}
           </div>
         </div>
       </div>

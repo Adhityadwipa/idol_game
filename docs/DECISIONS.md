@@ -86,3 +86,10 @@ Catatan keputusan teknis/desain penting (diisi Claude).
 - Grup lama tetap memakai lightstick bawaan sampai desain atelier disimpan (`Group.stick`). `official_colors` kini boleh tiga warna.
 - Gaya Cool/Cute/Pure/Sexy berasal dari kata kunci nama potongan (`flavors`), satu poin per potongan. Di tahap 5 produksi pemain memilih konsep visual; nilai visual rilisan berubah −4 sampai +14 (`comeback.look`), tergantung kelengkapan poin dan kecocokan dengan konsep lagu (`concepts`). Manajer memilih yang terbaik otomatis; NPC tidak memakainya.
 - Gaya Sexy hanya untuk member 18+: potongannya tidak ditawarkan di atelier, poinnya tidak dihitung, dan konsep visual Sexy terkunci bila ada member di bawah umur. Divalidasi di engine.
+
+## V3.8
+- Identitas era dan kotak album tersimpan di grup (`Group.era`, `Group.box`) dan disalin ke rilisan saat rilis, jadi sampul dan lemari album lama tidak berubah. Era menambah skor rilisan paling banyak 3; menu grup, panggung, dan tiket langsung ikut era yang sekarang.
+- Kotak album: isi mewah menaikkan penjualan, biayanya mengurangi untung per album (semua isi: sekitar +34% minat, untung per album seperempatnya). Kartu foto menaikkan penjualan mingguan 20%.
+- Konser tanpa setlist berjalan seperti sebelumnya (pengali 1); setlist memberi pengali 0,85–1,2 untuk fans baru dan merch.
+- Duel dengan taruhan kontrak butuh konfirmasi, menolak trainee yang sudah di grup, dan butuh tempat kosong di gedung.
+- Hitung mundur rumah terbuka hanya di layar; bocoran yang tertutup dihitung di mesin.

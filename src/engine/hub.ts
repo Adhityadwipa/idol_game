@@ -17,6 +17,7 @@ import { publish } from './news';
 import { GameError } from './recruit';
 import { runStudio, type StudioState } from './studio';
 import { runTown, type TownState } from './town';
+import { runBrand, type BrandState } from './brand';
 import { createNpcGroup, newAgency } from './world';
 import { CONCEPTS, GENRES, type GameState, type Group, type ID, type Idol, type StatKey, type Week, type WeekReport } from './types';
 
@@ -30,7 +31,7 @@ export interface Auction { id: string; week: Week; until: Week; demo: DemoItem; 
 export interface Sports { year: number; results: { event: string; idol_id: ID; rank: number; field: { name: string; score: number; mine?: boolean }[] }[] }
 export interface Cafe { level: number; menu: string[]; taste: string; staff?: ID; last?: { visitors: number; profit: number; hits: number }; total: number }
 export interface Legacy { gen: number; money: number; reputation: number; halls: { agency: string; years: number; trophies: number; groups: { name: string; color: string; logo: number; trophies: number }[] }[] }
-export interface Hub extends StudioState, TownState {
+export interface Hub extends StudioState, TownState, BrandState {
   live?: Live | null; chats?: Chat[]; fan?: FanStory; fans_done?: { name: string; ending: string }[]; swap?: SwapDay; lore?: Record<ID, Lore>; auction?: Auction | null; sports?: Sports; cafe?: Cafe;
   friends?: { agency_id: ID; group_id: ID }[]; legacy?: Legacy; memories?: Memory[]; memory_seq?: number; alumni?: Alumnus[]; reunion?: Reunion | null;
 }
@@ -458,4 +459,5 @@ export function runHub(state: GameState, report: WeekReport): void {
   runAlumni(state, report);
   runStudio(state);
   runTown(state, report);
+  runBrand(state);
 }

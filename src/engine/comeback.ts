@@ -10,6 +10,7 @@ import { titleWords } from '@/data/catalog';
 import { addLog, addMoney, avg, balance, clamp, player, rngFor, uid } from './core';
 import { chemistry, defaultLines, lineGap, members, moveSkill, positionHarmony } from './group';
 import { tuneBonus } from './craft';
+import { albumNet, boxPull, eraBonus } from './brand';
 import { trendMatch } from './market';
 import { addFans } from './fans';
 import { GameError } from './recruit';
@@ -717,6 +718,10 @@ function releaseProduction(state: GameState, p: Production): Release {
     score.total = Math.round(Math.min(100, score.total + tuneBonus(p.tune, input.demo.genre)) * 10) / 10;
     score.grade = gradeOf(score.total);
   }
+  if (g.era) {
+    score.total = Math.round(Math.min(100, score.total + eraBonus(state, g, input.concept)) * 10) / 10;
+    score.grade = gradeOf(score.total);
+  }
   const rel = createRelease(state, g, {
     title: p.title,
     format: p.format,
@@ -726,6 +731,8 @@ function releaseProduction(state: GameState, p: Production): Release {
     score,
     versions: p.styling?.versions ?? 1,
     focus: p.focus,
+    era: g.era,
+    box: g.box,
   });
   if (p.tune) rel.tune = p.tune;
   if (p.feat) rel.feat = { idol_id: p.feat.idol_id, pop: p.feat.pop };
@@ -789,6 +796,8 @@ function releaseProduction(state: GameState, p: Production): Release {
 }
 
 export interface ReleaseInput {
+  era?: import('./brand').Era;
+  box?: import('./brand').AlbumBox;
   title: string;
   format: ReleaseFormat;
   concept: Concept;
@@ -815,7 +824,7 @@ export function createRelease(state: GameState, g: Group, r: ReleaseInput): Rele
   }
   const buyers = g.fans.core * 0.9 + g.fans.casual * 0.04;
   const fm = focusMult(r.focus);
-  const firstWeek = Math.round(physical * buyers * versionsFactor * (0.6 + r.score.total / 250) * rng.range(0.9, 1.1) * fm.sales);
+  const firstWeek = Math.round(physical * buyers * versionsFactor * (0.6 + r.score.total / 250) * rng.range(0.9, 1.1) * fm.sales * boxPull(r.box));
   const rel: Release = {
     id,
     group_id: g.id,
@@ -843,6 +852,8 @@ export function createRelease(state: GameState, g: Group, r: ReleaseInput): Rele
     revenue: 0,
     cover_seed: rng.int(0, 1e9),
     ...(r.focus && r.focus !== 'balanced' ? { focus: r.focus } : {}),
+    ...(r.era ? { era: r.era } : {}),
+    ...(r.box && firstWeek > 0 ? { box: r.box } : {}),
   };
   state.releases[id] = rel;
   g.release_ids.push(id);
@@ -857,7 +868,7 @@ export function createRelease(state: GameState, g: Group, r: ReleaseInput): Rele
     }
     addLog(state, 'log.debut', { group: g.name, title: r.title });
   }
-  const sales = firstWeek * balance.economy.album_price * balance.economy.album_agency_cut;
+  const sales = firstWeek * albumNet(rel);
   if (sales > 0) {
     addMoney(state, g.agency_id, sales, 'album');
     rel.revenue += sales;

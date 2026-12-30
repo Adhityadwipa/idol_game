@@ -1,5 +1,7 @@
 // Adegan panggung serbaguna (VISUAL_SPEC §4, §4.2): studio, ruang dance, set MV per konsep,
 // music show, konser (laut lightstick), award, fansign, variety, survival, bandara.
+import type { Era } from '@/engine/brand';
+import { ERA_SYMBOLS, eraOn } from '@/sprites/era';
 import { composeStick, stickLight, type StickDesign } from '@/sprites/atelier';
 import { AnimatedSprite, Container, Graphics, Sprite, type Application, type Texture } from 'pixi.js';
 import type { OutfitSprite } from '@/data/schemas';
@@ -28,6 +30,8 @@ export interface PerfOptions {
   crowd?: number; // 0–1 kepadatan penonton
   lightstick?: CrowdStick;
   accent?: string;
+  /** Identitas era grup: panji berpola di kedua sisi panggung. */
+  era?: Era;
   /** Urutan id anggota yang sedang menyanyi (maju & disorot), berganti tiap beberapa detik. */
   lines?: string[];
   closeups?: boolean;
@@ -66,6 +70,8 @@ const MV_SETS: Record<string, [number, number, number]> = {
 /** Lightstick penonton; `stick` = rakitan atelier dengan warna resmi grup. */
 export interface CrowdStick { shape: LightstickShape; color: string; stick?: StickDesign; colors?: string[] }
 export const crowdStick = (g: { lightstick: LightstickShape; official_colors: string[]; stick?: StickDesign }): CrowdStick => ({ shape: g.lightstick, color: g.official_colors[0]!, ...(g.stick ? { stick: g.stick, colors: g.official_colors } : {}) });
+/** Warna & panji panggung mengikuti identitas era yang sedang dipakai grup. */
+export const stageEra = (g: { official_colors: string[]; era?: Era }): { accent: string; era?: Era } => ({ accent: g.era?.colors[0] ?? g.official_colors[0]!, ...(g.era ? { era: g.era } : {}) });
 function stickTexture(l: CrowdStick, t: number, i: number, xr: number): Texture {
   const lit = stickLight(l.stick!, l.colors ?? [l.color], t, i, xr);
   const on = Math.round(lit.on * 2) / 2;
@@ -114,6 +120,7 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
   const rigged = o.backdrop === 'music_show' || (o.backdrop === 'concert' && !['cafe_live', 'rooftop', 'online'].includes(o.venue ?? ''));
   const led = rigged && o.backdrop !== 'music_show' && (!o.venue || venueSize(o.venue).rows >= 6) && o.venue !== 'open_air';
   if (rigged) drawStageRig(bg, w, h, floorY, accent);
+  if (o.era) drawEraBanners(bg, w, floorY, o.era);
   const rig = new Graphics();
   if (rigged) drawRigLights(rig, w, floorY, accent, 0, led);
   world.addChild(bg, rig);
@@ -362,6 +369,20 @@ export function buildPerformance(app: Application, w: number, h: number, o: Perf
 }
 
 /** Lantai panggung, bibir panggung, tumpukan speaker, dan rangka lampu. */
+function drawEraBanners(g: Graphics, w: number, floorY: number, era: Era): void {
+  const px = Math.max(2, Math.round(w / 170));
+  const [a, b] = era.colors.map((c) => parseInt(c.slice(1), 16)) as [number, number];
+  const top = 16;
+  const rows = Math.min(24, Math.floor((floorY - 34 - top) / px));
+  for (const x0 of [Math.round(w * 0.14), Math.round(w * 0.86) - 13 * px]) {
+    g.rect(x0 - 2, top - 2, 13 * px + 4, rows * px + 4).fill(INK).rect(x0, top, 13 * px, rows * px).fill(a);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < 13; x++) if (eraOn(era.pattern, x, y)) g.rect(x0 + x * px, top + y * px, px, px).fill(b);
+    const y0 = top + Math.max(0, Math.floor(rows / 2) - 5) * px;
+    g.rect(x0 + px, y0, 11 * px, 11 * px).fill(INK).rect(x0 + 2 * px, y0 + px, 9 * px, 9 * px).fill(0xffffff);
+    ERA_SYMBOLS[era.symbol]?.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') g.rect(x0 + (3 + x) * px, y0 + (2 + y) * px, px, px).fill(INK); }));
+  }
+}
+
 function drawStageRig(g: Graphics, w: number, h: number, floorY: number, accent: number): void {
   const top = floorY - 32;
   const lip = floorY + 10;

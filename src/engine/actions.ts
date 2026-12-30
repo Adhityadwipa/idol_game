@@ -9,6 +9,7 @@ import { askReunion, cancelReunion, CAREERS, hireAlumnus, holdReunion, meetAlumn
 import { addSymbol, answerLive, answerTheory, bidAuction, enterSports, importFriend, passAuction, replyChat, replyFan, runSwapDay, setCafe, startLive, upgradeCafe } from './hub';
 import { POSTER_LAYOUTS, POSTER_TAGS, TuneSchema } from './craft';
 import { answerSleeper, holdMusical, openContest, openPack, pickContest, promoteSeason, receiveCard, savePoster, saveTune, sendCard, swapSongs } from './studio';
+import { arrangePopup, BoxSchema, DUEL_STATS, EraSchema, hideRoom, NICK_REPLIES, openPopup, replyNick, saveBox, saveEra, setSetlist, startDuel, startHouse } from './brand';
 import { answerCall, DINER_SHARES, noteCapsule, openCapsule, openKids, peekWhatIf, setKidsTeacher, startGhost, stepGhost, talkDiner, WHATIF_KINDS } from './town';
 import { editMemory, STICKERS } from './memories';
 import { NEWS_RESPONSES, respondArticle } from './news';
@@ -195,6 +196,15 @@ export const ActionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('diner_talk'), agency_id: id, share: z.enum(DINER_SHARES) }),
   z.object({ type: z.literal('kids_open') }),
   z.object({ type: z.literal('kids_teacher'), idol_id: id.nullable() }),
+  z.object({ type: z.literal('set_setlist'), concert_id: id, release_ids: z.array(id).min(2).max(5) }),
+  z.object({ type: z.literal('save_box'), group_id: id, box: BoxSchema }),
+  z.object({ type: z.literal('save_era'), group_id: id, era: EraSchema }),
+  z.object({ type: z.literal('nick_reply'), reply: z.enum(NICK_REPLIES) }),
+  z.object({ type: z.literal('duel_start'), idol_id: id, stake: z.enum(['pride', 'contract']), stat: z.enum(DUEL_STATS) }),
+  z.object({ type: z.literal('popup_open'), group_id: id, layout: z.string().max(40) }),
+  z.object({ type: z.literal('popup_arrange'), layout: z.string().max(40) }),
+  z.object({ type: z.literal('house_start') }),
+  z.object({ type: z.literal('house_hide'), hidden: z.array(z.number().int().min(0).max(20)).max(20) }),
   z.object({ type: z.literal('set_option'), key: z.enum(['realism_military', 'offline_stamina']), value: z.boolean() }),
 ]);
 export type Action = z.infer<typeof ActionSchema>;
@@ -664,6 +674,33 @@ export function applyAction(prev: GameState, raw: unknown): ActionResult {
         break;
       case 'kids_teacher':
         setKidsTeacher(state, action.idol_id);
+        break;
+      case 'set_setlist':
+        setSetlist(state, action.concert_id, action.release_ids);
+        break;
+      case 'save_box':
+        saveBox(state, action.group_id, action.box);
+        break;
+      case 'save_era':
+        saveEra(state, action.group_id, action.era);
+        break;
+      case 'nick_reply':
+        replyNick(state, action.reply);
+        break;
+      case 'duel_start':
+        startDuel(state, action.idol_id, action.stake, action.stat);
+        break;
+      case 'popup_open':
+        openPopup(state, action.group_id, action.layout);
+        break;
+      case 'popup_arrange':
+        arrangePopup(state, action.layout);
+        break;
+      case 'house_start':
+        startHouse(state);
+        break;
+      case 'house_hide':
+        hideRoom(state, action.hidden);
         break;
       case 'set_option':
         state.options[action.key] = action.value;

@@ -33,6 +33,9 @@ export function useArticle(s: GameState, a: Article) {
   if (typeof v.lost === 'number') v.lost = num(v.lost);
   if (typeof v.career === 'string') v.career = t(`alu.c.${v.career}`);
   if (typeof v.story === 'string') v.story = t(`lore.story.${v.story}`);
+  if (a.def === 'nickname') v.nick = t(`nick.${a.vars.nick}`);
+  if (a.def === 'legend') v.venue = t(`venue.${a.vars.venue}`);
+  if (typeof a.vars.n === 'number' && ['popup', 'openhouse', 'houseLeak'].includes(a.def)) v.n = num(a.vars.n);
   if (a.def === 'musical') v.show = t(`msc.s.${a.vars.show}`);
   if (a.def === 'sports') v.event = t(`sport.${a.vars.event}`);
   if (a.def === 'reunion') v.n = num(Number(a.vars.n));

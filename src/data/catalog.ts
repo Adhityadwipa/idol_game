@@ -1,6 +1,6 @@
 // Katalog konten dari /data. Divalidasi dengan Zod saat pertama kali dipakai.
 import { z } from 'zod';
-import { STAT_KEYS } from '@/engine/types';
+import { FACILITIES, STAT_KEYS } from '@/engine/types';
 import outfitsRaw from '@data/outfits.json';
 import hairRaw from '@data/hair.json';
 import makeupRaw from '@data/makeup.json';
@@ -80,6 +80,13 @@ export const hubData = lazy(() => z.object({
   sports: z.array(z.object({ id: z.string(), stats: z.array(stat) })),
   menu: z.array(z.object({ id: z.string(), tag: z.string(), color: z.string(), top: z.string() })),
   musicals: z.array(z.string()),
+  energy: z.record(z.string(), z.number()),
+  box: z.array(z.object({ id: z.string(), cost: z.number(), pull: z.number(), again: z.number().optional() })),
+  box_colors: z.array(z.string()),
+  patterns: z.array(z.object({ id: z.string(), fits: z.array(z.string()) })),
+  era_symbols: z.array(z.string()),
+  nicks: z.array(z.string()),
+  house: z.object({ rooms: z.array(z.enum(FACILITIES)), leaks: z.array(z.string()), props: z.array(z.string()) }),
   calls: z.array(z.object({ id: z.string(), good: z.array(z.number()) })),
   careers: z.array(z.object({ id: z.enum(['trainer', 'actor', 'producer', 'mc', 'ceo']), stats: z.array(stat) })),
 }).parse(hubRaw));

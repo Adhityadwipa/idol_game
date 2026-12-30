@@ -1,4 +1,5 @@
 'use client';
+import { stageEra } from '@/scenes/performance';
 import { lineupGuests } from '@/ui/game/guests';
 import { releasePerformers } from '@/engine/collab';
 import { useArtist } from '@/ui/game/credit';
@@ -37,7 +38,7 @@ export default function ShowsPage() {
         <Card>
           <h2 className="mb-2 text-xl font-bold text-gold">🏆 {artist(winner)} — “{winner.title}”</h2>
           <PerformanceView
-            options={{ backdrop: 'music_show', anim: 'celebrate', members: releasePerformers(s, winner, 8).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m, 'stage') })), crowd: studioCrowd(wg), lightstick: { shape: wg.lightstick, color: wg.official_colors[0]! }, accent: wg.official_colors[0], confetti: true, guests: lineupGuests(s, [wg.id]) }}
+            options={{ backdrop: 'music_show', anim: 'celebrate', members: releasePerformers(s, winner, 8).map((m) => ({ id: m.id, app: m.appearance, outfit: outfitSprite(m, 'stage') })), crowd: studioCrowd(wg), lightstick: { shape: wg.lightstick, color: wg.official_colors[0]! }, ...stageEra(wg), confetti: true, guests: lineupGuests(s, [wg.id]) }}
             duration={20}
             onDone={() => setWatch(null)}
           />

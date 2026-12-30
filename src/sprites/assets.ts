@@ -1,4 +1,6 @@
 // Aset grafis prosedural (VISUAL_SPEC §5): font pixel, logo grup, lightstick, cover album, photocard.
+import type { Era } from '@/engine/brand';
+import { ERA_SYMBOLS, eraOn } from './era';
 import { PixelBuffer, Tag } from './buffer';
 import { darken, hashString, hexToRgba, lighten, mix, OUTLINE_DARK, rng, type RGBA } from './color';
 import { composeCharacter, type Appearance } from './character';
@@ -182,9 +184,9 @@ const CONCEPT_BG: Record<string, [string, string]> = {
   Mystic: ['#1B1429', '#8A2BE2'], Healing: ['#A8E6CF', '#FFFFFF'], Cyberpunk: ['#0B0712', '#FF3E7F'], Teen: ['#FF9CC5', '#4FA3FF'],
 };
 
-export function composeAlbumCover(o: { title: string; group: string; concept: string; seed: number; members: { app: Appearance; outfit: OutfitSprite | null }[] }): PixelBuffer {
+export function composeAlbumCover(o: { title: string; group: string; concept: string; seed: number; era?: Era; members: { app: Appearance; outfit: OutfitSprite | null }[] }): PixelBuffer {
   const b = new PixelBuffer(64, 64);
-  const [c1, c2] = CONCEPT_BG[o.concept] ?? ['#2E2244', '#FF6FA8'];
+  const [c1, c2] = o.era?.colors ?? CONCEPT_BG[o.concept] ?? ['#2E2244', '#FF6FA8'];
   const A = hexToRgba(c1);
   const B = hexToRgba(c2);
   const r = rng(o.seed);
@@ -193,10 +195,10 @@ export function composeAlbumCover(o: { title: string; group: string; concept: st
     for (let x = 0; x < 64; x++) {
       const t = layout === 0 ? y / 63 : layout === 1 ? Math.hypot(x - 32, y - 28) / 45 : (x + y) / 126;
       const dither = (x + y) % 2 === 0 ? 0.04 : -0.04;
-      b.set(x, y, mix(A, B, Math.max(0, Math.min(1, t + dither))), Tag.Other);
+      b.set(x, y, o.era ? (eraOn(o.era.pattern, x, y) ? B : A) : mix(A, B, Math.max(0, Math.min(1, t + dither))), Tag.Other);
     }
   // dekor sesuai konsep
-  for (let k = 0; k < 18; k++) {
+  for (let k = 0; k < (o.era ? 0 : 18); k++) {
     const x = Math.floor(r() * 64);
     const y = Math.floor(r() * 40);
     b.set(x, y, lighten(B, 0.5), Tag.Other);
@@ -227,6 +229,11 @@ export function composeAlbumCover(o: { title: string; group: string; concept: st
   lines.slice(0, 2).forEach((ln, k) => drawText(b, ln, Math.max(1, Math.floor((64 - textWidth(ln)) / 2)), 3 + k * 9, hexToRgba('#FFFFFF'), 1, OUTLINE_DARK));
   const g = o.group.slice(0, 10);
   drawText(b, g, Math.max(1, Math.floor((64 - textWidth(g)) / 2)), 55, lighten(B, 0.3), 1, OUTLINE_DARK);
+  if (o.era) {
+    b.rect(53, 53, 63, 63, hexToRgba('#1B1429'));
+    b.rect(54, 54, 62, 62, hexToRgba('#FFFFFF'));
+    ERA_SYMBOLS[o.era.symbol]?.forEach((row, y) => [...row].forEach((c, x) => c === '#' && b.set(55 + x, 55 + y, hexToRgba('#1B1429'), Tag.Other)));
+  }
   return b;
 }
 
